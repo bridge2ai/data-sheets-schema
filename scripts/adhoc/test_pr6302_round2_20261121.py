@@ -15,6 +15,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PYTHON = Path('/Users/marcin/Documents/VIMSS/ontology/bridge2ai/data-sheets-schema/.venv/bin/python')
+SUBMODULE_SOURCE = PYTHON.parent.parent.parent / 'fairscape_models'
 BASE = '5581d57f2476ac1d02270b39e3e4234f0403cff6'
 TARGETED = ['tests/test_native_permission_probe.py', 'tests/test_native_shared_permissions.py',
             'tests/test_native_permission_source_read_variants.py', 'tests/test_native_model_aliases.py',
@@ -74,25 +75,50 @@ def isolated_pytest():
                    if not (Path(value) / 'data_sheets_schema').is_dir()
                    or Path(value).resolve() == tree / 'src']
     sys.path.insert(0, str(tree))
+    sys.path.insert(0, str(tree / 'fairscape_models'))
     import data_sheets_schema
     roots = [str(Path(value).resolve()) for value in data_sheets_schema.__path__]
     if set(roots) != {str(tree / 'src/data_sheets_schema')}:
         raise RuntimeError('test project namespace differs from selected archive')
+    import fairscape_models
+    fairscape_roots = [str(Path(value).resolve()) for value in fairscape_models.__path__]
+    if set(fairscape_roots) != {str(tree / 'fairscape_models/fairscape_models')}:
+        raise RuntimeError('test Fairscape namespace differs from the selected archive submodule')
     Path(sys.argv[3]).write_text(json.dumps({'python': sys.executable, 'version': sys.version,
-                                          'package_roots': roots}, indent=2) + '\n')
+        'package_roots': roots, 'fairscape_roots': fairscape_roots}, indent=2) + '\n')
+    from tests.utils.isolated_pytest import install_offline_guard
+    denials = []
+    install_offline_guard(Path(sys.argv[3]).parent, denials)
     import pytest
-    return pytest.main(sys.argv[4:], plugins=[SourceProofFailureCapture(Path(sys.argv[3]).parent)])
+    result = pytest.main(sys.argv[4:], plugins=[SourceProofFailureCapture(Path(sys.argv[3]).parent)])
+    (Path(sys.argv[3]).parent / 'offline-guard.json').write_text(
+        json.dumps({'denials': denials, 'zero_guard_denials': not denials}, indent=2) + '\n')
+    return result if result else int(bool(denials))
 
 
 def main():
-    out = Path(sys.argv[1]).resolve()
+    arguments = sys.argv[1:]
+    selected = 'HEAD'
+    if arguments[:1] == ['--source-commit']:
+        selected, arguments = arguments[1], arguments[2:]
+    out = Path(arguments[0]).resolve()
     out.mkdir(parents=True, exist_ok=False)
-    head = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+    head = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--verify', selected + '^{commit}'],
+                                   text=True).strip()
     archive, tree = out / 'source.tar', out / 'tree'
     subprocess.run(['git', '-C', str(ROOT), 'archive', '--output', str(archive), head], check=True)
     tree.mkdir()
     with tarfile.open(archive) as bundle:
         bundle.extractall(tree, filter='data')
+    gitlink = subprocess.check_output(['git', '-C', str(ROOT), 'ls-tree', head, 'fairscape_models'],
+                                     text=True).split()
+    if len(gitlink) != 4 or gitlink[0:2] != ['160000', 'commit'] or gitlink[3] != 'fairscape_models':
+        raise ValueError('archive lacks its exact Fairscape gitlink')
+    submodule_archive = out / 'fairscape_models.tar'
+    subprocess.run(['git', '-C', str(SUBMODULE_SOURCE), 'archive', '--output',
+                    str(submodule_archive), gitlink[2]], check=True)
+    with tarfile.open(submodule_archive) as bundle:
+        bundle.extractall(tree / 'fairscape_models', filter='data')
     common = subprocess.check_output(
         ['git', '-C', str(ROOT), 'rev-parse', '--path-format=absolute', '--git-common-dir'], text=True).strip()
     subprocess.run(['git', '-C', str(tree), 'init', '-q'], check=True)
@@ -104,12 +130,20 @@ def main():
         ['git', '-C', str(ROOT), 'diff', '--name-only', BASE, head], text=True).splitlines()
     pins = {name: hashlib.sha256((tree / name).read_bytes()).hexdigest() for name in paths}
     helper = tree / 'scripts/adhoc' / Path(__file__).name
-    env = dict(os.environ, PYTHONPATH=str(tree / 'src'), PYTHONDONTWRITEBYTECODE='1')
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join((str(tree / 'src'), str(tree / 'fairscape_models'))),
+               PYTHONDONTWRITEBYTECODE='1')
+    for key in tuple(env):
+        if key.endswith('_API_KEY') or key in {'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN',
+                'ANTHROPIC_BASE_URL', 'OPENAI_BASE_URL', 'D4D_INSTALL_TESTS', 'PYTEST_ADDOPTS'}:
+            env.pop(key)
     command = [str(PYTHON), '-P', '-s', '-B', str(helper), '--pytest', str(tree), str(out / 'imports.json'),
                '-q', '-p', 'no:cacheprovider', '--basetemp', str(out / 'pytest')]
-    command += sys.argv[2:] or TARGETED
+    command += arguments[1:] or TARGETED
     record = {'source_commit': head, 'cwd': str(tree), 'command': command,
-              'environment': {'PYTHONPATH': env['PYTHONPATH'], 'PYTHONDONTWRITEBYTECODE': '1'},
+              'environment': {'PYTHONPATH': env['PYTHONPATH'], 'PYTHONDONTWRITEBYTECODE': '1',
+                              'CI': env.get('CI')},
+              'fairscape_submodule': {'commit': gitlink[2],
+                  'archive_sha256': hashlib.sha256(submodule_archive.read_bytes()).hexdigest()},
               'started_utc': subprocess.check_output(['date', '-u', '+%Y-%m-%dT%H:%M:%SZ'], text=True).strip(),
               'changed_file_sha256': pins}
     (out / 'run.json').write_text(json.dumps(record, indent=2) + '\n')
