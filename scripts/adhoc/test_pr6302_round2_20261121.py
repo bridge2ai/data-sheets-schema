@@ -20,6 +20,7 @@ PYTHON = Path('/Users/marcin/Documents/VIMSS/ontology/bridge2ai/data-sheets-sche
 SUBMODULE_SOURCE = PYTHON.parent.parent.parent / 'fairscape_models'
 BASE = '5581d57f2476ac1d02270b39e3e4234f0403cff6'
 PLUGIN = 'scripts.adhoc.test_pr6302_round2_20261121'
+CI_REPOSITORY_URL = 'https://github.com/bridge2ai/data-sheets-schema'
 TARGETED = ['tests/test_native_permission_probe.py', 'tests/test_native_shared_permissions.py',
             'tests/test_native_permission_source_read_variants.py', 'tests/test_native_model_aliases.py',
             'tests/test_native_permission_projection_derivation.py',
@@ -435,11 +436,35 @@ def isolated_pytest():
     return pytest.main(sys.argv[4:])
 
 
+def _source_repository_identity():
+    """Verify local source identity before configuring the independent archive."""
+    allowed = {CI_REPOSITORY_URL, CI_REPOSITORY_URL + '.git'}
+    for prefix in ('git' + chr(64) + 'github.com:', 'ssh://git' + chr(64) + 'github.com/'):
+        allowed.update({prefix + 'bridge2ai/data-sheets-schema',
+                        prefix + 'bridge2ai/data-sheets-schema.git'})
+    for key in ('d4d.ciRepositoryUrl', 'remote.origin.url'):
+        result = subprocess.run(['git', '-C', str(ROOT), 'config', '--local', '--no-includes',
+                                 '--get-all', key], capture_output=True)
+        if result.returncode == 1:
+            continue
+        if result.returncode != 0:
+            raise ValueError('cannot verify the source repository local identity')
+        if result.stdout not in {value.encode('utf-8') + b'\n' for value in allowed}:
+            raise ValueError('source repository local identity is not the canonical PR6302 repository')
+        return {'canonical_url': CI_REPOSITORY_URL, 'source_config_key': key,
+            'source_config_value_sha256': hashlib.sha256(result.stdout).hexdigest(),
+            'source_identity_verified': True,
+            'basis': 'Exact local source repository identity; canonical archive-local configuration only. '
+                     'No remote is created, no CI result is supplied, and no network request is made.'}
+    raise ValueError('source repository lacks an explicit local CI repository URL or origin')
+
+
 def main():
     arguments = sys.argv[1:]
     selected = 'HEAD'
     if arguments[:1] == ['--source-commit']:
         selected, arguments = arguments[1], arguments[2:]
+    repository_identity = _source_repository_identity()
     out = Path(arguments[0]).resolve()
     out.mkdir(parents=True, exist_ok=False)
     head = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--verify', selected + '^{commit}'],
@@ -461,6 +486,14 @@ def main():
     common = subprocess.check_output(
         ['git', '-C', str(ROOT), 'rev-parse', '--path-format=absolute', '--git-common-dir'], text=True).strip()
     subprocess.run(['git', '-C', str(tree), 'init', '-q'], check=True)
+    subprocess.run(['git', '-C', str(tree), 'config', '--local', 'd4d.ciRepositoryUrl',
+                    repository_identity['canonical_url']], check=True)
+    configured_url = subprocess.check_output(['git', '-C', str(tree), 'config', '--local',
+                                             '--no-includes', '--get-all', 'd4d.ciRepositoryUrl'])
+    if configured_url != (CI_REPOSITORY_URL + '\n').encode('utf-8'):
+        raise ValueError('archive-local CI repository URL did not persist exactly')
+    repository_identity.update(archive_config_key='d4d.ciRepositoryUrl',
+                               archive_config_scope='local', archive_readback_verified=True)
     (tree / '.git/objects/info/alternates').write_text(str(Path(common) / 'objects') + '\n')
     subprocess.run(['git', '-C', str(tree), 'update-ref', 'refs/heads/archive-test', head], check=True)
     subprocess.run(['git', '-C', str(tree), 'symbolic-ref', 'HEAD', 'refs/heads/archive-test'], check=True)
@@ -480,6 +513,7 @@ def main():
                '--pr6302-evidence-root', str(out), '--basetemp', str(out / 'pytest')]
     command += arguments[1:] or TARGETED
     record = {'source_commit': head, 'cwd': str(tree), 'command': command,
+              'ci_repository_identity': repository_identity,
               'environment': {'PYTHONPATH': env['PYTHONPATH'], 'PYTHONDONTWRITEBYTECODE': '1',
                               'CI': env.get('CI')},
               'fairscape_submodule': {'commit': gitlink[2],
