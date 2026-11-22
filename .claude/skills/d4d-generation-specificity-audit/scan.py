@@ -13060,10 +13060,14 @@ _NATIVE_V3_RENDER_SOURCES = {
     # This override prevents the historical v2 pin changing v3 authority.
     # PR 6302, 2026-11-21: the complete predecessor differs only by adding
     # native_shared_permission_wire, native_stage_root_grant and
-    # native_stage_root_diagnostic to CONSUMER_OWNED_MODULES. They receive
+    # native_stage_root_diagnostic and native_wire_2_1_325 to CONSUMER_OWNED_MODULES. They receive
     # the existing full-body import restrictions; loader logic is unchanged.
     # Bind the complete new authority bytes, never waive unreviewed additions.
-    'src/data_sheets_schema/native_execution_authority_v2.py': '822c276651532dd582e30c62f45cf8270cba98edbbc8c4628be44c604f87d7ad',
+    'src/data_sheets_schema/native_execution_authority_v2.py': '3ebc9277c40c2ca76f16bb8830d2d268391936f5778a7fda0042d9a4c81fa970',
+    # R2-2 production readers: the inherited attribution method selects the
+    # exact binary wire predicate; bind that complete pure implementation too.
+    'src/data_sheets_schema/native_attribution_registration_v2.py': 'fa5eaa6725477425fdfa779145aa55aa810ee0f1d753b5464924daf82e2c087f',
+    'src/data_sheets_schema/native_wire_2_1_325.py': 'd827cbadd267949b515a09dcb12d8ed6aac59ee525473bc0d54655ef2b4fbf94',
     # D159 (owner, 2026-11-17; lead override): v3 binds the supervisor whose
     # git rev-parse timeout is 20 s (was 10 s); the historical v2 pin is unchanged.
     'src/data_sheets_schema/native_supervisor_authority_v2.py': '628ab407e3e507fd28573c99b2c28c0a97c9eb1d8fa818ccf08bc305e126c8b7',
