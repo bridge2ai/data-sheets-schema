@@ -9,13 +9,16 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PYTHON = Path('/Users/marcin/Documents/VIMSS/ontology/bridge2ai/data-sheets-schema/.venv/bin/python')
+SUBMODULE_SOURCE = PYTHON.parent.parent.parent / 'fairscape_models'
 BASE = '5581d57f2476ac1d02270b39e3e4234f0403cff6'
+PLUGIN = 'scripts.adhoc.test_pr6302_round2_20261121'
 TARGETED = ['tests/test_native_permission_probe.py', 'tests/test_native_shared_permissions.py',
             'tests/test_native_permission_source_read_variants.py', 'tests/test_native_model_aliases.py',
             'tests/test_native_permission_projection_derivation.py',
@@ -68,31 +71,235 @@ class SourceProofFailureCapture:
             (self.directory / 'proof-capture-error.txt').write_text(type(exc).__name__ + ': ' + str(exc) + '\n')
 
 
-def isolated_pytest():
-    tree = Path(sys.argv[2]).resolve()
-    sys.path[:] = [value for value in sys.path
-                   if not (Path(value) / 'data_sheets_schema').is_dir()
-                   or Path(value).resolve() == tree / 'src']
-    sys.path.insert(0, str(tree))
+def _new_json(path, value):
+    with path.open('x') as stream:
+        json.dump(value, stream, indent=2, allow_nan=False)
+        stream.write('\n')
+
+
+def _archive_imports(tree, *, prepare):
+    if prepare:
+        selected_paths = {tree, tree / 'src', tree / 'fairscape_models'}
+        sys.path[:] = [value for value in sys.path
+            if Path(value).resolve() not in selected_paths
+            and (not (Path(value) / 'data_sheets_schema').is_dir()
+                or Path(value).resolve() == tree / 'src')
+            and (not (Path(value) / 'fairscape_models/__init__.py').is_file()
+                or Path(value).resolve() == tree / 'fairscape_models')]
+        for path in (tree, tree / 'src', tree / 'fairscape_models'):
+            sys.path.insert(0, str(path))
     import data_sheets_schema
     roots = [str(Path(value).resolve()) for value in data_sheets_schema.__path__]
     if set(roots) != {str(tree / 'src/data_sheets_schema')}:
         raise RuntimeError('test project namespace differs from selected archive')
-    Path(sys.argv[3]).write_text(json.dumps({'python': sys.executable, 'version': sys.version,
-                                          'package_roots': roots}, indent=2) + '\n')
+    import fairscape_models
+    fairscape_roots = [str(Path(value).resolve()) for value in fairscape_models.__path__]
+    if set(fairscape_roots) != {str(tree / 'fairscape_models/fairscape_models')}:
+        raise RuntimeError('test Fairscape namespace differs from the selected archive submodule')
+    return {'python': sys.executable, 'version': sys.version,
+        'package_roots': roots, 'fairscape_roots': fairscape_roots,
+        'plugin_path': str(Path(__file__).resolve())}
+
+
+def pytest_addoption(parser):
+    parser.addoption('--pr6302-evidence-root', type=str,
+        help='Fresh archive-run evidence root for process-local import and guard records.')
+
+
+def pytest_configure(config):
     import pytest
-    return pytest.main(sys.argv[4:], plugins=[SourceProofFailureCapture(Path(sys.argv[3]).parent)])
+    selected = config.getoption('pr6302_evidence_root')
+    if not selected:
+        raise pytest.UsageError('PR6302 archive plugin requires --pr6302-evidence-root')
+    root = Path(selected).resolve(strict=True)
+    if root != ROOT.parent or Path(config.rootpath).resolve() != ROOT:
+        raise pytest.UsageError('PR6302 evidence and pytest roots differ from the plugin archive')
+    worker = getattr(config, 'workerinput', {}).get('workerid', 'controller')
+    if worker != 'controller' and re.fullmatch(r'gw[0-9]+', worker) is None:
+        raise pytest.UsageError('PR6302 archive plugin requires a local xdist worker identity')
+    count = config.getoption('numprocesses', default=0) or 0
+    if type(count) is not int or not 0 <= count <= 4:
+        raise pytest.UsageError('PR6302 archive runs require an explicit zero-to-four worker count')
+    directory = root / 'workers' / (worker + '-' + str(os.getpid()))
+    directory.mkdir(parents=True, exist_ok=False)
+    state = {'root': root, 'directory': directory, 'worker_id': worker,
+        'pid': os.getpid(), 'denials': [], 'guard_installed': False}
+    config._pr6302_evidence = state
+    _new_json(directory / 'start.json', {'worker_id': worker, 'pid': state['pid'],
+        'requested_workers': count, 'archive_root': str(ROOT)})
+    witness = _archive_imports(ROOT, prepare=True)
+    witness.update(worker_id=worker, pid=state['pid'])
+    _new_json(directory / 'imports.json', witness)
+    if worker == 'controller':
+        _new_json(root / 'imports.json', witness)
+    from tests.utils import isolated_pytest as isolation
+    if Path(isolation.__file__).resolve() != ROOT / 'tests/utils/isolated_pytest.py':
+        raise RuntimeError('offline guard was not imported from the selected archive')
+    # The guard's root also bounds permitted test-owned executables. Preserve
+    # the whole run root, including pytest basetemp; process-specific snapshots
+    # below disambiguate its legacy append-only guard-denials.jsonl file.
+    isolation.install_offline_guard(root, state['denials'])
+    state['guard_installed'] = True
+    config.pluginmanager.register(SourceProofFailureCapture(
+        root if worker == 'controller' else directory), 'pr6302-source-proof')
+
+
+def pytest_configure_node(node):
+    """Record every requested worker, including one that dies before configure."""
+    state = node.config._pr6302_evidence
+    worker = node.gateway.id
+    if state['worker_id'] != 'controller' or re.fullmatch(r'gw[0-9]+', worker) is None:
+        raise RuntimeError('unexpected PR6302 worker configuration')
+    expected = state['root'] / 'expected-workers'
+    expected.mkdir(exist_ok=True)
+    _new_json(expected / (worker + '.json'), {'worker_id': worker,
+        'controller_pid': state['pid']})
+
+
+def pytest_sessionfinish(session, exitstatus):
+    state = getattr(session.config, '_pr6302_evidence', None)
+    if state is None:
+        return
+    namespace_error = None
+    try:
+        _archive_imports(ROOT, prepare=False)
+    except Exception as error:
+        namespace_error = type(error).__name__ + ': ' + str(error)
+    denials = list(state['denials'])
+    passed = (int(exitstatus) == 0 and state['guard_installed']
+        and not denials and namespace_error is None)
+    _new_json(state['directory'] / 'offline-guard.json', {
+        'worker_id': state['worker_id'], 'pid': state['pid'], 'session_finished': True,
+        'pytest_exit_code': int(exitstatus), 'guard_installed': state['guard_installed'],
+        'denials': denials, 'zero_guard_denials': not denials,
+        'namespace_valid': namespace_error is None, 'namespace_error': namespace_error,
+        'passed': passed})
+    if not passed and session.exitstatus == 0:
+        session.exitstatus = 1
+
+
+# Importing as a pytest plugin supplies hook metadata without making the outer
+# standard-library archive preparation depend on importing pytest itself.
+if __name__ != '__main__':
+    import pytest
+    pytest_configure = pytest.hookimpl(tryfirst=True)(pytest_configure)
+    pytest_configure_node = pytest.hookimpl(optionalhook=True)(pytest_configure_node)
+    pytest_sessionfinish = pytest.hookimpl(trylast=True)(pytest_sessionfinish)
+
+
+def _guard_results(root):
+    """Fail closed if any configured process lacks its complete final witness."""
+    problems, processes, denials, missing_end = [], [], [], []
+    expected = {}
+    for path in sorted((root / 'expected-workers').glob('*.json')):
+        value = json.loads(path.read_bytes())
+        worker = value.get('worker_id')
+        if type(worker) is not str or re.fullmatch(r'gw[0-9]+', worker) is None or path.stem != worker:
+            problems.append('invalid expected-worker record: ' + path.name)
+        else:
+            expected[worker] = value
+    for directory in sorted((root / 'workers').glob('*')):
+        if not directory.is_dir():
+            problems.append('unexpected process evidence member: ' + directory.name)
+            continue
+        start_path, imports_path, end_path = (directory / name for name in (
+            'start.json', 'imports.json', 'offline-guard.json'))
+        if not start_path.is_file():
+            problems.append('missing process start: ' + directory.name)
+            continue
+        start = json.loads(start_path.read_bytes())
+        worker, pid = start.get('worker_id'), start.get('pid')
+        if (type(worker) is not str or type(pid) is not int or pid <= 0
+                or directory.name != worker + '-' + str(pid)
+                or start.get('archive_root') != str(root / 'tree')):
+            problems.append('invalid process start: ' + directory.name)
+        row = {'worker_id': worker, 'pid': pid, 'directory': str(directory),
+               'requested_workers': start.get('requested_workers')}
+        processes.append(row)
+        if not imports_path.is_file():
+            problems.append('missing import witness: ' + directory.name)
+        else:
+            witness = json.loads(imports_path.read_bytes())
+            if (witness.get('worker_id') != worker or witness.get('pid') != pid
+                    or witness.get('package_roots') != [str(root / 'tree/src/data_sheets_schema')]
+                    or witness.get('fairscape_roots') != [str(root / 'tree/fairscape_models/fairscape_models')]
+                    or witness.get('plugin_path') != str(root / 'tree/scripts/adhoc' / Path(__file__).name)):
+                problems.append('import witness differs from archive: ' + directory.name)
+        if not end_path.is_file():
+            missing_end.append(directory.name)
+            problems.append('missing process finish: ' + directory.name)
+            continue
+        end = json.loads(end_path.read_bytes())
+        row['pytest_exit_code'] = end.get('pytest_exit_code')
+        if (end.get('worker_id') != worker or end.get('pid') != pid
+                or type(end.get('pytest_exit_code')) is not int or end['pytest_exit_code'] != 0
+                or end.get('session_finished') is not True or end.get('guard_installed') is not True
+                or end.get('namespace_valid') is not True or end.get('namespace_error') is not None
+                or end.get('zero_guard_denials') is not True or end.get('passed') is not True
+                or end.get('denials') != []):
+            problems.append('process guard or namespace failed: ' + directory.name)
+        if type(end.get('denials')) is list:
+            denials.extend({'worker_id': worker, 'pid': pid, 'event': event} for event in end['denials'])
+    controllers = [row for row in processes if row['worker_id'] == 'controller']
+    workers = [row for row in processes if row['worker_id'] != 'controller']
+    if len(controllers) != 1:
+        problems.append('missing or duplicate pytest controller')
+    else:
+        count = controllers[0]['requested_workers']
+        if type(count) is not int or not 0 <= count <= 4:
+            problems.append('invalid requested worker count')
+        elif not {f'gw{index}' for index in range(count)} <= set(expected):
+            problems.append('requested workers lack configuration records')
+        elif count == 0 and expected:
+            problems.append('serial run unexpectedly configured workers')
+        if any(value.get('controller_pid') != controllers[0]['pid'] for value in expected.values()):
+            problems.append('worker configuration belongs to another controller')
+    for worker in sorted(set(expected) | {row['worker_id'] for row in workers}):
+        matches = [row for row in workers if row['worker_id'] == worker]
+        if worker not in expected or len(matches) != 1:
+            problems.append('configured worker lacks one process witness: ' + str(worker))
+        if not matches:
+            missing_end.append(worker)
+    log = root / 'guard-denials.jsonl'
+    if log.is_file() and log.stat().st_size:
+        problems.append('offline guard retained denial events')
+    return {'checked': True, 'passed': not problems, 'zero_guard_denials': not denials
+        and not (log.is_file() and log.stat().st_size), 'denials': denials,
+        'expected_worker_ids': sorted(expected), 'processes': processes,
+        'missing_process_finish': missing_end, 'problems': problems}
+
+
+def isolated_pytest():
+    tree = Path(sys.argv[2]).resolve()
+    if tree != ROOT or Path(sys.argv[3]).resolve() != ROOT.parent / 'imports.json':
+        raise RuntimeError('archive pytest arguments differ from this runner location')
+    import pytest
+    return pytest.main(sys.argv[4:])
 
 
 def main():
-    out = Path(sys.argv[1]).resolve()
+    arguments = sys.argv[1:]
+    selected = 'HEAD'
+    if arguments[:1] == ['--source-commit']:
+        selected, arguments = arguments[1], arguments[2:]
+    out = Path(arguments[0]).resolve()
     out.mkdir(parents=True, exist_ok=False)
-    head = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+    head = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--verify', selected + '^{commit}'],
+                                   text=True).strip()
     archive, tree = out / 'source.tar', out / 'tree'
     subprocess.run(['git', '-C', str(ROOT), 'archive', '--output', str(archive), head], check=True)
     tree.mkdir()
     with tarfile.open(archive) as bundle:
         bundle.extractall(tree, filter='data')
+    gitlink = subprocess.check_output(['git', '-C', str(ROOT), 'ls-tree', head, 'fairscape_models'],
+                                     text=True).split()
+    if len(gitlink) != 4 or gitlink[0:2] != ['160000', 'commit'] or gitlink[3] != 'fairscape_models':
+        raise ValueError('archive lacks its exact Fairscape gitlink')
+    submodule_archive = out / 'fairscape_models.tar'
+    subprocess.run(['git', '-C', str(SUBMODULE_SOURCE), 'archive', '--output',
+                    str(submodule_archive), gitlink[2]], check=True)
+    with tarfile.open(submodule_archive) as bundle:
+        bundle.extractall(tree / 'fairscape_models', filter='data')
     common = subprocess.check_output(
         ['git', '-C', str(ROOT), 'rev-parse', '--path-format=absolute', '--git-common-dir'], text=True).strip()
     subprocess.run(['git', '-C', str(tree), 'init', '-q'], check=True)
@@ -104,21 +311,40 @@ def main():
         ['git', '-C', str(ROOT), 'diff', '--name-only', BASE, head], text=True).splitlines()
     pins = {name: hashlib.sha256((tree / name).read_bytes()).hexdigest() for name in paths}
     helper = tree / 'scripts/adhoc' / Path(__file__).name
-    env = dict(os.environ, PYTHONPATH=str(tree / 'src'), PYTHONDONTWRITEBYTECODE='1')
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join((str(tree), str(tree / 'src'), str(tree / 'fairscape_models'))),
+               PYTHONDONTWRITEBYTECODE='1')
+    for key in tuple(env):
+        if key.endswith('_API_KEY') or key in {'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN',
+                'ANTHROPIC_BASE_URL', 'OPENAI_BASE_URL', 'D4D_INSTALL_TESTS', 'PYTEST_ADDOPTS'}:
+            env.pop(key)
     command = [str(PYTHON), '-P', '-s', '-B', str(helper), '--pytest', str(tree), str(out / 'imports.json'),
-               '-q', '-p', 'no:cacheprovider', '--basetemp', str(out / 'pytest')]
-    command += sys.argv[2:] or TARGETED
+               '-q', '-p', 'no:cacheprovider', '-p', PLUGIN,
+               '--pr6302-evidence-root', str(out), '--basetemp', str(out / 'pytest')]
+    command += arguments[1:] or TARGETED
     record = {'source_commit': head, 'cwd': str(tree), 'command': command,
-              'environment': {'PYTHONPATH': env['PYTHONPATH'], 'PYTHONDONTWRITEBYTECODE': '1'},
+              'environment': {'PYTHONPATH': env['PYTHONPATH'], 'PYTHONDONTWRITEBYTECODE': '1',
+                              'CI': env.get('CI')},
+              'fairscape_submodule': {'commit': gitlink[2],
+                  'archive_sha256': hashlib.sha256(submodule_archive.read_bytes()).hexdigest()},
               'started_utc': subprocess.check_output(['date', '-u', '+%Y-%m-%dT%H:%M:%SZ'], text=True).strip(),
               'changed_file_sha256': pins}
     (out / 'run.json').write_text(json.dumps(record, indent=2) + '\n')
     with (out / 'pytest.log').open('xb') as log:
         run = subprocess.run(command, cwd=tree, env=env, stdout=log, stderr=subprocess.STDOUT)
-    record['exit_code'] = run.returncode
+    try:
+        guard = _guard_results(out)
+    except Exception as error:
+        guard = {'checked': False, 'passed': False, 'zero_guard_denials': False,
+            'problems': ['guard aggregation failed: ' + type(error).__name__ + ': ' + str(error)]}
+    _new_json(out / 'offline-guard.json', guard)
+    record['pytest_exit_code'] = run.returncode
+    record['exit_code'] = run.returncode or int(guard['passed'] is not True)
+    record['offline_guard'] = guard
     (out / 'results.json').write_text(json.dumps(record, indent=2) + '\n')
     print((out / 'pytest.log').read_text()[-7000:], flush=True)
-    return run.returncode
+    if guard['passed'] is not True:
+        print('Offline guard verification failed: ' + '; '.join(guard['problems']), flush=True)
+    return record['exit_code']
 
 
 if __name__ == '__main__':
