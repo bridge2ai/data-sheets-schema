@@ -588,7 +588,7 @@ def build_pack(provenance: Path, instruction_file: Path | None = None,
     bundle_state = "relative bundle path has no recorded base" if unknown_bundle_base else "no bundle_path recorded"
     if bundle:
         bpath = bundle
-        pack["bundle"]["resolved_path"] = _pack_path(bpath)   # absolute only for bytes from outside the resource root (#6425)
+        pack["bundle"]["resolved_path"] = _pack_path(bpath)   # absolute only when its resolved spelling is not under the resolved resource root (#6425)
         if not bpath.exists():
             bundle_state = f"bundle not on disk ({_pack_path(bpath)})"
         else:
@@ -1272,14 +1272,18 @@ def _pack_path(path: Path) -> str:
 
     What this does not do (#6425). The root is `resources.resource_root()`
     alone, not every root the process knows: a bundle under the checkout the
-    code was imported from, packed with the working directory in another
-    checkout, is stated as given, and so is every bundle when the package is
-    installed and the working directory is not the root of a checkout of this
-    project. Symbolic links are followed before the comparison, so a path is
-    compared by its target: one reached through a link into the root is stated
-    relative to the root, and one reached through a link inside the root that
-    points outside it is stated as given, unresolved and naming the link
-    (absolute in a pack, since `build_pack` passes resolved record inputs)."""
+    code was imported from, packed with the working directory at the root of
+    another checkout, is stated as given, and so is every bundle outside the
+    install root when the package is installed and the working directory is
+    not the root of a checkout of this project. Symbolic links are followed
+    before the comparison, so a path is compared by its resolved spelling: one
+    reached through a link into the root is stated relative to the root, and
+    one reached through a link inside the root that points outside it is stated
+    as given, unresolved and naming the link (absolute in a pack: `build_pack`
+    passes the record's inputs anchored to an absolute base, links
+    unresolved). Letter case is compared as spelled, so on a case-insensitive
+    file system a path inside the root spelled in another case is also stated
+    as given (#6447)."""
     from data_sheets_schema.resources import resource_root
     root, _kind = resource_root()
     try:

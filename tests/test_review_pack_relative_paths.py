@@ -83,6 +83,7 @@ def test_the_four_places_a_pack_states_the_bundle_through_pack_path_are_relative
         assert pack["bundle"]["manifest"] == "P_chunks.yaml", state
         assert pack["bundle"]["resolved_path"] == "P_preprocessed.txt", state
         assert location not in pack["id_slots"]["bundle_state"], state
+        assert not [gap for gap in pack["gaps"] if location in gap], (state, pack["gaps"])
     assert packs["current"]["id_slots"]["bundle_state"] == "current"
     assert packs["drifted"]["id_slots"]["bundle_state"].endswith(" at P_preprocessed.txt)")
     assert packs["gone"]["id_slots"]["bundle_state"] == "bundle not on disk (P_preprocessed.txt)"
@@ -91,15 +92,7 @@ def test_the_four_places_a_pack_states_the_bundle_through_pack_path_are_relative
         assert len(gaps) == 1 and gaps[0].endswith("P_preprocessed.txt)") and location not in gaps[0], (state, gaps)
 
 
-def test_a_path_reached_through_a_link_is_stated_by_its_target(tmp_path, monkeypatch):
-    """Review 3 of PR #6380, finding H5: links are followed before the path is
-    compared with the root.
-
-    The second assertion records a known limitation and is not a requirement:
-    a link inside the root that points outside it is stated as given, which
-    in a pack is absolute and names the link. Whether that should become the
-    unresolved in-root spelling or the resolved target is undecided (#6425,
-    H5); change this assertion deliberately when it is decided."""
+def _linked_tree(tmp_path, monkeypatch):
     root = tmp_path / "checkout"
     (root / "data").mkdir(parents=True)
     (root / "data" / "bundle.txt").write_text("text\n")
@@ -109,8 +102,28 @@ def test_a_path_reached_through_a_link_is_stated_by_its_target(tmp_path, monkeyp
     (tmp_path / "way_in").symlink_to(root / "data", target_is_directory=True)
     (root / "way_out").symlink_to(outside, target_is_directory=True)
     monkeypatch.setattr(resources, "resource_root", lambda: (root, "checkout"))
+    return root
+
+
+def test_a_path_reached_through_a_link_into_the_root_is_stated_relative(tmp_path, monkeypatch):
+    """Review 3 of PR #6380, finding H5: links are followed before the path is
+    compared with the root, so a link from outside into the root states the
+    path relative to the root."""
+    _linked_tree(tmp_path, monkeypatch)
 
     assert review_pack._pack_path(tmp_path / "way_in" / "bundle.txt") == "data/bundle.txt"
+
+
+def test_known_limitation_a_link_out_of_the_root_is_stated_as_given(tmp_path, monkeypatch):
+    """Pins a known limitation, not the intended behaviour (#6425, H5; #6447).
+
+    A link inside the root that points outside it is stated as given, which in
+    a pack is absolute and names the link. Whether that should become the
+    unresolved in-root spelling or the resolved target is undecided. A change
+    that decides it fails here on purpose: update this test with the
+    decision."""
+    root = _linked_tree(tmp_path, monkeypatch)
+
     assert review_pack._pack_path(root / "way_out" / "bundle.txt") == str(root / "way_out" / "bundle.txt")
 
 
