@@ -222,11 +222,13 @@ jobs:
     name: Python 3.12 / native case ${{ matrix.case }}
     runs-on: ubuntu-latest
     # Complete synthetic runs have a 160-minute attempt budget plus 20-25 minutes of setup.
+    # The retained full stalled-admission case also belongs here: its genuine
+    # reconstruction takes about an hour, outside ordinary PR shard budgets.
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        case: [native-public-correction, native-public-variant, native-public-pending]
+        case: [native-public-correction, native-public-variant, native-public-pending, native-public-stalled-admission]
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -455,7 +457,7 @@ jobs:
   # skip in any required test lane must make this aggregate fail (#1812, #2237).
   test:
     if: always()
-    needs: [python-tests, api-completion, sg2-completion, native-public-completion, offline-canary, offline-audit, offline-evaluation, schema-examples]
+    needs: [python-tests, api-completion, sg2-completion, native-public-completion, native-public-long, offline-canary, offline-audit, offline-evaluation, schema-examples]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -465,6 +467,7 @@ jobs:
           API_RESULT: ${{ needs.api-completion.result }}
           SG2_RESULT: ${{ needs.sg2-completion.result }}
           NATIVE_RESULT: ${{ needs.native-public-completion.result }}
+          LONG_NATIVE_RESULT: ${{ needs.native-public-long.result }}
           CANARY_RESULT: ${{ needs.offline-canary.result }}
           AUDIT_RESULT: ${{ needs.offline-audit.result }}
           EVALUATION_RESULT: ${{ needs.offline-evaluation.result }}
@@ -480,6 +483,8 @@ jobs:
           test "$EVALUATION_RESULT" = success
           if [ "$EVENT_NAME" = pull_request ]; then
             test "$BUILD_RESULT" = skipped
+            test "$LONG_NATIVE_RESULT" = skipped
           else
             test "$BUILD_RESULT" = success
+            test "$LONG_NATIVE_RESULT" = success
           fi

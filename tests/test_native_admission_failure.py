@@ -152,3 +152,96 @@ def test_shared_engine_stalled_admission_publishes_and_stops_timing(tmp_path, mo
     reserved = next(i for i, row in enumerate(rows) if row['boundary'] == 'attempt_reserved')
     assert [(row['boundary'], row.get('phase')) for row in rows[reserved + 1:]] == [
         ('reservation', 'end')]
+
+
+def test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_path(tmp_path, monkeypatch):
+    import json
+    import sys
+    import errno
+    import threading
+    from tests.test_native_shared_execution import make_case
+    from data_sheets_schema import native_shared_execution_orchestration as execute
+    from data_sheets_schema import native_execution_orchestration as engine
+    from data_sheets_schema import native_execution_authority_v2 as authority
+    from data_sheets_schema import native_pre_dispatch_timing as timing
+    monkeypatch.chdir(authority.ROOT)
+    case = make_case(tmp_path / 'shared-stalled-admission')
+    fifo = tmp_path / 'verification-no-writer'
+    os.mkfifo(fifo)
+    original = engine._execute_child
+    entered = []
+    traces = []
+    handoff = timing._handoff
+    def remember(trace):
+        traces.append(trace)
+        handoff(trace)
+    monkeypatch.setattr(timing, '_handoff', remember)
+    def stalled(controls, *args, **kwargs):
+        # The engine receives a restricted capability projection. Inject the
+        # test clock into its active source-loaded module, retaining every
+        # projected function and the real timer class/handler/check methods.
+        controls.require_complete()
+        runner = sys.modules['run_native_canary']
+        real_timer = runner.AdmissionTimer
+        real_popen = runner.subprocess.Popen
+        advance = [0]
+        original_verify = kwargs['verify_launch']
+        def timer(start_ns, *, seconds, clock):
+            return real_timer(start_ns, seconds=seconds, clock=lambda: clock() + advance[0])
+        def popen(argv, *positional, **named):
+            if list(argv) == list(args[0]):
+                pytest.fail('admission dispatched')
+            # Real verification may inspect local Git state through subprocess.
+            return real_popen(argv, *positional, **named)
+        def verify():
+            entered.append(True)
+            # Exercise the actual late registration.verified call sites. If
+            # finish() stops sealing the trace, these rows violate the check.
+            original_verify()
+            cancel = threading.Event()
+            def unblock_broken_timer():
+                if not cancel.wait(5):
+                    # If the timer regresses, release the FIFO so pytest fails
+                    # instead of consuming a whole CI job. Never use an alarm.
+                    while not cancel.is_set():
+                        try:
+                            fd = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+                        except OSError as error:
+                            if error.errno != errno.ENXIO:
+                                raise
+                            # The reader may not have entered yet, or the real
+                            # timer may have interrupted it at this boundary.
+                            cancel.wait(.01)
+                        else:
+                            os.close(fd)
+                            return
+            watchdog = threading.Thread(target=unblock_broken_timer, daemon=True)
+            watchdog.start()
+            try:
+                advance[0] = 1501 * 10**9
+                fd = os.open(fifo, os.O_RDONLY)
+                os.close(fd)
+                pytest.fail('stalled shared verification returned')
+            finally:
+                cancel.set()
+                watchdog.join(timeout=1)
+                assert not watchdog.is_alive()
+        with monkeypatch.context() as patch:
+            patch.setattr(runner, 'AdmissionTimer', timer)
+            patch.setattr(runner.subprocess, 'Popen', popen)
+            kwargs['verify_launch'] = verify
+            return original(controls, *args, **kwargs)
+    monkeypatch.setattr(engine, '_execute_child', stalled)
+    result = execute.synthetic_launch(case['raw'], **case['kwargs'])
+    assert entered == [True]
+    assert result['state'] == 'failed' and result['child_exit_code'] is None
+    assert result['first_stop'] == 'native admission deadline elapsed; child was not dispatched'
+    assert (case['root'] / 'native-attempt/transcript.jsonl').read_bytes() == b''
+    assert execute.read_final(case['raw']) == result
+    assert len(traces) == 1
+    assert traces[0]._persisted.wait(5)  # Only after outcome and readback.
+    path = case['root'] / ('host-pre-dispatch-' + execute.c.sha(case['raw']) + '.jsonl')
+    rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+    reserved = next(i for i, row in enumerate(rows) if row['boundary'] == 'attempt_reserved')
+    assert all(row['boundary'] == 'reservation' and row.get('phase') == 'end'
+               for row in rows[reserved + 1:])

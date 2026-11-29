@@ -3,7 +3,7 @@
 Opt in with ``python -m pytest -p utils.pytest_shard --ci-shard=1/4``.
 Every collected file belongs to exactly one shard; new tests need no CI edit.
 Keeping a file together avoids multiplying its module/class fixture setup.
-Explicit ``--ci-lane`` isolates seventy-five slow offline API, SG2 and native
+Explicit ``--ci-lane`` isolates slow offline API, SG2 and native
 cases while retaining the complete collected suite across the ordinary shards
 and case lanes.
 """
@@ -44,6 +44,10 @@ NATIVE_PUBLIC_CASE_LANES = {
     "test_actual_public_merged_omissions_and_all_chunk_statuses",
     "native-public-pending": "tests/test_native_pending_public_completion.py::"
     "test_pending_floor_public_completion_retains_diagnostic_reading",
+    # Keep the restored full authority path in main/manual's long native job;
+    # its focused admission/timing companion stays in the ordinary shards.
+    "native-public-stalled-admission": "tests/test_native_admission_failure.py::"
+    "test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_path",
 }
 # Failure cases share the expensive native fixture and each need their own lane.
 NATIVE_FAILURE_CASE_LANES = {

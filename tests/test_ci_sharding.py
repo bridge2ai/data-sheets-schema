@@ -1,7 +1,7 @@
 """A CI split must execute every test exactly once and retain failures."""
 
 from collections import Counter
-from itertools import product
+from itertools import chain, product
 from pathlib import Path
 import os
 import json
@@ -17,8 +17,12 @@ from utils.pytest_shard import API_CASE_LANES, SG2_CASE_LANES, NATIVE_CASE_LANES
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
+DIRECT_LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
+LONG_NATIVE_LANES = (*DIRECT_LONG_NATIVE_LANES, 'native-public-stalled-admission')
 SHORT_NATIVE_LANES = tuple(lane for lane in NATIVE_CASE_LANES if lane not in LONG_NATIVE_LANES)
+FAST_STALLED_ADMISSION = ('tests/test_native_admission_failure.py::'
+                          'test_shared_engine_stalled_admission_publishes_and_stops_timing')
+FULL_STALLED_ADMISSION = FAST_STALLED_ADMISSION + '_full_shared_path'
 
 
 def _run(root, *args):
@@ -59,7 +63,7 @@ def _assert_complete_partition(tmp_path, weighted, total, lanes=False):
     whole = _run(tmp_path, "--junitxml=all.xml")
     assert whole.returncode == 0, whole.stdout + whole.stderr
     expected = _cases(tmp_path / "all.xml")
-    assert sum(expected.values()) == (178 + len(DEDICATED_CASE_LANES) if lanes else 172)
+    assert sum(expected.values()) == (179 + len(DEDICATED_CASE_LANES) if lanes else 172)
     flags = []
     if weighted:
         # Only about half the files have timings. Untimed files must still run;
@@ -173,14 +177,31 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
     assert gate["if"] == "always()"
     assert set(gate["needs"]) == {
         "python-tests", "api-completion", "sg2-completion", "native-public-completion",
-        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples"
+        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "native-public-long"
     }
     step = gate["steps"][0]
+    assert step["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
+    conditional = step["run"].split('if [ "$EVENT_NAME" = pull_request ]; then\n', 1)[1]
+    pull_branch, other_branch = conditional.split("\nelse\n", 1)
+    other_branch = other_branch.split("\nfi", 1)[0]
+    assert [line.strip() for line in pull_branch.splitlines()].count('test "$LONG_NATIVE_RESULT" = skipped') == 1
+    assert [line.strip() for line in other_branch.splitlines()].count('test "$LONG_NATIVE_RESULT" = success') == 1
+    original_needs = [job for job in gate["needs"] if job != "native-public-long"]
     statuses = ("success", "failure", "cancelled", "skipped")
     for event in ("pull_request", "push", "workflow_dispatch"):
         inputs, expected, combinations = [], [], []
-        for outcomes in product(statuses, repeat=len(gate["needs"])):
-            results = dict(zip(gate["needs"], outcomes))
+        expected_build = "skipped" if event == "pull_request" else "success"
+        # Preserve the complete old eight-dependency truth table, with the
+        # new conditional dependency satisfied, without multiplying by four.
+        existing = (dict(zip(original_needs, outcomes), **{"native-public-long": expected_build})
+                    for outcomes in product(statuses, repeat=len(original_needs)))
+        wrong_long = []
+        for status in statuses:
+            if status != expected_build:
+                results = dict.fromkeys(original_needs, "success")
+                results["schema-examples"] = expected_build
+                wrong_long.append({**results, "native-public-long": status})
+        for results in chain(existing, wrong_long):
             expressions = {"${{ github.event_name }}": event}
             expressions.update({f"${{{{ needs.{job}.result }}}}": result
                                 for job, result in results.items()})
@@ -189,12 +210,12 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
             bindings = {name: expressions[value] for name, value in step["env"].items()}
             inputs.append("export " + " ".join(f"{name}={shlex.quote(value)}"
                                                for name, value in bindings.items()))
-            expected_build = "skipped" if event == "pull_request" else "success"
             expected.append(
                 all(results[job] == "success" for job in
                     ("python-tests", "api-completion", "sg2-completion", "native-public-completion",
                      "offline-canary", "offline-audit", "offline-evaluation"))
                 and results["schema-examples"] == expected_build
+                and results["native-public-long"] == expected_build
             )
             combinations.append(results)
         # Preserve the exhaustive truth table without 196,608 shell startups.
@@ -314,6 +335,10 @@ def _lane_fixture(root, *, body="assert True", decorator="", fixture="", target=
                 args = ""
             text += (decorator if own else "") + f"def {name}({args}):\n    "
             text += (body if own else "assert True") + "\n"
+        if relative == FAST_STALLED_ADMISSION.split("::", 1)[0]:
+            # Exercise case-level separation even when the fast and full
+            # admission controls share one physical file.
+            text += f"def {FAST_STALLED_ADMISSION.split('::', 1)[1]}(): assert True\n"
         (root / relative).write_text(text)
     return path
 
@@ -377,7 +402,8 @@ def test_missing_dedicated_target_cannot_disappear_from_any_lane(tmp_path, lane)
      "@pytest.fixture\ndef broken():\n    yield\n    raise RuntimeError('teardown failure')\n", 1),
     ("pytest.exit('preserve actual exit', returncode=17)", "", "", 17),
 ])
-@pytest.mark.parametrize("lane", ["routing-dispatch", *SG2_CASE_LANES, "native-public-correction", "native-failure-16",
+@pytest.mark.parametrize("lane", ["routing-dispatch", *SG2_CASE_LANES, "native-public-correction",
+                                  "native-public-stalled-admission", "native-failure-16",
                                   "native-capacity-05", "native-retention-changing",
                                   *[f"native-capacity-{n}" for n in range(34, 46)]])
 def test_dedicated_case_requires_real_unqualified_pass(tmp_path, body, decorator, fixture, code, lane):
@@ -501,6 +527,40 @@ def test_g2_full_fixture_cases_have_exact_dedicated_lanes(tmp_path):
     assert not set(expected).intersection(split["ordinary"])
 
 
+@pytest.mark.parametrize("total", [8, 12])
+def test_actual_stalled_admission_nodes_keep_distinct_ci_owners(tmp_path, total):
+    result = _run(ROOT, FAST_STALLED_ADMISSION.split("::", 1)[0],
+                  "--collect-only", f"--basetemp={tmp_path / 'collection'}")
+    assert result.returncode == 0, result.stdout + result.stderr
+    collected = [line for line in result.stdout.splitlines()
+                 if line.startswith("tests/") and "::" in line]
+    counts = Counter(collected)
+    assert counts[FAST_STALLED_ADMISSION] == counts[FULL_STALLED_ADMISSION] == 1
+    assert NATIVE_CASE_LANES["native-public-stalled-admission"] == FULL_STALLED_ADMISSION
+    # Seed the other required lane declarations, retaining every actually
+    # collected admission occurrence exactly once.
+    nodes = [*DEDICATED_CASE_LANES.values(),
+             *(node for node in collected if node not in DEDICATED_CASE_LANES.values())]
+    split = partition_lanes(nodes)
+    assert split["native-public-stalled-admission"] == [FULL_STALLED_ADMISSION]
+    assert FAST_STALLED_ADMISSION in split["ordinary"]
+    assert FULL_STALLED_ADMISSION not in split["ordinary"]
+    weights = read_weights(ROOT / "utils/ci_test_durations.json",
+                           estimates_path=ROOT / "utils/ci_scheduling_estimates.json")
+    assignments = balanced_files((node.split("::", 1)[0] for node in split["ordinary"]),
+                                 total, weights)
+    ordinary_shards = [[node for node in split["ordinary"]
+                        if assignments[node.split("::", 1)[0]] == index]
+                       for index in range(1, total + 1)]
+    assert sum(shard.count(FAST_STALLED_ADMISSION) for shard in ordinary_shards) == 1
+    assert not any(FULL_STALLED_ADMISSION in shard for shard in ordinary_shards)
+    owned = Counter(node for shard in ordinary_shards for node in shard)
+    for lane, selected in split.items():
+        if lane != "ordinary":
+            owned.update(selected)
+    assert owned == Counter(nodes)
+
+
 def test_long_native_cases_are_required_only_for_main_and_manual_ci():
     from data_sheets_schema.native_execution_registration_v2 import required_checks
     workflow = yaml.load((ROOT / ".github/workflows/main.yaml").read_text(), Loader=yaml.BaseLoader)
@@ -508,7 +568,19 @@ def test_long_native_cases_are_required_only_for_main_and_manual_ci():
     assert workflow["on"]["push"]["branches"] == ["main"]
     long_checks = {"Python 3.12 / native case " + lane for lane in LONG_NATIVE_LANES}
     assert not long_checks.intersection(required_checks("pull_request"))
+    direct_checks = {"Python 3.12 / native case " + lane for lane in DIRECT_LONG_NATIVE_LANES}
     for event in ("push", "workflow_dispatch"):
-        assert long_checks.issubset(required_checks(event))
+        assert direct_checks.issubset(required_checks(event))
+    # The source-pinned check roster keeps its original three direct long
+    # checks. The new lane is mandatory through the already-required aggregate.
+    gate = workflow["jobs"]["test"]
+    assert "native-public-long" in gate["needs"]
+    assert gate["steps"][0]["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
+    long_job = workflow["jobs"]["native-public-long"]
+    assert long_job["if"] == "github.event_name != 'pull_request'"
+    assert long_job["strategy"]["matrix"]["case"] == list(LONG_NATIVE_LANES)
+    for event in ("pull_request", "push", "workflow_dispatch"):
+        assert "test" in required_checks(event)
+        assert "Python 3.12 / native case native-public-stalled-admission" not in required_checks(event)
     assert set(SHORT_NATIVE_LANES).isdisjoint(LONG_NATIVE_LANES)
     assert set(SHORT_NATIVE_LANES) | set(LONG_NATIVE_LANES) == set(NATIVE_CASE_LANES)
