@@ -144,11 +144,12 @@ def test_the_launch_lines_are_read_from_the_launch_records_and_never_print_the_a
     address = "someone" + "\x40" + "example.org"
     for directory, key, body in (
             ("one", first, "claude code: 9.9.1 (Claude Code)\naccount: someone\ndelivery: one prompt (claude -p)\n"
-                           "environment: HOME=/Users/someone/elsewhere, nothing else\n"),
+                           "environment: HOME=/Users/someone/elsewhere, nothing else\n"
+                           'advisor tool: off, as "/home/someone/.config" says\n'),
             ("two", second, "claude code: 9.9.2 (Claude Code) (/opt/tool/bin/claude)\naccount: someone-else\n"
                             "settings: project only (--setting-sources project): nothing else\n"
                             f"auto-memory: kept by {address}\n"
-                            "launched by: scripts/adhoc/run_fixture.sh 2026-01-01 model-x high 1\n")):
+                            "launched by: bash scripts/adhoc/run_fixture.sh 2026-01-01 model-x high 1\n")):
         (tmp_path / directory).mkdir()
         (tmp_path / directory / f"P_{arms[key][1]}_rep1.launch.txt").write_text(body, encoding="utf-8")
 
@@ -160,6 +161,7 @@ def test_the_launch_lines_are_read_from_the_launch_records_and_never_print_the_a
     assert "| launcher | not stated | scripts/adhoc/run_fixture.sh |" in text   # the script, not its arguments
     # a value outside the parentheses that names a home directory or carries an address is withheld
     assert "| environment | withheld (names a home directory or an address) | not stated |" in text
+    assert "| advisor tool | withheld (names a home directory or an address) | not stated |" in text  # quoted
     assert "| auto-memory | not stated | withheld (names a home directory or an address) |" in text
     assert "someone" not in text and "/opt/tool" not in text and "account" not in text
     assert "/Users/" not in text and "\x40" not in text and "model-x" not in text
@@ -225,11 +227,33 @@ def test_the_score_note_names_where_the_evaluations_are_and_only_while_every_cel
     assert f"- `data/evaluation_llm/rubric10_semantic/another_instrument/`: 2 of {arms[first][0]}" in text
     assert ("- `data/evaluation_repeats/instrument/scoring_rep2/rubric10_semantic/`: "
             f"1 of {arms[second][0]}") in text
-    assert "label_aware/`:" not in text and "rep9" not in text and "2000-01-01" not in text
+    assert "label_aware/`:" not in text                 # the tables' own directory is not listed
+    assert text.count("\n- `") == 2                     # two directories; the other series' file is in neither count
     scored = {"rubric10": {key: {project: [] for project in m.PROJECTS} for key, *_ in m.ARMS}}
     scored["rubric10"][second][m.PROJECTS[0]] = [{"total": 1, "max": 50}]
     assert m.recent_score_note(scored, root=tmp_path) == []              # a score in a cell: no "no score" sentence
-    assert "No evaluation of these arms is in this tree." in "\n".join(m.recent_score_note(empty, root=tmp_path / "absent"))
+    assert "No rubric evaluation of these arms is under" in "\n".join(m.recent_score_note(empty, root=tmp_path / "absent"))
+
+
+def test_the_bases_name_each_arms_evaluators_from_the_scores_and_the_arms_without_a_score(monkeypatch):
+    m = _module()
+    monkeypatch.setattr(m, "ARMS", (("a", "arm A", "a-prefix", "offline", "reps"),
+                                    ("b", "arm B", "b-prefix", "offline", "reps"),
+                                    ("c", "arm C", "c-prefix", "offline", "reps"),
+                                    ("d", "arm D", "d-prefix", "offline", "reps")))
+    one, two = m.PROJECTS[0], m.PROJECTS[1]
+    scores = {rubric: {key: {project: [] for project in m.PROJECTS} for key in "abcd"} for rubric in ("rubric10", "rubric20")}
+    scores["rubric10"]["a"][one] = [{"evaluator": "judge-1"}]
+    scores["rubric20"]["b"][two] = [{"evaluator": "judge-2"}]
+    scores["rubric10"]["c"][one] = [{"evaluator": "judge-1"}, {"evaluator": "judge-2"}]
+
+    clause = m._evaluators_clause(scores)
+
+    assert " Scored by `judge-1`: arm A." in clause
+    assert " Scored by `judge-2`: arm B." in clause                  # a score on another project and rubric counts
+    assert " Scored by `judge-1` and `judge-2`: arm C." in clause
+    assert clause.endswith(" No score is shown for: arm D.")
+    assert "Fable" not in clause                                       # no evaluator is typed
 
 
 @pytest.mark.corpus
@@ -263,9 +287,8 @@ def test_the_committed_note_carries_the_section_and_says_why_the_score_cells_are
     assert fields(rest) == ["checkout-relative toolchain", "complete recorder line", "playbooks consumed",
                             "render specification version", "reviewer"]
     assert "| Claude Code version |" in rest       # how the sessions were started, from the launch records
-    assert m.RECENT_SCORE_OPENING in text
-    # ... and only because the cells are empty: every v9 cell of both rubric tables is a dash
-    heading, columns, checked = "", None, 0
+    # the sentence is in the note exactly when every v9 cell of both rubric tables is a dash
+    heading, columns, cells_seen = "", None, []
     for line in text.splitlines():
         if line.startswith("## "):
             heading, columns = line, None
@@ -274,11 +297,11 @@ def test_the_committed_note_carries_the_section_and_says_why_the_score_cells_are
             columns = [header.index(displays[key]) for key in m.RECENT_ARMS]
         elif columns and line.startswith("| ") and not line.startswith("|---"):
             cells = [cell.strip() for cell in line.strip("|").split("|")]
-            assert all(cells[i] == "–" for i in columns), line
-            checked += 1
+            cells_seen += [cells[i] for i in columns]
         elif not line.startswith("|"):
             columns = None
-    assert checked >= 2 * len(m.PROJECTS)                 # both rubric tables, every project row
+    assert len(cells_seen) >= 2 * len(m.PROJECTS) * len(m.RECENT_ARMS)     # both rubric tables, every project row
+    assert (m.RECENT_SCORE_OPENING in text) == all(cell == "–" for cell in cells_seen)
     for project in m.RECENT_ONLY_PROJECTS:
         assert f"### {project}, the two v9 arms only" in section
         before = text[:start]

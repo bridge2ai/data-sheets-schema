@@ -214,7 +214,8 @@ RECENT_LAUNCH_LINES = (("Claude Code version", "claude code"), ("delivery", "del
                        ("settings sources", "settings"), ("permission mode", "permission mode"),
                        ("auto-memory", "auto-memory"), ("environment", "environment"),
                        ("launcher", "launched by"))
-LAUNCH_VALUE_WITHHELD = re.compile(r"(?:^|[\s=:(])(?:/Users/|/home/|~/)|\x40")
+LAUNCH_VALUE_WITHHELD = re.compile(r"/Users/|/home/|~[\w.-]*/|\x40|%40|\N{FULLWIDTH COMMERCIAL AT}",
+                                   re.IGNORECASE)
 
 
 def _rep_tag(label: str) -> str:
@@ -1620,10 +1621,9 @@ def render_markdown(data, scores, *, attainability=None, ancestor_diagnostics=Fa
              "- rubric scores: `data/evaluation_llm/rubric{10,20}_semantic/label_aware/`. "
              "The v7 production and v8 arms were scored by `claude-opus-5[1m]` on "
              "2026-09-08; their superseded `claude-fable-5` scores are kept under "
-             "`label_aware/superseded_fable5/`, outside this glob. **Every other arm "
-             "with a score in these tables is still Fable 5**, so a rubric row compares one evaluator "
-             "within v7/v8 and a different one across the older arms — an "
-             "evaluator is an instrument (#1058)." + _unscored_arms_clause(scores) + " N/A exclusions are evaluator "
+             "`label_aware/superseded_fable5/`, outside this glob." + _evaluators_clause(scores)
+             + " A rubric row that spans two evaluators compares two instruments — an "
+             "evaluator is an instrument (#1058). N/A exclusions are evaluator "
              "judgements, so adjusted maxima can differ between comparable "
              "records, The Element 4 gate resolved both ways on CM4AI until 2026-09-08; it is now stated per sub-element and those six were rescored (#1060), so the CM4AI rubric10 cells here are not comparable to any figure quoted before that date.",
              "- removals without a finding (all phases, the reconcile_full share and the "
@@ -1733,13 +1733,24 @@ def render_markdown(data, scores, *, attainability=None, ancestor_diagnostics=Fa
     return "\n".join(lines)
 
 
-def _unscored_arms_clause(scores) -> str:
-    """Names the registered arms that have no score in the rubric tables, so
-    that the Bases sentence about evaluators is not read as covering them."""
-    unscored = [display for key, display, *_ in ARMS
-                if not any(scores.get(rubric, {}).get(key, {}).get(project)
-                           for rubric in scores for project in PROJECTS)]
-    return f" No score is shown for: {'; '.join(unscored)}." if unscored else ""
+def _evaluators_clause(scores) -> str:
+    """Who scored what the rubric tables show, read from each score's own
+    `evaluator`: one sentence per set of evaluators naming the arms scored by
+    it, then the registered arms with no score at all."""
+    groups: dict[tuple[str, ...], list[str]] = {}
+    unscored = []
+    for key, display, *_ in ARMS:
+        found = {s.get("evaluator") or "unrecorded" for rubric in scores for project in PROJECTS
+                 for s in scores.get(rubric, {}).get(key, {}).get(project, [])}
+        if found:
+            groups.setdefault(tuple(sorted(found)), []).append(display)
+        else:
+            unscored.append(display)
+    text = ""
+    for names, arms in groups.items():
+        who = " and ".join(f"`{name}`" for name in names)
+        text += f" Scored by {who}: {'; '.join(arms)}."
+    return text + (f" No score is shown for: {'; '.join(unscored)}." if unscored else "")
 
 
 def _recent_evaluation_locations(arms, root: Path) -> list[tuple[str, dict[str, int]]]:
@@ -1748,7 +1759,8 @@ def _recent_evaluation_locations(arms, root: Path) -> list[tuple[str, dict[str, 
     per arm. A file belongs to an arm when its name carries the arm's label
     prefix, or the prefix's date tag (up to its first underscore) followed by
     a replicate, as in `AI_READI_2026-11-22b_rep1_evaluation.json`."""
-    tables = {root / path.relative_to(ROOT) for path in EVAL_DIRS.values()}
+    tables = {root / path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+              for path in EVAL_DIRS.values()}
     patterns = {}
     for key in RECENT_ARMS:
         prefix = arms.get(key, (None, None))[1]
@@ -1787,9 +1799,10 @@ def recent_score_note(scores, root: Path | None = None) -> list[str]:
             "comparable with the columns above, so none is pooled into these tables, and this report "
             "does not read them.")
     locations = _recent_evaluation_locations(arms, ROOT if root is None else root)
+    where = "`data/evaluation_llm/` or `data/evaluation_repeats/`"
     if not locations:
-        return [text + " No evaluation of these arms is in this tree.", ""]
-    lines = [text + " Evaluations of these arms in this tree, by directory:", ""]
+        return [text + f" No rubric evaluation of these arms is under {where}.", ""]
+    lines = [text + f" Rubric evaluations of these arms under {where}, by directory:", ""]
     for directory, counts in locations:
         lines.append(f"- `{directory}/`: " + "; ".join(
             f"{counts[key]} of {arms[key][0]}" for key in RECENT_ARMS if key in counts))
@@ -2005,7 +2018,9 @@ def recent_launch_lines(arms, root: Path | None = None) -> list[str]:
                             value = number.group(0) if number else value
                         value = value.split(" (", 1)[0].strip()
                         if name == "launched by" and value:
-                            value = value.split()[0]
+                            tokens = value.split()  # the script, not an interpreter or env before it
+                            value = next((token for token in tokens if "/" in token
+                                          or token.endswith((".sh", ".py"))), tokens[0])
                         if LAUNCH_VALUE_WITHHELD.search(value):
                             value = "withheld (names a home directory or an address)"
                         values.add(value)
