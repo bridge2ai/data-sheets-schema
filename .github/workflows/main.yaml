@@ -62,41 +62,11 @@ jobs:
           --durations=25 -n logical --maxprocesses=4 --dist load --maxschedchunk=1
           --junitxml=test-results/pytest.xml
 
-      # No test may add, change or leave an ignored path under notes/ (#3772);
-      # tests/conftest.py also checks each run. Before the notes/ jobs below,
-      # which run outside tests/ and are not covered. tests/ and utils/ hold
-      # no bytecode either, given the prefix above (#3866).
-      - name: Require the suite to leave notes/, tests/ and utils/ untouched
-        run: |
-          changed="$(git status --ignored --porcelain -- notes/ tests/ utils/)"
-          test -z "$changed" || { printf '%s\n' "$changed"; exit 1; }
-
-      - name: Preserve test results and per-test timings
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tests-py${{ matrix.python-version }}-shard${{ matrix.shard }}
-          path: test-results/*.xml
-          retention-days: 14
-
-  # Process-directed signal controls must not share an xdist receiver thread.
-  # The shared partition removes the whole module from both ordinary lanes.
-  replacement-signals:
-    name: Python 3.12 / first-scoring replacement signals
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Initialise the FAIRSCAPE models submodule
-        run: git submodule update --init fairscape_models
-      - name: Set up the cached project environment
-        uses: ./.github/actions/setup-project
-        with:
-          python-version: "3.12"
+      # Process-directed signal controls run in a fresh process after xdist
+      # exits. The shared partition removes the whole module from every shard;
+      # shard 1 owns this isolated step on PR, main and manual runs.
       - name: Run replacement controls with one ambient OS thread
+        if: matrix.shard == 1
         timeout-minutes: 3
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
@@ -107,18 +77,24 @@ jobs:
           poetry run python -m pytest tests/test_first_root_scope_replacement.py \
             -v -p no:cacheprovider -p no:xdist \
             -p utils.pytest_shard --ci-lane=first-scoring-signals \
-            --durations=25 --junitxml=test-results/pytest.xml \
-            2>&1 | tee test-results/pytest.log
-      - name: Require the controls to leave notes/, tests/ and utils/ untouched
+            --durations=25 --junitxml=test-results/replacement-signals.xml \
+            2>&1 | tee test-results/replacement-signals.log
+
+      # No test may add, change or leave an ignored path under notes/ (#3772);
+      # tests/conftest.py also checks each run. Before the notes/ jobs below,
+      # which run outside tests/ and are not covered. tests/ and utils/ hold
+      # no bytecode either, given the prefix above (#3866).
+      - name: Require the suite to leave notes/, tests/ and utils/ untouched
         if: always()
         run: |
           changed="$(git status --ignored --porcelain -- notes/ tests/ utils/)"
           test -z "$changed" || { printf '%s\n' "$changed"; exit 1; }
-      - name: Preserve results and thread-guard evidence
+
+      - name: Preserve test results and per-test timings
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tests-py3.12-first-scoring-signals
+          name: tests-py${{ matrix.python-version }}-shard${{ matrix.shard }}
           path: test-results/*
           retention-days: 14
 
@@ -498,14 +474,13 @@ jobs:
   # skip in any required test lane must make this aggregate fail (#1812, #2237).
   test:
     if: always()
-    needs: [python-tests, replacement-signals, api-completion, sg2-completion, native-public-completion, offline-canary, offline-audit, offline-evaluation, schema-examples]
+    needs: [python-tests, api-completion, sg2-completion, native-public-completion, offline-canary, offline-audit, offline-evaluation, schema-examples]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require every applicable job to pass
         env:
           PYTHON_RESULT: ${{ needs.python-tests.result }}
-          REPLACEMENT_RESULT: ${{ needs.replacement-signals.result }}
           API_RESULT: ${{ needs.api-completion.result }}
           SG2_RESULT: ${{ needs.sg2-completion.result }}
           NATIVE_RESULT: ${{ needs.native-public-completion.result }}
@@ -516,7 +491,6 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           test "$PYTHON_RESULT" = success
-          test "$REPLACEMENT_RESULT" = success
           test "$API_RESULT" = success
           test "$SG2_RESULT" = success
           test "$NATIVE_RESULT" = success

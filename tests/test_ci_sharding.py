@@ -5,6 +5,7 @@ from itertools import product
 from pathlib import Path
 import os
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -20,6 +21,12 @@ from utils.pytest_signal_lane import SIGNAL_FILE, SIGNAL_LANE
 ROOT = Path(__file__).resolve().parents[1]
 LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
 SHORT_NATIVE_LANES = tuple(lane for lane in NATIVE_CASE_LANES if lane not in LONG_NATIVE_LANES)
+
+
+def _workflow_step(job, name):
+    matches = [step for step in job["steps"] if step.get("name") == name]
+    assert len(matches) == 1, name
+    return matches[0]
 
 
 def _run(root, *args):
@@ -188,24 +195,14 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
     assert gate["if"] == "always()"
     assert set(gate["needs"]) == {
         "python-tests", "api-completion", "sg2-completion", "native-public-completion",
-        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "replacement-signals"
+        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples"
     }
     step = gate["steps"][0]
-    assert step["env"]["REPLACEMENT_RESULT"] == "${{ needs.replacement-signals.result }}"
-    assert step["run"].splitlines().count('test "$REPLACEMENT_RESULT" = success') == 1
-    original_needs = [job for job in gate["needs"] if job != "replacement-signals"]
     statuses = ("success", "failure", "cancelled", "skipped")
     for event in ("pull_request", "push", "workflow_dispatch"):
         inputs, expected, combinations = [], [], []
-        combinations_to_check = [dict(zip(original_needs, outcomes), **{"replacement-signals": "success"})
-                                 for outcomes in product(statuses, repeat=len(original_needs))]
-        # The new literal check is independent. Keep the full old truth table
-        # with its success value and exercise each new failure on passing peers.
-        for status in statuses[1:]:
-            results = dict.fromkeys(original_needs, "success")
-            results["schema-examples"] = "skipped" if event == "pull_request" else "success"
-            combinations_to_check.append({**results, "replacement-signals": status})
-        for results in combinations_to_check:
+        for outcomes in product(statuses, repeat=len(gate["needs"])):
+            results = dict(zip(gate["needs"], outcomes))
             expressions = {"${{ github.event_name }}": event}
             expressions.update({f"${{{{ needs.{job}.result }}}}": result
                                 for job, result in results.items()})
@@ -220,7 +217,6 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
                     ("python-tests", "api-completion", "sg2-completion", "native-public-completion",
                      "offline-canary", "offline-audit", "offline-evaluation"))
                 and results["schema-examples"] == expected_build
-                and results["replacement-signals"] == "success"
             )
             combinations.append(results)
         # Preserve the exhaustive truth table without 196,608 shell startups.
@@ -238,6 +234,76 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
         assert len(actual) == len(expected)
         for code, passed, combination in zip(actual, expected, combinations):
             assert (code == "0") == passed, (event, combination, code)
+
+
+@pytest.mark.parametrize("event", ["pull_request", "push", "workflow_dispatch"])
+def test_signal_controls_run_once_in_existing_shard_job_for_every_event(event):
+    jobs = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())["jobs"]
+    assert "replacement-signals" not in jobs
+    job = jobs["python-tests"]
+    step = _workflow_step(job, "Run replacement controls with one ambient OS thread")
+    owners = [(name, other) for name, spec in jobs.items() for other in spec.get("steps", [])
+              if f"--ci-lane={SIGNAL_LANE}" in other.get("run", "")]
+    assert owners == [("python-tests", step)]
+    assert "if" not in job and "continue-on-error" not in job
+    assert step["if"] == "matrix.shard == 1"
+    assert "continue-on-error" not in step
+    matrix = job["strategy"]["matrix"]
+    assert set(matrix) == {"python-version", "shard"}
+    match = re.fullmatch(
+        r"\$\{\{ fromJSON\(github\.event_name == 'pull_request' && '(\[[^']+\])' \|\| '(\[[^']+\])'\) \}\}",
+        matrix["shard"])
+    assert match is not None
+    shards = json.loads(match[1] if event == "pull_request" else match[2])
+    assert shards == list(range(1, 13 if event == "pull_request" else 9))
+    scheduled = [(version, shard) for version, shard in product(matrix["python-version"], shards)
+                 if shard == 1]
+    assert scheduled == [("3.12", 1)]
+
+
+def test_signal_workflow_step_retains_isolation_timeout_and_separate_evidence():
+    job = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())["jobs"]["python-tests"]
+    ordinary = _workflow_step(job, "Run the suite shard including corpus checks")
+    step = _workflow_step(job, "Run replacement controls with one ambient OS thread")
+    clean = _workflow_step(job, "Require the suite to leave notes/, tests/ and utils/ untouched")
+    upload = _workflow_step(job, "Preserve test results and per-test timings")
+    assert job["runs-on"] == "ubuntu-latest"
+    assert step["timeout-minutes"] == 3
+    assert step["env"] == {"PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+                           "PYTHONPYCACHEPREFIX": "${{ runner.temp }}/d4d-tests-pycache"}
+    command = shlex.split(step["run"].replace("\\\n", " "))
+    start, end = command.index("poetry"), command.index("2>&1")
+    assert command[start:end] == ["poetry", "run", "python", "-m", "pytest", SIGNAL_FILE,
+        "-v", "-p", "no:cacheprovider", "-p", "no:xdist", "-p", "utils.pytest_shard",
+        f"--ci-lane={SIGNAL_LANE}", "--durations=25", "--junitxml=test-results/replacement-signals.xml"]
+    assert command[end:] == ["2>&1", "|", "tee", "test-results/replacement-signals.log"]
+    assert "--junitxml=test-results/pytest.xml" in shlex.split(ordinary["run"])
+    assert "--ci-lane=ordinary" in shlex.split(ordinary["run"])
+    assert job["steps"].index(ordinary) < job["steps"].index(step) < job["steps"].index(clean)
+    assert clean["if"] == upload["if"] == "always()"
+    assert job["steps"].index(clean) < job["steps"].index(upload)
+    assert upload["uses"] == "actions/upload-artifact@v4"
+    assert upload["with"] == {
+        "name": "tests-py${{ matrix.python-version }}-shard${{ matrix.shard }}",
+        "path": "test-results/*", "retention-days": 14}
+
+
+@pytest.mark.parametrize("status", [0, 1, 4, 5, 124])
+def test_signal_workflow_pipeline_preserves_pytest_failure_status_and_log(tmp_path, status):
+    job = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())["jobs"]["python-tests"]
+    step = _workflow_step(job, "Run replacement controls with one ambient OS thread")
+    # Exercise the actual shell pipeline: a successful tee must not hide a
+    # failed, refused, empty or timed-out pytest command. Skip/xfail conversion
+    # to failure is separately exercised through the real signal-lane plugin.
+    fake_poetry = ('poetry() {\n  printf "synthetic pytest exit %s\\n" "$PYTEST_STATUS"\n'
+                   '  return "$PYTEST_STATUS"\n}\n')
+    result = subprocess.run(["bash", "-e", "-c", fake_poetry + step["run"]], cwd=tmp_path,
+                            env=dict(os.environ, PYTEST_STATUS=str(status)),
+                            capture_output=True, text=True, timeout=10)
+    assert result.returncode == status, result.stdout + result.stderr
+    expected = f"synthetic pytest exit {status}\n"
+    assert result.stdout == expected
+    assert (tmp_path / "test-results/replacement-signals.log").read_text() == expected
 
 
 def test_offline_canary_retains_complete_commands_and_independent_job_budget():
@@ -617,11 +683,12 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
         "--durations=25", "--junitxml=test-results/pytest.xml"]
     assert "set -o pipefail" in case["run"] and "| tee test-results/pytest.log" in case["run"]
     assert clean["if"] == "always()"
-    assert clean["run"] == jobs["python-tests"]["steps"][4]["run"]
+    assert clean["run"] == _workflow_step(
+        jobs["python-tests"], "Require the suite to leave notes/, tests/ and utils/ untouched")["run"]
     assert upload["if"] == "always()" and upload["uses"] == "actions/upload-artifact@v4"
     assert upload["with"] == {"name": "tests-py3.12-" + artifact + "-${{ matrix.case }}",
                               "path": "test-results/*", "retention-days": 14}
-    ordinary = jobs["python-tests"]["steps"][3]["run"]
+    ordinary = _workflow_step(jobs["python-tests"], "Run the suite shard including corpus checks")["run"]
     assert shlex.split(ordinary).count("--ci-lane=ordinary") == 1
     assert jobs["python-tests"]["strategy"]["matrix"]["shard"] == (
         "${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]' || '[1, 2, 3, 4, 5, 6, 7, 8]') }}")
