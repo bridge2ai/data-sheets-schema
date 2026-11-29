@@ -59,6 +59,7 @@ jobs:
           poetry run python -m pytest tests -v -p no:cacheprovider
           -p utils.pytest_shard --ci-shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && 12 || 8 }}
           --ci-shard-timings=utils/ci_test_durations.json --ci-lane=ordinary
+          --ci-event=${{ github.event_name }}
           --durations=25 -n logical --maxprocesses=4 --dist load --maxschedchunk=1
           --junitxml=test-results/pytest.xml
 
@@ -222,13 +223,11 @@ jobs:
     name: Python 3.12 / native case ${{ matrix.case }}
     runs-on: ubuntu-latest
     # Complete synthetic runs have a 160-minute attempt budget plus 20-25 minutes of setup.
-    # The retained full stalled-admission case also belongs here: its genuine
-    # reconstruction takes about an hour, outside ordinary PR shard budgets.
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        case: [native-public-correction, native-public-variant, native-public-pending, native-public-stalled-admission]
+        case: [native-public-correction, native-public-variant, native-public-pending]
     steps:
       - name: Check out repository
         uses: actions/checkout@v5

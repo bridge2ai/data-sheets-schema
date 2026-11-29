@@ -13,16 +13,18 @@ import xml.etree.ElementTree as ET
 import pytest
 import yaml
 
-from utils.pytest_shard import API_CASE_LANES, SG2_CASE_LANES, NATIVE_CASE_LANES, DEDICATED_CASE_LANES, balanced_files, partition_lanes, read_weights, shard_for
+from utils.pytest_shard import (
+    API_CASE_LANES, SG2_CASE_LANES, NATIVE_CASE_LANES, DEDICATED_CASE_LANES,
+    CI_EVENTS, STALLED_ADMISSION_FILE, FULL_STALLED_ADMISSION, STALLED_ADMISSION_SECONDS,
+    balanced_files, ordinary_assignments, ordinary_weights, partition_lanes, read_weights, shard_for,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DIRECT_LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
-LONG_NATIVE_LANES = (*DIRECT_LONG_NATIVE_LANES, 'native-public-stalled-admission')
+LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
 SHORT_NATIVE_LANES = tuple(lane for lane in NATIVE_CASE_LANES if lane not in LONG_NATIVE_LANES)
 FAST_STALLED_ADMISSION = ('tests/test_native_admission_failure.py::'
                           'test_shared_engine_stalled_admission_publishes_and_stops_timing')
-FULL_STALLED_ADMISSION = FAST_STALLED_ADMISSION + '_full_shared_path'
 
 
 def _run(root, *args):
@@ -63,7 +65,7 @@ def _assert_complete_partition(tmp_path, weighted, total, lanes=False):
     whole = _run(tmp_path, "--junitxml=all.xml")
     assert whole.returncode == 0, whole.stdout + whole.stderr
     expected = _cases(tmp_path / "all.xml")
-    assert sum(expected.values()) == (179 + len(DEDICATED_CASE_LANES) if lanes else 172)
+    assert sum(expected.values()) == (181 + len(DEDICATED_CASE_LANES) if lanes else 172)
     flags = []
     if weighted:
         # Only about half the files have timings. Untimed files must still run;
@@ -335,11 +337,13 @@ def _lane_fixture(root, *, body="assert True", decorator="", fixture="", target=
                 args = ""
             text += (decorator if own else "") + f"def {name}({args}):\n    "
             text += (body if own else "assert True") + "\n"
-        if relative == FAST_STALLED_ADMISSION.split("::", 1)[0]:
-            # Exercise case-level separation even when the fast and full
-            # admission controls share one physical file.
-            text += f"def {FAST_STALLED_ADMISSION.split('::', 1)[1]}(): assert True\n"
         (root / relative).write_text(text)
+    # These three ordinary cases share the real admission file's layout.
+    # The full path is no longer generated from a dedicated lane declaration.
+    (root / STALLED_ADMISSION_FILE).write_text(
+        "def test_stalled_launch_verification_refuses_dispatch_releases_and_publishes(): pass\n"
+        f"def {FAST_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n"
+        f"def {FULL_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n")
     return path
 
 
@@ -372,6 +376,11 @@ def test_lane_partition_is_complete_order_preserving_and_strict():
     ["--ci-lane=routing-dispatch", "--ci-shard=1/4"],
     ["--ci-lane=routing-dispatch", "--ci-shard-timings=missing.json"],
     ["--ci-lane=routing-dispatch", "-n", "2"],
+    ["--ci-event=unknown"],
+    ["--ci-event=push", "--ci-shard=1/8", "--ci-shard-timings=missing.json"],
+    ["--ci-event=push", "--ci-lane=routing-dispatch"],
+    ["--ci-event=pull_request", "--ci-lane=ordinary", "--ci-shard=1/12"],
+    ["--ci-event=push", "--ci-lane=ordinary", "--ci-shard=1/1", "--ci-shard-timings=missing.json"],
 ])
 def test_invalid_lane_options_refuse_before_tests(tmp_path, args):
     _lane_fixture(tmp_path, body="assert False, 'must not execute'")
@@ -403,7 +412,7 @@ def test_missing_dedicated_target_cannot_disappear_from_any_lane(tmp_path, lane)
     ("pytest.exit('preserve actual exit', returncode=17)", "", "", 17),
 ])
 @pytest.mark.parametrize("lane", ["routing-dispatch", *SG2_CASE_LANES, "native-public-correction",
-                                  "native-public-stalled-admission", "native-failure-16",
+                                  "native-failure-16",
                                   "native-capacity-05", "native-retention-changing",
                                   *[f"native-capacity-{n}" for n in range(34, 46)]])
 def test_dedicated_case_requires_real_unqualified_pass(tmp_path, body, decorator, fixture, code, lane):
@@ -468,6 +477,7 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
                               "path": "test-results/*", "retention-days": 14}
     ordinary = jobs["python-tests"]["steps"][3]["run"]
     assert shlex.split(ordinary).count("--ci-lane=ordinary") == 1
+    assert ordinary.count("--ci-event=${{ github.event_name }}") == 1
     assert jobs["python-tests"]["strategy"]["matrix"]["shard"] == (
         "${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]' || '[1, 2, 3, 4, 5, 6, 7, 8]') }}")
     assert "--ci-shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && 12 || 8 }}" in ordinary
@@ -527,38 +537,102 @@ def test_g2_full_fixture_cases_have_exact_dedicated_lanes(tmp_path):
     assert not set(expected).intersection(split["ordinary"])
 
 
-@pytest.mark.parametrize("total", [8, 12])
-def test_actual_stalled_admission_nodes_keep_distinct_ci_owners(tmp_path, total):
-    result = _run(ROOT, FAST_STALLED_ADMISSION.split("::", 1)[0],
+def test_actual_stalled_admission_nodes_have_exact_event_owners(tmp_path):
+    result = _run(ROOT, STALLED_ADMISSION_FILE,
                   "--collect-only", f"--basetemp={tmp_path / 'collection'}")
     assert result.returncode == 0, result.stdout + result.stderr
     collected = [line for line in result.stdout.splitlines()
                  if line.startswith("tests/") and "::" in line]
     counts = Counter(collected)
     assert counts[FAST_STALLED_ADMISSION] == counts[FULL_STALLED_ADMISSION] == 1
-    assert NATIVE_CASE_LANES["native-public-stalled-admission"] == FULL_STALLED_ADMISSION
-    # Seed the other required lane declarations, retaining every actually
-    # collected admission occurrence exactly once.
+    assert FULL_STALLED_ADMISSION not in DEDICATED_CASE_LANES.values()
+    # Seed the required case lanes and retain the actual admission collection.
     nodes = [*DEDICATED_CASE_LANES.values(),
              *(node for node in collected if node not in DEDICATED_CASE_LANES.values())]
-    split = partition_lanes(nodes)
-    assert split["native-public-stalled-admission"] == [FULL_STALLED_ADMISSION]
-    assert FAST_STALLED_ADMISSION in split["ordinary"]
-    assert FULL_STALLED_ADMISSION not in split["ordinary"]
     weights = read_weights(ROOT / "utils/ci_test_durations.json",
                            estimates_path=ROOT / "utils/ci_scheduling_estimates.json")
-    assignments = balanced_files((node.split("::", 1)[0] for node in split["ordinary"]),
-                                 total, weights)
-    ordinary_shards = [[node for node in split["ordinary"]
-                        if assignments[node.split("::", 1)[0]] == index]
-                       for index in range(1, total + 1)]
-    assert sum(shard.count(FAST_STALLED_ADMISSION) for shard in ordinary_shards) == 1
-    assert not any(FULL_STALLED_ADMISSION in shard for shard in ordinary_shards)
-    owned = Counter(node for shard in ordinary_shards for node in shard)
-    for lane, selected in split.items():
-        if lane != "ordinary":
-            owned.update(selected)
-    assert owned == Counter(nodes)
+    for event in CI_EVENTS:
+        total = 12 if event == "pull_request" else 8
+        split = partition_lanes(nodes, event=event)
+        assignments = ordinary_assignments(split["ordinary"], total, weights, event=event)
+        ordinary_shards = [[node for node in split["ordinary"]
+                            if assignments[node.split("::", 1)[0]] == index]
+                           for index in range(1, total + 1)]
+        assert sum(shard.count(FAST_STALLED_ADMISSION) for shard in ordinary_shards) == 1
+        assert sum(shard.count(FULL_STALLED_ADMISSION) for shard in ordinary_shards) == (event != "pull_request")
+        if event != "pull_request":
+            assert ordinary_shards[0] == collected
+        active = [selected for lane, selected in split.items()
+                  if lane != "ordinary" and (event != "pull_request" or lane not in LONG_NATIVE_LANES)]
+        owned = Counter(node for shard in ordinary_shards for node in shard)
+        owned.update(node for selected in active for node in selected)
+        omitted = ([FULL_STALLED_ADMISSION, *(NATIVE_CASE_LANES[lane] for lane in LONG_NATIVE_LANES)]
+                   if event == "pull_request" else [])
+        assert owned == Counter(nodes) - Counter(omitted)
+
+
+@pytest.mark.parametrize("event", CI_EVENTS)
+@pytest.mark.parametrize("count", [0, 2])
+def test_explicit_event_requires_one_full_node_before_any_omission(event, count):
+    nodes = [*DEDICATED_CASE_LANES.values(), FAST_STALLED_ADMISSION,
+             *([FULL_STALLED_ADMISSION] * count)]
+    with pytest.raises(pytest.UsageError, match="exactly once before event selection"):
+        partition_lanes(nodes, event=event)
+
+
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch"])
+def test_main_admission_reservation_preserves_every_other_file_and_estimate(event):
+    nodes = [FAST_STALLED_ADMISSION, FULL_STALLED_ADMISSION, "tests/test_known.py::test_a",
+             "tests/test_new.py::test_b", "tests/test_new.py::test_b", "tests/test_other.py::test_c"]
+    weights = {STALLED_ADMISSION_FILE: 3451.385, "tests/test_known.py": 10000,
+               "tests/test_other.py": 8, "tests/test_removed.py": 99999}
+    effective = ordinary_weights(weights, event=event)
+    assert effective[STALLED_ADMISSION_FILE] == STALLED_ADMISSION_SECONDS == 6000
+    assert weights[STALLED_ADMISSION_FILE] == 3451.385
+    assert ordinary_weights({STALLED_ADMISSION_FILE: 9000}, event=event)[STALLED_ADMISSION_FILE] == 9000
+    assignments = ordinary_assignments(nodes, 8, weights, event=event)
+    assert assignments == ordinary_assignments(reversed(nodes), 8, weights, event=event)
+    assert {path for path, owner in assignments.items() if owner == 1} == {STALLED_ADMISSION_FILE}
+    assert set(assignments) == {node.split("::", 1)[0] for node in nodes}
+    assert all(2 <= owner <= 8 for path, owner in assignments.items() if path != STALLED_ADMISSION_FILE)
+    union = Counter(node for index in range(1, 9) for node in nodes
+                    if assignments[node.split("::", 1)[0]] == index)
+    assert union == Counter(nodes)
+
+
+def test_no_event_preserves_default_collection_and_hash_or_weight_assignment(monkeypatch):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    nodes = [*DEDICATED_CASE_LANES.values(), FAST_STALLED_ADMISSION, FULL_STALLED_ADMISSION,
+             "tests/test_new.py::test_extra"]
+    ordinary = partition_lanes(nodes)["ordinary"]
+    assert ordinary == nodes[-3:]
+    paths = {node.split("::", 1)[0] for node in ordinary}
+    weights = {STALLED_ADMISSION_FILE: 2, "tests/test_new.py": 3}
+    assert ordinary_weights(weights) == weights
+    assert ordinary_weights(weights, event="pull_request") == weights
+    assert ordinary_assignments(ordinary, 8, weights) == balanced_files(paths, 8, weights)
+    assert ordinary_assignments(ordinary, 8, None) == {path: shard_for(path, 8) for path in paths}
+
+
+@pytest.mark.parametrize("event", CI_EVENTS)
+def test_event_shards_execute_actual_selected_admission_cases_with_xdist(tmp_path, event):
+    _lane_fixture(tmp_path)
+    (tmp_path / "timings.json").write_text(json.dumps({"schema_version": 1, "file_seconds": {
+        STALLED_ADMISSION_FILE: 3451.385, "tests/test_source_heading_runtime_api.py": 10}}))
+    total = 12 if event == "pull_request" else 8
+    result = _run(tmp_path, "--ci-lane=ordinary", f"--ci-event={event}",
+                  f"--ci-shard=1/{total}", "--ci-shard-timings=timings.json",
+                  "-n", "4", "--maxprocesses=4", "--dist=load", "--maxschedchunk=1",
+                  "--junitxml=selected.xml")
+    assert result.returncode == 0, result.stdout + result.stderr
+    cases = list(ET.parse(tmp_path / "selected.xml").iter("testcase"))
+    expected = ["test_stalled_launch_verification_refuses_dispatch_releases_and_publishes",
+                FAST_STALLED_ADMISSION.split("::", 1)[1]]
+    if event != "pull_request":
+        expected.append(FULL_STALLED_ADMISSION.split("::", 1)[1])
+    assert Counter(case.attrib["name"] for case in cases) == Counter(expected)
+    assert all(not any(case.find(kind) is not None for kind in ("failure", "error", "skipped"))
+               for case in cases)
 
 
 def test_long_native_cases_are_required_only_for_main_and_manual_ci():
@@ -568,11 +642,10 @@ def test_long_native_cases_are_required_only_for_main_and_manual_ci():
     assert workflow["on"]["push"]["branches"] == ["main"]
     long_checks = {"Python 3.12 / native case " + lane for lane in LONG_NATIVE_LANES}
     assert not long_checks.intersection(required_checks("pull_request"))
-    direct_checks = {"Python 3.12 / native case " + lane for lane in DIRECT_LONG_NATIVE_LANES}
     for event in ("push", "workflow_dispatch"):
-        assert direct_checks.issubset(required_checks(event))
-    # The source-pinned check roster keeps its original three direct long
-    # checks. The new lane is mandatory through the already-required aggregate.
+        assert long_checks.issubset(required_checks(event))
+    # Keep issue 6462's aggregate dependency on the original three long cases.
+    # The restored admission path is ordinary and adds no required check name.
     gate = workflow["jobs"]["test"]
     assert "native-public-long" in gate["needs"]
     assert gate["steps"][0]["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
