@@ -1281,9 +1281,10 @@ def _pack_path(path: Path) -> str:
     one reached through a link inside the root that points outside it is stated
     as given, unresolved and naming the link (absolute in a pack: `build_pack`
     passes the record's inputs anchored to an absolute base, links
-    unresolved). Letter case is compared as spelled, so on a case-insensitive
-    file system a path inside the root spelled in another case is also stated
-    as given (#6447)."""
+    unresolved). Letter case is compared as spelled: on a case-insensitive
+    file system a path whose root part is spelled in another case is stated as
+    given, and one spelled in another case below the root is stated relative,
+    in that spelling (#6447)."""
     from data_sheets_schema.resources import resource_root
     root, _kind = resource_root()
     try:

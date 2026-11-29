@@ -120,8 +120,10 @@ def test_known_limitation_a_link_out_of_the_root_is_stated_as_given(tmp_path, mo
     A link inside the root that points outside it is stated as given, which in
     a pack is absolute and names the link. Whether that should become the
     unresolved in-root spelling or the resolved target is undecided. A change
-    that decides it fails here on purpose: update this test with the
-    decision."""
+    inside `_pack_path` that decides it fails here on purpose: update this
+    test with the decision. A decision made in `build_pack` instead (stating
+    the bundle after resolving it) would pass this test; no pack-level test
+    pins that (#6447)."""
     root = _linked_tree(tmp_path, monkeypatch)
 
     assert review_pack._pack_path(root / "way_out" / "bundle.txt") == str(root / "way_out" / "bundle.txt")
