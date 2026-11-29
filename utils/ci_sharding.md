@@ -1,5 +1,40 @@
 # CI test partitioning
 
+## Replacement signal controls (6454, 2026-11-29)
+
+Both the 12-shard PR partition and the 8-shard main/manual partition exclude
+every test in `tests/test_first_root_scope_replacement.py` from the ordinary
+xdist workers. `DEDICATED_FILE_LANES` assigns the entire collected module,
+including future tests, to `first-scoring-signals`. The required
+`replacement-signals` job collects only that module, with plugin autoload
+disabled and `-p no:xdist`; unrelated test imports cannot start receiver threads
+in its process. The aggregate `test` job requires this job to succeed on every
+event. This adds one required job on each event.
+
+The dedicated lane checks ambient threads immediately before and after each
+test call. Linux requires `/proc/self/task` to contain only the main task and
+fails closed if that evidence cannot be read. This permits the module's explicit
+sender threads during their test calls while guarding the finalization tests
+against a persistent receiver thread. Local non-Linux runs report the weaker
+Python-thread check explicitly. Every collected case must pass setup, call and
+teardown; selection, skip, xfail, or collection-only cannot satisfy the job.
+
+The test step has a three-minute limit, independent of the 15-minute job limit
+that includes environment setup. Logs, JUnit and thread-check evidence are
+retained for 14 days as `tests-py3.12-first-scoring-signals`. The replacement
+helper and its test file remain byte-identical to their landed provenance;
+this change isolates their signal semantics in the CI harness.
+
+The offline diagnostic
+`scripts/adhoc/reproduce_replacement_signal_race_6454_20261129.py` executes the
+helper's exact nested `observe_interruptions` function with minimal closure
+state and a controlled receiver-thread interleaving. Its subprocess timeout is
+not a signal alarm. A no-race control and structured signal events distinguish
+a confirmed stale pending snapshot from a platform that does not reproduce the
+interleaving. It never invokes scoring or a model.
+
+## Existing shard and case lanes
+
 Every pull request runs the complete collected suite, including corpus tests,
 on twelve Python 3.12 shards. Main and manual runs use eight Python 3.12 shards
 (D147, which replaced D81's eight and six) and one separate schema/example build. Three additional Python 3.12 jobs run the

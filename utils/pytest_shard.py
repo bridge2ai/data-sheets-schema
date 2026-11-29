@@ -18,6 +18,8 @@ from statistics import median
 
 import pytest
 
+from utils.pytest_signal_lane import SIGNAL_LANE, SIGNAL_FILE, SignalFileLane
+
 
 API_CASE_LANES = {
     "routing-dispatch": "tests/test_source_heading_runtime_api.py::test_actual_sent_routing_counts_usage_and_completed_zero_calls",
@@ -121,6 +123,7 @@ NATIVE_CAPACITY_CASE_LANES = {
 NATIVE_CASE_LANES = {**NATIVE_PUBLIC_CASE_LANES, **NATIVE_FAILURE_CASE_LANES,
                      **NATIVE_CAPACITY_CASE_LANES}
 DEDICATED_CASE_LANES = {**API_CASE_LANES, **SG2_CASE_LANES, **NATIVE_CASE_LANES}
+DEDICATED_FILE_LANES = {SIGNAL_LANE: SIGNAL_FILE}
 
 
 def partition_lanes(nodeids):
@@ -134,8 +137,16 @@ def partition_lanes(nodeids):
         raise pytest.UsageError("--ci-lane requires the complete collection with each "
                                 "dedicated target exactly once: " + ", ".join(invalid))
     dedicated = set(DEDICATED_CASE_LANES.values())
+    file_lanes = {lane: [node for node in nodeids if node.split("::", 1)[0] == path]
+                  for lane, path in DEDICATED_FILE_LANES.items()}
+    if (len(set(DEDICATED_FILE_LANES.values())) != len(DEDICATED_FILE_LANES)
+            or any(not nodes or any(counts[node] != 1 or node in dedicated for node in nodes)
+                   for nodes in file_lanes.values())):
+        raise pytest.UsageError("--ci-lane requires the complete collection with each dedicated "
+                                "file nonempty, disjoint and every node exactly once")
+    dedicated.update(node for nodes in file_lanes.values() for node in nodes)
     return {"ordinary": [node for node in nodeids if node not in dedicated],
-            **{lane: [node] for lane, node in DEDICATED_CASE_LANES.items()}}
+            **{lane: [node] for lane, node in DEDICATED_CASE_LANES.items()}, **file_lanes}
 
 
 class _DedicatedCaseOutcome:
@@ -168,7 +179,7 @@ class _DedicatedCaseOutcome:
 
 
 def pytest_addoption(parser):
-    parser.addoption("--ci-lane", choices=("ordinary", *DEDICATED_CASE_LANES), default=None,
+    parser.addoption("--ci-lane", choices=("ordinary", *DEDICATED_CASE_LANES, *DEDICATED_FILE_LANES), default=None,
                      help="Opt into ordinary shards or one required offline case")
     parser.addoption("--ci-shard", metavar="INDEX/TOTAL", default=None,
                      help="Run one deterministic, one-based shard of collected tests")
@@ -194,6 +205,11 @@ def pytest_configure(config):
     timing_path = config.getoption("--ci-shard-timings")
     if lane == "ordinary" and value is None:
         raise pytest.UsageError("--ci-lane=ordinary requires --ci-shard")
+    if lane in DEDICATED_FILE_LANES:
+        if value is not None or timing_path is not None:
+            raise pytest.UsageError("dedicated --ci-lane forbids shard/timing options")
+        guard = SignalFileLane(config)
+        config.pluginmanager.register(guard, "d4d-signal-file")
     if lane in DEDICATED_CASE_LANES:
         if value is not None or timing_path is not None:
             raise pytest.UsageError("dedicated --ci-lane forbids shard/timing options")
@@ -330,6 +346,9 @@ def pytest_collection_modifyitems(config, items):
     lane = config.getoption("--ci-lane")
     if value is None and lane is None:
         return
+    if lane in DEDICATED_FILE_LANES:
+        config.pluginmanager.getplugin("d4d-signal-file").validate_collection(items)
+        return
     lane_deselected = []
     if lane is not None:
         partition = partition_lanes(item.nodeid for item in items)
@@ -367,6 +386,8 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_report_header(config):
     lane = config.getoption("--ci-lane")
+    if lane in DEDICATED_FILE_LANES:
+        return config.pluginmanager.getplugin("d4d-signal-file").description()
     if lane in DEDICATED_CASE_LANES:
         return f"CI dedicated case {lane}: {DEDICATED_CASE_LANES[lane]}"
     if lane == "ordinary":

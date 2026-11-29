@@ -13,7 +13,8 @@ import xml.etree.ElementTree as ET
 import pytest
 import yaml
 
-from utils.pytest_shard import API_CASE_LANES, SG2_CASE_LANES, NATIVE_CASE_LANES, DEDICATED_CASE_LANES, balanced_files, partition_lanes, read_weights, shard_for
+from utils.pytest_shard import API_CASE_LANES, SG2_CASE_LANES, NATIVE_CASE_LANES, DEDICATED_CASE_LANES, DEDICATED_FILE_LANES, balanced_files, partition_lanes, read_weights, shard_for
+from utils.pytest_signal_lane import SIGNAL_FILE, SIGNAL_LANE
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +30,15 @@ def _run(root, *args):
          "-p", "no:cacheprovider", *args], cwd=root, env=env,
         capture_output=True, text=True, timeout=90,
     )
+
+
+def _run_signal(root, *args, path=SIGNAL_FILE):
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join((str(ROOT), str(ROOT / "src"))),
+               PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTEST_ADDOPTS="", PYTEST_PLUGINS="")
+    return subprocess.run(
+        [sys.executable, "-m", "pytest", path, "-p", "no:xdist", "-p", "utils.pytest_shard",
+         "-p", "no:cacheprovider", "-q", f"--ci-lane={SIGNAL_LANE}", *args],
+        cwd=root, env=env, capture_output=True, text=True, timeout=30)
 
 
 def _cases(path):
@@ -59,7 +69,7 @@ def _assert_complete_partition(tmp_path, weighted, total, lanes=False):
     whole = _run(tmp_path, "--junitxml=all.xml")
     assert whole.returncode == 0, whole.stdout + whole.stderr
     expected = _cases(tmp_path / "all.xml")
-    assert sum(expected.values()) == (178 + len(DEDICATED_CASE_LANES) if lanes else 172)
+    assert sum(expected.values()) == (181 + len(DEDICATED_CASE_LANES) if lanes else 172)
     flags = []
     if weighted:
         # Only about half the files have timings. Untimed files must still run;
@@ -84,6 +94,11 @@ def _assert_complete_partition(tmp_path, weighted, total, lanes=False):
             cases = _cases(tmp_path / f"{lane}.xml")
             assert sum(cases.values()) == 1
             actual.update(cases)
+        result = _run_signal(tmp_path, "--junitxml=signals.xml")
+        assert result.returncode == 0, result.stdout + result.stderr
+        cases = _cases(tmp_path / "signals.xml")
+        assert sum(cases.values()) == 3
+        actual.update(cases)
     assert actual == expected
     if lanes:
         # Existing ordinary parameter IDs may collide; both occurrences run.
@@ -173,14 +188,24 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
     assert gate["if"] == "always()"
     assert set(gate["needs"]) == {
         "python-tests", "api-completion", "sg2-completion", "native-public-completion",
-        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples"
+        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "replacement-signals"
     }
     step = gate["steps"][0]
+    assert step["env"]["REPLACEMENT_RESULT"] == "${{ needs.replacement-signals.result }}"
+    assert step["run"].splitlines().count('test "$REPLACEMENT_RESULT" = success') == 1
+    original_needs = [job for job in gate["needs"] if job != "replacement-signals"]
     statuses = ("success", "failure", "cancelled", "skipped")
     for event in ("pull_request", "push", "workflow_dispatch"):
         inputs, expected, combinations = [], [], []
-        for outcomes in product(statuses, repeat=len(gate["needs"])):
-            results = dict(zip(gate["needs"], outcomes))
+        combinations_to_check = [dict(zip(original_needs, outcomes), **{"replacement-signals": "success"})
+                                 for outcomes in product(statuses, repeat=len(original_needs))]
+        # The new literal check is independent. Keep the full old truth table
+        # with its success value and exercise each new failure on passing peers.
+        for status in statuses[1:]:
+            results = dict.fromkeys(original_needs, "success")
+            results["schema-examples"] = "skipped" if event == "pull_request" else "success"
+            combinations_to_check.append({**results, "replacement-signals": status})
+        for results in combinations_to_check:
             expressions = {"${{ github.event_name }}": event}
             expressions.update({f"${{{{ needs.{job}.result }}}}": result
                                 for job, result in results.items()})
@@ -195,6 +220,7 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
                     ("python-tests", "api-completion", "sg2-completion", "native-public-completion",
                      "offline-canary", "offline-audit", "offline-evaluation"))
                 and results["schema-examples"] == expected_build
+                and results["replacement-signals"] == "success"
             )
             combinations.append(results)
         # Preserve the exhaustive truth table without 196,608 shell startups.
@@ -272,6 +298,10 @@ def test_offline_canary_retains_complete_commands_and_independent_job_budget():
 def _lane_fixture(root, *, body="assert True", decorator="", fixture="", target="routing-dispatch"):
     path = root / "tests/test_source_heading_runtime_api.py"
     path.parent.mkdir(exist_ok=True)
+    (root / SIGNAL_FILE).write_text(
+        "import pytest\n@pytest.mark.parametrize('value', [1, 2])\n"
+        "def test_signal_cases(value): assert value\n"
+        "def test_new_signal_case_is_not_lost(): assert True\n")
     if not (root / "pytest.ini").exists():
         (root / "pytest.ini").write_text("[pytest]\n")
     text = "import pytest\n" + fixture
@@ -326,9 +356,11 @@ def test_explicit_lanes_and_real_shards_equal_full_default_collection(tmp_path, 
 
 def test_lane_partition_is_complete_order_preserving_and_strict():
     ordinary = ["test_new.py::test_a[param]", "tests/test_source_heading_runtime_api.py::test_new"]
-    nodes = [ordinary[0], *DEDICATED_CASE_LANES.values(), ordinary[1]]
+    signal_nodes = [SIGNAL_FILE + "::test_first", SIGNAL_FILE + "::test_future[param]"]
+    nodes = [ordinary[0], *DEDICATED_CASE_LANES.values(), *signal_nodes, ordinary[1]]
     split = partition_lanes(nodes)
     assert split["ordinary"] == ordinary
+    assert split[SIGNAL_LANE] == signal_nodes
     assert Counter(node for group in split.values() for node in group) == Counter(nodes)
     repeated = nodes + [ordinary[0]]
     preserved = partition_lanes(repeated)
@@ -337,9 +369,158 @@ def test_lane_partition_is_complete_order_preserving_and_strict():
     owners = {node: [lane for lane, group in preserved.items() if node in group]
               for node in repeated}
     assert all(len(lanes) == 1 for lanes in owners.values())
-    for changed in (nodes[:-2] + nodes[-1:], nodes + [nodes[1]]):
+    for changed in (nodes[:1] + nodes[2:], nodes + [nodes[1]],
+                    [node for node in nodes if node not in signal_nodes], nodes + signal_nodes[:1]):
         with pytest.raises(pytest.UsageError):
             partition_lanes(changed)
+
+
+def _signal_fixture(root, source):
+    (root / "pytest.ini").write_text("[pytest]\n")
+    path = root / SIGNAL_FILE
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("import pytest\n" + source)
+    return path
+
+
+def test_signal_file_lane_runs_all_new_nodes_and_emits_guard_evidence(tmp_path):
+    _lane_fixture(tmp_path)
+    result = _run_signal(tmp_path, "--junitxml=signals.xml")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert sum(_cases(tmp_path / "signals.xml").values()) == 3
+    assert "checks_before=3; checks_after=3; max_threads_observed=1" in result.stdout
+    assert ("Linux /proc/self/task" if sys.platform == "linux" else "non-Linux Python-only") in result.stdout
+
+
+@pytest.mark.parametrize("arguments,path", [
+    (["-k", "test_one"], SIGNAL_FILE), (["-m", "signal"], SIGNAL_FILE),
+    (["--lf"], SIGNAL_FILE), (["--stepwise"], SIGNAL_FILE),
+    (["--ci-shard=1/12"], SIGNAL_FILE), (["--ci-shard-timings=absent.json"], SIGNAL_FILE),
+    ([], SIGNAL_FILE + "::test_one"), ([], "tests"),
+])
+def test_signal_lane_refuses_partial_or_sharded_invocations(tmp_path, arguments, path):
+    _signal_fixture(tmp_path, "def test_one(): assert False, 'must not execute'\n")
+    result = _run_signal(tmp_path, *arguments, path=path)
+    assert result.returncode == 4, result.stdout + result.stderr
+    assert "must not execute" not in result.stdout
+
+
+@pytest.mark.parametrize("body,decorator,fixture,flags,code", [
+    ("assert False", "", "", [], 1),
+    ("pytest.skip('required')", "", "", [], 1),
+    ("assert False", "@pytest.mark.xfail\n", "", [], 1),
+    ("assert True", "@pytest.mark.xfail(strict=False)\n", "", [], 1),
+    ("assert True", "@pytest.mark.usefixtures('broken')\n",
+     "@pytest.fixture\ndef broken(): raise RuntimeError('setup')\n", [], 1),
+    ("assert True", "@pytest.mark.usefixtures('broken')\n",
+     "@pytest.fixture\ndef broken():\n    yield\n    raise RuntimeError('teardown')\n", [], 1),
+    ("assert True", "", "", ["--collect-only"], 1),
+    ("pytest.exit('earlier failure', returncode=17)", "", "", [], 17),
+])
+def test_signal_file_requires_every_unqualified_outcome(tmp_path, body, decorator, fixture, flags, code):
+    _signal_fixture(tmp_path, fixture + decorator + "def test_one():\n    " + body + "\n")
+    result = _run_signal(tmp_path, *flags)
+    assert result.returncode == code, result.stdout + result.stderr
+
+
+def test_signal_lane_rejects_plugin_deselection_and_duplicate_collection(tmp_path):
+    _signal_fixture(tmp_path, "def test_one(): pass\ndef test_two(): pass\n")
+    (tmp_path / "conftest.py").write_text(
+        "def pytest_collection_modifyitems(items):\n    items.pop()\n")
+    result = _run_signal(tmp_path)
+    assert result.returncode == 4, result.stdout + result.stderr
+    assert "without filtering" in result.stderr
+    (tmp_path / "conftest.py").write_text(
+        "def pytest_collection_modifyitems(items):\n    items.append(items[0])\n")
+    result = _run_signal(tmp_path)
+    assert result.returncode == 4, result.stdout + result.stderr
+
+
+def test_signal_lane_refuses_autoload_and_explicit_xdist(tmp_path):
+    _signal_fixture(tmp_path, "def test_one(): assert False, 'must not execute'\n")
+    result = _run(tmp_path, SIGNAL_FILE, f"--ci-lane={SIGNAL_LANE}")
+    assert result.returncode == 4, result.stdout + result.stderr
+    assert "signal lane requires PYTEST_DISABLE_PLUGIN_AUTOLOAD=1" in result.stderr or "forbids xdist" in result.stderr
+    result = _run_signal(tmp_path, "-p", "xdist.plugin")
+    assert result.returncode == 4, result.stdout + result.stderr
+    assert "forbids xdist" in result.stderr
+
+
+@pytest.mark.parametrize("when", ["before", "after"])
+def test_signal_guard_rejects_ambient_and_surviving_threads(tmp_path, when):
+    setup = "start()" if when == "before" else "pass"
+    call = "raise AssertionError('body should not run')" if when == "before" else "start()"
+    _signal_fixture(tmp_path,
+        "import threading\nstop = threading.Event()\nworker = None\n"
+        "def start():\n    global worker\n"
+        "    worker = threading.Thread(target=stop.wait)\n    worker.start()\n"
+        "@pytest.fixture(autouse=True)\ndef background():\n    " + setup + "\n"
+        "    yield\n    stop.set()\n    if worker: worker.join(5)\n"
+        "def test_one():\n    " + call + "\n")
+    result = _run_signal(tmp_path)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "signal lane requires" in result.stdout
+    assert "max_threads_observed=2" in result.stdout
+    assert "body should not run" not in result.stdout
+
+
+def test_signal_guard_is_inactive_without_its_lane(tmp_path):
+    _signal_fixture(tmp_path,
+        "import threading\n"
+        "@pytest.fixture(autouse=True)\ndef background():\n"
+        "    stop = threading.Event()\n    thread = threading.Thread(target=stop.wait)\n"
+        "    thread.start()\n    yield\n    stop.set()\n    thread.join(5)\n"
+        "def test_one(): assert True\n")
+    result = _run(tmp_path, SIGNAL_FILE)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "signal-lane guard evidence" not in result.stdout
+
+
+@pytest.mark.parametrize("names", [[], ["7", "8"], ["invalid"], ["7", "7"], ["8"]])
+def test_linux_guard_refuses_any_roster_except_main_task(monkeypatch, names):
+    from types import SimpleNamespace
+    from utils import pytest_signal_lane as guard
+    monkeypatch.setattr(guard.sys, "platform", "linux")
+    monkeypatch.setattr(guard.os, "getpid", lambda: 7)
+    monkeypatch.setattr(guard.Path, "iterdir", lambda path: iter(SimpleNamespace(name=name) for name in names))
+    with pytest.raises(RuntimeError, match="exactly one Linux OS task"):
+        guard.require_single_thread()
+
+
+def test_linux_guard_uses_os_tasks_and_fails_closed_when_unreadable(monkeypatch):
+    from types import SimpleNamespace
+    from utils import pytest_signal_lane as guard
+    monkeypatch.setattr(guard.sys, "platform", "linux")
+    monkeypatch.setattr(guard.os, "getpid", lambda: 7)
+    monkeypatch.setattr(guard.threading, "enumerate", lambda: pytest.fail("Python roster used on Linux"))
+    seen = []
+    def tasks(path):
+        assert str(path) == "/proc/self/task"
+        return iter([SimpleNamespace(name="7")])
+    monkeypatch.setattr(guard.Path, "iterdir", tasks)
+    guard.require_single_thread(seen.append)
+    assert seen == [1]
+    def unreadable(path):
+        raise PermissionError("synthetic proc refusal")
+    monkeypatch.setattr(guard.Path, "iterdir", unreadable)
+    with pytest.raises(RuntimeError, match="cannot inspect Linux"):
+        guard.require_single_thread()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="real Linux task census requires procfs")
+def test_linux_guard_sees_receiver_hidden_from_python_registry(tmp_path):
+    _signal_fixture(tmp_path,
+        "import threading\n"
+        "@pytest.fixture(autouse=True)\ndef hidden_thread(monkeypatch):\n"
+        "    stop = threading.Event()\n    thread = threading.Thread(target=stop.wait)\n"
+        "    thread.start()\n"
+        "    monkeypatch.setattr(threading, 'enumerate', lambda: [threading.main_thread()])\n"
+        "    yield\n    stop.set()\n    thread.join(5)\n"
+        "def test_one(): raise AssertionError('body should not run')\n")
+    result = _run_signal(tmp_path)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "exactly one Linux OS task" in result.stdout
+    assert "body should not run" not in result.stdout
 
 
 @pytest.mark.parametrize("args", [
@@ -487,7 +668,9 @@ def test_g2_full_fixture_cases_have_exact_dedicated_lanes(tmp_path):
                    or (isinstance(call, ast.Attribute) and call.attr == "synthetic_launch")
                    for call in calls):
                 heavy_functions.add(str(path.relative_to(ROOT)) + "::" + function.name)
-    result = _run(ROOT, *(str(path.relative_to(ROOT)) for path in paths),
+    # partition_lanes requires all dedicated lanes, including the isolated
+    # file. Collect its real nodes without adding it to the G2 heavy census.
+    result = _run(ROOT, *(str(path.relative_to(ROOT)) for path in paths), SIGNAL_FILE,
                   "--collect-only", f"--basetemp={tmp_path / 'collection'}")
     assert result.returncode == 0, result.stdout + result.stderr
     collected = [line for line in result.stdout.splitlines()
@@ -498,6 +681,8 @@ def test_g2_full_fixture_cases_have_exact_dedicated_lanes(tmp_path):
     assert len(expected) == len(actual)
     split = partition_lanes([*DEDICATED_CASE_LANES.values(),
                              *(node for node in collected if node not in actual)])
+    signal_nodes = [node for node in collected if node.split("::", 1)[0] == SIGNAL_FILE]
+    assert signal_nodes and split[SIGNAL_LANE] == signal_nodes
     assert not set(expected).intersection(split["ordinary"])
 
 
