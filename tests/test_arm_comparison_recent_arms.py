@@ -26,7 +26,7 @@ def _module():
 def test_the_recent_arms_are_registered_and_the_project_list_is_unchanged():
     m = _module()
     keys = [key for key, *_ in m.ARMS]
-    assert keys[-2:] == list(m.RECENT_ARMS)
+    assert set(m.RECENT_ARMS) <= set(keys)
     assert len(m.PROJECTS) == 4
     assert not set(m.RECENT_ONLY_PROJECTS) & set(m.PROJECTS)
     for first, second in m.RECENT_PAIRS:
@@ -35,17 +35,28 @@ def test_the_recent_arms_are_registered_and_the_project_list_is_unchanged():
 
 def test_the_section_is_empty_without_a_collected_replicate_and_reads_nothing(monkeypatch):
     m = _module()
+    from data_sheets_schema import runs
+
     monkeypatch.setattr(m, "run_metrics", lambda *a, **k: pytest.fail("the corpus was read for fixture data"))
+    monkeypatch.setattr(runs, "arm_facts", lambda *a, **k: pytest.fail("the records were read for fixture data"))
     empty = {key: {project: [] for project in m.PROJECTS} for key, *_ in m.ARMS}
 
     assert m.recent_arms_section(empty) == []
 
 
 def test_the_section_is_empty_when_the_arms_are_not_registered(monkeypatch):
+    """Data under the recent arms' keys, but the arms not registered: the
+    registration guard, not the no-data guard, must return nothing."""
     m = _module()
-    monkeypatch.setattr(m, "ARMS", (("fixture", "fixture", "fixture", "offline", "reps"),))
+    from data_sheets_schema import runs
 
-    assert m.recent_arms_section({"fixture": {project: [{"pair": 0}] for project in m.PROJECTS}}) == []
+    monkeypatch.setattr(m, "ARMS", (("fixture", "fixture", "fixture", "offline", "reps"),))
+    monkeypatch.setattr(m, "run_metrics", lambda *a, **k: pytest.fail("the corpus was read for fixture data"))
+    monkeypatch.setattr(runs, "arm_facts", lambda *a, **k: pytest.fail("the records were read for fixture data"))
+    data = {key: {project: [{"pair": 0, "rec": {"run": {"method": key}}}] for project in m.PROJECTS}
+            for key in ("fixture", *m.RECENT_ARMS)}
+
+    assert m.recent_arms_section(data) == []
 
 
 def test_the_section_states_differences_from_the_records_and_reports_the_extra_project(monkeypatch):
@@ -80,7 +91,8 @@ def test_the_section_states_differences_from_the_records_and_reports_the_extra_p
     data[first][one] = [{"pair": 0, "rec": {"inputs": {"bundle_md5": "a" * 32},
                                               "report_claims": {"instrument": "v7 (#1): the history follows"},
                                               "form": {"british_instrument": "v4 (#3)", "count": 2,
-                                                       "prefix_instrument": "v3 (#4): one wording"},
+                                                       "prefix_instrument": "v3 (#4): one wording",
+                                                       "instrument_note": "recomputed under v3, then under v4"},
                                               "run": {"method": "method-a"}}}]
     data[second][one] = [{"pair": 0, "rec": {"inputs": {"bundle_md5": "b" * 32},
                                                "report_claims": {"instrument": "v8 (#2): then v7 (#1)"},
@@ -114,6 +126,7 @@ def test_the_section_states_differences_from_the_records_and_reports_the_extra_p
     assert "| render specification version | not recorded | 7 |" in one_sided
     assert "are read from `prompts.request.spec`" in one_sided
     assert "instruments_listed" not in text and "count" not in text             # a list is not entered; a count is no instrument
+    assert "instrument_note" not in text and "recomputed under" not in text     # a recompute history is no instrument
     assert "reviewer" not in stated and "reasoning effort |" not in stated
     assert "launch record" not in text
     assert "no recorded procedure field differs" in text          # the pairs the stub says are alike
@@ -123,15 +136,19 @@ def test_the_section_states_differences_from_the_records_and_reports_the_extra_p
     assert "27/30 = 90.0%" in text                                  # pooled over three replicates, not a mean of rates
 
 
-def test_the_launch_lines_are_read_from_the_launch_records_and_never_the_account(tmp_path, monkeypatch):
+def test_the_launch_lines_are_read_from_the_launch_records_and_never_print_the_account(tmp_path, monkeypatch):
     m = _module()
     arms = {key: (display, prefix) for key, display, prefix, *_ in m.ARMS}
     first, second = m.RECENT_ARMS
     monkeypatch.setattr(m, "RECENT_LAUNCH_DIRS", {first: "one", second: "two"})
+    address = "someone" + "\x40" + "example.org"
     for directory, key, body in (
-            ("one", first, "claude code: 9.9.1 (Claude Code)\naccount: someone\ndelivery: one prompt (claude -p)\n"),
+            ("one", first, "claude code: 9.9.1 (Claude Code)\naccount: someone\ndelivery: one prompt (claude -p)\n"
+                           "environment: HOME=/Users/someone/elsewhere, nothing else\n"),
             ("two", second, "claude code: 9.9.2 (Claude Code) (/opt/tool/bin/claude)\naccount: someone-else\n"
-                            "settings: project only (--setting-sources project): nothing else\n")):
+                            "settings: project only (--setting-sources project): nothing else\n"
+                            f"auto-memory: kept by {address}\n"
+                            "launched by: scripts/adhoc/run_fixture.sh 2026-01-01 model-x high 1\n")):
         (tmp_path / directory).mkdir()
         (tmp_path / directory / f"P_{arms[key][1]}_rep1.launch.txt").write_text(body, encoding="utf-8")
 
@@ -140,7 +157,12 @@ def test_the_launch_lines_are_read_from_the_launch_records_and_never_the_account
     assert "| Claude Code version | 9.9.1 | 9.9.2 |" in text         # the number, not the path beside it
     assert "| settings sources | not stated | project only |" in text
     assert "| delivery | one prompt | not stated |" in text
+    assert "| launcher | not stated | scripts/adhoc/run_fixture.sh |" in text   # the script, not its arguments
+    # a value outside the parentheses that names a home directory or carries an address is withheld
+    assert "| environment | withheld (names a home directory or an address) | not stated |" in text
+    assert "| auto-memory | not stated | withheld (names a home directory or an address) |" in text
     assert "someone" not in text and "/opt/tool" not in text and "account" not in text
+    assert "/Users/" not in text and "\x40" not in text and "model-x" not in text
     assert m.recent_launch_lines(arms, root=tmp_path / "absent") == []
 
 
@@ -180,6 +202,36 @@ def test_the_figures_are_drawn_for_an_arm_registered_without_a_colour(tmp_path, 
     assert (tmp_path / "figures" / f"arm_comparison_{metric}.png").stat().st_size > 0
 
 
+def test_the_score_note_names_where_the_evaluations_are_and_only_while_every_cell_is_empty(tmp_path):
+    m = _module()
+    arms = {key: (display, prefix) for key, display, prefix, *_ in m.ARMS}
+    first, second = m.RECENT_ARMS
+    tag = arms[first][1].split("_", 1)[0]
+    elsewhere = tmp_path / "data" / "evaluation_llm" / "rubric10_semantic" / "another_instrument"
+    repeats = tmp_path / "data" / "evaluation_repeats" / "instrument" / "scoring_rep2" / "rubric10_semantic"
+    tables = tmp_path / m.EVAL_DIRS["rubric10"].relative_to(m.ROOT)
+    for directory, name in ((elsewhere, f"AI_READI_{tag}_rep1_evaluation.json"),        # the short form
+                            (elsewhere, f"CHORUS_{tag}_rep2_evaluation.json"),
+                            (repeats, f"AI_READI_{arms[second][1]}_rep1_evaluation.json"),  # the full prefix
+                            (tables, f"AI_READI_{arms[second][1]}_rep9_evaluation.json"),   # the tables' own: not listed
+                            (elsewhere, "AI_READI_2000-01-01_other_rep1_evaluation.json")):  # another series
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / name).write_text("{}", encoding="utf-8")
+    empty = {"rubric10": {key: {project: [] for project in m.PROJECTS} for key, *_ in m.ARMS}}
+
+    text = "\n".join(m.recent_score_note(empty, root=tmp_path))
+
+    assert m.RECENT_SCORE_OPENING in text
+    assert f"- `data/evaluation_llm/rubric10_semantic/another_instrument/`: 2 of {arms[first][0]}" in text
+    assert ("- `data/evaluation_repeats/instrument/scoring_rep2/rubric10_semantic/`: "
+            f"1 of {arms[second][0]}") in text
+    assert "label_aware/`:" not in text and "rep9" not in text and "2000-01-01" not in text
+    scored = {"rubric10": {key: {project: [] for project in m.PROJECTS} for key, *_ in m.ARMS}}
+    scored["rubric10"][second][m.PROJECTS[0]] = [{"total": 1, "max": 50}]
+    assert m.recent_score_note(scored, root=tmp_path) == []              # a score in a cell: no "no score" sentence
+    assert "No evaluation of these arms is in this tree." in "\n".join(m.recent_score_note(empty, root=tmp_path / "absent"))
+
+
 @pytest.mark.corpus
 def test_the_extra_project_is_the_one_the_records_hold():
     """A sixth project in either series must fail here, not be dropped in silence."""
@@ -197,7 +249,8 @@ def test_the_committed_note_carries_the_section_and_says_why_the_score_cells_are
     m = _module()
     text = NOTE.read_text(encoding="utf-8")
     start = text.index("## Arms added 2026-11-26")
-    section = text[start: text.index("\n## ", start + 1)]
+    end = text.find("\n## ", start + 1)
+    section = text[start: end if end != -1 else len(text)]
     displays = {key: display for key, display, *_ in m.ARMS}
     pair = f"| {displays[m.RECENT_ARMS[0]]} / {displays[m.RECENT_ARMS[1]]} |"
     stated, _, rest = section.partition("Recorded by one arm of a pair only")
@@ -210,7 +263,22 @@ def test_the_committed_note_carries_the_section_and_says_why_the_score_cells_are
     assert fields(rest) == ["checkout-relative toolchain", "complete recorder line", "playbooks consumed",
                             "render specification version", "reviewer"]
     assert "| Claude Code version |" in rest       # how the sessions were started, from the launch records
-    assert m.RECENT_SCORE_NOTE in text
+    assert m.RECENT_SCORE_OPENING in text
+    # ... and only because the cells are empty: every v9 cell of both rubric tables is a dash
+    heading, columns, checked = "", None, 0
+    for line in text.splitlines():
+        if line.startswith("## "):
+            heading, columns = line, None
+        elif "-semantic scores" in heading and line.startswith("| project | "):
+            header = [cell.strip() for cell in line.strip("|").split("|")]
+            columns = [header.index(displays[key]) for key in m.RECENT_ARMS]
+        elif columns and line.startswith("| ") and not line.startswith("|---"):
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            assert all(cells[i] == "–" for i in columns), line
+            checked += 1
+        elif not line.startswith("|"):
+            columns = None
+    assert checked >= 2 * len(m.PROJECTS)                 # both rubric tables, every project row
     for project in m.RECENT_ONLY_PROJECTS:
         assert f"### {project}, the two v9 arms only" in section
         before = text[:start]

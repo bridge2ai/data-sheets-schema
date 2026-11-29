@@ -184,19 +184,14 @@ RECENT_ARMS = ("v9agentic", "v9release")
 RECENT_PAIRS = (("v9agentic", "v9release"), ("v6agentic", "v9agentic"), ("v6agentic", "v9release"),
                 ("v7prod", "v9agentic"), ("v7prod", "v9release"))
 RECENT_ONLY_PROJECTS = ("VOICE_PEDIATRIC",)
-RECENT_SCORE_NOTE = (
-    "The two v9 arms show no score in the tables above. This report reads rubric evaluations from "
-    "`label_aware/` only, without its subdirectories. Evaluations of the v9 arms were made with "
-    "other instruments and are kept elsewhere: for the 2026-11-22b series under "
-    "`rubric{10,20}_semantic/2026-11-22_general_context_v3/`, a sibling of `label_aware/`; "
-    "root-scope v6 scorings and their repeats, in a checkout that has them, under the subdirectory "
-    "`label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/` and under "
-    "`data/evaluation_repeats/` (separate changes add those; this report does not look for them). "
-    "A score from another instrument is not comparable with the columns above, so none is pooled "
-    "into these tables.")
+# Printed after the rubric tables only while every cell of the recent arms is
+# empty (`recent_score_note`); the directories that hold their evaluations
+# are found in the tree, not typed.
+RECENT_SCORE_OPENING = "show no score in the tables above."
 # Record fields outside `runs.ARM_PROCEDURE_FIELDS` that are set beside the
 # procedure fields. Every scalar field of a selected record whose name contains
-# "instrument" is found by `_instrument_fields` and is not listed here (a row
+# "instrument" (and does not end in `_note`, which is a history, not an
+# instrument) is found by `_instrument_fields` and is not listed here (a row
 # of the deterministic table that sets two versions side by side compares two
 # instruments). These are the others: the schema release, the method directory,
 # how the instruction was rendered, and the reasoning effort.
@@ -209,13 +204,17 @@ RECENT_RECORD_FIELDS = (("schema declared version", ("schema", "declared_version
                         ("reasoning effort", ("model", "reasoning_effort")))
 # Where each recent arm's launch records are, and the lines of them that say
 # how a session was started. Read, not typed: the provenance records carry
-# none of this. The line naming the account is deliberately not read.
+# none of this. A launch record is read whole, but only the lines named here
+# are matched and printed: never the line naming the account. A matched value
+# that names a home directory or carries an at-sign is withheld.
 RECENT_LAUNCH_DIRS = {"v9agentic": "notes/final_agentic_2026-11-22/launch",
                       "v9release": "notes/release_series_2026-11-25/launch"}
 RECENT_LAUNCH_LINES = (("Claude Code version", "claude code"), ("delivery", "delivery"),
                        ("advisor tool", "advisor tool"), ("MCP servers", "MCP servers"),
                        ("settings sources", "settings"), ("permission mode", "permission mode"),
-                       ("auto-memory", "auto-memory"), ("environment", "environment"))
+                       ("auto-memory", "auto-memory"), ("environment", "environment"),
+                       ("launcher", "launched by"))
+LAUNCH_VALUE_WITHHELD = re.compile(r"(?:^|[\s=:(])(?:/Users/|/home/|~/)|\x40")
 
 
 def _rep_tag(label: str) -> str:
@@ -1622,9 +1621,9 @@ def render_markdown(data, scores, *, attainability=None, ancestor_diagnostics=Fa
              "The v7 production and v8 arms were scored by `claude-opus-5[1m]` on "
              "2026-09-08; their superseded `claude-fable-5` scores are kept under "
              "`label_aware/superseded_fable5/`, outside this glob. **Every other arm "
-             "shown is still Fable 5**, so a rubric row compares one evaluator "
+             "with a score in these tables is still Fable 5**, so a rubric row compares one evaluator "
              "within v7/v8 and a different one across the older arms — an "
-             "evaluator is an instrument (#1058). N/A exclusions are evaluator "
+             "evaluator is an instrument (#1058)." + _unscored_arms_clause(scores) + " N/A exclusions are evaluator "
              "judgements, so adjusted maxima can differ between comparable "
              "records, The Element 4 gate resolved both ways on CM4AI until 2026-09-08; it is now stated per sub-element and those six were rescored (#1060), so the CM4AI rubric10 cells here are not comparable to any figure quoted before that date.",
              "- removals without a finding (all phases, the reconcile_full share and the "
@@ -1717,8 +1716,7 @@ def render_markdown(data, scores, *, attainability=None, ancestor_diagnostics=Fa
               "No gold standard exists (#177); the rubrics are "
               "not domain-neutral (#627); rubric20's N/A convention is #155's.", ""]
     lines += same_family_section(scores)
-    if all(any(key == recent for key, *_ in ARMS) for recent in RECENT_ARMS):
-        lines += [RECENT_SCORE_NOTE, ""]
+    lines += recent_score_note(scores)
     lines += recent_arms_section(data)
     for evaluator, arms, versions, cohort in cohorts:
         lines += render_discrimination(cohort, scope=f", {evaluator} evaluations", evaluator=evaluator)
@@ -1733,6 +1731,69 @@ def render_markdown(data, scores, *, attainability=None, ancestor_diagnostics=Fa
         captured = _attainability_evaluations(scores)
         lines.append(render(attainability, unselected=bind_report(attainability, captured)))
     return "\n".join(lines)
+
+
+def _unscored_arms_clause(scores) -> str:
+    """Names the registered arms that have no score in the rubric tables, so
+    that the Bases sentence about evaluators is not read as covering them."""
+    unscored = [display for key, display, *_ in ARMS
+                if not any(scores.get(rubric, {}).get(key, {}).get(project)
+                           for rubric in scores for project in PROJECTS)]
+    return f" No score is shown for: {'; '.join(unscored)}." if unscored else ""
+
+
+def _recent_evaluation_locations(arms, root: Path) -> list[tuple[str, dict[str, int]]]:
+    """Directories outside the rubric tables' own (`EVAL_DIRS`, without their
+    subdirectories) that hold evaluation files of the recent arms, with a count
+    per arm. A file belongs to an arm when its name carries the arm's label
+    prefix, or the prefix's date tag (up to its first underscore) followed by
+    a replicate, as in `AI_READI_2026-11-22b_rep1_evaluation.json`."""
+    tables = {root / path.relative_to(ROOT) for path in EVAL_DIRS.values()}
+    patterns = {}
+    for key in RECENT_ARMS:
+        prefix = arms.get(key, (None, None))[1]
+        if isinstance(prefix, str):
+            tag = prefix.split("_", 1)[0]
+            patterns[key] = re.compile(rf"(?:{re.escape(prefix)}|_{re.escape(tag)})_rep\d+_")
+    found: dict[str, dict[str, int]] = {}
+    for base in (root / "data" / "evaluation_llm", root / "data" / "evaluation_repeats"):
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*_evaluation.json")):
+            if path.parent in tables:
+                continue
+            for key, pattern in patterns.items():
+                if pattern.search(path.name):
+                    counts = found.setdefault(path.parent.relative_to(root).as_posix(), {})
+                    counts[key] = counts.get(key, 0) + 1
+                    break
+    return sorted(found.items())
+
+
+def recent_score_note(scores, root: Path | None = None) -> list[str]:
+    """Why the recent arms' rubric cells are empty, printed only while every one
+    of them is: this report reads `EVAL_DIRS` without their subdirectories,
+    and the recent arms were evaluated with other instruments. Where those
+    evaluations are is found in the tree (`_recent_evaluation_locations`)."""
+    arms = {key: (display, prefix) for key, display, prefix, _rt, _role in ARMS}
+    if not all(key in arms for key in RECENT_ARMS):
+        return []
+    if any(scores.get(rubric, {}).get(key, {}).get(project)
+           for rubric in scores for key in RECENT_ARMS for project in PROJECTS):
+        return []
+    names = " and ".join(arms[key][0] for key in RECENT_ARMS)
+    text = (f"The arms {names} {RECENT_SCORE_OPENING} This report reads rubric evaluations from "
+            "`label_aware/` only, without its subdirectories. A score from another instrument is not "
+            "comparable with the columns above, so none is pooled into these tables, and this report "
+            "does not read them.")
+    locations = _recent_evaluation_locations(arms, ROOT if root is None else root)
+    if not locations:
+        return [text + " No evaluation of these arms is in this tree.", ""]
+    lines = [text + " Evaluations of these arms in this tree, by directory:", ""]
+    for directory, counts in locations:
+        lines.append(f"- `{directory}/`: " + "; ".join(
+            f"{counts[key]} of {arms[key][0]}" for key in RECENT_ARMS if key in counts))
+    return lines + [""]
 
 
 def recent_arms_section(data) -> list[str]:
@@ -1752,7 +1813,7 @@ def recent_arms_section(data) -> list[str]:
         return []                          # no replicate of either arm was collected: nothing to describe
     lines = ["## Arms added 2026-11-26: what differs, and a fifth project", "",
              "Both arms run the `generic_v9` prompt through headless Claude Code, one session per project "
-             "and replicate, with no run controller. They are descriptive: neither holds prompt version "
+             "and replicate. They are descriptive: neither holds prompt version "
              "and model equal to an API arm, so no difference between one of them and an earlier arm is "
              "a runtime effect or a prompt effect alone. What each pair's own records state differently: "
              "the procedure fields `d4d runs` compares, then the input bundle each project's records "
@@ -1823,8 +1884,10 @@ def recent_arms_section(data) -> list[str]:
     lines += ["The runtime shown is each record's `model.agent_runtime`. The arm list at the top gives this "
               "script's own description, which for the API production arms reads `Claude API via CBORG`; "
               "the two are not reconciled here.", "",
-              "Not a recorded procedure field, and so not in the tables: neither v9 arm ran under a run "
-              "controller. Each replicate of each project was one headless session.", ""]
+              "Not a recorded procedure field, and so not in the tables: each replicate of each project "
+              "was one headless session, with no run controller acting inside it"
+              + ("; the launcher row below names the script that started the sessions, where a launch "
+                 "record names one." if launch else "."), ""]
     lines += launch
 
     for project in RECENT_ONLY_PROJECTS:
@@ -1873,14 +1936,17 @@ def _instrument_fields(data, keys) -> list[tuple[str, ...]]:
     """The path of every scalar field whose name contains `instrument`, at any
     depth of the mappings (lists are not entered), in the records this report
     selected for these arms. Found, not listed, so that a check block that
-    starts naming its instrument is set beside the others without an edit here."""
+    starts naming its instrument is set beside the others without an edit here.
+    A name ending in `_note` is a recompute history (`form.instrument_note`
+    recites its oldest instrument first), not an instrument, and is skipped."""
     found: set[tuple[str, ...]] = set()
 
     def walk(node: Any, path: tuple[str, ...]) -> None:
         if isinstance(node, dict):
             for name, value in node.items():
                 walk(value, (*path, str(name)))
-        elif path and "instrument" in path[-1] and not isinstance(node, list) and node not in (None, ""):
+        elif (path and "instrument" in path[-1] and not path[-1].endswith("_note")
+              and not isinstance(node, list) and node not in (None, "")):
             found.add(path)
 
     for key in keys:
@@ -1908,7 +1974,9 @@ def recent_launch_lines(arms, root: Path | None = None) -> list[str]:
     records: one row per line of `RECENT_LAUNCH_LINES`, the distinct values
     over an arm's records, `not stated` where no record of the arm has the
     line. A value is cut at its first parenthesis, which is where a launch
-    record puts flags and paths; the version row keeps the number only."""
+    record puts flags and paths; the version row keeps the number only, and the
+    launcher row the script path only. A value that still names a home
+    directory or carries an at-sign is withheld rather than printed."""
     root = ROOT if root is None else root
     found: dict[str, list[str]] = {}
     for key in RECENT_ARMS:
@@ -1935,7 +2003,12 @@ def recent_launch_lines(arms, root: Path | None = None) -> list[str]:
                         if name == "claude code":
                             number = re.search(r"\d+(?:\.\d+)+", value)
                             value = number.group(0) if number else value
-                        values.add(value.split(" (", 1)[0].strip())
+                        value = value.split(" (", 1)[0].strip()
+                        if name == "launched by" and value:
+                            value = value.split()[0]
+                        if LAUNCH_VALUE_WITHHELD.search(value):
+                            value = "withheld (names a home directory or an address)"
+                        values.add(value)
             cells.append(", ".join(sorted(values)) if values
                          else ("not stated" if found[key] else "no launch record"))
         lines.append(f"| {display} | " + " | ".join(cells) + " |")
