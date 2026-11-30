@@ -7,8 +7,9 @@ without selectors all 15 pages and 10 JSON inputs are checked. --compare checks
 byte-identical pages and inputs against an earlier successful receipt. This
 helper only reads those inputs: it does not render, score, launch tests or browse.
 Text checks parse HTML entities and normalize whitespace, excluding scripts,
-styles and explicitly hidden nodes. Rubric10 applicability is checked per F2;
-Rubric20 applicability display is outside this assignment's verification scope.
+styles and explicitly hidden nodes. Rubric10 sub-element and Rubric20 question
+applicability are checked within their own item containers. Applicability
+counts report displayed page instances, including the Rubric10 alias pages.
 """
 import argparse
 import hashlib
@@ -114,6 +115,15 @@ def score_label(total, maximum, prefix):
     return f'{prefix}: {total:g}/{maximum:g}' + percent
 
 
+def applicability_counts(checks):
+    counts = {}
+    for field in ('applicability_status', 'applicability_evidence'):
+        selected = [check for check in checks if check['check'].endswith('_' + field)]
+        passed = sum(check['passed'] for check in selected)
+        counts[field] = {'checked': len(selected), 'passed': passed, 'failed': len(selected) - passed}
+    return counts
+
+
 def audit_page(project, rubric, page, source, label, instrument):
     row = {'page': str(page.relative_to(ROOT)), 'source': str(source.relative_to(ROOT)),
            'project': project, 'rubric': rubric, 'checks': [], 'passed': False}
@@ -208,7 +218,9 @@ def audit_page(project, rubric, page, source, label, instrument):
                     present(key + '_name', question['name'], child)
                     check(key + '_score', one(child, 'question-score').text(),
                           'N/A (excluded)' if question['score'] is None else f"{question['score']}/{question['max_score']}")
-                    for field, title in (('evidence', 'Evidence Found'), ('quality_note', 'Assessment')):
+                    for field, title in (('evidence', 'Evidence Found'), ('quality_note', 'Assessment'),
+                                         ('applicability_status', 'Applicability Status'),
+                                         ('applicability_evidence', 'Applicability Evidence')):
                         if field in question and question[field] is not None:
                             check(key + '_' + field, labeled_values(child, title), [norm(question[field])])
         check('overall_sum_from_items', sum(totals), overall['total_points'])
@@ -247,6 +259,7 @@ def audit_page(project, rubric, page, source, label, instrument):
         row['passed'] = all(check['passed'] for check in row['checks'])
     except (OSError, ValueError, KeyError, TypeError) as error:
         row['error'] = {'type': type(error).__name__, 'message': str(error)}
+    row['applicability_checks'] = applicability_counts(row['checks'])
     return row
 
 
@@ -299,6 +312,10 @@ def main():
               'inputs_and_pages_unchanged_during_verification': unchanged,
               'rubric10_aliases_byte_identical': aliases, 'pages': pages,
               'check_count': sum(len(page['checks']) for page in pages),
+              'applicability_checks_by_rubric': {
+                  rubric: applicability_counts([check for page in pages if page['rubric'] == rubric
+                                                for check in page['checks']])
+                  for rubric in rubrics},
               'passed': unchanged and all(page['passed'] for page in pages) and all(aliases.values())}
     if args.compare:
         prior = json.loads(args.compare.read_text())

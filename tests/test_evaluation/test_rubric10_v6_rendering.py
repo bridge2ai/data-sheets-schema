@@ -119,7 +119,10 @@ def test_file_renderer_shows_repository_relative_json_path(tmp_path, monkeypatch
     assert str(repository) not in html
 
 
-def test_external_json_path_uses_only_basename(tmp_path):
+def test_external_json_path_uses_only_basename(tmp_path, monkeypatch):
+    repository = tmp_path / "repository"
+    module = repository / "src/data_sheets_schema/rendering/rubric10_semantic.py"
+    monkeypatch.setattr(renderer, "__file__", str(module))
     source = tmp_path / "private-location" / "evaluation & source.json"
     source.parent.mkdir()
     source.write_text(json.dumps(v6_record()))

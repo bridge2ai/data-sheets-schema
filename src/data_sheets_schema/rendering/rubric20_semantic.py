@@ -470,7 +470,7 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
         html += f"""
             <div class="category-card">
                 <div class="category-header">Category</div>
-                <div class="category-title">{cat_name}</div>
+                <div class="category-title">{escape(str(cat_name))}</div>
                 <div class="category-score">{fixed_category}</div>
                 <div class="category-percentage">{adjusted_category}</div>
             </div>
@@ -490,7 +490,7 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
         questions = cat.get('questions', [])
         html += f"""
         <div class="category-section">
-            <h3>{cat_name}</h3>
+            <h3>{escape(str(cat_name))}</h3>
 """
 
         for q in questions:
@@ -525,16 +525,16 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
             <div class="question">
                 <div class="question-header">
                     <div class="question-title">
-                        <span class="question-number">Q{q_num}.</span>
-                        {q_text}
-                        <span class="badge badge-success">{q_type}</span>
+                        <span class="question-number">Q{escape(str(q_num))}.</span>
+                        {escape(str(q_text))}
+                        <span class="badge badge-success">{escape(str(q_type))}</span>
                     </div>
-                    <div class="question-score {score_class}">{q_score_label}</div>
+                    <div class="question-score {score_class}">{escape(q_score_label)}</div>
                 </div>
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">{justification}</div>
+                        <div class="detail-content">{escape(str(justification))}</div>
                     </div>
 """
 
@@ -542,7 +542,7 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
                 html += f"""
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">{evidence}</div>
+                        <div class="detail-content">{escape(str(evidence))}</div>
                     </div>
 """
 
@@ -550,7 +550,17 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
                 html += f"""
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">{semantic_analysis}</div>
+                        <div class="detail-content">{escape(str(semantic_analysis))}</div>
+                    </div>
+"""
+
+            for key, label in (("applicability_status", "Applicability Status"),
+                               ("applicability_evidence", "Applicability Evidence")):
+                if q.get(key) is not None:
+                    html += f"""
+                    <div class="detail">
+                        <span class="detail-label">{label}</span>
+                        <div class="detail-content">{escape(str(q[key]))}</div>
                     </div>
 """
 
@@ -580,7 +590,7 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
             status_class = "passed" if "valid" in str(value).lower() or "correct" in str(value).lower() else ""
             html += f"""
                 <div class="semantic-item {status_class}">
-                    <strong>{key.replace('_', ' ').title()}:</strong><br>{value}
+                    <strong>{escape(str(key).replace('_', ' ').title())}:</strong><br>{escape(str(value))}
                 </div>
 """
         html += """
@@ -603,7 +613,7 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
                 if key in ['passed', 'failed', 'warnings']:
                     html += f"""
                 <div class="semantic-item">
-                    <strong>{key.title()}:</strong> {value}
+                    <strong>{escape(str(key).title())}:</strong> {escape(str(value))}
                 </div>
 """
             html += """
@@ -660,7 +670,7 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
 """
         for strength in strengths:
             html += f"""
-            <div class="list-item strength">{strength}</div>
+            <div class="list-item strength">{escape(str(strength))}</div>
 """
         html += """
         </div>
@@ -675,7 +685,7 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
 """
         for weakness in weaknesses:
             html += f"""
-            <div class="list-item weakness">{weakness}</div>
+            <div class="list-item weakness">{escape(str(weakness))}</div>
 """
         html += """
         </div>
@@ -690,7 +700,7 @@ def generate_evaluation_html(eval_data, output_path, *, source_path=None):
 """
         for rec in recommendations:
             html += f"""
-            <div class="list-item recommendation">{rec}</div>
+            <div class="list-item recommendation">{escape(str(rec))}</div>
 """
         html += """
         </div>

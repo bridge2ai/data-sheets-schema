@@ -117,7 +117,10 @@ def test_null_temperature_without_note_is_distinct_from_missing_temperature(tmp_
     assert metadata['Temperature'] == 'N/A'
 
 
-def test_external_input_displays_basename_without_private_parent_path(tmp_path):
+def test_external_input_displays_basename_without_private_parent_path(tmp_path, monkeypatch):
+    repository = tmp_path / 'checkout'
+    monkeypatch.setattr(renderer, '__file__',
+        str(repository / 'src/data_sheets_schema/rendering/rubric20_semantic.py'))
     source = tmp_path / 'private-parent/evaluation.json'
     source.parent.mkdir()
     source.write_text(json.dumps(_record()), encoding='utf-8')
@@ -127,6 +130,112 @@ def test_external_input_displays_basename_without_private_parent_path(tmp_path):
     metadata = _metadata(BeautifulSoup(text, 'html.parser'))
     assert metadata['Evaluation JSON'] == 'evaluation.json'
     assert 'private-parent' not in text and str(tmp_path) not in text
+
+
+def _question_details(question):
+    return {detail.select_one('.detail-label').get_text(strip=True):
+            detail.select_one('.detail-content').get_text(' ', strip=True)
+            for detail in question.select('.detail')}
+
+
+def test_applicability_remains_question_local_and_preserves_presence(tmp_path):
+    record = _record()
+    questions = [q for category in record['categories'] for q in category['questions']]
+    questions[0].update(applicability_status='unknown',
+        applicability_evidence='The caller did not independently declare human-subject applicability.')
+    questions[1].update(applicability_status='', applicability_evidence='')
+    questions[2].update(applicability_status=None, applicability_evidence=None)
+    original = deepcopy(record)
+    output = tmp_path / 'applicability.html'
+    renderer.generate_evaluation_html(record, output)
+    page = BeautifulSoup(output.read_text(encoding='utf-8'), 'html.parser')
+    rendered = page.select('.question')
+    assert len(rendered) == len(questions) == 20
+    for question, expected in zip(rendered, questions):
+        details = _question_details(question)
+        for key, label in [('applicability_status', 'Applicability Status'),
+                           ('applicability_evidence', 'Applicability Evidence')]:
+            if expected.get(key) is None:
+                assert label not in details
+            else:
+                assert details[label] == expected[key]
+    assert 'N/A (excluded)' in rendered[10].select_one('.question-score').get_text()
+    assert 'Fixed: 83/88 (94.3%)' in page.select_one('.score-card').get_text()
+    assert 'N/A-adjusted: 83/83 (100.0%)' in page.select_one('.score-card').get_text()
+    assert record == original
+
+
+def test_question_and_category_text_preserve_literal_markup(tmp_path):
+    record = _record()
+    probe = 'literal <span data-review-probe="sentinel">annotation</span> & <missing-value>'
+    category = record['categories'][0]
+    category['name'] = 'Category ' + probe
+    question = category['questions'][0]
+    for key in ['id', 'name', 'score_type', 'quality_note', 'evidence',
+                'semantic_analysis', 'applicability_status', 'applicability_evidence']:
+        question[key] = key + ': ' + probe
+    original = deepcopy(record)
+    output = tmp_path / 'question-markup.html'
+    renderer.generate_evaluation_html(record, output)
+    page = BeautifulSoup(output.read_text(encoding='utf-8'), 'html.parser')
+    section = page.select_one('.category-section')
+    rendered = section.select_one('.question')
+    assert page.select_one('.category-title').get_text() == category['name']
+    assert section.select_one('h3').get_text() == category['name']
+    assert rendered.select_one('.question-number').get_text() == 'Q' + question['id'] + '.'
+    assert question['name'] in rendered.select_one('.question-title').get_text()
+    assert rendered.select_one('.badge').get_text() == question['score_type']
+    assert rendered.select_one('.question-score').get_text() == f"{question['score']}/{question['max_score']}"
+    details = _question_details(rendered)
+    for key, label in [('quality_note', 'Assessment'), ('evidence', 'Evidence Found'),
+                       ('semantic_analysis', 'Semantic Analysis'),
+                       ('applicability_status', 'Applicability Status'),
+                       ('applicability_evidence', 'Applicability Evidence')]:
+        assert details[label] == question[key]
+    assert page.select('[data-review-probe], missing-value') == []
+    assert record == original
+
+
+def test_metadata_summary_and_overall_text_preserve_literal_markup(tmp_path):
+    record = _record()
+    probe = '<text-probe>literal & text</text-probe>'
+    for key in ['project', 'rubric', 'evaluation_timestamp']:
+        record[key] = key + ': ' + probe
+    record['d4d_file'] = 'file & <file-probe>.yaml'
+    record['model']['name'] = 'Model ' + probe
+    record['model']['temperature'] = probe
+    summary_key = 'check_<key-probe>'
+    record['semantic_analysis']['correctness_checks'] = {summary_key: 'Valid ' + probe}
+    record['semantic_analysis']['consistency_checks'] = {
+        key: key + ': ' + probe for key in ['passed', 'failed', 'warnings']}
+    for key in ['strengths', 'weaknesses', 'recommendations']:
+        record['overall_score'][key] = [key + ': ' + probe]
+    output = tmp_path / 'summary-markup.html'
+    renderer.generate_evaluation_html(record, output)
+    page = BeautifulSoup(output.read_text(encoding='utf-8'), 'html.parser')
+    metadata = _metadata(page)
+    for label, value in [('Project', record['project']), ('Rubric Type', record['rubric']),
+                         ('Evaluation Date', record['evaluation_timestamp']),
+                         ('D4D File', record['d4d_file']),
+                         ('Evaluator Model', record['model']['name']),
+                         ('Temperature', probe)]:
+        assert metadata[label] == value
+    assert page.title.get_text() == 'Rubric20-Semantic Evaluation: ' + record['project']
+    sections = page.select('.semantic-section')
+    correctness = next(section for section in sections
+        if section.select_one('h3').get_text() == 'Correctness Validations')
+    assert correctness.select_one('strong').get_text() == summary_key.replace('_', ' ').title() + ':'
+    assert 'Valid ' + probe in correctness.get_text()
+    consistency = next(section for section in sections
+        if section.select_one('h3').get_text() == 'Consistency Checks')
+    assert len(consistency.select('.semantic-item')) == 3
+    for item, (key, value) in zip(consistency.select('.semantic-item'),
+                                record['semantic_analysis']['consistency_checks'].items()):
+        assert item.get_text(' ', strip=True) == key.title() + ': ' + value
+    for key, css_class in [('strengths', 'strength'), ('weaknesses', 'weakness'),
+                           ('recommendations', 'recommendation')]:
+        assert page.select_one('.list-item.' + css_class).get_text() == record['overall_score'][key][0]
+    assert page.select('text-probe, file-probe, key-probe') == []
 
 
 def test_identical_input_renders_identical_bytes_despite_render_time(tmp_path, monkeypatch):
