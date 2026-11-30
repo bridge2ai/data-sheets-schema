@@ -1,5 +1,43 @@
 # CI test partitioning
 
+## Replacement signal controls (6454, 2026-11-29)
+
+Both the 12-shard PR partition and the 8-shard main/manual partition exclude
+every test in `tests/test_first_root_scope_replacement.py` from the ordinary
+xdist workers. `DEDICATED_FILE_LANES` assigns the entire collected module,
+including future tests, to `first-scoring-signals`. A step of the existing
+`python-tests` job runs that lane only on shard 1, after ordinary pytest exits,
+on every event. It collects only that module, with plugin autoload disabled and
+`-p no:xdist`; unrelated test imports cannot start receiver threads in its
+process. Failure fails shard 1 and the aggregate `test` check. The owner's
+option-B decision (6461) replaces the standalone job without adding a check
+name or changing the native launch roster.
+
+The dedicated lane checks ambient threads immediately before and after each
+test call. Linux requires `/proc/self/task` to contain only the main task and
+fails closed if that evidence cannot be read. This permits the module's explicit
+sender threads during their test calls while guarding the finalization tests
+against a persistent receiver thread. Local non-Linux runs report the weaker
+Python-thread check explicitly. Every collected case must pass setup, call and
+teardown; selection, skip, xfail, or collection-only cannot satisfy the step.
+
+The test step has a three-minute limit within the existing shard job budget.
+Its separate `replacement-signals.xml` and `replacement-signals.log` files are
+retained for 14 days in the shard-1 artifact. The common untouched-paths check
+and artifact upload run even after failure. The replacement helper and its
+test file remain byte-identical to their landed provenance; this change
+isolates their signal semantics in the CI harness.
+
+The offline diagnostic
+`scripts/adhoc/reproduce_replacement_signal_race_6454_20261129.py` executes the
+helper's exact nested `observe_interruptions` function with minimal closure
+state and a controlled receiver-thread interleaving. Its subprocess timeout is
+not a signal alarm. A no-race control and structured signal events distinguish
+a confirmed stale pending snapshot from a platform that does not reproduce the
+interleaving. It never invokes scoring or a model.
+
+## Existing shard and case lanes
+
 Every pull request runs the collected PR suite, including corpus tests,
 on twelve Python 3.12 shards. Main and manual runs use eight Python 3.12 shards
 (D147, which replaced D81's eight and six) and one separate schema/example build. Three additional Python 3.12 jobs run the
@@ -31,7 +69,9 @@ compare complete PR/main timings and total runner time before claiming a speedup
 Each shard uses `-n logical --maxprocesses=4 --dist load --maxschedchunk=1`: up to four
 workers on the standard public Linux runner, rather than the two physical
 cores selected by `-n auto`. The subprocess coverage proof uses two workers with this scheduling policy and
-both partition sizes. Every collected test remains included.
+both partition sizes. Every applicable collected occurrence remains included:
+PRs omit the full stalled-admission test and the existing three long-native
+cases; the signal module has its own isolated step on every event.
 
 Within a shard, files with the largest estimated time per collected case run
 first. A stable sort keeps the existing order within each file. Small xdist
@@ -85,12 +125,44 @@ shard 1 is reserved for its physical admission-test file. The other files are
 balanced across shards 2 through 8. This avoids assigning a queue of unrelated
 work beside the long test. Its file receives a conservative minimum 6,000-second
 (100-minute) scheduling estimate in this event policy; a larger recorded weight
-is retained. With the current weights, this leaves 20 minutes of
-the 120-minute job budget for setup and variation. The observed CI call times
+is retained. The isolated signal step shares this same shard-1 job and has a
+180-second limit. With the current weights, 6,000 + 180 = 6,180 seconds
+(103 minutes) leaves 1,020 seconds (17 minutes) of the 120-minute job budget
+for setup, collection, cleanup, artifacts and variation. The observed CI call times
 were 3,410, 3,562 and 4,994 seconds (57–83 minutes). The estimate is not a new
 measurement or a runtime guarantee; actual main/manual CI remains the check
 of completion under runner load. Historical timing and bound-overlay files
 are unchanged. PR balancing retains their existing weights.
+
+The observed 3,410–4,994 seconds cover the full test's call, not every case or
+the entire job. Adding the signal step's 180-second bound gives 3,590–5,174
+seconds before setup, the other admission cases and finishing work. The
+6,000-second file estimate is the more conservative planning basis. On PR,
+the full admission test is absent; the isolated step consumes at most three
+minutes of the existing 90-minute shard-1 budget, leaving at most 87 minutes
+for ordinary tests and all other work before measured setup is subtracted.
+Actual collection receipts report shard-1 ordinary estimates separately from
+elapsed-time limits. Four-worker case-second averages are not runtime bounds.
+
+Completed main run `46260321535` at `228960019` provides a setup reference:
+shard-1 job `141338260692` started at `2026-11-29T13:52:49Z`, and ordinary
+pytest started at `13:53:13Z`, a 24-second interval including checkout,
+submodule and environment setup. Across its eight ordinary shards the
+intervals were 23–29 seconds. The maximum observed setup across that run and
+PR references `46310065159` and `46326228072` is 40 seconds. Using that larger
+reference, the current main/manual planning sum is 6,000 + 180 + 40 = 6,220
+seconds (103m40s), leaving 980 seconds (16m20s). The corresponding PR allowance
+for ordinary work and finishing overhead is 5,400 - 180 - 40 = 5,180 seconds
+(86m20s). Historical setup is not a cold-cache bound or evidence that the newly
+combined job has completed. Collection, cleanup, artifact upload and runner
+variation must fit within the remainder.
+
+On PR reference `46326228072` at `4c866d548`, shard 1 used 29 seconds before
+ordinary pytest, 2,307 seconds for ordinary pytest and 15 seconds for the
+isolated signal step; the complete job took 2,354 seconds (39m14s). The merged
+collection changes ordinary membership, so that observation is a reference,
+not a measured result for this merge. Issue 6467's separate near-limit
+Bash-prescribed denial case remains outside this reconciliation's scope.
 
 `scripts/adhoc/audit_stalled_admission_lanes_6458_20261129.py` collects the actual
 suite and checks event ownership as a multiset, including repeated node-label

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Issue 6461, 2026-11-29: run offline CI repair checks in this worktree.
 
-Inputs: pytest arguments, optional workflow-reader inventory, existing environment.
+Inputs: pytest arguments, optional workflow/CI-reader inventory, existing environment.
 Outputs: fresh log, JUnit and JSON receipt under --output. A parent subprocess
 timeout bounds the run without installing a signal timer in pytest. The pytest
 plugin removes foreign editable namespace roots; production checks stay intact.
@@ -36,6 +36,8 @@ def main():
     parser.add_argument('--label', required=True)
     parser.add_argument('--timeout', type=float, default=1800)
     parser.add_argument('--workflow-readers', action='store_true')
+    parser.add_argument('--ci-related', action='store_true',
+                        help='Issue 6465: all CI tests, shard/workflow readers and native round-3 controls')
     parser.add_argument('pytest_args', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if not 0 < args.timeout < float('inf'):
@@ -51,15 +53,28 @@ def main():
     if pytest_args[:1] == ['--']:
         pytest_args = pytest_args[1:]
     readers = []
+    support_files = []
     if args.workflow_readers:
         readers = subprocess.check_output(
             ['git', 'grep', '-l', '-e', 'main.yaml', '--', 'tests'],
             cwd=ROOT, text=True, timeout=20).splitlines()
+    workflow_readers = list(readers)
+    if args.ci_related:
+        matches = subprocess.check_output(
+            ['git', 'grep', '-l', '-e', 'pytest_shard', '-e', 'main.yaml', '--', 'tests'],
+            cwd=ROOT, text=True, timeout=20).splitlines()
+        # conftest.py is automatically loaded support, not a standalone test.
+        support_files = [path for path in matches if Path(path).name == 'conftest.py']
+        readers = sorted(set(readers) | (set(matches) - set(support_files))
+                         | {str(path.relative_to(ROOT)) for path in (ROOT / 'tests').glob('test_ci_*.py')}
+                         | {'tests/test_native_execution_round3_v2.py'})
     command = [sys.executable, '-m', 'pytest', '-p', 'no:cacheprovider',
                '-p', PLUGIN, *readers, *pytest_args, '--junitxml=' + str(paths['xml'])]
     environment = dict(os.environ, PYTHONPATH=str(ROOT / 'src'),
                        PYTHONPYCACHEPREFIX=str(output / 'pycache'))
-    result = {'command': command, 'cwd': str(ROOT), 'workflow_reader_files': readers,
+    result = {'command': command, 'cwd': str(ROOT), 'workflow_reader_files': workflow_readers,
+              'ci_related_files': readers if args.ci_related else [],
+              'automatically_loaded_support_files': support_files,
               'timeout_seconds': args.timeout, 'source_commit': subprocess.check_output(
                   ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True, timeout=20).strip()}
     started = time.monotonic()

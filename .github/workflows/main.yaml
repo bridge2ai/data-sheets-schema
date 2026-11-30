@@ -1,8 +1,7 @@
 # PRs include the committed corpus; long native completion runs on main/manual.
 # CI uses Python 3.12 throughout. D147 (2026-11-13) selects twelve PR shards
-# and eight on main/manual (D81 had eight and six) without removing test or
-# schema coverage. D75 retains the 45-minute PR and 60-minute main/manual
-# ordinary-shard limits.
+# and eight on main/manual (D81 had eight and six). Ordinary-shard limits
+# are 90 minutes on PRs and 120 minutes on main/manual (issue 6289).
 ---
 name: Build and test data_sheets_schema
 
@@ -63,11 +62,30 @@ jobs:
           --durations=25 -n logical --maxprocesses=4 --dist load --maxschedchunk=1
           --junitxml=test-results/pytest.xml
 
+      # Process-directed signal controls run in a fresh process after xdist
+      # exits. The shared partition removes the whole module from every shard;
+      # shard 1 owns this isolated step on PR, main and manual runs.
+      - name: Run replacement controls with one ambient OS thread
+        if: matrix.shard == 1
+        timeout-minutes: 3
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+          PYTHONPYCACHEPREFIX: ${{ runner.temp }}/d4d-tests-pycache
+        run: |
+          mkdir -p test-results
+          set -o pipefail
+          poetry run python -m pytest tests/test_first_root_scope_replacement.py \
+            -v -p no:cacheprovider -p no:xdist \
+            -p utils.pytest_shard --ci-lane=first-scoring-signals \
+            --durations=25 --junitxml=test-results/replacement-signals.xml \
+            2>&1 | tee test-results/replacement-signals.log
+
       # No test may add, change or leave an ignored path under notes/ (#3772);
       # tests/conftest.py also checks each run. Before the notes/ jobs below,
       # which run outside tests/ and are not covered. tests/ and utils/ hold
       # no bytecode either, given the prefix above (#3866).
       - name: Require the suite to leave notes/, tests/ and utils/ untouched
+        if: always()
         run: |
           changed="$(git status --ignored --porcelain -- notes/ tests/ utils/)"
           test -z "$changed" || { printf '%s\n' "$changed"; exit 1; }
@@ -77,7 +95,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tests-py${{ matrix.python-version }}-shard${{ matrix.shard }}
-          path: test-results/*.xml
+          path: test-results/*
           retention-days: 14
 
   # Each long offline API case gets its own unchanged job budget (#4517).

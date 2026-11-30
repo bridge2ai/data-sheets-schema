@@ -206,7 +206,12 @@ def test_estimated_ordinary_partition_retains_untimed_files_and_duplicate_occurr
     ordinary = ['tests/test_known.py::test_one', 'tests/test_known.py::test_duplicate',
                 'tests/test_known.py::test_duplicate', 'tests/test_new.py::test_untimed',
                 'tests/test_added.py::test_estimated']
-    all_nodes = [ordinary[0], dedicated, *ordinary[1:]]
+    # The complete fixture also includes the dedicated signal module. Its
+    # nodes must retain their file lane while repeated ordinary labels survive.
+    signals = [shard.SIGNAL_FILE + '::test_signal_one', shard.SIGNAL_FILE + '::test_signal_two']
+    all_nodes = [ordinary[0], signals[0], dedicated, *ordinary[1:], signals[1]]
+    signal_lane = shard.partition_lanes(all_nodes)[shard.SIGNAL_LANE]
+    assert signal_lane == signals
     for total in (8, 12):
         collected, owners = [], {}
         for index in range(1, total + 1):
@@ -215,6 +220,7 @@ def test_estimated_ordinary_partition_retains_untimed_files_and_duplicate_occurr
             items = [SimpleNamespace(nodeid=node) for node in all_nodes]
             shard.pytest_collection_modifyitems(config, items)
             selected = [item.nodeid for item in items]
+            assert not set(signals).intersection(selected)
             collected.extend(selected)
             assert Counter(selected + [item.nodeid for item in config.deselected]) == Counter(all_nodes)
             for node in selected:
@@ -227,7 +233,8 @@ def test_estimated_ordinary_partition_retains_untimed_files_and_duplicate_occurr
         items = [SimpleNamespace(nodeid=node) for node in all_nodes]
         shard.pytest_collection_modifyitems(config, items)
         assert [item.nodeid for item in items] == [dedicated]
-        assert Counter(collected + [item.nodeid for item in items]) == Counter(all_nodes)
+        assert not set(signal_lane).intersection(collected + [item.nodeid for item in items])
+        assert Counter(collected + [item.nodeid for item in items] + signal_lane) == Counter(all_nodes)
 
 
 def test_committed_estimates_are_bound_to_the_unchanged_measured_base():

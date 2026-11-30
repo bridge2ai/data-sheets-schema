@@ -1,13 +1,15 @@
-"""Partition collected tests by file without a maintained allowlist.
+"""Assign the actual collected tests to explicit CI lanes and file shards.
 
-Opt in with ``python -m pytest -p utils.pytest_shard --ci-shard=1/4``.
-Every collected file belongs to exactly one shard; new tests need no CI edit.
-Keeping a file together avoids multiplying its module/class fixture setup.
-Explicit ``--ci-lane`` isolates slow offline API, SG2 and native
-cases while retaining the complete collected suite across the ordinary shards
-and case lanes.
-An explicit ``--ci-event`` keeps the full stalled-admission integration test
-on main/manual ordinary shards; local invocations retain the full collection.
+With only ``--ci-shard``, each collected file belongs to one shard. Explicit
+``--ci-lane`` separates slow API, SG2 and native cases from ordinary shards.
+The replacement signal module also stays out of every ordinary CI shard: its
+whole-file lane runs in the isolated shard-1 step on every workflow event.
+
+Explicit ``--ci-event=pull_request`` omits the full stalled-admission test
+from all returned lanes. Push/manual events retain it in ordinary shard 1,
+reserved for its physical admission file; its fast companion runs on all
+events. Without an explicit event, no admission test is omitted. Workflow job
+conditions separately schedule the three long native case lanes on main/manual.
 """
 
 import hashlib
@@ -20,6 +22,8 @@ from statistics import median
 
 import pytest
 
+from utils.pytest_signal_lane import SIGNAL_LANE, SIGNAL_FILE, SignalFileLane
+
 
 CI_EVENTS = ("pull_request", "push", "workflow_dispatch")
 STALLED_ADMISSION_FILE = "tests/test_native_admission_failure.py"
@@ -27,8 +31,8 @@ FULL_STALLED_ADMISSION = (STALLED_ADMISSION_FILE + "::"
     "test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_path")
 # Issue 6461, 2026-11-29: the full path took 57–83 minutes in CI. Budget at least
 # 100 minutes for this file, leaving 20 minutes within the existing main job
-# limit for setup/collection/artifacts. This is a conservative scheduling
-# estimate, not a new measured duration or a change to the test's own limits.
+# limit for the isolated signal step and setup/collection/artifacts. This is
+# a scheduling estimate, not a measured duration or a new test limit.
 STALLED_ADMISSION_SECONDS = 6000.0
 
 
@@ -134,6 +138,7 @@ NATIVE_CAPACITY_CASE_LANES = {
 NATIVE_CASE_LANES = {**NATIVE_PUBLIC_CASE_LANES, **NATIVE_FAILURE_CASE_LANES,
                      **NATIVE_CAPACITY_CASE_LANES}
 DEDICATED_CASE_LANES = {**API_CASE_LANES, **SG2_CASE_LANES, **NATIVE_CASE_LANES}
+DEDICATED_FILE_LANES = {SIGNAL_LANE: SIGNAL_FILE}
 
 
 def _require_event(event):
@@ -142,7 +147,14 @@ def _require_event(event):
 
 
 def partition_lanes(nodeids, *, event=None):
-    """Partition the entire actual collection, never a test allowlist."""
+    """Assign collected occurrences, with one explicit PR-only omission.
+
+    Pull requests omit FULL_STALLED_ADMISSION from every returned lane;
+    push/manual and event=None retain it in ordinary. The signal module is
+    always excluded from ordinary and returned in its own whole-file lane for
+    the isolated shard-1 step. Dedicated case lanes remain returned here;
+    their workflow conditions determine which cases run on each event.
+    """
     _require_event(event)
     nodeids = list(nodeids)
     counts = Counter(nodeids)
@@ -156,9 +168,17 @@ def partition_lanes(nodeids, *, event=None):
         raise pytest.UsageError("--ci-lane requires the complete collection with each "
                                 "dedicated target exactly once: " + ", ".join(invalid))
     dedicated = set(DEDICATED_CASE_LANES.values())
+    file_lanes = {lane: [node for node in nodeids if node.split("::", 1)[0] == path]
+                  for lane, path in DEDICATED_FILE_LANES.items()}
+    if (len(set(DEDICATED_FILE_LANES.values())) != len(DEDICATED_FILE_LANES)
+            or any(not nodes or any(counts[node] != 1 or node in dedicated for node in nodes)
+                   for nodes in file_lanes.values())):
+        raise pytest.UsageError("--ci-lane requires the complete collection with each dedicated "
+                                "file nonempty, disjoint and every node exactly once")
+    dedicated.update(node for nodes in file_lanes.values() for node in nodes)
     return {"ordinary": [node for node in nodeids if node not in dedicated
                          and not (event == "pull_request" and node == FULL_STALLED_ADMISSION)],
-            **{lane: [node] for lane, node in DEDICATED_CASE_LANES.items()}}
+            **{lane: [node] for lane, node in DEDICATED_CASE_LANES.items()}, **file_lanes}
 
 
 class _DedicatedCaseOutcome:
@@ -191,7 +211,7 @@ class _DedicatedCaseOutcome:
 
 
 def pytest_addoption(parser):
-    parser.addoption("--ci-lane", choices=("ordinary", *DEDICATED_CASE_LANES), default=None,
+    parser.addoption("--ci-lane", choices=("ordinary", *DEDICATED_CASE_LANES, *DEDICATED_FILE_LANES), default=None,
                      help="Opt into ordinary shards or one required offline case")
     parser.addoption("--ci-shard", metavar="INDEX/TOTAL", default=None,
                      help="Run one deterministic, one-based shard of collected tests")
@@ -227,6 +247,11 @@ def pytest_configure(config):
             raise pytest.UsageError("main/manual --ci-event requires at least two ordinary shards")
     if lane == "ordinary" and value is None:
         raise pytest.UsageError("--ci-lane=ordinary requires --ci-shard")
+    if lane in DEDICATED_FILE_LANES:
+        if value is not None or timing_path is not None:
+            raise pytest.UsageError("dedicated --ci-lane forbids shard/timing options")
+        guard = SignalFileLane(config)
+        config.pluginmanager.register(guard, "d4d-signal-file")
     if lane in DEDICATED_CASE_LANES:
         if value is not None or timing_path is not None:
             raise pytest.UsageError("dedicated --ci-lane forbids shard/timing options")
@@ -399,6 +424,9 @@ def pytest_collection_modifyitems(config, items):
     event = config.getoption("--ci-event", default=None)
     if value is None and lane is None:
         return
+    if lane in DEDICATED_FILE_LANES:
+        config.pluginmanager.getplugin("d4d-signal-file").validate_collection(items)
+        return
     lane_deselected = []
     if lane is not None:
         partition = partition_lanes((item.nodeid for item in items), event=event)
@@ -434,6 +462,8 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_report_header(config):
     lane = config.getoption("--ci-lane")
+    if lane in DEDICATED_FILE_LANES:
+        return config.pluginmanager.getplugin("d4d-signal-file").description()
     if lane in DEDICATED_CASE_LANES:
         return f"CI dedicated case {lane}: {DEDICATED_CASE_LANES[lane]}"
     if lane == "ordinary":

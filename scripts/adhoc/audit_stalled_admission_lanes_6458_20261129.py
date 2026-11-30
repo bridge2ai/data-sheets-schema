@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Audit option-B ownership for issues 6458/6461/6462, PR 6455, 2026-11-29.
+"""Audit combined ownership for issues 6458/6461/6462/6469, 2026-11-30.
 
 Inputs: current pytest collection, workflow, real shard code, measured timings
 and their bound overlay. Outputs: exclusive-create logs and JSON receipts in a
 fresh --output directory. The full admission case belongs to ordinary shard 1
 on main/manual, and is absent on PRs. Collection only: no case is executed.
+The replacement signal file remains separately owned by its isolated step.
 Scheduling estimates describe the plan, not a wall-time guarantee.
 """
 
@@ -129,7 +130,7 @@ def collect(output, timeout):
     return nodes
 
 
-def workflow_roster(workflow, dedicated):
+def workflow_roster(workflow, dedicated, signal_lane, signal_file):
     jobs = workflow["jobs"]
     lane_jobs = {name for name, job in jobs.items()
                  if any("--ci-lane=" in step.get("run", "") for step in job.get("steps", []))}
@@ -172,7 +173,7 @@ def workflow_roster(workflow, dedicated):
     pr_shards, main_shards = (json.loads(value) for value in match.groups())
     require(pr_shards == list(range(1, 13)) and main_shards == list(range(1, 9)),
             "expected twelve PR and eight main/manual ordinary shards")
-    ordinary_steps = [step for step in ordinary["steps"] if "--ci-lane=" in step.get("run", "")]
+    ordinary_steps = [step for step in ordinary["steps"] if "--ci-lane=ordinary" in step.get("run", "")]
     require(len(ordinary_steps) == 1 and "if" not in ordinary_steps[0], "ordinary command conditional or absent")
     command = ordinary_steps[0]["run"]
     for flag in ("-p utils.pytest_shard", "--ci-lane=ordinary",
@@ -183,6 +184,18 @@ def workflow_roster(workflow, dedicated):
     require(ordinary.get("timeout-minutes") == (
                 "${{ github.event_name == 'pull_request' && 90 || 120 }}"),
             "ordinary job must retain 90-minute PR and 120-minute main/manual limits")
+    signals = [(name, step) for name, job in jobs.items() for step in job.get("steps", [])
+               if "--ci-lane=" + signal_lane in step.get("run", "")]
+    require(len(signals) == 1 and signals[0][0] == "python-tests",
+            "signal module must have exactly one owner in the existing shard job")
+    signal_step = signals[0][1]
+    require(signal_step.get("if") == "matrix.shard == 1"
+            and signal_step.get("timeout-minutes") == "3"
+            and signal_step.get("continue-on-error", "false") == "false"
+            and signal_step.get("env", {}).get("PYTEST_DISABLE_PLUGIN_AUTOLOAD") == "1"
+            and "-p no:xdist" in signal_step["run"] and signal_file in signal_step["run"]
+            and ordinary["steps"].index(signal_step) > ordinary["steps"].index(ordinary_steps[0]),
+            "isolated signal owner must follow the shard with its guard and step limit")
 
     gate = jobs["test"]
     require(gate.get("if") == "always()" and len(gate["steps"]) == 1
@@ -208,6 +221,7 @@ def audit(nodes):
     import yaml
     from utils.pytest_shard import (
         CI_EVENTS, DEDICATED_CASE_LANES, FULL_STALLED_ADMISSION, STALLED_ADMISSION_FILE,
+        SIGNAL_LANE, SIGNAL_FILE,
         _estimates, ordinary_assignments, ordinary_weights, partition_lanes, read_weights,
     )
     from tests import test_native_execution_ci_v2 as oracle
@@ -228,12 +242,15 @@ def audit(nodes):
             "protected native check roster source differs from origin/main")
     workflow_path = ROOT / ".github/workflows/main.yaml"
     workflow = yaml.load(workflow_path.read_text(), Loader=yaml.BaseLoader)
-    rosters, event_shards = workflow_roster(workflow, DEDICATED_CASE_LANES)
+    rosters, event_shards = workflow_roster(workflow, DEDICATED_CASE_LANES, SIGNAL_LANE, SIGNAL_FILE)
     weights = read_weights(ROOT / "utils/ci_test_durations.json",
                            estimates_path=ROOT / "utils/ci_scheduling_estimates.json")
     collected = Counter(nodes)
     require(collected[FAST] == collected[FULL] == 1,
             "the focused and full admission nodes must each collect once")
+    signal_nodes = [node for node in nodes if node.split("::", 1)[0] == SIGNAL_FILE]
+    require(signal_nodes and all(collected[node] == 1 for node in signal_nodes),
+            "signal module must be nonempty with each collected node exactly once")
     long_nodes = [DEDICATED_CASE_LANES[lane] for lane in LONG_LANES]
     events = {}
     for event, indices in event_shards.items():
@@ -242,6 +259,9 @@ def audit(nodes):
         require("test" in required and Counter(actual_checks) == Counter(required),
                 f"actual workflow roster differs from unchanged native roster: {event}")
         split = partition_lanes(nodes, event=event)
+        require(split[SIGNAL_LANE] == signal_nodes
+                and not set(signal_nodes).intersection(split["ordinary"]),
+                f"signal file must remain entirely in its isolated step: {event}")
         require(split["ordinary"].count(FAST) == 1
                 and split["ordinary"].count(FULL) == (event != "pull_request"),
                 f"wrong ordinary fast/full eligibility: {event}")
@@ -262,6 +282,7 @@ def audit(nodes):
                 f"ordinary admission ownership failed: {event}")
         for lane in active_lanes:
             owned.update(split[lane])
+        owned.update(signal_nodes)
         omitted = [*long_nodes, FULL] if event == "pull_request" else []
         expected = collected - Counter(omitted)
         require(owned == expected, f"event partition changed collected multiplicities: {event}")
@@ -269,6 +290,7 @@ def audit(nodes):
         # occurrence, while requiring all occurrences to share a single owner.
         groups = {f"ordinary-{index}": shard for index, shard in shards.items()}
         groups.update({f"dedicated-{lane}": split[lane] for lane in active_lanes})
+        groups["isolated-signal-step"] = signal_nodes
         owners = {}
         for owner, members in groups.items():
             for node in set(members):
@@ -282,8 +304,8 @@ def audit(nodes):
         loads = {index: sum(costs[path] for path in paths) for index, paths in shard_files.items()}
         reserved = None
         if event != "pull_request":
-            require(shard_files[1] == [ADMISSION_FILE] and costs[ADMISSION_FILE] == 6000,
-                    f"main/manual admission shard must be exclusive with a 6000-second estimate: {event}")
+            require(shard_files[1] == [ADMISSION_FILE] and costs[ADMISSION_FILE] >= 6000,
+                    f"main/manual admission shard must be exclusive with a 6000-second minimum estimate: {event}")
             require(all(2 <= owner <= 8 for path, owner in assignments.items() if path != ADMISSION_FILE),
                     f"remaining ordinary files must be assigned to shards 2 through 8: {event}")
             reserved = {
@@ -293,7 +315,10 @@ def audit(nodes):
                 "historical_source": "issue 6453 CI observations: 3410-4994 seconds",
                 "estimate_above_historical_max_seconds": costs[ADMISSION_FILE] - HISTORICAL_MAX_SECONDS,
                 "job_timeout_seconds": 7200,
-                "estimate_headroom_seconds": 7200 - costs[ADMISSION_FILE],
+                "estimate_headroom_before_isolated_signal_and_setup_seconds": 7200 - costs[ADMISSION_FILE],
+                "signal_step_limit_seconds": 180,
+                "headroom_after_signal_before_setup_seconds": 7200 - costs[ADMISSION_FILE] - 180,
+                "setup_observed_by_this_helper": False,
                 "runtime_guarantee": False,
             }
         events[event] = {
@@ -307,6 +332,9 @@ def audit(nodes):
             "expected_counter_sha256": counter_digest(expected), "owned_counter_sha256": counter_digest(owned),
             "exactly_once_per_occurrence": True, "single_owner_per_label": True,
             "aggregate_check_required": True,
+            "signal_step_owner": "python-tests / shard 1",
+            "signal_nodeids": signal_nodes, "signal_case_occurrences": len(signal_nodes),
+            "signal_step_timeout_seconds": 180,
             "native_roster_matches_workflows": True, "required_checks": list(required),
             "fast_count": owned[FAST], "full_count": owned[FULL],
             "fast_ordinary_shard": assignments[FAST.split("::", 1)[0]],
@@ -322,7 +350,7 @@ def audit(nodes):
     inputs = [".github/workflows/main.yaml", ".github/workflows/large-files.yaml", "utils/pytest_shard.py",
               "utils/ci_test_durations.json", "utils/ci_scheduling_estimates.json",
               "tests/test_native_admission_failure.py",
-              registration_path, "tests/test_native_execution_ci_v2.py",
+              registration_path, "tests/test_native_execution_ci_v2.py", "utils/pytest_signal_lane.py",
               str(Path(__file__).resolve().relative_to(ROOT))]
     return {"status": "passed", "collection_count": len(nodes),
             "collection_distinct_count": len(collected),
