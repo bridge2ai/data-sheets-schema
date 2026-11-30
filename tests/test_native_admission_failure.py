@@ -156,7 +156,6 @@ def test_shared_engine_stalled_admission_publishes_and_stops_timing(tmp_path, mo
 
 def test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_path(tmp_path, monkeypatch):
     import json
-    import sys
     import errno
     import threading
     from tests.test_native_shared_execution import make_case
@@ -171,23 +170,27 @@ def test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_
     original = engine._execute_child
     entered = []
     traces = []
+    timers = []
+    advance = [0]
+    watchdog_released = threading.Event()
     handoff = timing._handoff
     def remember(trace):
         traces.append(trace)
         handoff(trace)
     monkeypatch.setattr(timing, '_handoff', remember)
     def stalled(controls, *args, **kwargs):
-        # The engine receives a restricted capability projection. Inject the
-        # test clock into its active source-loaded module, retaining every
+        # Nested source loaders can replace the ambient module alias. Patch
+        # the module retained by the transport capability, keeping every
         # projected function and the real timer class/handler/check methods.
         controls.require_complete()
-        runner = sys.modules['run_native_canary']
+        runner = controls['run_native_canary']._module
         real_timer = runner.AdmissionTimer
         real_popen = runner.subprocess.Popen
-        advance = [0]
         original_verify = kwargs['verify_launch']
         def timer(start_ns, *, seconds, clock):
-            return real_timer(start_ns, seconds=seconds, clock=lambda: clock() + advance[0])
+            instance = real_timer(start_ns, seconds=seconds, clock=lambda: clock() + advance[0])
+            timers.append(instance)
+            return instance
         def popen(argv, *positional, **named):
             if list(argv) == list(args[0]):
                 pytest.fail('admission dispatched')
@@ -195,6 +198,7 @@ def test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_
             return real_popen(argv, *positional, **named)
         def verify():
             entered.append(True)
+            assert len(timers) == 1
             # Exercise the actual late registration.verified call sites. If
             # finish() stops sealing the trace, these rows violate the check.
             original_verify()
@@ -213,6 +217,7 @@ def test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_
                             # timer may have interrupted it at this boundary.
                             cancel.wait(.01)
                         else:
+                            watchdog_released.set()
                             os.close(fd)
                             return
             watchdog = threading.Thread(target=unblock_broken_timer, daemon=True)
@@ -234,6 +239,9 @@ def test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_
     monkeypatch.setattr(engine, '_execute_child', stalled)
     result = execute.synthetic_launch(case['raw'], **case['kwargs'])
     assert entered == [True]
+    assert len(timers) == 1 and timers[0]._fired
+    assert advance == [1501 * 10**9]
+    assert not watchdog_released.is_set()
     assert result['state'] == 'failed' and result['child_exit_code'] is None
     assert result['first_stop'] == 'native admission deadline elapsed; child was not dispatched'
     assert (case['root'] / 'native-attempt/transcript.jsonl').read_bytes() == b''
