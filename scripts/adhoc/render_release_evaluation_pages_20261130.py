@@ -15,9 +15,11 @@ Outputs: <PROJECT>_evaluation.html and <PROJECT>_evaluation_rubric10.html
 (Rubric10) and <PROJECT>_evaluation_rubric20.html (Rubric20) for each project.
 Run from the repository root with the repository's src on the import path.
 Lead session, 2026-11-30, for the review email on the final datasheets.
+PR 6483 and issue 6484: retain v6 evaluation content and deterministic pages.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from pathlib import Path
@@ -36,12 +38,20 @@ def page_label(project):
     return labels.pop()
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--project', choices=PROJECTS,
+                        help='Render one canonical project as a canary; default: all five')
+    parser.add_argument('--rubric', choices=OUTPUTS,
+                        help='Render one rubric as a canary; default: both')
+    args = parser.parse_args(argv)
     from data_sheets_schema.rendering import rubric10_semantic, rubric20_semantic
     renderers = {'rubric10': rubric10_semantic, 'rubric20': rubric20_semantic}
-    for project in PROJECTS:
+    for project in ((args.project,) if args.project else PROJECTS):
         label = page_label(project)
         for rubric, suffixes in OUTPUTS.items():
+            if args.rubric and rubric != args.rubric:
+                continue
             source = Path(f'data/evaluation_llm/{rubric}_semantic/label_aware/{INSTRUMENT}/{project}_{label}_evaluation.json')
             data = json.loads(source.read_text(encoding='utf-8'))
             expected = (project, label, f'{rubric}-semantic', INSTRUMENT)

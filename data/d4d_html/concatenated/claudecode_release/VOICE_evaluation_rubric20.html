@@ -82,6 +82,7 @@
         .metadata-value {
             font-weight: 500;
             color: #2c3e50;
+            overflow-wrap: anywhere;
         }
 
         .score-card {
@@ -367,12 +368,13 @@
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Temperature</div>
-                    <div class="metadata-value">None</div>
+                    <div class="metadata-value">Not exposed</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluation Date</div>
                     <div class="metadata-value">2026-11-25T00:00:00Z</div>
                 </div>
+                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">Not exposed by this runtime; no deterministic-score guarantee.</div></div>
             </div>
         </div>
 
@@ -1028,7 +1030,8 @@
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
             <div><strong>Fields:</strong> ethical_reviews, human_subject_research, informed_consent, participant_privacy, data_protection_impacts, source_caveats</div>
-            <div><strong>Recommendation:</strong> </div>
+            <div><strong>Description:</strong> Extensive safeguards are described, but a comprehensive data-protection impact assessment is not supplied. The earlier healthsheet reports no impact analysis, and the Canadian ethics-review outcome is expressly unreported.</div>
+            <div><strong>Recommendation:</strong> Document release-specific privacy and participant-impact assessment results, applicable protections for vulnerable participants, and the completed oversight status at participating Canadian institutions.</div>
         </div>
 
         <div class="issue-item">
@@ -1037,7 +1040,8 @@
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
             <div><strong>Fields:</strong> collection_timeframes, collection_mechanisms, data_collectors, version</div>
-            <div><strong>Recommendation:</strong> </div>
+            <div><strong>Description:</strong> Collection timeframes describe an earlier healthsheet and protocol milestones rather than the collection coverage of release 3.1.0.</div>
+            <div><strong>Recommendation:</strong> Add the collection start and end dates or data cutoff applicable to the submitted release, distinguishing historical protocol milestones.</div>
         </div>
 
         <div class="issue-item">
@@ -1046,7 +1050,8 @@
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
             <div><strong>Fields:</strong> version_access, updates, maintainers, page, retention_limit, data_governance</div>
-            <div><strong>Recommendation:</strong> </div>
+            <div><strong>Description:</strong> The current PhysioNet release has detailed version history but lacks an explicit maintenance role and a preservation commitment tied to its current repository. Earlier Health Data Nexus plans and potentially indefinite research retention do not establish those commitments.</div>
+            <div><strong>Recommendation:</strong> Identify the responsible maintenance contact and state the current repository&#x27;s preservation, support, withdrawal, and succession arrangements.</div>
         </div>
 
         <div class="issue-item">
@@ -1055,7 +1060,8 @@
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
             <div><strong>Fields:</strong> instances, subpopulations, sampling_strategies, missing_data_documentation</div>
-            <div><strong>Recommendation:</strong> </div>
+            <div><strong>Description:</strong> Demographic dimensions and eligibility criteria are documented, but actual demographic distributions and clinical subgroup counts are not provided for the 833 participants.</div>
+            <div><strong>Recommendation:</strong> Provide privacy-appropriate observed demographic summaries, subgroup counts, and corresponding missingness, clearly separated from eligibility ranges.</div>
         </div>
 
         <div class="issue-item">
@@ -1064,7 +1070,8 @@
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
             <div><strong>Fields:</strong> license_and_use_terms, intended_uses, prohibited_uses, discouraged_uses, future_use_impacts</div>
-            <div><strong>Recommendation:</strong> </div>
+            <div><strong>Description:</strong> Detailed use restrictions identify several potential harms, but future_use_impacts supplies limited analysis beyond data skews and general distribution-aware guidance.</div>
+            <div><strong>Recommendation:</strong> Connect foreseeable uses to affected populations, concrete harm pathways, mitigation measures, and how the effectiveness of those measures will be assessed.</div>
         </div>
 
         <div class="issue-item">
@@ -1073,7 +1080,8 @@
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
             <div><strong>Fields:</strong> known_biases, future_use_impacts, known_limitations</div>
-            <div><strong>Recommendation:</strong> </div>
+            <div><strong>Description:</strong> Specific recruitment, site/device, and distributional biases are documented without a standard taxonomy or fairness analysis.</div>
+            <div><strong>Recommendation:</strong> Map documented biases to a recognized taxonomy and add subgroup coverage or fairness analyses relevant to the intended research uses.</div>
         </div>
 
         <div class="issue-item">
@@ -1082,11 +1090,12 @@
                 <span class="issue-severity severity-low">LOW</span>
             </div>
             <div><strong>Fields:</strong> sensitive_elements, is_deidentified, source_caveats</div>
-            <div><strong>Recommendation:</strong> </div>
+            <div><strong>Description:</strong> Earlier sensitive-data statements are preserved alongside deidentification statements that some sensitive attributes were removed. The caveats expose the source tension, but do not establish the current-release status of each sensitive attribute.</div>
+            <div><strong>Recommendation:</strong> Clarify which sensitive attributes remain in release 3.1.0 and which were removed, retaining the historical statements as explicitly versioned context.</div>
         </div>
 
         <div class="timestamp">
-            Generated on 2026-11-30 12:03:30 using Datasheets for Datasets
+            Rendered using Datasheets for Datasets
         </div>
     </div>
 </body>
