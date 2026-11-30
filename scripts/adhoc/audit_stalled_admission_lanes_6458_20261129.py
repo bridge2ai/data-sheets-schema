@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""Audit option-B ownership for issues 6458/6461/6462, PR 6455, 2026-11-29.
+
+Inputs: current pytest collection, workflow, real shard code, measured timings
+and their bound overlay. Outputs: exclusive-create logs and JSON receipts in a
+fresh --output directory. The full admission case belongs to ordinary shard 1
+on main/manual, and is absent on PRs. Collection only: no case is executed.
+Scheduling estimates describe the plan, not a wall-time guarantee.
+"""
+
+import argparse
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
+import traceback
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MODULE = "scripts.adhoc.audit_stalled_admission_lanes_6458_20261129"
+CAPTURE_ENV = "D4D_STALLED_ADMISSION_COLLECTION"
+FAST = ("tests/test_native_admission_failure.py::"
+        "test_shared_engine_stalled_admission_publishes_and_stops_timing")
+FULL = FAST + "_full_shared_path"
+ADMISSION_FILE = FAST.split("::", 1)[0]
+RETIRED_LANE = "native-public-stalled-admission"
+LONG_LANES = ("native-public-correction", "native-public-variant", "native-public-pending")
+HISTORICAL_MAX_SECONDS = 4994
+CASE_JOBS = ("api-completion", "sg2-completion",
+             "native-public-completion", "native-public-long")
+
+
+def write_json(path, value):
+    with path.open("x", encoding="utf-8") as stream:
+        json.dump(value, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+    path.chmod(0o444)
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_load_initial_conftests(early_config, parser, args):
+    """Keep shared editable environments from supplying another source tree."""
+    selected = (ROOT / "src").resolve()
+    foreign = [entry for entry in sys.path
+               if (Path(entry) / "data_sheets_schema").is_dir()
+               and Path(entry).resolve() != selected]
+    sys.path[:] = [entry for entry in sys.path if entry not in foreign]
+    print("Collection excluded foreign editable roots:", foreign, flush=True)
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_finish(session):
+    """Capture actual item IDs without scraping pytest's terminal rendering."""
+    target = os.environ.get(CAPTURE_ENV)
+    if target:
+        write_json(Path(target), [item.nodeid for item in session.items])
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def counter_digest(counts):
+    raw = json.dumps(sorted(counts.items()), separators=(",", ":")).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def collect(output, timeout):
+    command = [sys.executable, "-m", "pytest", "--collect-only", "-q", "tests",
+               "-o", "addopts=", "-p", "no:cacheprovider", "-p", "no:xdist",
+               "-p", "utils.pytest_shard", "-p", MODULE]
+    env = os.environ.copy()
+    for name in ("PYTEST_ADDOPTS", "PYTEST_PLUGINS"):
+        env.pop(name, None)
+    env.update(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
+               PYTHONPYCACHEPREFIX=str(output / "pycache"),
+               PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT), str(ROOT / "src"),
+                                                       env.get("PYTHONPATH")])))
+    env[CAPTURE_ENV] = str(output / "nodeids.json")
+    started = time.monotonic()
+    timed_out = False
+    log = output / "collection.log"
+    with log.open("xb") as stream:
+        process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=stream,
+                                   stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            finally:
+                # A parent can exit on TERM while a descendant survives.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait(timeout=5)
+    log.chmod(0o444)
+    receipt = {"command": command, "cwd": str(ROOT), "timeout_seconds": timeout,
+               "elapsed_seconds": time.monotonic() - started,
+               "returncode": process.returncode, "timed_out": timed_out,
+               "plugin_autoload": False, "executed_test_cases": False,
+               "log_sha256": digest(log)}
+    write_json(output / "collection-receipt.json", receipt)
+    require(not timed_out and process.returncode == 0, "collection failed; inspect collection.log")
+    nodes = json.loads((output / "nodeids.json").read_text())
+    require(isinstance(nodes, list) and nodes and all(isinstance(n, str) for n in nodes),
+            "collection did not capture a nonempty node ID list")
+    return nodes
+
+
+def workflow_roster(workflow, dedicated):
+    jobs = workflow["jobs"]
+    lane_jobs = {name for name, job in jobs.items()
+                 if any("--ci-lane=" in step.get("run", "") for step in job.get("steps", []))}
+    require(lane_jobs == {"python-tests", *CASE_JOBS}, "unexpected workflow lane job ownership")
+    require(set(workflow["on"]) == {"push", "pull_request", "workflow_dispatch"}
+            and workflow["on"]["push"]["branches"] == ["main"], "unexpected workflow event scope")
+    rosters = {}
+    for name in CASE_JOBS:
+        job = jobs[name]
+        condition = job.get("if")
+        require(condition == ("github.event_name != 'pull_request'"
+                              if name == "native-public-long" else None),
+                f"unsupported conditional for {name}: {condition!r}")
+        matrix = job["strategy"]["matrix"]
+        require(set(matrix) == {"case"} and isinstance(matrix["case"], list)
+                and matrix["case"], f"unsupported case matrix: {name}")
+        commands = [step["run"] for step in job["steps"]
+                    if "--ci-lane=" in step.get("run", "")]
+        require(len(commands) == 1 and "if" not in next(
+            step for step in job["steps"] if step.get("run") == commands[0])
+            and commands[0].count("--ci-lane=${{ matrix.case }}") == 1
+            and "-p utils.pytest_shard" in commands[0], f"case lane command changed: {name}")
+        rosters[name] = matrix["case"]
+    ownership = Counter(lane for lanes in rosters.values() for lane in lanes)
+    require(ownership == Counter({lane: 1 for lane in dedicated}),
+            "workflow matrices must own the dedicated roster exactly once")
+    require(Counter(rosters["native-public-long"]) == Counter(LONG_LANES)
+            and RETIRED_LANE not in dedicated and FULL not in dedicated.values(),
+            "long matrix must retain only its original three cases")
+
+    ordinary = jobs["python-tests"]
+    require("if" not in ordinary, "ordinary shards unexpectedly conditional")
+    matrix = ordinary["strategy"]["matrix"]
+    require(set(matrix) == {"python-version", "shard"}
+            and len(matrix["python-version"]) == 1, "unsupported ordinary matrix")
+    match = re.fullmatch(
+        r"\$\{\{ fromJSON\(github\.event_name == 'pull_request' && '([^']+)' \|\| '([^']+)'\) \}\}",
+        matrix["shard"])
+    require(match is not None, "unsupported event-dependent shard expression")
+    pr_shards, main_shards = (json.loads(value) for value in match.groups())
+    require(pr_shards == list(range(1, 13)) and main_shards == list(range(1, 9)),
+            "expected twelve PR and eight main/manual ordinary shards")
+    ordinary_steps = [step for step in ordinary["steps"] if "--ci-lane=" in step.get("run", "")]
+    require(len(ordinary_steps) == 1 and "if" not in ordinary_steps[0], "ordinary command conditional or absent")
+    command = ordinary_steps[0]["run"]
+    for flag in ("-p utils.pytest_shard", "--ci-lane=ordinary",
+                 "--ci-event=${{ github.event_name }}",
+                 "--ci-shard-timings=utils/ci_test_durations.json",
+                 "--ci-shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && 12 || 8 }}"):
+        require(command.count(flag) == 1, f"ordinary workflow command missing unique {flag}")
+    require(ordinary.get("timeout-minutes") == (
+                "${{ github.event_name == 'pull_request' && 90 || 120 }}"),
+            "ordinary job must retain 90-minute PR and 120-minute main/manual limits")
+
+    gate = jobs["test"]
+    require(gate.get("if") == "always()" and len(gate["steps"]) == 1
+            and {"python-tests", *CASE_JOBS}.issubset(gate["needs"]),
+            "required aggregate must depend on ordinary and every dedicated matrix")
+    step = gate["steps"][0]
+    require("if" not in step
+            and step["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
+            and step["env"]["EVENT_NAME"] == "${{ github.event_name }}",
+            "aggregate long-job/event environment binding changed")
+    branches = step["run"].split('if [ "$EVENT_NAME" = pull_request ]; then\n')
+    require(len(branches) == 2, "aggregate event branch changed")
+    pr, main = branches[1].split("\nelse\n")
+    main = main.split("\nfi", 1)[0]
+    require([line.strip() for line in pr.splitlines()].count('test "$LONG_NATIVE_RESULT" = skipped') == 1
+            and [line.strip() for line in main.splitlines()].count('test "$LONG_NATIVE_RESULT" = success') == 1,
+            "aggregate must require long-job skip for PR and success for main/manual")
+    return rosters, {"pull_request": pr_shards, "push": main_shards,
+                     "workflow_dispatch": main_shards}
+
+
+def audit(nodes):
+    import yaml
+    from utils.pytest_shard import (
+        CI_EVENTS, DEDICATED_CASE_LANES, FULL_STALLED_ADMISSION, STALLED_ADMISSION_FILE,
+        _estimates, ordinary_assignments, ordinary_weights, partition_lanes, read_weights,
+    )
+    from tests import test_native_execution_ci_v2 as oracle
+    from data_sheets_schema.native_execution_registration_v2 import required_checks
+
+    require(Path(read_weights.__code__.co_filename).resolve() == ROOT / "utils/pytest_shard.py"
+            and Path(required_checks.__code__.co_filename).resolve()
+            == ROOT / "src/data_sheets_schema/native_execution_registration_v2.py"
+            and oracle.ROOT == ROOT,
+            "audit imports must come from this worktree")
+    require(set(CI_EVENTS) == {"pull_request", "push", "workflow_dispatch"}
+            and STALLED_ADMISSION_FILE == ADMISSION_FILE and FULL_STALLED_ADMISSION == FULL,
+            "shared event/node identifiers differ from the reviewed target")
+    registration_path = "src/data_sheets_schema/native_execution_registration_v2.py"
+    baseline_registration = subprocess.check_output(
+        ["git", "show", "origin/main:" + registration_path], cwd=ROOT, timeout=20)
+    require((ROOT / registration_path).read_bytes() == baseline_registration,
+            "protected native check roster source differs from origin/main")
+    workflow_path = ROOT / ".github/workflows/main.yaml"
+    workflow = yaml.load(workflow_path.read_text(), Loader=yaml.BaseLoader)
+    rosters, event_shards = workflow_roster(workflow, DEDICATED_CASE_LANES)
+    weights = read_weights(ROOT / "utils/ci_test_durations.json",
+                           estimates_path=ROOT / "utils/ci_scheduling_estimates.json")
+    collected = Counter(nodes)
+    require(collected[FAST] == collected[FULL] == 1,
+            "the focused and full admission nodes must each collect once")
+    long_nodes = [DEDICATED_CASE_LANES[lane] for lane in LONG_LANES]
+    events = {}
+    for event, indices in event_shards.items():
+        required = required_checks(event)
+        actual_checks = oracle._checks_from_workflows(event)
+        require("test" in required and Counter(actual_checks) == Counter(required),
+                f"actual workflow roster differs from unchanged native roster: {event}")
+        split = partition_lanes(nodes, event=event)
+        require(split["ordinary"].count(FAST) == 1
+                and split["ordinary"].count(FULL) == (event != "pull_request"),
+                f"wrong ordinary fast/full eligibility: {event}")
+        active_jobs = [job for job in CASE_JOBS
+                       if event != "pull_request" or job != "native-public-long"]
+        active_lanes = [lane for job in active_jobs for lane in rosters[job]]
+        assignments = ordinary_assignments(split["ordinary"], len(indices), weights, event=event)
+        selected_files = {node.split("::", 1)[0] for node in split["ordinary"]}
+        require(set(assignments) == selected_files and set(assignments.values()) <= set(indices),
+                f"ordinary file assignment coverage changed: {event}")
+        # The scheduler derives fallback costs from the complete eligible file
+        # census before reserving the admission file and balancing the rest.
+        costs = _estimates(selected_files, ordinary_weights(weights, event=event))
+        shards = {index: [node for node in split["ordinary"]
+                          if assignments[node.split("::", 1)[0]] == index] for index in indices}
+        owned = Counter(node for shard in shards.values() for node in shard)
+        require(owned[FAST] == 1 and owned[FULL] == (event != "pull_request"),
+                f"ordinary admission ownership failed: {event}")
+        for lane in active_lanes:
+            owned.update(split[lane])
+        omitted = [*long_nodes, FULL] if event == "pull_request" else []
+        expected = collected - Counter(omitted)
+        require(owned == expected, f"event partition changed collected multiplicities: {event}")
+        # Ordinary labels can repeat in the actual collection. Preserve every
+        # occurrence, while requiring all occurrences to share a single owner.
+        groups = {f"ordinary-{index}": shard for index, shard in shards.items()}
+        groups.update({f"dedicated-{lane}": split[lane] for lane in active_lanes})
+        owners = {}
+        for owner, members in groups.items():
+            for node in set(members):
+                owners.setdefault(node, set()).add(owner)
+        require(all(len(owner_set) == 1 for owner_set in owners.values()),
+                f"node label has multiple lane/shard owners: {event}")
+        require(owned[FAST] == 1 and owned[FULL] == (event != "pull_request"),
+                f"wrong fast/full event counts: {event}")
+        shard_files = {index: sorted(path for path, owner in assignments.items() if owner == index)
+                       for index in indices}
+        loads = {index: sum(costs[path] for path in paths) for index, paths in shard_files.items()}
+        reserved = None
+        if event != "pull_request":
+            require(shard_files[1] == [ADMISSION_FILE] and costs[ADMISSION_FILE] == 6000,
+                    f"main/manual admission shard must be exclusive with a 6000-second estimate: {event}")
+            require(all(2 <= owner <= 8 for path, owner in assignments.items() if path != ADMISSION_FILE),
+                    f"remaining ordinary files must be assigned to shards 2 through 8: {event}")
+            reserved = {
+                "index": 1, "files": shard_files[1], "nodeids": shards[1],
+                "scheduling_estimate_seconds": costs[ADMISSION_FILE],
+                "historical_max_seconds": HISTORICAL_MAX_SECONDS,
+                "historical_source": "issue 6453 CI observations: 3410-4994 seconds",
+                "estimate_above_historical_max_seconds": costs[ADMISSION_FILE] - HISTORICAL_MAX_SECONDS,
+                "job_timeout_seconds": 7200,
+                "estimate_headroom_seconds": 7200 - costs[ADMISSION_FILE],
+                "runtime_guarantee": False,
+            }
+        events[event] = {
+            "ordinary_shard_counts": {index: len(shard) for index, shard in shards.items()},
+            "ordinary_file_assignments": assignments, "active_case_jobs": active_jobs,
+            "active_dedicated_lanes": active_lanes, "omitted_nodeids": omitted,
+            "expected_count": sum(expected.values()), "owned_count": sum(owned.values()),
+            "distinct_nodeid_count": len(owned),
+            "duplicate_label_count": sum(count > 1 for count in owned.values()),
+            "repeated_occurrence_count": sum(count - 1 for count in owned.values()),
+            "expected_counter_sha256": counter_digest(expected), "owned_counter_sha256": counter_digest(owned),
+            "exactly_once_per_occurrence": True, "single_owner_per_label": True,
+            "aggregate_check_required": True,
+            "native_roster_matches_workflows": True, "required_checks": list(required),
+            "fast_count": owned[FAST], "full_count": owned[FULL],
+            "fast_ordinary_shard": assignments[FAST.split("::", 1)[0]],
+            "full_ordinary_shard": assignments[ADMISSION_FILE] if event != "pull_request" else None,
+            "reserved_shard": reserved,
+            "ordinary_file_estimates_seconds": costs,
+            "ordinary_shard_estimated_load_seconds": loads,
+            "other_seven_shard_estimated_load_seconds": {
+                index: loads[index] for index in indices if index != 1
+            } if event != "pull_request" else None,
+            "load_estimate_scope": "sum of file scheduling estimates; excludes setup and is not a runtime guarantee",
+        }
+    inputs = [".github/workflows/main.yaml", ".github/workflows/large-files.yaml", "utils/pytest_shard.py",
+              "utils/ci_test_durations.json", "utils/ci_scheduling_estimates.json",
+              "tests/test_native_admission_failure.py",
+              registration_path, "tests/test_native_execution_ci_v2.py",
+              str(Path(__file__).resolve().relative_to(ROOT))]
+    return {"status": "passed", "collection_count": len(nodes),
+            "collection_distinct_count": len(collected),
+            "duplicate_label_count": sum(count > 1 for count in collected.values()),
+            "repeated_occurrence_count": len(nodes) - len(collected),
+            "duplicate_nodeid_counts": {node: count for node, count in collected.items() if count > 1},
+            "collection_counter_sha256": counter_digest(collected),
+            "input_sha256": {name: digest(ROOT / name) for name in inputs},
+            "native_roster_source_unchanged_from_origin_main": True,
+            "source_commit": subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=20).strip(),
+            "origin_main": subprocess.check_output(
+                ["git", "rev-parse", "origin/main"], cwd=ROOT, text=True, timeout=20).strip(),
+            "workflow_case_rosters": rosters, "dedicated_nodeids": DEDICATED_CASE_LANES,
+            "events": events, "executed_test_cases": False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / ".temp/pr6455-round3/lanes")
+    parser.add_argument("--timeout", type=float, default=180)
+    args = parser.parse_args()
+    require(0 < args.timeout < float("inf"), "timeout must be finite and positive")
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    sys.pycache_prefix = str(output / "pycache")
+    sys.path[:0] = [str(ROOT), str(ROOT / "src")]
+    try:
+        result = audit(collect(output, args.timeout))
+    except Exception as error:
+        write_json(output / "audit.json", {"status": "failed", "error": str(error),
+                                          "traceback": traceback.format_exc()})
+        raise
+    write_json(output / "audit.json", result)
+    print(json.dumps({"status": result["status"], "collected": result["collection_count"],
+                      "distinct": result["collection_distinct_count"],
+                      "duplicate_labels": result["duplicate_label_count"],
+                      "output": str(output), "events": {
+                          event: {key: value[key] for key in ("owned_count", "fast_count", "full_count")}
+                          for event, value in result["events"].items()}}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 # CI test partitioning
 
-Every pull request runs the complete collected suite, including corpus tests,
+Every pull request runs the collected PR suite, including corpus tests,
 on twelve Python 3.12 shards. Main and manual runs use eight Python 3.12 shards
 (D147, which replaced D81's eight and six) and one separate schema/example build. Three additional Python 3.12 jobs run the
 complete offline canary, audit/finalization and evaluation suites alongside the
@@ -67,6 +67,39 @@ The estimates apply only in `--ci-lane=ordinary` with the repository timing path
 Unlaned sharding and custom timing files retain their standalone behavior.
 Dedicated lanes forbid timing options and cannot activate these estimates.
 No workflow change or additional timing authority is implicit in other modes.
+
+### Full stalled-admission coverage (issues 6453, 6458, 6461)
+
+The workflow explicitly passes `--ci-event` to the ordinary lane. On pull
+requests it omits only
+`tests/test_native_admission_failure.py::test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_path`.
+Main (`push`) and manual (`workflow_dispatch`) runs include that restored full
+test once, with its existing thread watchdog. The focused fast test remains
+ordinary on every event. The full node must be collected exactly once before
+the event filter applies; a missing or duplicated target refuses collection.
+Standalone runs without an event retain the original selection behavior.
+
+The owner chose option B in issue 6461, so this test has no dedicated matrix
+case and introduces no new CI check name. On main/manual, existing ordinary
+shard 1 is reserved for its physical admission-test file. The other files are
+balanced across shards 2 through 8. This avoids assigning a queue of unrelated
+work beside the long test. Its file receives a conservative minimum 6,000-second
+(100-minute) scheduling estimate in this event policy; a larger recorded weight
+is retained. With the current weights, this leaves 20 minutes of
+the 120-minute job budget for setup and variation. The observed CI call times
+were 3,410, 3,562 and 4,994 seconds (57–83 minutes). The estimate is not a new
+measurement or a runtime guarantee; actual main/manual CI remains the check
+of completion under runner load. Historical timing and bound-overlay files
+are unchanged. PR balancing retains their existing weights.
+
+`scripts/adhoc/audit_stalled_admission_lanes_6458_20261129.py` collects the actual
+suite and checks event ownership as a multiset, including repeated node-label
+occurrences. Its receipt shows fast/full counts of 1/0 on PR and 1/1 on
+main/manual, the reserved shard's membership, estimated loads of the remaining
+shards, and the unchanged native required-check roster. The existing three
+`native-public-long` cases remain main/manual-only. The aggregate `test` job
+still requires that matrix to succeed on main/manual and to be skipped on PR,
+retaining repair 1's issue 6462 fix.
 
 Timings are scheduling hints. They cannot select or omit tests. Newly collected
 files use the median duration of known collected files (one second if none are
