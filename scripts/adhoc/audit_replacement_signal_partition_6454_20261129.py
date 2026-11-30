@@ -7,6 +7,7 @@ Counter-preserving PR/main/manual ownership audit under .temp/issue6454. Optiona
 --run-isolated executes only the unchanged signal module with a subprocess
 wall-time bound, plugin autoload disabled and the actual dedicated-lane guard.
 No scoring, provider, native launch or production-file mutation is performed.
+Historical PR 6457 round 5 receipts used commit 881648aed55470171890b4add2f79e96881315bd.
 """
 import argparse
 from collections import Counter
@@ -106,7 +107,7 @@ def workflow_ownership(shard):
         raise AssertionError('signal module must have exactly one step in the existing shard job')
     _, signal_index, signal_step = candidates[0]
     ordinary = jobs['python-tests']
-    if (ordinary.get('if') is not None or signal_step.get('if') != 'matrix.shard == 1'
+    if (ordinary.get('if') is not None or signal_step.get('if') != '${{ !cancelled() && matrix.shard == 1 }}'
             or signal_step.get('timeout-minutes') != '3'
             or signal_step.get('continue-on-error', 'false') != 'false'
             or signal_step.get('env', {}).get('PYTEST_DISABLE_PLUGIN_AUTOLOAD') != '1'):

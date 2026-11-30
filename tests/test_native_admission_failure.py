@@ -76,6 +76,7 @@ def test_shared_engine_stalled_admission_publishes_and_stops_timing(tmp_path, mo
     original = engine._execute_child
     entered, verified = [], []
     traces = []
+    watchdog_released = threading.Event()
     handoff = timing._handoff
     def remember(trace):
         traces.append(trace)
@@ -118,6 +119,7 @@ def test_shared_engine_stalled_admission_publishes_and_stops_timing(tmp_path, mo
                             # timer may have interrupted it at this boundary.
                             cancel.wait(.01)
                         else:
+                            watchdog_released.set()
                             os.close(fd)
                             return
             watchdog = threading.Thread(target=unblock_broken_timer, daemon=True)
@@ -140,6 +142,7 @@ def test_shared_engine_stalled_admission_publishes_and_stops_timing(tmp_path, mo
     result = case['invoke']()
     assert entered == [True]
     assert verified == [True]
+    assert not watchdog_released.is_set()
     assert case['dispatch'].calls == []
     assert result['state'] == 'failed' and result['child_exit_code'] is None
     assert result['first_stop'] == 'native admission deadline elapsed; child was not dispatched'
