@@ -1,8 +1,7 @@
 # PRs include the committed corpus; long native completion runs on main/manual.
 # CI uses Python 3.12 throughout. D147 (2026-11-13) selects twelve PR shards
-# and eight on main/manual (D81 had eight and six) without removing test or
-# schema coverage. D75 retains the 45-minute PR and 60-minute main/manual
-# ordinary-shard limits.
+# and eight on main/manual (D81 had eight and six). Ordinary-shard limits
+# are 90 minutes on PRs and 120 minutes on main/manual (issue 6289).
 ---
 name: Build and test data_sheets_schema
 
@@ -59,6 +58,7 @@ jobs:
           poetry run python -m pytest tests -v -p no:cacheprovider
           -p utils.pytest_shard --ci-shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && 12 || 8 }}
           --ci-shard-timings=utils/ci_test_durations.json --ci-lane=ordinary
+          --ci-event=${{ github.event_name }}
           --durations=25 -n logical --maxprocesses=4 --dist load --maxschedchunk=1
           --junitxml=test-results/pytest.xml
 
@@ -474,7 +474,7 @@ jobs:
   # skip in any required test lane must make this aggregate fail (#1812, #2237).
   test:
     if: always()
-    needs: [python-tests, api-completion, sg2-completion, native-public-completion, offline-canary, offline-audit, offline-evaluation, schema-examples]
+    needs: [python-tests, api-completion, sg2-completion, native-public-completion, native-public-long, offline-canary, offline-audit, offline-evaluation, schema-examples]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -484,6 +484,7 @@ jobs:
           API_RESULT: ${{ needs.api-completion.result }}
           SG2_RESULT: ${{ needs.sg2-completion.result }}
           NATIVE_RESULT: ${{ needs.native-public-completion.result }}
+          LONG_NATIVE_RESULT: ${{ needs.native-public-long.result }}
           CANARY_RESULT: ${{ needs.offline-canary.result }}
           AUDIT_RESULT: ${{ needs.offline-audit.result }}
           EVALUATION_RESULT: ${{ needs.offline-evaluation.result }}
@@ -499,6 +500,8 @@ jobs:
           test "$EVALUATION_RESULT" = success
           if [ "$EVENT_NAME" = pull_request ]; then
             test "$BUILD_RESULT" = skipped
+            test "$LONG_NATIVE_RESULT" = skipped
           else
             test "$BUILD_RESULT" = success
+            test "$LONG_NATIVE_RESULT" = success
           fi

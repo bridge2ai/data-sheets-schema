@@ -1,7 +1,7 @@
 """A CI split must execute every test exactly once and retain failures."""
 
 from collections import Counter
-from itertools import product
+from itertools import chain, product
 from pathlib import Path
 import os
 import json
@@ -14,13 +14,19 @@ import xml.etree.ElementTree as ET
 import pytest
 import yaml
 
-from utils.pytest_shard import API_CASE_LANES, SG2_CASE_LANES, NATIVE_CASE_LANES, DEDICATED_CASE_LANES, DEDICATED_FILE_LANES, balanced_files, partition_lanes, read_weights, shard_for
+from utils.pytest_shard import (
+    API_CASE_LANES, SG2_CASE_LANES, NATIVE_CASE_LANES, DEDICATED_CASE_LANES, DEDICATED_FILE_LANES,
+    CI_EVENTS, STALLED_ADMISSION_FILE, FULL_STALLED_ADMISSION, STALLED_ADMISSION_SECONDS,
+    balanced_files, ordinary_assignments, ordinary_weights, partition_lanes, read_weights, shard_for,
+)
 from utils.pytest_signal_lane import SIGNAL_FILE, SIGNAL_LANE
 
 
 ROOT = Path(__file__).resolve().parents[1]
 LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
 SHORT_NATIVE_LANES = tuple(lane for lane in NATIVE_CASE_LANES if lane not in LONG_NATIVE_LANES)
+FAST_STALLED_ADMISSION = ('tests/test_native_admission_failure.py::'
+                          'test_shared_engine_stalled_admission_publishes_and_stops_timing')
 
 
 def _workflow_step(job, name):
@@ -76,7 +82,7 @@ def _assert_complete_partition(tmp_path, weighted, total, lanes=False):
     whole = _run(tmp_path, "--junitxml=all.xml")
     assert whole.returncode == 0, whole.stdout + whole.stderr
     expected = _cases(tmp_path / "all.xml")
-    assert sum(expected.values()) == (181 + len(DEDICATED_CASE_LANES) if lanes else 172)
+    assert sum(expected.values()) == (184 + len(DEDICATED_CASE_LANES) if lanes else 172)
     flags = []
     if weighted:
         # Only about half the files have timings. Untimed files must still run;
@@ -195,14 +201,31 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
     assert gate["if"] == "always()"
     assert set(gate["needs"]) == {
         "python-tests", "api-completion", "sg2-completion", "native-public-completion",
-        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples"
+        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "native-public-long"
     }
     step = gate["steps"][0]
+    assert step["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
+    conditional = step["run"].split('if [ "$EVENT_NAME" = pull_request ]; then\n', 1)[1]
+    pull_branch, other_branch = conditional.split("\nelse\n", 1)
+    other_branch = other_branch.split("\nfi", 1)[0]
+    assert [line.strip() for line in pull_branch.splitlines()].count('test "$LONG_NATIVE_RESULT" = skipped') == 1
+    assert [line.strip() for line in other_branch.splitlines()].count('test "$LONG_NATIVE_RESULT" = success') == 1
+    original_needs = [job for job in gate["needs"] if job != "native-public-long"]
     statuses = ("success", "failure", "cancelled", "skipped")
     for event in ("pull_request", "push", "workflow_dispatch"):
         inputs, expected, combinations = [], [], []
-        for outcomes in product(statuses, repeat=len(gate["needs"])):
-            results = dict(zip(gate["needs"], outcomes))
+        expected_build = "skipped" if event == "pull_request" else "success"
+        # Preserve the complete old eight-dependency truth table, with the
+        # new conditional dependency satisfied, without multiplying by four.
+        existing = (dict(zip(original_needs, outcomes), **{"native-public-long": expected_build})
+                    for outcomes in product(statuses, repeat=len(original_needs)))
+        wrong_long = []
+        for status in statuses:
+            if status != expected_build:
+                results = dict.fromkeys(original_needs, "success")
+                results["schema-examples"] = expected_build
+                wrong_long.append({**results, "native-public-long": status})
+        for results in chain(existing, wrong_long):
             expressions = {"${{ github.event_name }}": event}
             expressions.update({f"${{{{ needs.{job}.result }}}}": result
                                 for job, result in results.items()})
@@ -211,12 +234,12 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
             bindings = {name: expressions[value] for name, value in step["env"].items()}
             inputs.append("export " + " ".join(f"{name}={shlex.quote(value)}"
                                                for name, value in bindings.items()))
-            expected_build = "skipped" if event == "pull_request" else "success"
             expected.append(
                 all(results[job] == "success" for job in
                     ("python-tests", "api-completion", "sg2-completion", "native-public-completion",
                      "offline-canary", "offline-audit", "offline-evaluation"))
                 and results["schema-examples"] == expected_build
+                and results["native-public-long"] == expected_build
             )
             combinations.append(results)
         # Preserve the exhaustive truth table without 196,608 shell startups.
@@ -366,8 +389,10 @@ def _lane_fixture(root, *, body="assert True", decorator="", fixture="", target=
     path.parent.mkdir(exist_ok=True)
     (root / SIGNAL_FILE).write_text(
         "import pytest\n@pytest.mark.parametrize('value', [1, 2])\n"
-        "def test_signal_cases(value): assert value\n"
-        "def test_new_signal_case_is_not_lost(): assert True\n")
+        "def test_signal_cases(value, request):\n"
+        "    assert value and not hasattr(request.config, 'workerinput')\n"
+        "def test_new_signal_case_is_not_lost(request):\n"
+        "    assert not hasattr(request.config, 'workerinput')\n")
     if not (root / "pytest.ini").exists():
         (root / "pytest.ini").write_text("[pytest]\n")
     text = "import pytest\n" + fixture
@@ -411,6 +436,12 @@ def _lane_fixture(root, *, body="assert True", decorator="", fixture="", target=
             text += (decorator if own else "") + f"def {name}({args}):\n    "
             text += (body if own else "assert True") + "\n"
         (root / relative).write_text(text)
+    # These three ordinary cases share the real admission file's layout.
+    # The full path is no longer generated from a dedicated lane declaration.
+    (root / STALLED_ADMISSION_FILE).write_text(
+        "def test_stalled_launch_verification_refuses_dispatch_releases_and_publishes(): pass\n"
+        f"def {FAST_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n"
+        f"def {FULL_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n")
     return path
 
 
@@ -462,6 +493,7 @@ def test_signal_file_lane_runs_all_new_nodes_and_emits_guard_evidence(tmp_path):
     (["-k", "test_one"], SIGNAL_FILE), (["-m", "signal"], SIGNAL_FILE),
     (["--lf"], SIGNAL_FILE), (["--stepwise"], SIGNAL_FILE),
     (["--ci-shard=1/12"], SIGNAL_FILE), (["--ci-shard-timings=absent.json"], SIGNAL_FILE),
+    (["--ci-event=push"], SIGNAL_FILE),
     ([], SIGNAL_FILE + "::test_one"), ([], "tests"),
 ])
 def test_signal_lane_refuses_partial_or_sharded_invocations(tmp_path, arguments, path):
@@ -594,6 +626,11 @@ def test_linux_guard_sees_receiver_hidden_from_python_registry(tmp_path):
     ["--ci-lane=routing-dispatch", "--ci-shard=1/4"],
     ["--ci-lane=routing-dispatch", "--ci-shard-timings=missing.json"],
     ["--ci-lane=routing-dispatch", "-n", "2"],
+    ["--ci-event=unknown"],
+    ["--ci-event=push", "--ci-shard=1/8", "--ci-shard-timings=missing.json"],
+    ["--ci-event=push", "--ci-lane=routing-dispatch"],
+    ["--ci-event=pull_request", "--ci-lane=ordinary", "--ci-shard=1/12"],
+    ["--ci-event=push", "--ci-lane=ordinary", "--ci-shard=1/1", "--ci-shard-timings=missing.json"],
 ])
 def test_invalid_lane_options_refuse_before_tests(tmp_path, args):
     _lane_fixture(tmp_path, body="assert False, 'must not execute'")
@@ -624,7 +661,8 @@ def test_missing_dedicated_target_cannot_disappear_from_any_lane(tmp_path, lane)
      "@pytest.fixture\ndef broken():\n    yield\n    raise RuntimeError('teardown failure')\n", 1),
     ("pytest.exit('preserve actual exit', returncode=17)", "", "", 17),
 ])
-@pytest.mark.parametrize("lane", ["routing-dispatch", *SG2_CASE_LANES, "native-public-correction", "native-failure-16",
+@pytest.mark.parametrize("lane", ["routing-dispatch", *SG2_CASE_LANES, "native-public-correction",
+                                  "native-failure-16",
                                   "native-capacity-05", "native-retention-changing",
                                   *[f"native-capacity-{n}" for n in range(34, 46)]])
 def test_dedicated_case_requires_real_unqualified_pass(tmp_path, body, decorator, fixture, code, lane):
@@ -690,6 +728,7 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
                               "path": "test-results/*", "retention-days": 14}
     ordinary = _workflow_step(jobs["python-tests"], "Run the suite shard including corpus checks")["run"]
     assert shlex.split(ordinary).count("--ci-lane=ordinary") == 1
+    assert ordinary.count("--ci-event=${{ github.event_name }}") == 1
     assert jobs["python-tests"]["strategy"]["matrix"]["shard"] == (
         "${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]' || '[1, 2, 3, 4, 5, 6, 7, 8]') }}")
     assert "--ci-shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && 12 || 8 }}" in ordinary
@@ -753,6 +792,150 @@ def test_g2_full_fixture_cases_have_exact_dedicated_lanes(tmp_path):
     assert not set(expected).intersection(split["ordinary"])
 
 
+def test_actual_stalled_admission_nodes_have_exact_event_owners(tmp_path):
+    result = _run(ROOT, STALLED_ADMISSION_FILE, SIGNAL_FILE,
+                  "--collect-only", f"--basetemp={tmp_path / 'collection'}")
+    assert result.returncode == 0, result.stdout + result.stderr
+    collected = [line for line in result.stdout.splitlines()
+                 if line.startswith("tests/") and "::" in line]
+    counts = Counter(collected)
+    assert counts[FAST_STALLED_ADMISSION] == counts[FULL_STALLED_ADMISSION] == 1
+    assert FULL_STALLED_ADMISSION not in DEDICATED_CASE_LANES.values()
+    admission_nodes = [node for node in collected if node.split("::", 1)[0] == STALLED_ADMISSION_FILE]
+    signal_nodes = [node for node in collected if node.split("::", 1)[0] == SIGNAL_FILE]
+    assert signal_nodes
+    # Seed required case lanes and retain both actual file collections.
+    nodes = [*DEDICATED_CASE_LANES.values(),
+             *(node for node in collected if node not in DEDICATED_CASE_LANES.values())]
+    weights = read_weights(ROOT / "utils/ci_test_durations.json",
+                           estimates_path=ROOT / "utils/ci_scheduling_estimates.json")
+    for event in CI_EVENTS:
+        total = 12 if event == "pull_request" else 8
+        split = partition_lanes(nodes, event=event)
+        assert split[SIGNAL_LANE] == signal_nodes
+        assert not set(signal_nodes).intersection(split["ordinary"])
+        assignments = ordinary_assignments(split["ordinary"], total, weights, event=event)
+        ordinary_shards = [[node for node in split["ordinary"]
+                            if assignments[node.split("::", 1)[0]] == index]
+                           for index in range(1, total + 1)]
+        assert sum(shard.count(FAST_STALLED_ADMISSION) for shard in ordinary_shards) == 1
+        assert sum(shard.count(FULL_STALLED_ADMISSION) for shard in ordinary_shards) == (event != "pull_request")
+        if event != "pull_request":
+            assert ordinary_shards[0] == admission_nodes
+        active = [selected for lane, selected in split.items()
+                  if lane != "ordinary" and (event != "pull_request" or lane not in LONG_NATIVE_LANES)]
+        owned = Counter(node for shard in ordinary_shards for node in shard)
+        owned.update(node for selected in active for node in selected)
+        omitted = ([FULL_STALLED_ADMISSION, *(NATIVE_CASE_LANES[lane] for lane in LONG_NATIVE_LANES)]
+                   if event == "pull_request" else [])
+        assert owned == Counter(nodes) - Counter(omitted)
+
+
+@pytest.mark.parametrize("event", CI_EVENTS)
+@pytest.mark.parametrize("count", [0, 2])
+def test_explicit_event_requires_one_full_node_before_any_omission(event, count):
+    nodes = [*DEDICATED_CASE_LANES.values(), SIGNAL_FILE + "::test_required", FAST_STALLED_ADMISSION,
+             *([FULL_STALLED_ADMISSION] * count)]
+    with pytest.raises(pytest.UsageError, match="exactly once before event selection"):
+        partition_lanes(nodes, event=event)
+
+
+@pytest.mark.parametrize("event", CI_EVENTS)
+def test_event_partition_keeps_signal_file_separate_and_ordinary_duplicates(event):
+    signals = [SIGNAL_FILE + "::test_one", SIGNAL_FILE + "::test_two"]
+    repeated = "tests/test_new.py::test_repeated"
+    nodes = [*DEDICATED_CASE_LANES.values(), FAST_STALLED_ADMISSION, FULL_STALLED_ADMISSION,
+             signals[0], repeated, signals[1], repeated]
+    split = partition_lanes(nodes, event=event)
+    assert split[SIGNAL_LANE] == signals
+    assert split["ordinary"].count(repeated) == 2
+    assert not set(signals).intersection(split["ordinary"])
+    omitted = [FULL_STALLED_ADMISSION] if event == "pull_request" else []
+    assert Counter(node for group in split.values() for node in group) == Counter(nodes) - Counter(omitted)
+    owners = {node: [lane for lane, group in split.items() if node in group]
+              for node in set(nodes) - set(omitted)}
+    assert all(len(lanes) == 1 for lanes in owners.values())
+    for changed in ([node for node in nodes if node not in signals], nodes + signals[:1]):
+        with pytest.raises(pytest.UsageError, match="dedicated file nonempty, disjoint"):
+            partition_lanes(changed, event=event)
+
+
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch"])
+@pytest.mark.parametrize("missing_file,total", [(True, 8), (False, 1)])
+def test_main_assignment_refuses_missing_admission_file_or_fewer_than_two_shards(event, missing_file, total):
+    nodes = (["tests/test_other.py::test_one"] if missing_file else
+             [FAST_STALLED_ADMISSION, FULL_STALLED_ADMISSION])
+    # A timing entry cannot substitute for an actually collected admission file.
+    weights = {STALLED_ADMISSION_FILE: 6000, "tests/test_other.py": 1}
+    with pytest.raises(pytest.UsageError, match="requires the admission file and at least two shards"):
+        ordinary_assignments(nodes, total, weights, event=event)
+
+
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch"])
+def test_main_admission_reservation_preserves_every_other_file_and_estimate(event):
+    nodes = [FAST_STALLED_ADMISSION, FULL_STALLED_ADMISSION, "tests/test_known.py::test_a",
+             "tests/test_new.py::test_b", "tests/test_new.py::test_b", "tests/test_other.py::test_c"]
+    weights = {STALLED_ADMISSION_FILE: 3451.385, "tests/test_known.py": 10000,
+               "tests/test_other.py": 8, "tests/test_removed.py": 99999}
+    effective = ordinary_weights(weights, event=event)
+    assert effective[STALLED_ADMISSION_FILE] == STALLED_ADMISSION_SECONDS == 6000
+    assert weights[STALLED_ADMISSION_FILE] == 3451.385
+    assert ordinary_weights({STALLED_ADMISSION_FILE: 9000}, event=event)[STALLED_ADMISSION_FILE] == 9000
+    assignments = ordinary_assignments(nodes, 8, weights, event=event)
+    assert assignments == ordinary_assignments(reversed(nodes), 8, weights, event=event)
+    assert {path for path, owner in assignments.items() if owner == 1} == {STALLED_ADMISSION_FILE}
+    assert set(assignments) == {node.split("::", 1)[0] for node in nodes}
+    assert all(2 <= owner <= 8 for path, owner in assignments.items() if path != STALLED_ADMISSION_FILE)
+    union = Counter(node for index in range(1, 9) for node in nodes
+                    if assignments[node.split("::", 1)[0]] == index)
+    assert union == Counter(nodes)
+
+
+def test_no_event_preserves_default_collection_and_hash_or_weight_assignment(monkeypatch):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    nodes = [*DEDICATED_CASE_LANES.values(), SIGNAL_FILE + "::test_required",
+             FAST_STALLED_ADMISSION, FULL_STALLED_ADMISSION,
+             "tests/test_new.py::test_extra"]
+    ordinary = partition_lanes(nodes)["ordinary"]
+    assert ordinary == nodes[-3:]
+    paths = {node.split("::", 1)[0] for node in ordinary}
+    weights = {STALLED_ADMISSION_FILE: 2, "tests/test_new.py": 3}
+    assert ordinary_weights(weights) == weights
+    assert ordinary_weights(weights, event="pull_request") == weights
+    assert ordinary_assignments(ordinary, 8, weights) == balanced_files(paths, 8, weights)
+    assert ordinary_assignments(ordinary, 8, None) == {path: shard_for(path, 8) for path in paths}
+
+
+@pytest.mark.parametrize("event", CI_EVENTS)
+def test_event_shards_execute_actual_selected_admission_cases_with_xdist(tmp_path, event):
+    _lane_fixture(tmp_path)
+    (tmp_path / "timings.json").write_text(json.dumps({"schema_version": 1, "file_seconds": {
+        STALLED_ADMISSION_FILE: 3451.385, "tests/test_source_heading_runtime_api.py": 10}}))
+    total = 12 if event == "pull_request" else 8
+    result = _run(tmp_path, "--ci-lane=ordinary", f"--ci-event={event}",
+                  f"--ci-shard=1/{total}", "--ci-shard-timings=timings.json",
+                  "-n", "4", "--maxprocesses=4", "--dist=load", "--maxschedchunk=1",
+                  "--junitxml=selected.xml")
+    assert result.returncode == 0, result.stdout + result.stderr
+    cases = list(ET.parse(tmp_path / "selected.xml").iter("testcase"))
+    expected = ["test_stalled_launch_verification_refuses_dispatch_releases_and_publishes",
+                FAST_STALLED_ADMISSION.split("::", 1)[1]]
+    if event != "pull_request":
+        expected.append(FULL_STALLED_ADMISSION.split("::", 1)[1])
+    assert Counter(case.attrib["name"] for case in cases) == Counter(expected)
+    assert all(not any(case.find(kind) is not None for kind in ("failure", "error", "skipped"))
+               for case in cases)
+    # The same synthetic collection then executes its signal module only in
+    # the isolated step. Every signal body refuses an xdist worker above.
+    signal_result = _run_signal(tmp_path, "--junitxml=signals.xml")
+    assert signal_result.returncode == 0, signal_result.stdout + signal_result.stderr
+    signal_cases = _cases(tmp_path / "signals.xml")
+    assert sum(signal_cases.values()) == 3
+    assert all(classname == "tests.test_first_root_scope_replacement"
+               for classname, _ in signal_cases)
+    assert "checks_before=3; checks_after=3; max_threads_observed=1" in signal_result.stdout
+
+
 def test_long_native_cases_are_required_only_for_main_and_manual_ci():
     from data_sheets_schema.native_execution_registration_v2 import required_checks
     workflow = yaml.load((ROOT / ".github/workflows/main.yaml").read_text(), Loader=yaml.BaseLoader)
@@ -762,5 +945,16 @@ def test_long_native_cases_are_required_only_for_main_and_manual_ci():
     assert not long_checks.intersection(required_checks("pull_request"))
     for event in ("push", "workflow_dispatch"):
         assert long_checks.issubset(required_checks(event))
+    # Keep issue 6462's aggregate dependency on the original three long cases.
+    # The restored admission path is ordinary and adds no required check name.
+    gate = workflow["jobs"]["test"]
+    assert "native-public-long" in gate["needs"]
+    assert gate["steps"][0]["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
+    long_job = workflow["jobs"]["native-public-long"]
+    assert long_job["if"] == "github.event_name != 'pull_request'"
+    assert long_job["strategy"]["matrix"]["case"] == list(LONG_NATIVE_LANES)
+    for event in ("pull_request", "push", "workflow_dispatch"):
+        assert "test" in required_checks(event)
+        assert "Python 3.12 / native case native-public-stalled-admission" not in required_checks(event)
     assert set(SHORT_NATIVE_LANES).isdisjoint(LONG_NATIVE_LANES)
     assert set(SHORT_NATIVE_LANES) | set(LONG_NATIVE_LANES) == set(NATIVE_CASE_LANES)

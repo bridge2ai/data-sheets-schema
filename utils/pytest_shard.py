@@ -1,11 +1,15 @@
-"""Partition collected tests by file without a maintained allowlist.
+"""Assign the actual collected tests to explicit CI lanes and file shards.
 
-Opt in with ``python -m pytest -p utils.pytest_shard --ci-shard=1/4``.
-Every collected file belongs to exactly one shard; new tests need no CI edit.
-Keeping a file together avoids multiplying its module/class fixture setup.
-Explicit ``--ci-lane`` isolates seventy-five slow offline API, SG2 and native
-cases while retaining the complete collected suite across the ordinary shards
-and case lanes.
+With only ``--ci-shard``, each collected file belongs to one shard. Explicit
+``--ci-lane`` separates slow API, SG2 and native cases from ordinary shards.
+The replacement signal module also stays out of every ordinary CI shard: its
+whole-file lane runs in the isolated shard-1 step on every workflow event.
+
+Explicit ``--ci-event=pull_request`` omits the full stalled-admission test
+from all returned lanes. Push/manual events retain it in ordinary shard 1,
+reserved for its physical admission file; its fast companion runs on all
+events. Without an explicit event, no admission test is omitted. Workflow job
+conditions separately schedule the three long native case lanes on main/manual.
 """
 
 import hashlib
@@ -19,6 +23,17 @@ from statistics import median
 import pytest
 
 from utils.pytest_signal_lane import SIGNAL_LANE, SIGNAL_FILE, SignalFileLane
+
+
+CI_EVENTS = ("pull_request", "push", "workflow_dispatch")
+STALLED_ADMISSION_FILE = "tests/test_native_admission_failure.py"
+FULL_STALLED_ADMISSION = (STALLED_ADMISSION_FILE + "::"
+    "test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_path")
+# Issue 6461, 2026-11-29: the full path took 57–83 minutes in CI. Budget at least
+# 100 minutes for this file, leaving 20 minutes within the existing main job
+# limit for the isolated signal step and setup/collection/artifacts. This is
+# a scheduling estimate, not a measured duration or a new test limit.
+STALLED_ADMISSION_SECONDS = 6000.0
 
 
 API_CASE_LANES = {
@@ -126,10 +141,26 @@ DEDICATED_CASE_LANES = {**API_CASE_LANES, **SG2_CASE_LANES, **NATIVE_CASE_LANES}
 DEDICATED_FILE_LANES = {SIGNAL_LANE: SIGNAL_FILE}
 
 
-def partition_lanes(nodeids):
-    """Partition the entire actual collection, never a test allowlist."""
+def _require_event(event):
+    if event is not None and event not in CI_EVENTS:
+        raise pytest.UsageError("--ci-event must be pull_request, push or workflow_dispatch")
+
+
+def partition_lanes(nodeids, *, event=None):
+    """Assign collected occurrences, with one explicit PR-only omission.
+
+    Pull requests omit FULL_STALLED_ADMISSION from every returned lane;
+    push/manual and event=None retain it in ordinary. The signal module is
+    always excluded from ordinary and returned in its own whole-file lane for
+    the isolated shard-1 step. Dedicated case lanes remain returned here;
+    their workflow conditions determine which cases run on each event.
+    """
+    _require_event(event)
     nodeids = list(nodeids)
     counts = Counter(nodeids)
+    if event is not None and counts[FULL_STALLED_ADMISSION] != 1:
+        raise pytest.UsageError("--ci-event requires the full stalled-admission target "
+                                "exactly once before event selection: " + FULL_STALLED_ADMISSION)
     if len(set(DEDICATED_CASE_LANES.values())) != len(DEDICATED_CASE_LANES):
         raise pytest.UsageError("--ci-lane has duplicate dedicated targets")
     invalid = [node for node in DEDICATED_CASE_LANES.values() if counts[node] != 1]
@@ -145,7 +176,8 @@ def partition_lanes(nodeids):
         raise pytest.UsageError("--ci-lane requires the complete collection with each dedicated "
                                 "file nonempty, disjoint and every node exactly once")
     dedicated.update(node for nodes in file_lanes.values() for node in nodes)
-    return {"ordinary": [node for node in nodeids if node not in dedicated],
+    return {"ordinary": [node for node in nodeids if node not in dedicated
+                         and not (event == "pull_request" and node == FULL_STALLED_ADMISSION)],
             **{lane: [node] for lane, node in DEDICATED_CASE_LANES.items()}, **file_lanes}
 
 
@@ -185,6 +217,8 @@ def pytest_addoption(parser):
                      help="Run one deterministic, one-based shard of collected tests")
     parser.addoption("--ci-shard-timings", metavar="JSON", default=None,
                      help="Balance the collected files using recorded file durations")
+    parser.addoption("--ci-event", choices=CI_EVENTS, default=None,
+                     help="Explicit ordinary CI event; never inferred from the environment")
 
 
 def _coordinates(value):
@@ -203,6 +237,14 @@ def pytest_configure(config):
         _coordinates(value)
     lane = config.getoption("--ci-lane")
     timing_path = config.getoption("--ci-shard-timings")
+    event = config.getoption("--ci-event", default=None)
+    _require_event(event)
+    if event is not None:
+        if lane != "ordinary" or value is None or timing_path is None:
+            raise pytest.UsageError("--ci-event requires --ci-lane=ordinary, --ci-shard "
+                                    "and --ci-shard-timings")
+        if event != "pull_request" and _coordinates(value)[1] < 2:
+            raise pytest.UsageError("main/manual --ci-event requires at least two ordinary shards")
     if lane == "ordinary" and value is None:
         raise pytest.UsageError("--ci-lane=ordinary requires --ci-shard")
     if lane in DEDICATED_FILE_LANES:
@@ -302,6 +344,41 @@ def balanced_files(paths, total, weights):
     return assignments
 
 
+def ordinary_weights(weights, *, event=None):
+    """Return event-specific scheduling estimates without rewriting measurements."""
+    _require_event(event)
+    if event is not None and weights is None:
+        raise pytest.UsageError("--ci-event requires explicit scheduling weights")
+    if weights is None:
+        return None
+    return {**weights, **({STALLED_ADMISSION_FILE: max(STALLED_ADMISSION_SECONDS,
+                                                    weights.get(STALLED_ADMISSION_FILE, 0))}
+                         if event in ("push", "workflow_dispatch") else {})}
+
+
+def ordinary_assignments(nodeids, total, weights, *, event=None):
+    """Assign actual eligible files, reserving existing shard 1 on main/manual.
+
+    Reservation keeps the 57–83 minute test from waiting behind another file or
+    leaving an unrelated tail. Every other file retains weighted scheduling on
+    the remaining shards. No event preserves the standalone hash/weight policy.
+    """
+    weights = ordinary_weights(weights, event=event)
+    if type(total) is not int or total < 1:
+        raise pytest.UsageError("ordinary shard count must be a positive integer")
+    paths = {node.split("::", 1)[0] for node in nodeids}
+    if event in ("push", "workflow_dispatch"):
+        if total < 2 or STALLED_ADMISSION_FILE not in paths:
+            raise pytest.UsageError("main/manual ordinary assignment requires the admission "
+                                    "file and at least two shards")
+        estimates = _estimates(paths, weights)
+        others = balanced_files(paths - {STALLED_ADMISSION_FILE}, total - 1, estimates)
+        return {STALLED_ADMISSION_FILE: 1, **{path: index + 1 for path, index in others.items()}}
+    if weights is None:
+        return {path: shard_for(path, total) for path in paths}
+    return balanced_files(paths, total, weights)
+
+
 def shard_for(nodeid, total):
     path = nodeid.split("::", 1)[0]
     return int.from_bytes(hashlib.sha256(path.encode("utf-8")).digest(), "big") % total + 1
@@ -344,6 +421,7 @@ def _pair_initial_load_items(config, items, costs, counts):
 def pytest_collection_modifyitems(config, items):
     value = config.getoption("--ci-shard")
     lane = config.getoption("--ci-lane")
+    event = config.getoption("--ci-event", default=None)
     if value is None and lane is None:
         return
     if lane in DEDICATED_FILE_LANES:
@@ -351,7 +429,7 @@ def pytest_collection_modifyitems(config, items):
         return
     lane_deselected = []
     if lane is not None:
-        partition = partition_lanes(item.nodeid for item in items)
+        partition = partition_lanes((item.nodeid for item in items), event=event)
         eligible = set(partition[lane])
         lane_deselected = [item for item in items if item.nodeid not in eligible]
         items[:] = [item for item in items if item.nodeid in eligible]
@@ -359,13 +437,11 @@ def pytest_collection_modifyitems(config, items):
             config.hook.pytest_deselected(items=lane_deselected)
             return
     index, total = _coordinates(value)
-    weights = getattr(config, "_d4d_shard_weights", None)
-    assignments = (balanced_files((item.nodeid.split("::", 1)[0] for item in items),
-                                  total, weights) if weights is not None else None)
+    weights = ordinary_weights(getattr(config, "_d4d_shard_weights", None), event=event)
+    assignments = ordinary_assignments((item.nodeid for item in items), total, weights, event=event)
     selected, deselected = [], lane_deselected
     for item in items:
-        owner = (assignments[item.nodeid.split("::", 1)[0]] if assignments is not None
-                 else shard_for(item.nodeid, total))
+        owner = assignments[item.nodeid.split("::", 1)[0]]
         (selected if owner == index else deselected).append(item)
     if weights is not None:
         counts = Counter(item.nodeid.split("::", 1)[0] for item in selected)
@@ -391,7 +467,11 @@ def pytest_report_header(config):
     if lane in DEDICATED_CASE_LANES:
         return f"CI dedicated case {lane}: {DEDICATED_CASE_LANES[lane]}"
     if lane == "ordinary":
-        return f"CI ordinary shard {config.getoption('--ci-shard')}: seven required cases run separately"
+        event = config.getoption("--ci-event", default=None)
+        policy = ("; full stalled admission omitted" if event == "pull_request" else
+                  "; admission file reserved to shard 1 at 6000 s minimum" if event is not None else "")
+        return (f"CI ordinary shard {config.getoption('--ci-shard')}: "
+                f"event={event or 'not specified'}{policy}; dedicated cases run separately")
     value = config.getoption("--ci-shard")
     if value is not None:
         if config.getoption("--ci-shard-timings") is not None:

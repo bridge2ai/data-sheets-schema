@@ -38,7 +38,7 @@ interleaving. It never invokes scoring or a model.
 
 ## Existing shard and case lanes
 
-Every pull request runs the complete collected suite, including corpus tests,
+Every pull request runs the collected PR suite, including corpus tests,
 on twelve Python 3.12 shards. Main and manual runs use eight Python 3.12 shards
 (D147, which replaced D81's eight and six) and one separate schema/example build. Three additional Python 3.12 jobs run the
 complete offline canary, audit/finalization and evaluation suites alongside the
@@ -69,7 +69,9 @@ compare complete PR/main timings and total runner time before claiming a speedup
 Each shard uses `-n logical --maxprocesses=4 --dist load --maxschedchunk=1`: up to four
 workers on the standard public Linux runner, rather than the two physical
 cores selected by `-n auto`. The subprocess coverage proof uses two workers with this scheduling policy and
-both partition sizes. Every collected test remains included.
+both partition sizes. Every applicable collected occurrence remains included:
+PRs omit the full stalled-admission test and the existing three long-native
+cases; the signal module has its own isolated step on every event.
 
 Within a shard, files with the largest estimated time per collected case run
 first. A stable sort keeps the existing order within each file. Small xdist
@@ -105,6 +107,71 @@ The estimates apply only in `--ci-lane=ordinary` with the repository timing path
 Unlaned sharding and custom timing files retain their standalone behavior.
 Dedicated lanes forbid timing options and cannot activate these estimates.
 No workflow change or additional timing authority is implicit in other modes.
+
+### Full stalled-admission coverage (issues 6453, 6458, 6461)
+
+The workflow explicitly passes `--ci-event` to the ordinary lane. On pull
+requests it omits only
+`tests/test_native_admission_failure.py::test_shared_engine_stalled_admission_publishes_and_stops_timing_full_shared_path`.
+Main (`push`) and manual (`workflow_dispatch`) runs include that restored full
+test once, with its existing thread watchdog. The focused fast test remains
+ordinary on every event. The full node must be collected exactly once before
+the event filter applies; a missing or duplicated target refuses collection.
+Standalone runs without an event retain the original selection behavior.
+
+The owner chose option B in issue 6461, so this test has no dedicated matrix
+case and introduces no new CI check name. On main/manual, existing ordinary
+shard 1 is reserved for its physical admission-test file. The other files are
+balanced across shards 2 through 8. This avoids assigning a queue of unrelated
+work beside the long test. Its file receives a conservative minimum 6,000-second
+(100-minute) scheduling estimate in this event policy; a larger recorded weight
+is retained. The isolated signal step shares this same shard-1 job and has a
+180-second limit. With the current weights, 6,000 + 180 = 6,180 seconds
+(103 minutes) leaves 1,020 seconds (17 minutes) of the 120-minute job budget
+for setup, collection, cleanup, artifacts and variation. The observed CI call times
+were 3,410, 3,562 and 4,994 seconds (57–83 minutes). The estimate is not a new
+measurement or a runtime guarantee; actual main/manual CI remains the check
+of completion under runner load. Historical timing and bound-overlay files
+are unchanged. PR balancing retains their existing weights.
+
+The observed 3,410–4,994 seconds cover the full test's call, not every case or
+the entire job. Adding the signal step's 180-second bound gives 3,590–5,174
+seconds before setup, the other admission cases and finishing work. The
+6,000-second file estimate is the more conservative planning basis. On PR,
+the full admission test is absent; the isolated step consumes at most three
+minutes of the existing 90-minute shard-1 budget, leaving at most 87 minutes
+for ordinary tests and all other work before measured setup is subtracted.
+Actual collection receipts report shard-1 ordinary estimates separately from
+elapsed-time limits. Four-worker case-second averages are not runtime bounds.
+
+Completed main run `46260321535` at `228960019` provides a setup reference:
+shard-1 job `141338260692` started at `2026-11-29T13:52:49Z`, and ordinary
+pytest started at `13:53:13Z`, a 24-second interval including checkout,
+submodule and environment setup. Across its eight ordinary shards the
+intervals were 23–29 seconds. The maximum observed setup across that run and
+PR references `46310065159` and `46326228072` is 40 seconds. Using that larger
+reference, the current main/manual planning sum is 6,000 + 180 + 40 = 6,220
+seconds (103m40s), leaving 980 seconds (16m20s). The corresponding PR allowance
+for ordinary work and finishing overhead is 5,400 - 180 - 40 = 5,180 seconds
+(86m20s). Historical setup is not a cold-cache bound or evidence that the newly
+combined job has completed. Collection, cleanup, artifact upload and runner
+variation must fit within the remainder.
+
+On PR reference `46326228072` at `4c866d548`, shard 1 used 29 seconds before
+ordinary pytest, 2,307 seconds for ordinary pytest and 15 seconds for the
+isolated signal step; the complete job took 2,354 seconds (39m14s). The merged
+collection changes ordinary membership, so that observation is a reference,
+not a measured result for this merge. Issue 6467's separate near-limit
+Bash-prescribed denial case remains outside this reconciliation's scope.
+
+`scripts/adhoc/audit_stalled_admission_lanes_6458_20261129.py` collects the actual
+suite and checks event ownership as a multiset, including repeated node-label
+occurrences. Its receipt shows fast/full counts of 1/0 on PR and 1/1 on
+main/manual, the reserved shard's membership, estimated loads of the remaining
+shards, and the unchanged native required-check roster. The existing three
+`native-public-long` cases remain main/manual-only. The aggregate `test` job
+still requires that matrix to succeed on main/manual and to be skipped on PR,
+retaining repair 1's issue 6462 fix.
 
 Timings are scheduling hints. They cannot select or omit tests. Newly collected
 files use the median duration of known collected files (one second if none are

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Audit issue 6454's actual collection and CI ownership, 2026-11-29.
+"""Audit PR 6457 round 5's combined ownership/budgets (6469), 2026-11-30.
 
 Inputs: current checkout, real pytest collection, measured file durations and
-bound scheduling estimates. Outputs: fresh collection log/node JSON and a
+bound scheduling estimates and saved GitHub job timing evidence. Outputs: fresh collection log/node JSON and a
 Counter-preserving PR/main/manual ownership audit under .temp/issue6454. Optional
 --run-isolated executes only the unchanged signal module with a subprocess
 wall-time bound, plugin autoload disabled and the actual dedicated-lane guard.
@@ -10,6 +10,7 @@ No scoring, provider, native launch or production-file mutation is performed.
 """
 import argparse
 from collections import Counter
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -20,7 +21,10 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 import xml.etree.ElementTree as ET
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -123,6 +127,8 @@ def workflow_ownership(shard):
         raise AssertionError('signal process must follow the unconditional ordinary shard process')
     ordinary_command = ordinary_steps[0][1]['run']
     for flag in ('--junitxml=test-results/pytest.xml', '-p utils.pytest_shard',
+                 '--ci-event=${{ github.event_name }}',
+                 '-n logical --maxprocesses=4 --dist load --maxschedchunk=1',
                  '--ci-shard-timings=utils/ci_test_durations.json',
                  "--ci-shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && 12 || 8 }}"):
         if ordinary_command.count(flag) != 1:
@@ -178,80 +184,143 @@ def workflow_ownership(shard):
         'workflow_sha256': sha((ROOT / oracle.WORKFLOW).read_bytes())}
 
 
-def ownership(nodes):
+def setup_reference(paths):
+    """Derive observed pre-pytest time from retained GitHub job metadata."""
+    sources, observed, incomplete = [], [], []
+    for path in paths:
+        path = path.resolve(strict=True)
+        raw = path.read_bytes()
+        payload = json.loads(raw)
+        jobs = payload.get('jobs')
+        if not isinstance(jobs, list) or payload.get('total_count') != len(jobs):
+            raise AssertionError('setup evidence must contain the complete saved jobs array: ' + str(path))
+        sources.append({'path': str(path), 'sha256': sha(raw), 'jobs': len(jobs)})
+        for job in jobs:
+            steps = [step for step in job.get('steps', [])
+                     if step.get('name') == 'Run the suite shard including corpus checks']
+            if len(steps) > 1:
+                raise AssertionError('ordinary job has multiple suite steps')
+            if (not steps or not steps[0].get('started_at') or not job.get('started_at')
+                    or steps[0].get('conclusion') == 'skipped'):
+                if 'shard' in job.get('name', '').lower():
+                    incomplete.append({'source': str(path), 'id': job.get('id'),
+                                       'name': job.get('name'), 'status': job.get('status'),
+                                       'reason': 'no observed executed ordinary-step start'})
+                continue
+            start = datetime.fromisoformat(job['started_at'].replace('Z', '+00:00'))
+            ready = datetime.fromisoformat(steps[0]['started_at'].replace('Z', '+00:00'))
+            seconds = (ready - start).total_seconds()
+            if start.tzinfo is None or ready.tzinfo is None or seconds < 0:
+                raise AssertionError('invalid observed ordinary setup interval')
+            row = {'source': str(path), 'id': job['id'], 'name': job['name'],
+                   'run_id': job.get('run_id'), 'head_sha': job.get('head_sha'),
+                   'html_url': job.get('html_url'),
+                   'status': job.get('status'), 'conclusion': job.get('conclusion'),
+                   'job_started_at': job['started_at'],
+                   'ordinary_started_at': steps[0]['started_at'], 'setup_seconds': seconds}
+            if steps[0].get('completed_at'):
+                end = datetime.fromisoformat(steps[0]['completed_at'].replace('Z', '+00:00'))
+                if end < ready:
+                    raise AssertionError('invalid observed ordinary execution interval')
+                row.update(ordinary_completed_at=steps[0]['completed_at'],
+                           ordinary_wall_seconds=(end - ready).total_seconds(),
+                           ordinary_conclusion=steps[0].get('conclusion'))
+            signal_steps = [step for step in job.get('steps', [])
+                            if step.get('name') == 'Run replacement controls with one ambient OS thread']
+            if (len(signal_steps) == 1 and signal_steps[0].get('started_at')
+                    and signal_steps[0].get('completed_at')
+                    and signal_steps[0].get('conclusion') != 'skipped'):
+                signal_start = datetime.fromisoformat(signal_steps[0]['started_at'].replace('Z', '+00:00'))
+                signal_end = datetime.fromisoformat(signal_steps[0]['completed_at'].replace('Z', '+00:00'))
+                if signal_end < signal_start:
+                    raise AssertionError('invalid observed signal-step interval')
+                row.update(signal_wall_seconds=(signal_end - signal_start).total_seconds(),
+                           signal_conclusion=signal_steps[0].get('conclusion'))
+                if job.get('completed_at'):
+                    job_end = datetime.fromisoformat(job['completed_at'].replace('Z', '+00:00'))
+                    if job_end < signal_end:
+                        raise AssertionError('invalid observed post-signal interval')
+                    row.update(post_signal_wall_seconds=(job_end - signal_end).total_seconds(),
+                               complete_job_wall_seconds=(job_end - start).total_seconds())
+            observed.append(row)
+    if not observed:
+        raise AssertionError('setup evidence contains no observed ordinary-job setup interval')
+    return {'sources': sources, 'observed_jobs': observed, 'unobserved_jobs': incomplete,
+            'reference_setup_seconds': max(row['setup_seconds'] for row in observed),
+            'basis': 'maximum observed job-start to ordinary-pytest-step-start interval across supplied snapshots',
+            'runtime_bound': False,
+            'scope': 'historical snapshots, not an observed run of the reconciled candidate'}
+
+
+def combined_budget(event, proof, setup):
+    """Keep observations, file-work estimates and available wall time distinct."""
+    limit = 5400 if event == 'pull_request' else 7200
+    observed_setup = setup['reference_setup_seconds']
+    signal_limit = proof['signal_step_timeout_seconds']
+    work = proof['ordinary_shard_estimated_load_seconds'][1]
+    budget = {
+        'job_timeout_seconds': limit, 'signal_step_limit_seconds': signal_limit,
+        'setup_reference_seconds': observed_setup,
+        'ordinary_wall_time_available_after_setup_reference_and_signal_limit_seconds':
+            limit - observed_setup - signal_limit,
+        'ordinary_file_workload_estimate_seconds': work,
+        'serial_workload_plus_signal_and_setup_reference_seconds': work + signal_limit + observed_setup,
+        'serial_scenario_headroom_seconds': limit - work - signal_limit - observed_setup,
+        'setup_is_observed_reference_not_upper_bound': True,
+        'unbudgeted_overhead': ['pytest collection', 'hygiene check', 'artifact upload', 'runner variation'],
+        'runtime_guarantee': False,
+    }
+    if event == 'pull_request':
+        budget['ordinary_estimate_scope'] = (
+            'sum of file-work scheduling estimates; xdist runs up to four workers, '
+            'so the serial scenario is not a predicted wall time or proof of completion')
+    else:
+        budget.update(
+            ordinary_estimate_scope='reserved admission-file scheduling estimate, minimum 6000 seconds',
+            historical_full_test_seconds={'minimum': 3410, 'maximum': 4994},
+            historical_full_test_plus_signal_and_setup_reference_seconds={
+                'minimum': 3410 + signal_limit + observed_setup,
+                'maximum': 4994 + signal_limit + observed_setup},
+            historical_max_scenario_headroom_seconds=limit - 4994 - signal_limit - observed_setup,
+            historical_scenario_scope='full test only; excludes the other admission-file cases and unbudgeted overhead')
+    return budget
+
+
+def ownership(nodes, setup):
     sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
     from utils import pytest_shard as shard
+    from scripts.adhoc import audit_stalled_admission_lanes_6458_20261129 as admission
     event_plan, workflow = workflow_ownership(shard)
-    lanes = shard.partition_lanes(nodes)
+    combined = admission.audit(nodes)
     whole = Counter(nodes)
-    ordinary = lanes['ordinary']
-    dedicated = {name: selected for name, selected in lanes.items() if name != 'ordinary'}
-    combined = Counter(ordinary)
-    for selected in dedicated.values():
-        combined.update(selected)
-    if combined != whole:
-        raise AssertionError('lane occurrence counts differ from actual full collection')
-    owners = {}
-    for name, selected in lanes.items():
-        for node in selected:
-            if node in owners and owners[node] != name:
-                raise AssertionError('node owned by multiple lanes: ' + node)
-            owners[node] = name
     signal_nodes = [node for node in nodes if node.split('::', 1)[0] == shard.SIGNAL_FILE]
-    if Counter(lanes[shard.SIGNAL_LANE]) != Counter(signal_nodes):
-        raise AssertionError('signal-file lane differs from complete collected module')
-    timing_path = ROOT / 'utils/ci_test_durations.json'
-    estimates_path = ROOT / 'utils/ci_scheduling_estimates.json'
-    weights = shard.read_weights(timing_path, estimates_path=estimates_path)
-    files = [node.split('::', 1)[0] for node in ordinary]
-    estimates = shard._estimates(files, weights)
     events = {}
     for event, plan in event_plan.items():
-        total = len(plan['indices'])
-        assignment = shard.balanced_files(files, total, weights)
-        union, rows, seen = Counter(), [], set()
-        for index in range(1, total + 1):
-            selected = [node for node in ordinary if assignment[node.split('::', 1)[0]] == index]
-            if seen.intersection(selected):
-                raise AssertionError('ordinary node assigned to multiple shards')
-            seen.update(selected)
-            union.update(selected)
-            paths = {node.split('::', 1)[0] for node in selected}
-            rows.append({'shard': index, 'case_occurrences': len(selected), 'files': len(paths),
-                         'estimated_case_seconds': sum(estimates[path] for path in paths)})
-        if union != Counter(ordinary):
-            raise AssertionError('ordinary shard occurrences differ from the ordinary lane')
-        active_lanes = [*plan['active_case_lanes'], shard.SIGNAL_LANE]
-        for lane in active_lanes:
-            union.update(dedicated[lane])
-        omitted = [node for lane, selected in dedicated.items() if lane not in active_lanes
-                   for node in selected]
-        expected = whole - Counter(omitted)
-        if union != expected:
-            raise AssertionError('event CI ownership changed collected occurrence counts: ' + event)
-        events[event] = {'shards': rows, 'event_counter_preserved': True,
-                              'ordinary_files': len(assignment),
-                              'owned_occurrences': sum(union.values()),
-                              'expected_occurrences': sum(expected.values()),
-                              'signal_step_owner': 'python-tests / shard 1',
-                              'signal_case_occurrences': len(signal_nodes),
-                              'active_case_jobs': plan['active_case_jobs'],
-                              'active_case_lanes': plan['active_case_lanes'],
-                              'cross_owner_duplicates': [],
-                              'omitted_long_case_nodeids': omitted,
-                              'extra_occurrences': []}
+        proof = combined['events'][event]
+        if (set(proof['ordinary_shard_counts']) != set(plan['indices'])
+                or proof['active_dedicated_lanes'] != plan['active_case_lanes']):
+            raise AssertionError('combined event proof disagrees with the workflow owners')
+        assignment = proof['ordinary_file_assignments']
+        rows = [{'shard': index, 'case_occurrences': proof['ordinary_shard_counts'][index],
+                 'files': sum(owner == index for owner in assignment.values()),
+                 'estimated_case_seconds': proof['ordinary_shard_estimated_load_seconds'][index]}
+                for index in plan['indices']]
+        events[event] = {**proof, 'shards': rows, 'event_counter_preserved': True,
+                         'ordinary_files': len(assignment),
+                         'owned_occurrences': proof['owned_count'],
+                         'expected_occurrences': proof['expected_count'],
+                         'active_case_lanes': plan['active_case_lanes'],
+                         'cross_owner_duplicates': [], 'extra_occurrences': [],
+                         'combined_shard_one_budget': combined_budget(event, proof, setup)}
     return {'collection_occurrences': len(nodes), 'distinct_nodeids': len(whole),
             'repeated_nodeid_labels': sum(count > 1 for count in whole.values()),
-            'ordinary_occurrences': len(ordinary),
+            'repeated_occurrences': len(nodes) - len(whole),
             'dedicated_case_lanes': len(shard.DEDICATED_CASE_LANES),
-            'dedicated_case_occurrences': sum(len(lanes[name]) for name in shard.DEDICATED_CASE_LANES),
-            'dedicated_file_lanes': {name: {'file': path, 'case_occurrences': len(lanes[name])}
-                                     for name, path in shard.DEDICATED_FILE_LANES.items()},
-            'lane_counts': {name: len(selected) for name, selected in dedicated.items()},
-            'timing_sha256': sha(timing_path.read_bytes()),
-            'scheduling_estimates_sha256': sha(estimates_path.read_bytes()),
-            'partition_plugin_sha256': sha((ROOT / 'utils/pytest_shard.py').read_bytes()),
-            'signal_plugin_sha256': sha((ROOT / 'utils/pytest_signal_lane.py').read_bytes()),
+            'dedicated_file_lanes': {shard.SIGNAL_LANE: {'file': shard.SIGNAL_FILE,
+                                                       'case_occurrences': len(signal_nodes)}},
+            'setup_evidence': setup, 'input_sha256': combined['input_sha256'],
+            'combined_audit_sha256': sha(Path(__file__).read_bytes()),
+            'collection_counter_sha256': combined['collection_counter_sha256'],
             'workflow': workflow, 'events': events}, signal_nodes
 
 
@@ -294,11 +363,17 @@ def main():
     parser.add_argument('--collection-timeout', type=float, default=180)
     parser.add_argument('--run-isolated', action='store_true')
     parser.add_argument('--isolated-timeout', type=float, default=90)
+    parser.add_argument('--setup-evidence', type=Path, action='append', required=True,
+                        help='Repeatable complete saved GitHub jobs JSON; derive observed setup timestamps')
     args = parser.parse_args()
+    if not all(0 < value < float('inf') for value in (args.collection_timeout, args.isolated_timeout)):
+        parser.error('subprocess timeouts must be positive and finite')
     output = args.output.resolve()
     if output.exists():
         parser.error('audit output directory must be fresh')
     output.mkdir(parents=True)
+    sys.pycache_prefix = str(output / 'pycache')
+    sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
     result = {'source_commit': subprocess.check_output(
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True, timeout=20).strip(),
         'origin_main': subprocess.check_output(
@@ -310,20 +385,27 @@ def main():
         raise AssertionError('protected helper or test differs from origin/main')
     node_path = output / 'collection-nodes.json'
     command = [sys.executable, '-m', 'pytest', 'tests', '--collect-only', '-q',
-               '-p', 'no:cacheprovider', '-p', 'no:xdist', '-p', PLUGIN,
+               '-o', 'addopts=', '-p', 'no:cacheprovider', '-p', 'no:xdist', '-p', PLUGIN,
                '--partition-node-json=' + str(node_path)]
     env = dict(os.environ, PYTHONPATH=str(ROOT / 'src'),
-               PYTHONPYCACHEPREFIX=str(output / 'pycache'))
-    result['collection'] = bounded(command, log=output / 'collection.log', env=env,
-                                   timeout=args.collection_timeout)
-    if result['collection']['returncode'] == 0:
-        nodes = json.loads(node_path.read_text())['nodeids']
-        result['partition'], signal_nodes = ownership(nodes)
-        if args.run_isolated:
-            result['isolated'] = isolated_run(output, env, signal_nodes, args.isolated_timeout)
+               PYTHONPYCACHEPREFIX=str(output / 'pycache'), PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
+    for key in ('PYTEST_ADDOPTS', 'PYTEST_PLUGINS'):
+        env.pop(key, None)
+    try:
+        setup = setup_reference(args.setup_evidence)
+        result['collection'] = bounded(command, log=output / 'collection.log', env=env,
+                                       timeout=args.collection_timeout)
+        if result['collection']['returncode'] == 0:
+            nodes = json.loads(node_path.read_text())['nodeids']
+            result['partition'], signal_nodes = ownership(nodes, setup)
+            if args.run_isolated:
+                result['isolated'] = isolated_run(output, env, signal_nodes, args.isolated_timeout)
+    except Exception as error:
+        result.update(error=str(error), traceback=traceback.format_exc())
     result['immutable_after'] = immutable_identity()
     result['immutable_unchanged'] = result['immutable_after'] == result['immutable_before']
-    result['passed'] = (result['collection']['returncode'] == 0 and 'partition' in result
+    result['passed'] = ('error' not in result and result.get('collection', {}).get('returncode') == 0
+        and 'partition' in result
         and result['immutable_unchanged']
         and (not args.run_isolated or result.get('isolated', {}).get('passed', False)))
     write_json(output / 'audit.json', result)
@@ -334,6 +416,16 @@ def main():
 def pytest_addoption(parser):
     parser.addoption('--partition-node-json', default=None,
                      help='Issue 6454 read-only actual collection evidence')
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_load_initial_conftests(early_config, parser, args):
+    selected = (ROOT / 'src').resolve()
+    foreign = [entry for entry in sys.path
+               if (Path(entry) / 'data_sheets_schema').is_dir()
+               and Path(entry).resolve() != selected]
+    sys.path[:] = [entry for entry in sys.path if entry not in foreign]
+    print('Collection excluded foreign editable roots:', foreign, flush=True)
 
 
 def pytest_collection_finish(session):
