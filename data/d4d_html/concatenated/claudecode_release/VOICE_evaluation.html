@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rubric10-Semantic Evaluation: VOICE</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #1a1a1a;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        h2 {
+            color: #2c3e50;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        h3 {
+            color: #34495e;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        .metadata {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 30px;
+            border-left: 4px solid #3498db;
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .metadata-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metadata-label {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-bottom: 4px;
+        }
+
+        .metadata-value {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .score-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .score-large {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .score-subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .element {
+            background: #fff;
+            border: 1px solid #e1e8ed;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .element-header {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e1e8ed;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .element-title {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .element-score {
+            font-size: 1.1em;
+            font-weight: bold;
+            padding: 5px 15px;
+            border-radius: 20px;
+            background: #ecf0f1;
+        }
+
+        .score-high { background: #2ecc71; color: white; }
+        .score-medium { background: #f39c12; color: white; }
+        .score-low { background: #e74c3c; color: white; }
+
+        .sub-element {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f1f3f5;
+        }
+
+        .sub-element:last-child {
+            border-bottom: none;
+        }
+
+        .sub-element-name {
+            font-weight: 500;
+            color: #34495e;
+            margin-bottom: 8px;
+        }
+
+        .sub-element-score {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .score-1 { background: #2ecc71; color: white; }
+        .score-0 { background: #e74c3c; color: white; }
+
+        .detail {
+            margin-top: 8px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #7f8c8d;
+            margin-right: 5px;
+        }
+
+        .semantic-section {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .validation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .validation-item {
+            background: white;
+            padding: 12px;
+            border-radius: 4px;
+            border-left: 3px solid #3498db;
+        }
+
+        .gap-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .gap-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border-left: 3px solid #e74c3c;
+        }
+
+        .gap-item.medium {
+            border-left-color: #f39c12;
+        }
+
+        .gap-item.low {
+            border-left-color: #95a5a6;
+        }
+
+        .strength {
+            background: #d4edda;
+            border-left-color: #28a745;
+        }
+
+        .weakness {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+        }
+
+        .recommendation-section {
+            margin-top: 20px;
+        }
+
+        .recommendation-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #e7f3ff;
+            border-radius: 4px;
+            border-left: 3px solid #2196f3;
+        }
+
+        .recommendation-item.critical {
+            background: #fee;
+            border-left-color: #e74c3c;
+        }
+
+        .recommendation-item.important {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+        }
+
+        .timestamp {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #e1e8ed;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Rubric10-Semantic Evaluation Report</h1>
+        <div class="metadata">
+            <div class="metadata-grid">
+                <div class="metadata-item">
+                    <div class="metadata-label">Dataset</div>
+                    <div class="metadata-value">VOICE</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Generation Method</div>
+                    <div class="metadata-value">claudecode_release</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Evaluator</div>
+                    <div class="metadata-value">gpt-6-astra</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Rubric Type</div>
+                    <div class="metadata-value">rubric10-semantic</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Temperature</div>
+                    <div class="metadata-value">None</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Evaluation Date</div>
+                    <div class="metadata-value">2026-11-25T00:00:00-08:00</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="score-card">
+            <div class="score-large">Fixed: 45/50 (90.0%)</div>
+            <div class="score-subtitle">N/A-adjusted: 45/50 (90.0%)</div>
+            <p>Compare excluded items as well as denominators. Neither percentage alone establishes a quality difference.</p>
+        </div>
+
+        <h2>Element Scores</h2>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 1: Dataset Discovery and Identification</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Persistent Identifier (DOI, RRID, or URI)
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> doi is 10.13026/37yb-1t42, also represented in id.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Dataset Title and Description Completeness
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> The title identifies Bridge2AI-Voice; the description explains 833 participants, five sites, clinical cohorts, derived audio features, and associated information.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Keywords or Tags for Searchability
+                    <span class="sub-element-score score-0">0/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> keywords contains health, biomarkers, bridge2ai, and voice.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Landing Page and Resources (page, hierarchical resources)
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> page identifies https://physionet.org/content/b2ai-voice/3.1.0/.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Hierarchical Structure (parent datasets, relationships)
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> related_datasets links the pediatric dataset DOI using relationship_type: references.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 2: Dataset Access and Retrieval</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Access Policy and IP Restrictions Defined
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> license_and_use_terms describes credentialing, agreements, approved projects, termination, and destruction requirements; ip_restrictions prohibits sale and restrictive IP claims.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Regulatory Compliance and Confidentiality Classification
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> regulatory_restrictions classifies confidentiality as restricted and describes OMB PII and Certificate of Confidentiality provisions. data_governance supplies DACO@b2ai-voice.org.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Download URL or Platform Link Available
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> The release-specific PhysioNet page is supplied, and data_governance explains registration, identity confirmation, credentialing, and the access agreement.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Distribution Formats and File Types Specified
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> distribution_formats identifies Parquet, TSV, and JSON; file entries provide text/tab-separated-values and application/json media types.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Related Datasets and External Resources Linked
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> related_datasets identifies the pediatric dataset; external_resources links documentation, data dictionaries, publications, and the project website.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 3: Data Reuse and Interoperability</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    License Terms Allow Reuse
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> license_and_use_terms provides general_research_use and explains authorized research permissions and applicable agreements.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Data Formats Are Standardized (encoding, format)
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> Parquet stores binary features, TSV stores tabular data, and JSON stores associated dictionaries.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Schema or Ontology Conformance Stated
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> conforms_to names Brain Imaging Data Structure v1.9.0; preprocessing describes converting raw audio and questionnaire data to that structure.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Variable Metadata with Identifiers Defined
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> variables defines participant_id, session_id, task_name, and n_frames, with descriptions and identifier flags for the first two.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Use Guidance Provided (intended, prohibited uses)
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> intended_uses covers research and model development; prohibited_uses and discouraged_uses address re-identification, harmful use, sale, hiring, insurance, and surveillance.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 4: Ethical Use and Privacy Safeguards</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    IRB or Ethics Review and Data Protection Impact
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> ethical_reviews and human_subject_research identify University of South Florida IRB approval for data collection and sharing.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Deidentification Method Described
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> is_deidentified specifies HIPAA Safe Harbor, lists removed identifiers, and explains exclusions of identifying recordings and open-response features.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Privacy Protections and Re-identification Risk Assessment
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> participant_privacy describes residual recognition risk from unique voices and institution-local, password-protected REDCap storage of identified data.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Informed Consent Obtained from Participants
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> informed_consent documents prospective consent, paper/electronic/video procedures, sharing scope, consent retention, and withdrawal; consent_revocations explains data-removal limits.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Vulnerable Populations and Compensation Documented
+                    <span class="sub-element-score score-0">0/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> participant_compensation specifies electronic gift cards, session payments, and a $120 maximum. No at_risk_populations assessment or specific protections are documented.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 5: Data Composition and Structure</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Cohort or Subpopulations Characteristics Described
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> subpopulations identifies four disorder groups, controls, and demographic groupings; sampling_strategies supplies eligibility and recruitment characteristics.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Number of Instances or Samples Reported
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> instances reports 833 participants and separately defines recording instances.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Variable-Level Metadata, Tabular Flag, and Data Splits
+                    <span class="sub-element-score score-0">0/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> Four variables and tabular file descriptions are present. is_tabular and subsets are absent; the no-recommended-splits statement is attributed to the earlier healthsheet.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Data Topics or Conditions Represented
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> instances describes diagnostic labels for vocal, neurological, psychiatric, and respiratory conditions and recording-derived audio features.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Data Quality, Anomalies, and Missing Data Documented
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> anomalies describes site/protocol variation and repeat-visit responses; sampling_strategies identifies nonrandom recruitment; missing_data_documentation explains optional questions, irregularities, row inclusion, and a missingness table.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 6: Data Provenance and Version Tracking</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Dataset Version Number Provided
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> version is 3.1.0.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Version Access Methods Documented
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> version_access supplies version history, several version DOIs, historical hosting information, and explicit unavailability of version 1.1 files.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Change Descriptions and Errata Provided
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> errata identifies broken Parquet repairs, authorship corrections, and spectrogram reprocessing; version_access describes release-specific additions and changes.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Update Schedule or Frequency Indicated
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> updates.frequency states Semi-annual (twice a year), with planned additions and source qualifications.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Provenance, Source Derivation, and Raw Data Sources
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> raw_sources identifies underlying audio and its controlled-access route; preprocessing_strategies explains feature derivation and phenotype merging; version_access provides release-specific changes.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 7: Scientific Motivation and Funding Transparency</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Motivation or Purpose for Dataset Creation
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> purposes describes an ethically sourced, diverse voice-health resource for developing and evaluating clinical AI; addressing_gaps explains limitations of prior small or poorly documented datasets.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Primary Research Objectives or Tasks
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> tasks specifies disease detection and classification with voice data and predictive models for screening, diagnosis, and treatment.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Funding Sources and Mechanisms Listed
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> funders identifies the NIH Common Fund Bridge2AI Program, grantor, project title, and supporting awards.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Grant IDs or Award Numbers Present
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> Structured grants include 3OT2OD032720-01S1, OT2OD032720, and 3OT2OD032720-01S3.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Creators and Acknowledgements Documented
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> creators lists named contributors, principal investigators, and institutional affiliations; funders acknowledges institutional financial support.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 8: Technical Transparency (Data Collection and Processing)</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Collection Mechanisms and Settings Described
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> collection_mechanisms describes a tablet application, iPad models, Avid AE-36 microphone, assisted clinic collection, acoustic tasks, and five sites in the USA and Canada.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Data Acquisition Methods Listed
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> acquisition_methods distinguishes direct observation and subject reporting and describes clinical verification through audio/imaging, EHRs, and prescriptions.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Preprocessing, Cleaning, Labeling, and Annotation Quality
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> The record specifies audio resampling, FFT parameters, multiple feature derivations, internal QC, clinician labeling, and Whisper transcription; known_limitations discloses unaudited model-generated outputs.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Software and Tools Documented
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> preprocessing_strategies names b2aiprep v3.0.0 as processing raw audio and merging phenotype data, alongside torchaudio, sparc, openSMILE, Parselmouth, Praat, and ppgs.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    External Standards, Resources, and Imputation Protocols
+                    <span class="sub-element-score score-0">0/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> external_resources supplies publications and documentation, and conforms_to names BIDS. No imputation protocol or explicit statement of no imputation addresses the documented missing values.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 9: Dataset Evaluation and Limitations Disclosure</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Known Limitations Documented
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> known_limitations describes unequal disease representation, unaudited model outputs, device and microphone variation, diagnostic differences, confounders, and feature-generation failures.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Biases Categorized Using Standard Taxonomy (RAI-aligned)
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> known_biases identifies recruitment differences associated with trust and proximity, site/device confounding, and disorder/demographic skews; future_use_impacts advises considering multivariate distributions.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Data Anomalies and Quality Issues Noted
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> anomalies describes differing site configurations, protocol changes, repeated visits, and potentially varying responses across visits.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Sensitive Content and Warnings Provided
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> sensitive_elements identifies race, sexual orientation, socioeconomic, and health information; content_warnings discusses potential offensive free speech while qualifying exclusions in the current feature release.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Ethical Review and Social Impact Analysis
+                    <span class="sub-element-score score-0">0/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> ethical_reviews documents oversight, but future_use_impacts addresses skew and analytical utility. source_caveats reports that no potential-impact analysis on data subjects was conducted.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="element">
+            <div class="element-header">
+                <div class="element-title">Element 10: Cross-Platform and Community Integration</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Dataset Published on a Recognized Platform
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> The citation names PhysioNet, the page points to its release-specific dataset route, and source_caveats identifies PhysioNet as the current host.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Citation and DOI for Cross-referencing
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> citation supplies authors, year, title, version, PhysioNet, RRID, and release DOI 10.13026/8xbn-nq66; doi supplies the project identifier.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Community Standards or Schema Conformance
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> conforms_to names BIDS v1.9.0, and preprocessing describes converting raw audio and questionnaires to that structure.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Outreach Materials and Documentation Links
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> external_resources links the project documentation, documentation repository, project website, data dictionary resources, and protocol publications; page supplies the release landing page.
+                </div>
+
+            </div>
+
+            <div class="sub-element">
+                <div class="sub-element-name">
+                    Related Datasets with Typed Relationships
+                    <span class="sub-element-score score-1">1/1</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Fields:</span> 
+                </div>
+                <div class="detail">
+                    <span class="detail-label">Rationale:</span> related_datasets links doi:10.13026/mf9s-5r03 with relationship_type: references and describes its separate pediatric scope.
+                </div>
+
+            </div>
+
+        </div>
+
+        <h2>Semantic Analysis</h2>
+
+        <div class="timestamp">
+            Generated on 2026-11-30 12:03:30 using Datasheets for Datasets
+        </div>
+    </div>
+</body>
+</html>
