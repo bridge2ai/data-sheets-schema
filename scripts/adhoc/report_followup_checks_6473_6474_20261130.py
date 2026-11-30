@@ -24,6 +24,7 @@ RUNNER = Path(__file__).with_name('validate_ci_roster_repairs_6461_20261129.py')
 AUTHORITY = ('tests/test_native_execution_ci_v2.py',
              'tests/test_native_execution_round3_v2.py',
              'tests/test_native_execution_registration_v2.py')
+INDIRECT_WORKFLOW_READERS = ('tests/test_audit_recall_leak.py',)
 GROUPS = ('admission', 'ci-and-authority', 'd128', 'collection')
 
 
@@ -46,10 +47,13 @@ def inventory():
     sharder = git_matches('pytest_shard')
     ci = sorted(str(path.relative_to(ROOT)) for path in (ROOT / 'tests').glob('test_ci_*.py'))
     support = sorted(path for path in set(workflow + sharder) if Path(path).name == 'conftest.py')
-    related = sorted((set(workflow + sharder + ci) - set(support)) | set(AUTHORITY))
+    related = sorted((set(workflow + sharder + ci) - set(support))
+                     | set(AUTHORITY + INDIRECT_WORKFLOW_READERS))
     return {'workflow_readers': workflow, 'sharder_text_readers': sharder,
             'ci_files': ci, 'automatically_loaded_support': support,
-            'authority_files': list(AUTHORITY), 'ci_and_authority_union': related}
+            'authority_files': list(AUTHORITY),
+            'indirect_workflow_readers': list(INDIRECT_WORKFLOW_READERS),
+            'ci_and_authority_union': related}
 
 
 def pytest_addoption(parser):
@@ -191,7 +195,7 @@ def main():
                    '--followup-case-json=' + str(paths['cases.json'])]
     selection = {
         'admission': ['tests/test_native_admission_failure.py', '-k', 'not full_shared_path'],
-        'ci-and-authority': [],
+        'ci-and-authority': list(INDIRECT_WORKFLOW_READERS),
         'd128': ['tests/test_native_d128_scanner_comparison.py::'
                  'test_d128_final_composition_has_only_the_finite_approved_scanner_differences'],
         'collection': ['tests', '--collect-only'],
@@ -201,7 +205,13 @@ def main():
                '--timeout', str(args.timeout), *options, '--', *pytest_args, *selection[args.group]]
     spec = importlib.util.spec_from_file_location('followup_existing_runner_6473_6474', RUNNER)
     runner = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(runner)
+    # The validator's child cache prefix does not cover this parent import.
+    previous_bytecode = sys.dont_write_bytecode
+    try:
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(runner)
+    finally:
+        sys.dont_write_bytecode = previous_bytecode
     original_argv = sys.argv
     try:
         sys.argv = command
@@ -211,6 +221,7 @@ def main():
     result = report(paths, args.group, selected_inventory, dispatcher_code)
     if args.group == 'ci-and-authority':
         actual = json.loads(paths['json'].read_text())['ci_related_files']
+        actual = sorted(set(actual) | set(selection[args.group]))
         result['inventory_matches_runner'] = actual == selected_inventory['ci_and_authority_union']
         result['required_files_collected'] = set(result['per_file']) == set(selected_inventory['ci_and_authority_union'])
         result['passed'] = (result['passed'] and result['inventory_matches_runner']

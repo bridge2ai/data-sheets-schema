@@ -7,6 +7,7 @@ fresh --output directory. The full admission case belongs to ordinary shard 1
 on main/manual, and is absent on PRs. Collection only: no case is executed.
 The replacement signal file remains separately owned by its isolated step.
 Scheduling estimates describe the plan, not a wall-time guarantee.
+Historical receipts used commit 25cca41082cf7da8d51fdb401b81e06fe4e14500 for PR 6455 round 3 and 881648aed55470171890b4add2f79e96881315bd for PR 6457 round 5.
 """
 
 import argparse
@@ -189,7 +190,7 @@ def workflow_roster(workflow, dedicated, signal_lane, signal_file):
     require(len(signals) == 1 and signals[0][0] == "python-tests",
             "signal module must have exactly one owner in the existing shard job")
     signal_step = signals[0][1]
-    require(signal_step.get("if") == "matrix.shard == 1"
+    require(signal_step.get("if") == "${{ !cancelled() && matrix.shard == 1 }}"
             and signal_step.get("timeout-minutes") == "3"
             and signal_step.get("continue-on-error", "false") == "false"
             and signal_step.get("env", {}).get("PYTEST_DISABLE_PLUGIN_AUTOLOAD") == "1"
