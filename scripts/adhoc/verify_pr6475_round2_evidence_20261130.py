@@ -118,7 +118,8 @@ def hygiene(args):
     if not setup['passed']:
         raise ValueError('private environment setup failed')
     declared = checkout / '.temp/reporter'
-    basetemp = checkout / '.temp/fixtures'
+    # The admission probe must live outside the selected source authority.
+    basetemp = output / 'fixtures'
     declared.parent.mkdir()
     reporter = checkout / 'scripts/adhoc/report_followup_checks_6473_6474_20261130.py'
     validator = checkout / 'scripts/adhoc/validate_ci_roster_repairs_6461_20261129.py'
