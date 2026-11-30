@@ -269,7 +269,7 @@ def test_signal_controls_run_once_in_existing_shard_job_for_every_event(event):
               if f"--ci-lane={SIGNAL_LANE}" in other.get("run", "")]
     assert owners == [("python-tests", step)]
     assert "if" not in job and "continue-on-error" not in job
-    assert step["if"] == "matrix.shard == 1"
+    assert step["if"] == "${{ !cancelled() && matrix.shard == 1 }}"
     assert "continue-on-error" not in step
     matrix = job["strategy"]["matrix"]
     assert set(matrix) == {"python-version", "shard"}

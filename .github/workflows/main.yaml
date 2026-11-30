@@ -66,7 +66,7 @@ jobs:
       # exits. The shared partition removes the whole module from every shard;
       # shard 1 owns this isolated step on PR, main and manual runs.
       - name: Run replacement controls with one ambient OS thread
-        if: matrix.shard == 1
+        if: ${{ !cancelled() && matrix.shard == 1 }}
         timeout-minutes: 3
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"

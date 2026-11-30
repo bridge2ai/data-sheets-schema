@@ -1,5 +1,6 @@
 """Prepare an isolated worktree import environment for issue 6471, 2026-11-30.
 
+Results recorded for PR 6472 used the earlier version at d138c40c4.
 Inputs: a fresh --env directory, base Python 3.13, and the existing dependency
 site-packages directory. Outputs: a private venv, one plain-path .pth file,
 and diagnostic-environment.json inside the new venv. No dependency installation,
@@ -22,9 +23,6 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SHARED_SITE = Path(
-    '/Users/marcin/Documents/VIMSS/ontology/bridge2ai/data-sheets-schema'
-    '/.venv/lib/python3.13/site-packages')
 PTH_NAME = 'admission_diagnostic_6471.pth'
 
 
@@ -146,7 +144,8 @@ def main():
     parser.add_argument('--env', type=Path, required=True, help='Fresh private venv directory')
     parser.add_argument('--base-python', type=Path,
                         default=Path(getattr(sys, '_base_executable', sys.executable)))
-    parser.add_argument('--shared-site', type=Path, default=DEFAULT_SHARED_SITE)
+    parser.add_argument('--shared-site', type=Path, required=True,
+                        help='Existing dependency site-packages directory')
     parser.add_argument('--inspect', action='store_true', help='Internal isolated-child inspection mode')
     parser.add_argument('--receipt', type=Path, help='Fresh receipt path for standalone --inspect')
     parser.add_argument('--census-output', type=Path, help='Fresh manifest path for standalone --inspect')
