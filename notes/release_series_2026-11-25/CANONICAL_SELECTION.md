@@ -240,11 +240,13 @@ precedent.
 over rep3 by label (70 populated slots each). rep1 lists 1.1 the same way as rep2; rep3 lists
 it with "the files for this version are no longer available". Under the content-review rule
 of `notes/score_selection_policy_2026-11-26.md` the finding may therefore count against rep2,
-but only by the owner's ruling. The lead recommends that it not move the pick:
+but only by the owner's ruling. The lead recommends that it not move the pick (the values
+compared are printed by `scripts/adhoc/compare_voice_release_replicates_charged_slots_20261201.py`):
 
 - rep3 carries differing defects of its own: its maintainer is taken from the hosting site's
   footer (rule 21; rep2 names no maintainer), and it names the tool "OpenAI Whisper Large
-  unknown" (README, item 8; rep2 writes "OpenAI Whisper Large").
+  unknown" (README, item 8, a defect seen when the records were merged, not a review
+  finding; rep2 writes "OpenAI Whisper Large").
 - The other findings the two reviews charged are shared in substance. Both records state
   `language: English` and the same relationship to the pediatric dataset, and both leave out
   the roster affiliations of the feasibility article (rep3's missed chunk, and its rules 02
