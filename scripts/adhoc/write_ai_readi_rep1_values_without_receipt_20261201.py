@@ -4,7 +4,8 @@
 Purpose: the owner asked on 2026-12-01 whether to keep AI_READI rep1 as the release canonical.
 Its provenance lists 39 receiptable values without a receipt. The content review of
 2026-11-26 sampled 25 (pack items of kind slot_receiptless); their rows carry the review's
-verdict and evidence, and the line numbers that evidence cites. The other 14 were read by
+verdict and evidence, and every line number that evidence mentions (including a line it
+cites against the value). The other 14 were read by
 the lead on 2026-12-01 against the bundle the record hashed; the LEAD table below pairs each
 cited line with a phrase that must occur on that line. The script refuses unless every
 pair holds, every cited line is in the bundle, and the 25 and the 14 are exactly the

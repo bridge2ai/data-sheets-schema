@@ -226,12 +226,14 @@ because no recorded route can correct it today: `d4d review disposition --dispos
 cannot remove an item from a block list, and cannot change this item, whose text 1.1 occurs
 four times in the full record and whose quoted form fails the command's value check (issue
 6490). A hand edit is what that command exists to prevent. A correction would also leave the
-six rubric scorings, the content review and the receipts describing earlier bytes; the
-command lists such evaluations as predating the amendment, as it did for the two amendments
-already in the corpus (labels 2026-09-01, generic v7).
+six rubric scorings and the content review describing earlier bytes, and the command would
+not list them: its `evaluations_predating` looks only directly under
+`data/evaluation_llm/*/label_aware/`, while these scorings are in a subdirectory there and
+under `data/evaluation_repeats/` (issue 6494). For the two amendments already in the corpus
+(labels 2026-09-01, generic v7) it did list their rubric evaluations.
 
-No note was added to the page. The page shows the list and the `version_details` sentence
-one after the other. If a note is wanted, PR 6486's marking and verifying scripts are the
+No note was added to the page. The page shows the list and then `version_details`, whose
+fourth sentence says that the files of 1.1 are no longer available. If a note is wanted, PR 6486's marking and verifying scripts are the
 precedent.
 
 **Open for the owner's ruling: does this finding count against rep2?** VOICE's pick was rep2
@@ -243,14 +245,19 @@ but only by the owner's ruling. The lead recommends that it not move the pick:
 - rep3 carries differing defects of its own: its maintainer is taken from the hosting site's
   footer (rule 21; rep2 names no maintainer), and it names the tool "OpenAI Whisper Large
   unknown" (README, item 8; rep2 writes "OpenAI Whisper Large").
-- The other findings the two reviews charged are shared, or concern slots the two records
-  fill differently. Both state `language: English` and the same relationship to the
-  pediatric dataset, and both leave out the roster affiliations of the feasibility article
-  (rep3's missed chunk, and its rules 02 and 13). rep2's two merged entries (rules 05 and 22)
-  are in slots rep3 fills more sparsely (two collection mechanisms against five, one unnamed
-  subpopulation against six).
-- rep2 has the higher mean on the repeated scorings (86.5 against 85.8) and more receipted
-  values (914 against 770).
+- The other findings the two reviews charged are shared in substance. Both records state
+  `language: English` and the same relationship to the pediatric dataset, and both leave out
+  the roster affiliations of the feasibility article (rep3's missed chunk, and its rules 02
+  and 13). rep2's two merged entries (rules 05 and 22) are in rep3 too: its
+  `collection_mechanisms[0]` names both platforms in one entry, and its only subpopulation
+  holds the same five dimensions in one unnamed entry; rep3's review judged both rules
+  followed.
+- The scores do not favour rep3: rep2's mean is 86.5 against 85.8, a gap below the
+  threshold, so they do not show rep2 to be better either.
+
+Merging this change records the `retain` of the value only; it is not this ruling (issue
+6495). The owner's ruling, when made, is recorded here, and in VOICE's selection block if the
+mark is recorded again, as the policy says.
 
 **AI_READI keeps rep1.**
 
