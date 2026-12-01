@@ -186,6 +186,11 @@ These scores are not comparable with the semantic rubric scores above.
 - Canonical pages: `data/d4d_html/concatenated/claudecode_release/<label>/<PROJECT>_d4d.html`
   and the flat `data/d4d_html/concatenated/claudecode_release/<PROJECT>_d4d.html`
   (`d4d render generate-all --method claudecode_release --label L --project P --publish --execute`).
+- Since issue 6499 each flat `<PROJECT>_d4d.html` also carries a marked note after its header
+  that links to this record on main
+  (`scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py`), so the per-label
+  copy is the page as rendered. Any `--publish` of this method that includes a project
+  rewrites that project's flat page and removes its note; rerunning the script restores it.
 - Previews of all 15 runs: `html/` (see its README).
 - The documentation build (`make gendoc`) now copies the flat release pages after the flat
   agentic pages, so the site's `html_output/<PROJECT>_d4d.html` is this series' page and no
@@ -232,9 +237,9 @@ not list them: its `evaluations_predating` looks only directly under
 under `data/evaluation_repeats/` (issue 6494). For the two amendments already in the corpus
 (labels 2026-09-01, generic v7) it did list their rubric evaluations.
 
-No note was added to the page. The page shows the list and then `version_details`, whose
-fourth sentence says that the files of 1.1 are no longer available. If a note is wanted,
-PR 6486's marking and verifying scripts are the precedent.
+No note about this finding was added to the page. The page shows the list and then
+`version_details`, whose fourth sentence says that the files of 1.1 are no longer available.
+If a note is wanted, PR 6486's marking and verifying scripts are the precedent.
 
 **Open for the owner's ruling: does this finding count against rep2?** VOICE's pick was rep2
 over rep3 by label (70 populated slots each). rep1 lists 1.1 the same way as rep2; rep3 lists
