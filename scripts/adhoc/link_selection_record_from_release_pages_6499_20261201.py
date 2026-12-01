@@ -11,8 +11,12 @@ which make gendoc copies into the site's html_output/ (Makefile, line 352).
 Outputs: the same five files, each with one note inserted after the page header; every
 original byte is preserved. --check is read-only and exits 1 if any note is missing.
 --file selects one page for a canary. A second run changes nothing; an existing note
-that is malformed or differs from the expected one is refused. The note names no run
-label, so each page keeps exactly one label for the readers that need one.
+that is malformed or differs from the expected one is refused, so to change the wording,
+restore the pages' rendered bytes first. The note names no run label, so each page keeps
+exactly one label for the readers that need one.
+Limit: any d4d render generate-all --publish of method claudecode_release that includes a
+project rewrites that project's flat page and removes the note, and nothing checks for it;
+rerun this script afterwards (it refuses a page without the expected header).
 Serves: issue 6499. Date: 2026-12-01.
 """
 import argparse
@@ -34,8 +38,8 @@ def note():
            'padding: 12px 18px; margin: 16px 0 24px; font: 15px/1.5 system-ui, sans-serif;')
     link_style = 'color: #174c77; text-decoration: underline;'
     return (f'''\n{START.decode()}
-<aside role="note" aria-label="Selection record" style="{box}">
-  <p style="margin: 0;"><strong>Selection record.</strong> How this datasheet was selected from three generated replicates, with the scores of all 15 replicates in the series (three per dataset), the content reviews and caveats: <a href="{RECORD_URL}" style="{link_style}">CANONICAL_SELECTION.md</a>. The link opens the current version.</p>
+<aside role="note" style="{box}">
+  <p style="margin: 0;"><strong>Selection record.</strong> How this datasheet was selected from three generated replicates. The record also gives the scores of all 15 replicates in the series (three per dataset), the content reviews and caveats: <a href="{RECORD_URL}" style="{link_style}">CANONICAL_SELECTION.md</a>. The link opens the current version.</p>
 </aside>
 {END.decode()}
 ''').encode('utf-8')

@@ -7,10 +7,12 @@ the page is byte-identical to its per-label copy and to the page at --base; that
 note holds one link, to the selection record on main, and is well formed; that the
 record's path exists at --base; and that the page still shows exactly one run label,
 both to page_label() of scripts/adhoc/render_release_evaluation_pages_20261130.py and to
-the pattern the lead's site watcher greps for.
+a plain-text grep for a release label (WATCHER, the pattern the lead's site watcher, kept
+outside the repository, uses). Placement is checked with the link script's own expected
+bytes: the note must sit directly after the page header.
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
-claudecode_release/; --base, a git ref (default origin/main); --project for one page.
-Run from the repository root, with the repository's src on the import path.
+claudecode_release/; --base, a git ref holding the pages before the notes (required);
+--project for one page. Run from the repository root.
 Outputs: JSON on stdout; exit 0 when every check passes, 1 otherwise. Writes nothing.
 Serves: issue 6499. Date: 2026-12-01.
 """
@@ -60,7 +62,7 @@ def git(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--base', default='origin/main')
+    parser.add_argument('--base', required=True, help='a git ref holding the pages before the notes')
     parser.add_argument('--project')
     args = parser.parse_args()
     if Path.cwd().resolve() != ROOT:
@@ -94,8 +96,12 @@ def main():
         base = git('show', f'{args.base}:{relative}').stdout
         label = render.page_label(project)
         watcher = sorted(set(WATCHER.findall(page.decode('utf-8'))))
+        try:
+            placed = mark.START in page and mark.expected_bytes(page) == page
+        except ValueError:
+            placed = False
         row = {
-            'one_note': page.count(mark.START) == 1 and page.count(mark.END) == 1 and page.count(block) == 1,
+            'one_note_after_header': placed and page.count(block) == 1,
             'per_label_copies': [str(path.relative_to(ROOT)) for path in copies],
             'without_note_equals_per_label_copy': len(copies) == 1 and without == copies[0].read_bytes(),
             'without_note_equals_base': bool(base) and without == base,
@@ -104,7 +110,7 @@ def main():
             'watcher_labels': watcher,
             'bytes_added': len(page) - len(without),
         }
-        row['ok'] = (row['one_note'] and row['without_note_equals_per_label_copy'] and row['without_note_equals_base']
+        row['ok'] = (row['one_note_after_header'] and row['without_note_equals_per_label_copy'] and row['without_note_equals_base']
                      and row['page_label_matches_copy_directory'] and watcher == [label])
         ok = ok and row['ok']
         results['pages'][project] = row
