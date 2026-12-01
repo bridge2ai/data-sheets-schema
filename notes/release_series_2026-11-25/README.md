@@ -59,6 +59,13 @@ replicate numbers, and each provenance record's `repo.resource_root` names the d
   committed and the generator behind each.
 - `review_model_field_as_written.tsv`: the `model` field of each review as its reviewer
   wrote it, before it was reduced to the bare id.
+- `ai_readi_rep1_values_without_receipt.tsv`: the 39 values of AI_READI replicate 1 that have
+  no receipt, with who checked each (the content review's sample of 25, with the lines its
+  evidence cites; the lead's reading of the other 14 on 2026-12-01, each cited line checked
+  for its phrase) (`scripts/adhoc/write_ai_readi_rep1_values_without_receipt_20261201.py`).
+  On the review rows `bundle_lines` lists every line the evidence mentions, including any it
+  cites against a value. `as_written`, on the lead's rows only, is yes when the value
+  (underscores read as spaces, case and spacing ignored) is a substring of a cited line.
 
 The transcripts (about 60 MB) stay in the launch worktrees and are not committed.
 
@@ -183,7 +190,11 @@ Total cost at list price as reported by the sessions: 251.49 USD (8.47 to 22.64 
    `participant_compensation[0].compensation_type` and
    `missing_data_documentation[0].missing_data_causes`. Each sits in an entry with at least one
    receipted leaf. Reported by the check, not gated. `d4d runs select` ranks coverage after
-   validity.
+   validity. The content review of 2026-11-26 sampled 25 of the 39 and judged 24 supported by
+   the bundle and one exempt by nature; on 2026-12-01 the lead read the other 14 against the
+   bundle the record hashed and found each supported by the lines it cites (five as written,
+   nine as labels for what those lines state). `ai_readi_rep1_values_without_receipt.tsv`
+   lists all 39 with the bundle lines; the lead's reading is not an independent review.
 2. **The gate's "recorder attempts" count is above one for three records, and none was a
    failed recording of a changed record.**
    - AI_READI replicate 1 (count 3): one `provenance record --help` call, one recording, and
