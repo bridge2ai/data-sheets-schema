@@ -142,9 +142,9 @@ hashes for each. Adverse verdicts, rep1 / rep2 / rep3:
   The counts are reported only, as the review policy says (#835); they were not used to
   choose or to revisit a mark. `notes/score_selection_policy_2026-11-26.md` (section
   "Content-review findings"), merged after these reviews were written, says how a charged
-  finding may count against a replicate where its siblings differ, by the owner's ruling. No
-  such ruling has been made on any finding listed here; one is put to the owner in "Questions
-  of 2026-12-01" below (VOICE rep2, rule 01).
+  finding may count against a replicate where its siblings differ, by the owner's ruling. The
+  owner has ruled on one finding listed here, VOICE rep2's rule 01: it does not count against
+  rep2 ("Questions of 2026-12-01" below).
 - One finding was checked as a difference between records: VOICE_PEDIATRIC rep3 names the
   SenseLab software on the strength of passages about the adult dataset; rep1 and rep2 do not
   name it.
@@ -218,8 +218,8 @@ These scores are not comparable with the semantic rubric scores above.
 On 2026-12-01 the owner asked whether the VOICE record should be corrected and whether the
 AI_READI pick should be revisited, and asked the lead to address both. This section is the
 lead's answer. It changes no datasheet (full or core record) and no mark; it adds one
-disposition entry to the VOICE rep2 provenance record. One question in it is left for the
-owner's ruling.
+disposition entry to the VOICE rep2 provenance record. One question in it was put to the
+owner, who ruled on it the same day.
 
 **VOICE rep2 keeps 1.1 in `versions_available`; the finding stands.** The content review
 charged this under rule 01: the version 1.1 page in the bundle says "The files for this
@@ -241,12 +241,13 @@ No note about this finding was added to the page. The page shows the list and th
 `version_details`, whose fourth sentence says that the files of 1.1 are no longer available.
 If a note is wanted, PR 6486's marking and verifying scripts are the precedent.
 
-**Open for the owner's ruling: does this finding count against rep2?** VOICE's pick was rep2
-over rep3 by label (70 populated slots each). rep1 lists 1.1 the same way as rep2; rep3 lists
-it with "the files for this version are no longer available". Because rep3, the replicate rep2
-tied with, differs, the finding may count against rep2 under the content-review rule of
-`notes/score_selection_policy_2026-11-26.md`, but only by the owner's ruling. The lead
-recommends that it not move the pick (the values compared are printed by
+**The owner's ruling of 2026-12-01: the finding does not count against rep2.** VOICE's pick
+was rep2 over rep3 by label (70 populated slots each). rep1 lists 1.1 the same way as rep2;
+rep3 lists it with "the files for this version are no longer available". Because rep3, the
+replicate rep2 tied with, differs, the finding could count against rep2 under the
+content-review rule of `notes/score_selection_policy_2026-11-26.md`, but only by the owner's
+ruling. The lead recommended that it not move the pick, and the owner ruled that it does not
+(issue 6495); VOICE stays rep2. The lead's reasons (the values compared are printed by
 `scripts/adhoc/compare_voice_release_replicates_charged_slots_20261201.py`):
 
 - rep3 carries differing defects of its own: its maintainer is taken from the hosting site's
@@ -263,12 +264,13 @@ recommends that it not move the pick (the values compared are printed by
 - The scores do not favour rep3: rep2's mean is 86.5 against rep3's 85.8, a gap below the
   threshold, so they do not show rep2 to be better either.
 
-Merging this change records the `retain` of the value only; it is not this ruling (issue
-6495). A ruling moves no mark by itself: `d4d runs select` takes owner rulings only with
+Merging PR 6491 recorded the `retain` of the value only; the ruling is recorded here and in
+issue 6495. It moves no mark: `d4d runs select` takes owner rulings only with
 `--score-policy score_gap_v1` and records them "without automatic ranking effects", and that
-rule, like the label rule, picks rep2. No registered command would mark rep3 (issue 6497).
-The owner's ruling, when made, is recorded here, and in VOICE's selection block only if the
-owner authorizes re-recording the mark under `score_gap_v1`.
+rule, like the label rule, picks rep2. VOICE's selection block is unchanged: recording the
+ruling there would mean re-recording the mark under `score_gap_v1`, which the owner has not
+asked for. No registered command would mark rep3 (issue 6497); after this ruling none is
+needed for VOICE.
 
 **AI_READI keeps rep1.**
 
