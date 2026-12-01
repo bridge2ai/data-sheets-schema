@@ -775,3 +775,17 @@ review:
       path: data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_review.yaml
       sha256: 0c1ac6f33e090610876a699b0ff4e7f70797bfcd51e33702a380f250a02e8b27
   recorded_by: d4d review check
+dispositions:
+- item: rule-01
+  verdict: violated
+  disposition: retain
+  note: 'Lead''s recommendation of 2026-12-01, pending the owner''s merge of the change
+    that records it. Finding: versions_available lists 1.1, whose files the source
+    says are no longer available (bundle line 3829). Retained as generated: this record''s
+    version_details already says that the files of version 1.1 are no longer available;
+    the six rubric scorings, the content review and the receipts describe these bytes;
+    both sibling replicates also list 1.1 (rep3 says in its entry that the files are
+    gone). The amend route cannot remove or change one item of a list of scalars (issue
+    6490).'
+  at: '2026-12-01T07:57:42+00:00'
+  recorded_by: d4d review disposition

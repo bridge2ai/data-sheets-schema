@@ -66,14 +66,25 @@ its sha256. Rubric10 is out of 50, rubric20 out of 88. The canonical record is i
 
 - When the marks were recorded no one had reviewed these records for content. All 15 were
   reviewed afterwards (see "Content reviews" below); no record was changed in response.
-- AI_READI rep1 has 39 receiptable values without a receipt (README, item 1). Four of them
-  are free-text statements. A text search of the bundle the record read finds each of the
-  four stated there; that was a search by the session that prepared this change, not an
-  independent review, and the other 35 were not checked: 29 names, three booleans, two
-  enumerated values and one short free-text category (`use_category`). Rep2,
-  which ties rep1 on populated slots, has a receipt on every receiptable value.
+  One finding has a recorded disposition: VOICE rep2's rule 01, retained on 2026-12-01 (see
+  "Questions of 2026-12-01" below).
+- AI_READI rep1 has 39 receiptable values without a receipt (README, item 1). When the marks
+  were recorded, only the four free-text statements among them had been looked up in the
+  bundle, by the session that prepared that change. The content review then sampled 25 of the
+  39 and judged 24 supported by the bundle and one exempt by nature. On 2026-12-01 the lead
+  read the other 14 against the bundle the record hashed and found each stated there.
+  `ai_readi_rep1_values_without_receipt.tsv` lists all 39 with the bundle lines; the lead's
+  reading is not an independent review. Rep2, which ties rep1 on populated slots, has a
+  receipt on every receiptable value.
 - Three of the five picks were decided by the label alone. On the command's criterion the
-  choice between the tied replicates is arbitrary.
+  choice between the tied replicates is arbitrary. On the repeated rubric scores (three
+  scorings per record, `notes/root_scope_v6_scoring_variation_2026-11-26.md`), each of the
+  three is also the replicate with the highest mean in its project, and is at least equal to
+  the replicate it tied with on each rubric: AI_READI rep1 84.8 against rep2 83.0, VOICE rep2
+  86.5 against rep3 85.8, VOICE_PEDIATRIC rep2 75.6 against rep3 73.7. Each gap is below the
+  `score_gap_v1` threshold of 2.05 points, so no registered rule moves any of the five picks.
+  The scores agree with the label's choice; they do not show that the pick is the better
+  record.
 - CM4AI rep1 and rep3 list component `resources`; rep2, the canonical, does not.
 
 ## Content reviews (after the marks)
@@ -94,7 +105,8 @@ hashes for each. Adverse verdicts, rep1 / rep2 / rep3:
 - Every item of every pack was answered and no verdict is `cannot_tell`. No sampled slot got the
   verdict `unsupported`, `misread` or `not_in_bundle`. That is a statement about those labels
   only: several rule verdicts do charge a specific value. Rule 01 was ruled violated for VOICE
-  rep2 (`versions_available` lists 1.1, whose files the source says are gone) and VOICE rep3
+  rep2 (`versions_available` lists 1.1, whose files the source says are gone; retained on
+  2026-12-01, see "Questions of 2026-12-01") and VOICE rep3
   (`language: English`, stated in the source for an earlier version only); rule 21 for VOICE
   rep3 (a maintainer taken from the hosting site's footer) and VOICE_PEDIATRIC rep3 (SenseLab,
   below); rule 27 for AI_READI rep3 (a caveat that attributes a funding acknowledgement to both
@@ -178,7 +190,58 @@ These scores are not comparable with the semantic rubric scores above.
   merge of the change that recorded the marks (PR #6373) put these five pages into the site
   build; its own Pages deployment failed, and the live site has shown them since the
   deployment of 2026-11-27 19:00 UTC (main at `da0eecdc4`).
-- Beside each `<PROJECT>_d4d.html` the site's `html_output/` still holds older pages of the
-  same project from earlier runs (`_d4d_human_readable`, `_d4d_interleaved`,
-  `_evaluation_rubric10`, `_evaluation_rubric20`). They are not of this series and are not
-  changed here.
+- When the marks were recorded, beside each `<PROJECT>_d4d.html` the site's `html_output/`
+  still held older pages of the same project from earlier runs (`_d4d_human_readable`,
+  `_d4d_interleaved`, `_evaluation_rubric10`, `_evaluation_rubric20`). They were not of this
+  series, and the change that recorded the marks left them as they were.
+- Since PR 6483 (merged 2026-12-01) the site's `<PROJECT>_evaluation.html`,
+  `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show the root-scope v6 rubric
+  evaluations of these five canonical records
+  (`scripts/adhoc/render_release_evaluation_pages_20261130.py`, which reads the label on each
+  `<PROJECT>_d4d.html`). PR 6486 marked the older evaluation pages that remain as historical.
+
+## Questions of 2026-12-01
+
+On 2026-12-01 the owner asked whether the VOICE record should be corrected and whether the
+AI_READI pick should be revisited, and asked the lead to address both. This section is the
+lead's answer. It changes no record and no mark; the owner's merge of it is what makes it
+stand.
+
+**VOICE rep2 keeps 1.1 in `versions_available`.** The content review charged this under rule
+01: the version 1.1 page in the bundle says "The files for this version of the project (1.1)
+are no longer available" (bundle line 3829), and the slot asks for available versions. The
+value stays as generated, and the finding is recorded as `retain` under `dispositions` in
+the record's provenance:
+
+- The same record's `version_details` says that the files of version 1.1 are no longer
+  available, and the page shows the two slots one after the other, so a reader meets the list
+  and the correction together.
+- The six rubric scorings, the content review and the receipts were made on the record's
+  bytes. A corrected record would leave all of them describing bytes the site no longer
+  serves.
+- The recorded route for a correction, `d4d review disposition --disposition amend`, cannot
+  remove or change one item of a list of scalars (issue 6490), and a hand edit is what that
+  command exists to prevent.
+- Both sibling replicates list 1.1 too (rep3 says in its entry that the files are gone), so
+  the finding does not bear on the choice of replicate.
+
+A later correction would go through that command once issue 6490 is fixed, followed by a new
+page and a line here.
+
+**AI_READI keeps rep1.**
+
+- The 39 values without a receipt are a gap in traceability, not values found wrong: the
+  content review sampled 25 (24 supported, one exempt by nature), and the lead read the other
+  14 and found each stated in the bundle (`ai_readi_rep1_values_without_receipt.tsv`).
+- On the repeated scorings rep1 has the higher mean (84.8 against 83.0) and is at least equal
+  to rep2 on each rubric. The gap is below the 2.05 threshold, so this does not show rep1 to
+  be better; it shows that the scores do not favour rep2.
+- Rep2 carries more values (508 receiptable against 453), each with a receipt. No registered
+  rule ranks on receipt coverage, and the registered policy changes a mark only on the
+  owner's word.
+- A new pick would change the site's AI_READI page, its evaluation pages and every link to
+  the record.
+
+The other two picks the label decided, VOICE rep2 and VOICE_PEDIATRIC rep2, each have a
+receipt on every receiptable value, as do the replicates they tied with; their scores are
+under "What a reader should know".
