@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rubric10-Semantic Evaluation: Unknown</title>
+    <title>Rubric10-Semantic Evaluation: AI_READI</title>
     <style>
         * {
             margin: 0;
@@ -76,6 +76,7 @@
         .metadata-value {
             font-weight: 500;
             color: #2c3e50;
+            overflow-wrap: anywhere;
         }
 
         .score-card {
@@ -278,34 +279,36 @@
             <div class="metadata-grid">
                 <div class="metadata-item">
                     <div class="metadata-label">Dataset</div>
-                    <div class="metadata-value">Unknown</div>
+                    <div class="metadata-value">AI_READI</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Generation Method</div>
-                    <div class="metadata-value">Unknown</div>
+                    <div class="metadata-value">claudecode_release</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluator</div>
-                    <div class="metadata-value">claude-sonnet-4-5-20250929</div>
+                    <div class="metadata-value">gpt-6-astra</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Rubric Type</div>
-                    <div class="metadata-value">rubric10_semantic</div>
+                    <div class="metadata-value">rubric10-semantic</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Temperature</div>
-                    <div class="metadata-value">0.0</div>
+                    <div class="metadata-value">Not exposed</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluation Date</div>
-                    <div class="metadata-value">2025-12-20T00:30:00Z</div>
+                    <div class="metadata-value">2026-11-25T00:00:00-08:00</div>
                 </div>
+                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/AI_READI_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">Runtime temperature is not exposed; no deterministic-score guarantee.</div></div>
             </div>
         </div>
 
         <div class="score-card">
-            <div class="score-large">0/50</div>
-            <div class="score-subtitle">0.0% Overall Score</div>
+            <div class="score-large">Fixed: 45/50 (90.0%)</div>
+            <div class="score-subtitle">N/A-adjusted: 45/50 (90.0%)</div>
+            <p>Compare excluded items as well as denominators. Neither percentage alone establishes a quality difference.</p>
         </div>
 
         <h2>Element Scores</h2>
@@ -313,7 +316,7 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 1: Dataset Discovery and Identification</div>
-                <div class="element-score score-low">4/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -325,7 +328,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> id present (https://fairhub.io/datasets/2). DOI absent - should be 10.5281/zenodo.10642459 based on external_resources. RRID absent.
+                    <span class="detail-label">Evidence:</span> doi is 10.60775/fairhub.3; id carries the same DOI.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The DOI has valid syntax and a plausible prefix and suffix consistent with the FAIRhub landing page. Resolution was not externally checked.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -339,7 +354,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Both title and description present and comprehensive. Description includes study design, participant count, sites, data domains, and scientific rationale.
+                    <span class="detail-label">Evidence:</span> The title identifies the AI-READI type 2 diabetes dataset; the description specifies release, participants, dates, modalities, exclusions, size and organization.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The description exceeds 200 characters and provides substantive information for identifying and understanding the dataset.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -353,7 +380,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> 17 keywords provided covering disease (T2DM), methodology (AI/ML, multimodal), study design (triple-balanced, cross-sectional), and data types (retinal imaging, wearables, biospecimens).
+                    <span class="detail-label">Evidence:</span> Seven keywords cover diabetes, machine learning, artificial intelligence, electrocardiography, continuous glucose monitoring, retinal imaging and eye examination.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The keyword list exceeds the five-keyword threshold and spans the condition, methods and measurement domains.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -367,7 +406,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Page field present (https://fairhub.io/datasets/2). Resources field absent but external_resources provides extensive documentation links.
+                    <span class="detail-label">Evidence:</span> page identifies https://fairhub.io/datasets/3.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> A release-specific landing page provides an actionable discovery route. Live accessibility was not tested.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -381,7 +432,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Neither parent_datasets nor related_datasets fields present. This is a standalone dataset but could reference Bridge2AI program datasets.
+                    <span class="detail-label">Evidence:</span> Neither parent_datasets nor related_datasets is provided. relationships describes participant membership, and version_access lists release history.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Participant relationships, file organization and release-history prose do not provide typed links between datasets.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -391,7 +454,7 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 2: Dataset Access and Retrieval</div>
-                <div class="element-score score-low">4/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -403,21 +466,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> license_and_use_terms present and comprehensive with CC BY-NC 4.0 license details. ip_restrictions field absent but not critical for this public dataset.
+                    <span class="detail-label">Evidence:</span> license_and_use_terms specifies verified identity, self-attestation, disease-specific research, storage conditions and redistribution limits; ip_restrictions reserves ownership.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The access requirements and retained intellectual property rights are concrete and actionable.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Regulatory Restrictions and Confidentiality Level Specified
-                    <span class="sub-element-score score-0">0/1</span>
+                    Regulatory Compliance and Confidentiality Classification
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Neither regulatory_restrictions nor confidentiality_level present despite having controlled access data with genetic sequencing and PHI.
+                    <span class="detail-label">Evidence:</span> regulatory_restrictions names NIH Genomic Data Sharing security and privacy standards; is_deidentified describes HIPAA screening, and confidential_elements classifies the public release.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The applicable policy obligations and confidentiality scope are meaningful. The accountable organization is identified, although a dedicated governance committee contact is not supplied.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> regulated_access: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -431,7 +518,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> download_url field absent but access_urls provided in distribution_formats (all pointing to https://fairhub.io/datasets/2).
+                    <span class="detail-label">Evidence:</span> page supplies the FAIRhub dataset URL, and license_and_use_terms.description explains verified login and self-attestation.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The platform link and access instructions satisfy the retrieval purpose despite the absence of a separate direct-download URL.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -445,7 +544,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> distribution_formats comprehensively documented with 4 formats: DICOM (imaging), CSV (tabular/time-series), mHealth (wearables), REDCap (metadata). Top-level format/media_type absent.
+                    <span class="detail-label">Evidence:</span> distribution_formats lists DICOM, Markdown, CSV and JSON MIME types; root metadata resources additionally specify TXT and TSV formats and media types.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Specific formats and MIME types support tool selection and file interpretation.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -459,7 +570,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> external_resources extensively documented with 9 resources including project website, documentation, FAIRhub, Bridge2AI, NIH RePORTER, Zenodo, and publications. related_datasets absent.
+                    <span class="detail-label">Evidence:</span> external_resources links dataset documentation, the project website, license, Zenodo community, GitHub organization, CDS specification and publications.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The external resources provide substantive access to documentation and supporting materials; typed related datasets are assessed separately.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -469,7 +592,7 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 3: Data Reuse and Interoperability</div>
-                <div class="element-score score-low">3/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -481,7 +604,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> CC BY-NC 4.0 license clearly allows reuse with attribution for non-commercial purposes. Controlled access terms mentioned but not detailed.
+                    <span class="detail-label">Evidence:</span> The license permits downloading, reproduction, research use and derivative works for commercial and non-commercial purposes, subject to stated disease, security and sharing restrictions.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Reuse permissions and their limits are explicit; a custom license need not be unrestricted to satisfy this criterion.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -489,13 +624,25 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Data Formats Are Standardized (encoding, format)
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Top-level format and encoding fields absent. Formats documented in distribution_formats but not at dataset level.
+                    <span class="detail-label">Evidence:</span> distribution_formats and file_collections document DICOM, CSV, JSON, TSV, WFDB and modality-specific standards.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The released data use established formats suitable for interoperability. Character encoding for text files is not specified, but the standard-format evidence is substantive.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -503,13 +650,25 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Schema or Ontology Conformance Stated
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Neither conforms_to nor conforms_to_schema present despite documentation referencing OMOP CDM, DICOM, mHealth standards.
+                    <span class="detail-label">Evidence:</span> conforms_to specifies Clinical Dataset Structure (CDS) v0.1.1.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The root dataset explicitly names a versioned structural standard; modality descriptions additionally identify OMOP and other standards.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -523,7 +682,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> variables field completely absent despite extensive multi-domain data collection documented in acquisition_methods.
+                    <span class="detail-label">Evidence:</span> variables is absent. File-collection descriptions name modalities and OMOP tables but do not define individual variables or identifiers.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> General standards and modality descriptions do not supply the variable-level definitions required by this item.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -537,21 +708,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> intended_uses (5 items) and discouraged_uses (3 items) present. prohibited_uses absent.
+                    <span class="detail-label">Evidence:</span> intended_uses specifies type 2 diabetes research and AI/ML development; prohibited_uses addresses clinical decisions, identification, third-party model training and publication of data.
                 </div>
 
-            </div>
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Allowed and prohibited activities are specific enough to guide downstream users.
+                </div>
 
-            <div class="sub-element">
-                <div class="sub-element-name">
-                    
-                    <span class="sub-element-score score-0">0/1</span>
-                </div>
                 <div class="detail">
-                    <span class="detail-label">Fields:</span> 
+                    <span class="detail-label">Applicability Status:</span> applicable
                 </div>
+
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> N/A
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -561,19 +730,31 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 4: Ethical Use and Privacy Safeguards</div>
-                <div class="element-score score-low">4/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    IRB or Ethics Review Documented
+                    IRB or Ethics Review and Data Protection Impact
                     <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> human_subject_research extensively documented with IRB approvals from University of Washington (STUDY00016228) and reliance agreements from UAB and UCSD. ethical_reviews field absent but covered in human_subject_research.
+                    <span class="detail-label">Evidence:</span> ethical_reviews and human_subject_research identify University of Washington approval STUDY00016228, initial approval on December 20, 2022, and reliance agreements with UAB and UCSD.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Ethics oversight is specific and consistent with human participation. The disclosed absence of a data protection impact analysis does not negate the documented ethics review.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects OR regulated_access: neither predicate was declared; the result is unknown and retained in the denominator.
                 </div>
 
             </div>
@@ -581,27 +762,51 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Deidentification Method Described
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> is_deidentified field completely absent despite clear documentation of de-identification practices in subset descriptions.
+                    <span class="detail-label">Evidence:</span> is_deidentified describes the version-specific rationale for no active deidentification, HIPAA identifier checks, internal PII review and removed attributes; its caveat separately reports general Safe Harbor wording.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The record documents the release&#x27;s stated handling process rather than merely asserting anonymity. The broader Safe Harbor statement is qualified and is not treated as proof that this version underwent that method.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects OR regulated_access: neither predicate was declared; the result is unknown and retained in the denominator.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Privacy Protections Beyond Deidentification
-                    <span class="sub-element-score score-0">0/1</span>
+                    Privacy Protections and Re-identification Risk Assessment
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> participant_privacy field absent. Privacy mentioned in sensitive_elements but no structured privacy protections documented.
+                    <span class="detail-label">Evidence:</span> participant_privacy describes devices without audio, video or GPS, separate identifier storage, encryption, restricted access, possible watermarking and prohibitions on identification; it explicitly acknowledges theoretical re-identification risk.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The qualitative risk statement is accompanied by concrete technical and contractual protections, although no quantitative risk estimate is provided.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -615,7 +820,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> informed_consent mentioned in human_subject_research (written informed consent provided by all participants) but no separate informed_consent structured field.
+                    <span class="detail-label">Evidence:</span> informed_consent records written electronic or in-person consent, the REDCap process, site reliance and withdrawal rules.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Consent procedures and the limitation that previously shared or used data remain available are clearly explained.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -629,21 +846,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> vulnerable_populations mentioned in human_subject_research (special_populations includes racial/ethnic minorities, tribal consultation). participant_compensation field absent.
+                    <span class="detail-label">Evidence:</span> at_risk_populations explicitly excludes minors, prisoners and adults unable to consent; participant_compensation records $200 and transportation assistance.
                 </div>
 
-            </div>
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The false at-risk flag is supported by eligibility details, and compensation is specific.
+                </div>
 
-            <div class="sub-element">
-                <div class="sub-element-name">
-                    
-                    <span class="sub-element-score score-0">0/1</span>
-                </div>
                 <div class="detail">
-                    <span class="detail-label">Fields:</span> 
+                    <span class="detail-label">Applicability Status:</span> unknown
                 </div>
+
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> N/A
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -653,7 +868,7 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 5: Data Composition and Structure</div>
-                <div class="element-score score-low">4/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -665,7 +880,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> subpopulations comprehensively documented with 8 subpopulations: 4 race/ethnicity groups (Asian, Black, Hispanic, White) and 4 diabetes severity levels. Target distributions specified (25% each, ~1,000 participants).
+                    <span class="detail-label">Evidence:</span> subpopulations describes four diabetes-status groups with counts and aggregate demographic totals; sampling_strategies describes age, language, consent and disease eligibility.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Cohort composition is substantive, and aggregate demographic summaries are distinguished from participant-level demographic fields withheld from the public release.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -679,21 +906,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> instances documented with target 4,000 participants, inclusion/exclusion criteria, age requirement (40+), and instance_type specifying human participants from three sites.
+                    <span class="detail-label">Evidence:</span> instances identifies 2280 individual study participants; the recommended split contains 1576 training, 352 validation and 352 test participants.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The unit of observation and release count are explicit, and split counts sum to the stated total.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Variable-Level Metadata and Tabular Flag
+                    Variable-Level Metadata, Tabular Flag, and Data Splits
                     <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Both variables and is_tabular fields absent. Multiple tabular data sources documented (surveys, labs, wearables) but no variable metadata or tabular flag.
+                    <span class="detail-label">Evidence:</span> The description identifies tabular data and splits explains training, validation and testing roles, proportions and counts. However, variables, is_tabular and structured subsets are absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The split documentation is useful, but the item remains incomplete because no variable-level dictionary is supplied and the tabular and subset roles are not represented by the declared flags.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -707,21 +958,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Data topics clear from instances (T2DM participants) and throughout metadata. Medical condition (Type 2 Diabetes Mellitus) and research focus (salutogenesis) well-documented.
+                    <span class="detail-label">Evidence:</span> instances describes participant-level survey, clinical, retinal, environmental, glucose and activity data; description and subpopulations specify type 2 diabetes and comparison groups.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The measurement domains and disease conditions are clear and mutually consistent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Data Quality Issues and Anomalies Documented
+                    Data Quality, Anomalies, and Missing Data Documented
                     <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> sampling_strategies extensively documented (triple-balanced recruitment with detailed methodology). anomalies field absent but quality control documented in preprocessing.
+                    <span class="detail-label">Evidence:</span> anomalies describes survey omissions, wearable failures and imaging problems; sampling_strategies explains recruitment; missing_data_documentation identifies an Alabama-specific missingness pattern.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Quality and missingness documentation identifies concrete mechanisms and their population or modality context.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -731,19 +1006,31 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 6: Data Provenance and Version Tracking</div>
-                <div class="element-score score-low">3/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
                     Dataset Version Number Provided
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> version field absent despite updates documenting specific versions (pilot, v1.0.0, v2.0.0, v3.0.0).
+                    <span class="detail-label">Evidence:</span> version is 3.0.0.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The explicit version agrees with the release description and version history.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -751,13 +1038,25 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Version Access Methods Documented
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> version_access field absent. No documentation of how to access previous versions or version-specific downloads.
+                    <span class="detail-label">Evidence:</span> version_access supplies current and historical DOIs and release dates and states that version 2.0.0 is no longer accessible.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Users can identify the releases and understand the stated access limitation for an older version.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -771,7 +1070,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> updates field comprehensive with release timeline (pilot May 2024, v1.0.0 Nov 2024, ongoing through Nov 2026). errata field absent.
+                    <span class="detail-label">Evidence:</span> updates explains the addition of participants in new static releases; version_access describes cohort growth and removal of Snellen visual-acuity variables in version 3.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Actual release changes are documented. An absent errata entry does not erase this substantive change history.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -785,21 +1096,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Update frequency documented: periodic releases during enrollment (through Nov 2026), final release late 2026. Specific release dates provided for pilot and v1.0.0.
+                    <span class="detail-label">Evidence:</span> updates.frequency states that new versions are planned approximately annually; update_details explains that existing releases remain static.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The schedule and distinction between immutable versions and new releases are clear.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Provenance and Source Derivation Documented
+                    Provenance, Source Derivation, and Raw Data Sources
                     <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> was_derived_from and release_notes fields absent but provenance documented through collection_mechanisms, acquisition_methods, and preprocessing_strategies.
+                    <span class="detail-label">Evidence:</span> raw_data_sources identifies ECG device XML exports and MoCA Duo CSV exports; updates.update_details identifies the collection coverage of the third release.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Raw source descriptions and release-specific provenance are substantive, rather than consisting only of a future update schedule.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -809,7 +1144,7 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 7: Scientific Motivation and Funding Transparency</div>
-                <div class="element-score score-low">5/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -821,7 +1156,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> purposes comprehensively documented with 3 items: T2DM salutogenesis understanding, AI/ML standards establishment, addressing demographic inequities. Each with detailed descriptions.
+                    <span class="detail-label">Evidence:</span> purposes describes AI/ML research into type 2 diabetes and salutogenic pathways, alongside standards for collecting, preparing and sharing health data.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The purposes identify scientific questions and a concrete methodological contribution.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -835,7 +1182,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> tasks well-documented with 3 items: multi-domain AI/ML analyses, unbiased model development, disease trajectory studies. Clear alignment with purposes.
+                    <span class="detail-label">Evidence:</span> tasks identifies downstream pseudotime manifolds for predicting disease trajectories from participants with differing severity.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> A specific intended analytical approach is supplied. It describes inference from cross-sectional severity variation rather than claiming longitudinal observations.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -849,7 +1208,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> funders documented with NIH Common Fund Bridge2AI Program, primary grant OT2OD032644, additional grants (P30DK035816, UL1TR003096), Research to Prevent Blindness.
+                    <span class="detail-label">Evidence:</span> funders names NIH support through Bridge2AI, lists awards and separately identifies Research to Prevent Blindness support reported in the protocol publication.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Funding mechanisms and the evidentiary scope of additional support are distinguished.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -863,7 +1234,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Grant numbers present: OT2OD032644 (primary), P30DK035816, UL1TR003096. Funding amount ($5,026,499 in 2022), opportunity number (OTA-21-008), and project dates (Sept 1, 2022 - Aug 31, 2025) documented.
+                    <span class="detail-label">Evidence:</span> funders lists OT2OD032644, P30DK035816 and UL1TR003096, with a full project-number variant for the primary NIH award.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The identifiers follow plausible NIH conventions. The record explicitly explains the source&#x27;s letter-O versus zero transcription discrepancy.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -877,7 +1260,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> creators extensively documented with 20 investigators including Contact PI/Project Leader (Aaron Lee), PIs, Co-Investigators with institutional affiliations and roles. Funders also documented.
+                    <span class="detail-label">Evidence:</span> creators identifies the AI-READI Consortium and named investigators, with institutional affiliations and identifiers where available; funders acknowledges institutional support.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Authorship and support are detailed, and uncertain affiliations and source-specific investigator listings are explicitly qualified.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -887,7 +1282,7 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 8: Technical Transparency (Data Collection and Processing)</div>
-                <div class="element-score score-low">5/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -899,7 +1294,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> collection_mechanisms comprehensively documented with 5 mechanisms: in-person visits (2.5-4 hours, 3 sites), EHR screening (ICD-10 codes), wave-based recruitment, home wearable monitoring (10 days), biospecimen collection/banking.
+                    <span class="detail-label">Evidence:</span> collection_mechanisms describes questionnaires, clinical assessments, laboratory collection, retinal imaging devices and ten-day home monitoring, including device models and settings.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Collection procedures are specific across modalities and are supported by dates and named sites.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> data_collection: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -913,21 +1320,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> acquisition_methods extensively documented with 12 methods covering all data domains: surveys (REDCap), physical measurements, retinal imaging (7 devices), visual function, clinical labs (local and central), ECG, cognitive testing (MoCA), neuropathy (monofilament), continuous glucose (Dexcom G6), activity (Garmin), environmental sensors, biospecimens.
+                    <span class="detail-label">Evidence:</span> acquisition_methods distinguishes observed measurements from participant reports, describes medication verification and gives the visit and monitoring durations; raw_data_sources describes device and application exports.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Acquisition methods explain both how observations were obtained and how selected reported data were checked.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> data_collection: not declared; retained in the denominator.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Preprocessing, Cleaning, and Labeling Strategies
+                    Preprocessing, Cleaning, Labeling, and Annotation Quality
                     <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> preprocessing_strategies (5 items) and cleaning_strategies (1 item) comprehensively documented. labeling_strategies absent but not applicable for this observational dataset.
+                    <span class="detail-label">Evidence:</span> preprocessing_strategies describes raw-image export, DICOM conversion and terminology mapping; cleaning_strategies describes range, skip-pattern, missingness and duplication checks with PI-authorized editing.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The actual preparation and quality-control steps are meaningful. The hypothesis-agnostic, unlabeled design explains why labeling evidence is not necessary to establish the described processing.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> data_processing: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -941,21 +1372,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> software_and_tools field absent despite extensive software/equipment use documented in acquisition_methods (REDCap, DICOM tools, various imaging devices, Dexcom, Garmin, MoCA Duo).
+                    <span class="detail-label">Evidence:</span> Preprocessing names DICOM and OMOP standards but no conversion or mapping software. REDCap is named for capture and range checks; MoCA Duo is acquisition software, and the GitHub link identifies only the organization.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> No software is explicitly named as producing or transforming the distributed data. The named capture applications fall under role (a), and REDCap range checking falls under role (d); the organization link does not identify a processing tool.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> processing_software: not declared; retained in the denominator.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    External Standards and Resources Referenced
+                    External Standards, Resources, and Imputation Protocols
                     <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> external_resources extensively documented (9 resources). conforms_to absent but standards mentioned in preprocessing (OMOP CDM, DICOM, mHealth, RxNorm, ICD-10).
+                    <span class="detail-label">Evidence:</span> external_resources supplies dataset documentation, the versioned CDS specification and protocol and overview publications; conforms_to names CDS v0.1.1.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Specific standards and methodological resources satisfy the external-reference purpose. An imputation protocol or explicit statement that imputation was not used is not supplied.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -965,33 +1420,57 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 9: Dataset Evaluation and Limitations Disclosure</div>
-                <div class="element-score score-low">3/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
                     Known Limitations Documented
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> known_limitations field absent. Limitations implied in discouraged_uses (ongoing enrollment, need for clinical validation) but not formally documented.
+                    <span class="detail-label">Evidence:</span> known_limitations describes English-language eligibility, interim imbalance, predominantly urban and hospital-based recruitment, and excluded racial or ethnic groups.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The limitations identify specific constraints on recruitment and generalizability.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Systematic Biases Identified and Described
-                    <span class="sub-element-score score-0">0/1</span>
+                    Biases Categorized Using Standard Taxonomy (RAI-aligned)
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> known_biases field absent. No documentation of potential biases despite targeted recruitment and exclusion criteria.
+                    <span class="detail-label">Evidence:</span> known_biases uses bias_type selection_bias and explains volunteer bias and its effect on generalizability.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The bias is categorized and connected to an actual recruitment mechanism and downstream limitation.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -999,13 +1478,25 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Data Anomalies and Quality Issues Noted
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> anomalies field absent. Quality control documented but no specific anomalies, data quality issues, or missing data patterns described.
+                    <span class="detail-label">Evidence:</span> anomalies identifies skipped surveys, incomplete responses, wearable misuse and failures, imaging noise, participant cooperation problems and transfer failures.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The described failure modes are modality-specific and useful for interpreting missing or degraded observations; they are presented as expected issues rather than measured prevalence.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1019,21 +1510,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> sensitive_elements comprehensively documented with 3 items: genetic/biospecimen data, geographic/demographic identifiers, medical history/records. content_warnings absent.
+                    <span class="detail-label">Evidence:</span> sensitive_elements explicitly classifies the public release as not containing the source-defined sensitive elements and contrasts it with controlled-access data; content_warnings_present is false.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The explicit false flags are meaningful documentation, with a clear public-versus-controlled scope. They are not treated as evidence that re-identification risk is zero.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Ethical Review Details Including Conflicts
+                    Ethical Review and Social Impact Analysis
                     <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> ethical_reviews absent as structured field but extensively covered in human_subject_research (IRB approvals, community advisory board, bioethics guidance). No conflicts of interest documented.
+                    <span class="detail-label">Evidence:</span> ethical_reviews documents IRB oversight; future_use_impacts states the creators&#x27; anticipated-harm assessment and residual re-identification risk, supported by privacy protections and misuse prohibitions.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The record combines concrete ethical review with an explicit, limited downstream-harm assessment and mitigation measures. Broader social-impact analysis remains brief.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1043,19 +1558,31 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 10: Cross-Platform and Community Integration</div>
-                <div class="element-score score-low">2/5 (0%)</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
                     Dataset Published on a Recognized Platform
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> publisher field absent. Dataset hosted on FAIRhub and Zenodo but no formal publisher designation.
+                    <span class="detail-label">Evidence:</span> publisher is https://fairhub.io/, and page identifies the dataset&#x27;s FAIRhub landing page.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> FAIRhub is a named, domain-appropriate distribution platform explicitly recognized by the rubric.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -1063,13 +1590,25 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Citation and DOI for Cross-referencing
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Both citation and doi fields absent. DOI exists (10.5281/zenodo.10642459) but only in external_resources, not as top-level field.
+                    <span class="detail-label">Evidence:</span> doi supplies 10.60775/fairhub.3; intended_uses refers users to the documentation&#x27;s citation requirements.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The dataset DOI provides a persistent cross-reference even without a separately formatted citation field.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -1077,13 +1616,25 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Community Standards or Schema Conformance
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> conforms_to field absent despite extensive standards use (OMOP CDM, DICOM, mHealth, FAIR principles).
+                    <span class="detail-label">Evidence:</span> conforms_to states Clinical Dataset Structure (CDS) v0.1.1.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The root record explicitly declares a versioned community standard and links its specification.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -1097,7 +1648,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> external_resources extensively documented (9 resources) including project website, documentation, publications, data sharing policies. page field present.
+                    <span class="detail-label">Evidence:</span> external_resources links docs.aireadi.org, the project website and publications; page provides the release landing page.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The linked materials support user orientation, methodological understanding and further documentation.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -1111,7 +1674,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> related_datasets field absent. No typed relationships to other Bridge2AI datasets, prior T2DM studies, or derived datasets.
+                    <span class="detail-label">Evidence:</span> related_datasets is absent. Earlier releases are identified in version_access without typed DatasetRelationship entries.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Release-history prose and links to publications or organization pages do not satisfy the requirement for typed relationships between datasets.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset: not declared; retained in the denominator.
                 </div>
 
             </div>
@@ -1119,9 +1694,71 @@
         </div>
 
         <h2>Semantic Analysis</h2>
+<h3>Issues Detected</h3>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> parent_datasets, related_datasets, version_access, relationships</div>
+<div class="detail"><span class="detail-label">Description:</span> The record identifies earlier releases but supplies no parent_datasets or related_datasets entries with typed dataset relationships. Its relationships field concerns participants, not dataset lineage.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Represent supported release or other dataset relationships using related_datasets entries with target identifiers and explicit relationship types.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> variables, is_tabular, subsets, splits, subpopulations, file_collections</div>
+<div class="detail"><span class="detail-label">Description:</span> No variable-level metadata is supplied. Narrative tabular and split descriptions are useful, but is_tabular and structured subset role flags are also absent.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document released variables with identifiers, descriptions, types, units and applicable codes; represent tabular status and split or subpopulation roles explicitly while retaining the existing split details.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> preprocessing_strategies, cleaning_strategies, external_resources, collection_mechanisms, raw_data_sources</div>
+<div class="detail"><span class="detail-label">Description:</span> The software performing DICOM conversion, terminology mapping or other transformations of released data is not named. REDCap and MoCA Duo are documented in capture or checking roles, and the GitHub organization link does not identify a processing tool.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Name the software or scripts used for each release-data transformation and attach them to the relevant processing descriptions; include versions or repository links when available.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> consistency</div>
+<div class="detail"><span class="detail-label">Severity:</span> low</div>
+<div class="detail"><span class="detail-label">Field(s):</span> source_caveats, sampling_strategies, collection_timeframes, updates</div>
+<div class="detail"><span class="detail-label">Description:</span> Source caveats preserve conflicting descriptions of version 3 as pilot-phase, first-year or second-year data. The record selects the second-year account and supplies concrete collection dates, so the conflict does not remove the versioning points.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Retain the source distinctions and obtain a release-specific correction confirming the enrollment period covered by version 3.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> consistency</div>
+<div class="detail"><span class="detail-label">Severity:</span> low</div>
+<div class="detail"><span class="detail-label">Field(s):</span> is_deidentified, raw_sources, participant_privacy, description</div>
+<div class="detail"><span class="detail-label">Description:</span> The version-specific account says no active deidentification was necessary, while a general publication describes Safe Harbor removal. Raw-source and study-storage descriptions also acknowledge potentially identifying information. The record discloses these differences, but the boundary between collection-stage data and the public release could be clearer.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Clarify which identifier-handling statements apply to recruitment systems, raw data and this public release, and identify the release-specific review or transformation procedure.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> consistency</div>
+<div class="detail"><span class="detail-label">Severity:</span> low</div>
+<div class="detail"><span class="detail-label">Field(s):</span> total_file_count, total_size_bytes, file_collections, source_caveats</div>
+<div class="detail"><span class="detail-label">Description:</span> The nine modality-directory totals exclude nine listed root metadata files. The record correctly discloses a residual of nine files and 419614 bytes; individual root-file sizes are unavailable, so the byte reconciliation cannot be independently completed from the record.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Supply root metadata-file sizes or an explicit accounting statement reconciling directory totals with the dataset totals.</div>
+</div>
+
+        <h2>Recommendations</h2>
+
+        <div class="recommendation-section">
+            <h3>Recommendations</h3>
+
+            <div class="recommendation-item">Add variable-level metadata with stable identifiers, descriptions, types, units and coding information, together with explicit tabular and subset role flags.</div>
+
+            <div class="recommendation-item">Name the software that converted, mapped or otherwise transformed the released data.</div>
+
+            <div class="recommendation-item">Add typed relationships to the identified earlier dataset releases.</div>
+
+            <div class="recommendation-item">Clarify release-specific deidentification boundaries and collection-period source conflicts.</div>
+
+            <div class="recommendation-item">Provide a governance contact and document whether missing values were imputed.</div>
+
+            <div class="recommendation-item">Complete the file-size reconciliation by documenting root metadata-file sizes.</div>
+
+        </div>
 
         <div class="timestamp">
-            Generated on 2025-12-20 19:23:41 using Bridge2AI Data Sheets Schema
+            Rendered using Datasheets for Datasets
         </div>
     </div>
 </body>

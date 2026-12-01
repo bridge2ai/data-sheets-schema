@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rubric10-Semantic Evaluation: Unknown</title>
+    <title>Rubric10-Semantic Evaluation: CHORUS</title>
     <style>
         * {
             margin: 0;
@@ -76,6 +76,7 @@
         .metadata-value {
             font-weight: 500;
             color: #2c3e50;
+            overflow-wrap: anywhere;
         }
 
         .score-card {
@@ -278,42 +279,44 @@
             <div class="metadata-grid">
                 <div class="metadata-item">
                     <div class="metadata-label">Dataset</div>
-                    <div class="metadata-value">Unknown</div>
+                    <div class="metadata-value">CHORUS</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Generation Method</div>
-                    <div class="metadata-value">Unknown</div>
+                    <div class="metadata-value">claudecode_release</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluator</div>
-                    <div class="metadata-value">Unknown</div>
+                    <div class="metadata-value">gpt-6-astra</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Rubric Type</div>
-                    <div class="metadata-value">Unknown</div>
+                    <div class="metadata-value">rubric10-semantic</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Temperature</div>
-                    <div class="metadata-value">N/A</div>
+                    <div class="metadata-value">Not exposed</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluation Date</div>
-                    <div class="metadata-value">Unknown</div>
+                    <div class="metadata-value">2026-11-25T00:00:00Z</div>
                 </div>
+                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CHORUS_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">Runtime temperature is not exposed; repeatability is not guaranteed.</div></div>
             </div>
         </div>
 
         <div class="score-card">
-            <div class="score-large">38.0/50.0</div>
-            <div class="score-subtitle">76.0% Overall Score</div>
+            <div class="score-large">Fixed: 26/50 (52.0%)</div>
+            <div class="score-subtitle">N/A-adjusted: 26/50 (52.0%)</div>
+            <p>Compare excluded items as well as denominators. Neither percentage alone establishes a quality difference.</p>
         </div>
 
         <h2>Element Scores</h2>
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">4/5 (0%)</div>
+                <div class="element-title">Element 1: Dataset Discovery and Identification</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -325,7 +328,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> id: https://chorus4ai.org/
+                    <span class="detail-label">Evidence:</span> The dataset id is https://chorus4ai.org/.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> A syntactically valid, dataset-associated HTTPS URI satisfies the permitted URI alternative. No DOI or RRID is asserted.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -339,7 +354,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> title: Patient-Focused Collaborative Hospital Repository Uniting Standards (CHoRUS) for Equitable AI; description: 600+ character comprehensive description covering scope, data types, institutions, ethical approach, and scale
+                    <span class="detail-label">Evidence:</span> The title is CHoRUS Dataset; the description explains the clinical domain, multimodal content, contributing hospitals, access setting, and planned capabilities.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The description exceeds 200 characters and meaningfully distinguishes current observations from project plans.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -353,7 +380,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> keywords: 31 entries including 'CHoRUS', 'Bridge2AI', 'critical care', 'acute illness', 'OMOP Common Data Model', 'EHR', 'waveform telemetry', 'medical imaging', 'health equity', 'federated access', 'ethical AI', 'trustworthy AI', domain-specific terms
+                    <span class="detail-label">Evidence:</span> Twelve keywords cover critical illness, AI/ML, electronic health records, EEG, telemetry, multimodality, and social determinants.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The keyword list exceeds the five-keyword threshold and covers relevant clinical and technical concepts.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -367,7 +406,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> page: https://chorus4ai.org/; external_resources includes multiple CHoRUS resources (website, GitHub org, documentation, developer resources)
+                    <span class="detail-label">Evidence:</span> The page field supplies https://chorus4ai.org/.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> A plausible, well-formed landing-page URL provides a discovery route. Live accessibility was not checked.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -381,7 +432,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> No parent_datasets or related_datasets fields found
+                    <span class="detail-label">Evidence:</span> Neither parent_datasets nor related_datasets is supplied.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Consortium membership and software-resource links do not establish typed relationships between datasets.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -390,8 +453,8 @@
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">4/5 (0%)</div>
+                <div class="element-title">Element 2: Dataset Access and Retrieval</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -403,21 +466,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> license_and_use_terms: CHoRUS Controlled Access License with detailed description of registration requirements (institutional email, signed licensing agreement, approval process), contact emails provided; ip_restrictions field not present
+                    <span class="detail-label">Evidence:</span> license_and_use_terms specifies controlled access and a required licensing agreement for training-program participants.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The access restriction and prerequisite agreement are clear. Their documented scope is the named training program.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Regulatory Restrictions and Confidentiality Level Specified
+                    Regulatory Compliance and Confidentiality Classification
                     <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> Ethical and legal frameworks mentioned in description and human_subject_research, but regulatory_restrictions and confidentiality_level schema fields not populated
+                    <span class="detail-label">Evidence:</span> No regulatory_restrictions or governance committee contact is documented; data_governance describes access requests.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Access-administration contacts do not establish a confidentiality classification, applicable regulatory compliance status, or responsible governance committee.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> regulated_access is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -431,7 +518,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> distribution_formats.access_urls: https://chorus4ai.org/ (appears in 5 format entries); page: https://chorus4ai.org/; contact emails for access requests
+                    <span class="detail-label">Evidence:</span> data_governance describes registration, institutional-email requirements, access notification, compute provisioning, and access-request contacts.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The named contacts and registration instructions provide an actionable controlled-access route under the rubric&#x27;s platform-access-instructions alternative.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -445,7 +544,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> distribution_formats: 5 entries (OMOP Common Data Model, WFDB waveform format, DICOM imaging format, OHNLP tokenized text, EDF+/Persyst EEG formats) with descriptions and access information
+                    <span class="detail-label">Evidence:</span> Imaging is associated with DICOM and waveform telemetry with WFDB; conforms_to also identifies EEG representations while marking EEG extraction as in process.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Specific modality-associated formats support selection of compatible readers. The cloud-enclave description alone would not supply this information.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -459,7 +570,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> external_resources: 10 entries including CHoRUS website, GitHub organization, documentation, OHDSI community, published research, contact emails, NIH RePORTER, Bridge2AI program, AIM-AHEAD partnership; related_datasets field not present
+                    <span class="detail-label">Evidence:</span> external_resources links the chorus-ai GitHub organization and the Bridge2AI CHoRUS web page.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The GitHub link and descriptions identify useful SOP, mapping, extraction, and waveform resources. The second address lacks a URL scheme.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -468,20 +591,32 @@
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">4/5 (0%)</div>
+                <div class="element-title">Element 3: Data Reuse and Interoperability</div>
+                <div class="element-score score-medium">Fixed: 3/5 (60.0%)<br>N/A-adjusted: 3/5 (60.0%)</div>
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
                     License Terms Allow Reuse
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> license_and_use_terms: CHoRUS Controlled Access License specifies data use agreement, permitted research uses, ethical/legal compliance requirements
+                    <span class="detail-label">Evidence:</span> license_and_use_terms requires an agreement but does not state its reuse permissions; source_caveats explicitly separates the GitHub MIT license from the dataset.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> An agreement-signing requirement does not explain permitted reuse, redistribution, publication, or other substantive rights.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -495,7 +630,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> distribution_formats specify OMOP, WFDB, DICOM, OHNLP, EDF+, Persyst - all recognized international standards; format/encoding top-level fields not populated
+                    <span class="detail-label">Evidence:</span> DICOM and WFDB are explicitly associated with imaging and telemetry, respectively.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Recognized data representations provide meaningful interoperability information. Character encoding is not specified.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -509,7 +656,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> preprocessing_strategies and distribution_formats reference OMOP Common Data Model, DICOM schema, WFDB/PhysioNet schema, OHNLP schema, EDF+ schema, Persyst schema; conforms_to field not populated
+                    <span class="detail-label">Evidence:</span> conforms_to names OMOP and modality standards; conforms_to_schema identifies the data-sheets schema.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The record states underlying data-standard conformance separately from the metadata schema used for the datasheet.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -523,7 +682,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> OMOP schema metadata mentioned as 'published' but variables field (as schema list) not populated; no explicit variable-level documentation in D4D file
+                    <span class="detail-label">Evidence:</span> No variables entries provide identifiers and descriptions.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Modality descriptions and standard names do not substitute for a dataset-specific variable dictionary.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -537,7 +708,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> intended_uses: 5 entries (AI/ML model development, external validation, health equity research, clinical care improvement, educational/training); discouraged_uses: 3 entries (uses during ongoing collection, clinical decision-making without validation, re-identification attempts); prohibited_uses field not present
+                    <span class="detail-label">Evidence:</span> intended_uses identifies building ML/AI-derived models to improve care and outcomes for patients requiring critical care.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The stated purpose provides meaningful intended-use guidance, reinforced by specific research tasks. Prohibited and discouraged uses are not enumerated.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -546,20 +729,32 @@
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">3/5 (0%)</div>
+                <div class="element-title">Element 4: Ethical Use and Privacy Safeguards</div>
+                <div class="element-score score-low">Fixed: 0/5 (0.0%)<br>N/A-adjusted: 0/5 (0.0%)</div>
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    IRB or Ethics Review Documented
-                    <span class="sub-element-score score-1">1/1</span>
+                    IRB or Ethics Review and Data Protection Impact
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> human_subject_research: IRB approval from institutional review boards at 14 data acquisition centers, community-facing ethics focus groups, legal and ethical advisory teams; ethical_reviews as list field not populated
+                    <span class="detail-label">Evidence:</span> ethical_reviews, human_subject_research, and data_protection_impacts are absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Privacy aspirations and access-administration procedures do not document an ethics review, applicable waiver, oversight decision, or impact assessment.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> Neither human_subjects nor regulated_access is declared by the caller; their OR is unknown and the item remains in the denominator.
                 </div>
 
             </div>
@@ -567,27 +762,51 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Deidentification Method Described
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> preprocessing_strategies (preproc-005): 'Data re-identification limitation' with privacy-preserving transformations, de-identification algorithms, risk assessment; cleaning_strategies reference de-identification; is_deidentified field not populated
+                    <span class="detail-label">Evidence:</span> is_deidentified describes planned approaches limiting re-identification and imaging de-identification in process.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The record describes intent and progress without naming or explaining a specific deidentification method. It does not claim that all modalities are already deidentified.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> Neither human_subjects nor regulated_access is declared by the caller; their OR is unknown and the item remains in the denominator.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Privacy Protections Beyond Deidentification
-                    <span class="sub-element-score score-1">1/1</span>
+                    Privacy Protections and Re-identification Risk Assessment
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> preprocessing_strategies document privacy-preserving transformations, community ethics focus groups input, re-identification limitation approaches; controlled access model in license_and_use_terms; participant_privacy field not populated
+                    <span class="detail-label">Evidence:</span> Cloud-enclave access and local retention of clinical notes are described, but participant_privacy and an explicit re-identification risk assessment are absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The stated protections are useful but do not assess residual identification risks or modality-specific mitigations.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -601,7 +820,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> human_subject_research describes ethics processes but does not explicitly mention informed consent procedures; informed_consent field not populated
+                    <span class="detail-label">Evidence:</span> informed_consent is absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The agreement signed by training-program participants concerns dataset access; it does not document patient consent, an applicable waiver, or withdrawal procedures.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -615,7 +846,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> No vulnerable_populations or participant_compensation fields; critically ill patients are vulnerable population but not explicitly documented as such
+                    <span class="detail-label">Evidence:</span> Admissions include PICU and NICU settings, but at_risk_populations and participant_compensation are absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Naming pediatric and neonatal settings does not explain protections for vulnerable populations or compensation arrangements, including whether compensation was not provided.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -624,8 +867,8 @@
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">4/5 (0%)</div>
+                <div class="element-title">Element 5: Data Composition and Structure</div>
+                <div class="element-score score-medium">Fixed: 3/5 (60.0%)<br>N/A-adjusted: 3/5 (60.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -637,7 +880,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> subpopulations: 2 entries (critically ill patients by hospital - 14 hospitals; patients with complete multi-modal data); instances describes critically ill patients across ICU settings
+                    <span class="detail-label">Evidence:</span> The cohort comprises patient admissions from ICU, PICU, and NICU settings across 14 hospitals.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Clinical setting and pediatric/neonatal participation meaningfully characterize the cohort. Demographic distributions and detailed eligibility criteria remain unspecified.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -651,21 +906,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> instances: 'As of November 2024, dataset covers 14 different hospitals with 23,400 unique admissions. Target enrollment exceeds 100,000 critically ill patients.'
+                    <span class="detail-label">Evidence:</span> instances reports 50,000 patient admissions, 7,642 admissions with radiology, 1.6 billion EHR rows, and 23 Tb of waveforms.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Counts have explicit units and source caveats. The undated 50,000-admission snapshot is not falsely equated with the August 2025 lower bound of over 45K admissions.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Variable-Level Metadata and Tabular Flag
+                    Variable-Level Metadata, Tabular Flag, and Data Splits
                     <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> OMOP schema metadata referenced as 'published' and available but not included in D4D file; variables and is_tabular fields not populated
+                    <span class="detail-label">Evidence:</span> variables, is_tabular, and subset-role flags are absent; splits describes only a planned holdout test set.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The record supplies neither a variable dictionary nor actual split/subpopulation assignments. A future holdout plan does not identify released subsets.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -679,21 +958,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> instances: 'acute and critical care illness' and 'critically ill patients requiring acute or critical care admitted to intensive care units'; purposes address improving recovery from acute illness
+                    <span class="detail-label">Evidence:</span> instances describes demographics, medication administration, procedures, nursing flowsheets, diagnoses, clinical notes, imaging, telemetry, and EEG within critical-care admissions.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The clinical topics and modalities are concrete enough to understand coverage, with EEG availability appropriately qualified.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Data Quality Issues and Anomalies Documented
-                    <span class="sub-element-score score-1">1/1</span>
+                    Data Quality, Anomalies, and Missing Data Documented
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> sampling_strategies: federated multi-center sampling with is_sample: true, is_random: false, is_representative: true; cleaning_strategies document quality assurance; anomalies field not populated
+                    <span class="detail-label">Evidence:</span> sampling_strategies explicitly describes plans not reported as applied; anomalies and missing_data_documentation are absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Aspirations for balanced sampling do not characterize actual sampling, data quality, missingness, or handling strategies in the released data.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -702,8 +1005,8 @@
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">3/5 (0%)</div>
+                <div class="element-title">Element 6: Data Provenance and Version Tracking</div>
+                <div class="element-score score-low">Fixed: 1/5 (20.0%)<br>N/A-adjusted: 1/5 (20.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -715,7 +1018,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> updates describes ongoing data collection through November 2026 but no explicit version numbers; version field not populated
+                    <span class="detail-label">Evidence:</span> version is absent, and source_caveats states that no dataset version identifier appears in the sources.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Source-observation dates and the datasheet generation date do not identify a dataset release.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -729,7 +1044,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> No version_access field; updates describe ongoing collection but not version access mechanisms
+                    <span class="detail-label">Evidence:</span> version_access is absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> General dataset-access instructions do not explain selection or retrieval of specific historical releases.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -737,13 +1064,25 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Change Descriptions and Errata Provided
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> updates.update_details: current status (23,400 admissions Nov 2024), target (100,000+), site status tracking via GitHub/Google Forms, GitHub project tracking, documentation updates, semantic mapping expansion; errata field not populated
+                    <span class="detail-label">Evidence:</span> updates contrasts a current snapshot with anticipated final totals and reports imaging and EEG processing in progress; errata is absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Expansion targets and processing status do not describe completed release changes, corrections, or a traceable change history.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -751,27 +1090,51 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Update Schedule or Frequency Indicated
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> updates.frequency: 'Continuous updates through November 2026'; project timeline extends through November 30, 2026 with no-cost extension approved
+                    <span class="detail-label">Evidence:</span> updates identifies anticipated expansion but provides no update frequency, timetable, or operational maintenance plan.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> A target dataset size does not tell users when updates will occur or how maintenance will be handled.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Provenance and Source Derivation Documented
+                    Provenance, Source Derivation, and Raw Data Sources
                     <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> D4D header comments: 'Source: data/preprocessed/concatenated/CHORUS_preprocessed.txt (79K, 7 source files)'; collection_mechanisms describe retrospective EHR extraction from 14 centers; was_derived_from and release_notes fields not populated
+                    <span class="detail-label">Evidence:</span> raw_data_sources maps imaging to PACS, telemetry to bedside monitors and gateway/middleware, and EEG to a hospital database.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Modality-specific raw-source provenance is meaningful even without a formal provenance graph. EEG extraction remains qualified as in process elsewhere in the record.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -780,8 +1143,8 @@
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">5/5 (0%)</div>
+                <div class="element-title">Element 7: Scientific Motivation and Funding Transparency</div>
+                <div class="element-score score-high">Fixed: 5/5 (100.0%)<br>N/A-adjusted: 5/5 (100.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -793,7 +1156,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> purposes: 4 detailed entries (improve recovery from acute illness, create AI-ready critical care dataset, establish data standards and tools, promote diversity and health equity)
+                    <span class="detail-label">Evidence:</span> purposes describes an AI-ready critical-care dataset and improving recovery from acute illness; addressing_gaps explains the infrastructure need.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The scientific motivation is specific and consistent with the documented clinical domain and funding program.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -807,7 +1182,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> tasks: 5 entries (characterize acute/critical care illness, predict complications, measure treatment response, external validation for marketplace adoption, label data for prediction targets)
+                    <span class="detail-label">Evidence:</span> tasks identifies characterizing acute and critical illness, predicting complications, and measuring treatment response.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The three tasks define meaningful analysis objectives beyond a generic statement of AI use.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -821,7 +1208,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> funders: NIH Common Fund Bridge2AI Program with detailed grant information (1OT2OD032701-01, NIH Office of the Director)
+                    <span class="detail-label">Evidence:</span> funders identifies NIH support through the Common Fund Bridge2AI program, with a named award, amount, and project dates.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The sponsor and award-based funding mechanism are explicit and consistent with the stated project purpose.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -835,7 +1234,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> funders: grant 1OT2OD032701-01, opportunity number OTA-21-008, study section DCMM, fiscal year 2022, total funding $5,880,300 (2022)
+                    <span class="detail-label">Evidence:</span> The grant number is OT2OD032701; the description also gives 1OT2OD032701-01.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The core and full project identifiers are mutually consistent and structurally plausible NIH award identifiers. External award verification was not performed.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -849,7 +1260,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> creators: 19 entries including Contact PI (Eric S. Rosenthal, MGH), 11 Principal Investigators, Program Lead, lecturers/instructors, workshop leads with affiliations and roles
+                    <span class="detail-label">Evidence:</span> creators names six investigators or leadership-team members with affiliations, including Eric S. Rosenthal as principal investigator; funders acknowledges NIH support.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Named contributors, institutional affiliations, and the principal-investigator role provide meaningful attribution.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -858,20 +1281,32 @@
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">5/5 (0%)</div>
+                <div class="element-title">Element 8: Technical Transparency (Data Collection and Processing)</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
                     Collection Mechanisms and Settings Described
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> collection_mechanisms: 5 entries (retrospective EHR extraction, waveform telemetry capture, medical imaging acquisition, EEG recording extraction, standardized data transformation) with detailed descriptions of systems and processes
+                    <span class="detail-label">Evidence:</span> collection_mechanisms states retrospective data collection; data_collectors mentions site data managers following SOPs.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The record establishes the broad collection approach and setting but does not explain an applied collection procedure, patient-record selection workflow, or collection interval.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> data_collection is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -885,21 +1320,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> acquisition_methods: 8 entries covering structured EHR (OMOP), medication administration, provider documentation, nursing flowsheets, clinical notes (OHNLP), medical imaging (DICOM), waveform telemetry (WFDB), EEG waveforms (EDF+/Persyst)
+                    <span class="detail-label">Evidence:</span> Telemetry is drawn from bedside monitors and gateway/middleware; imaging comes from PACS, while instance descriptions identify provider documentation and dose-change timestamps.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The record associates acquisition instruments and capture mechanisms with concrete data types, satisfying more than a source-name-only description.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> data_collection is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Preprocessing, Cleaning, and Labeling Strategies
+                    Preprocessing, Cleaning, Labeling, and Annotation Quality
                     <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> preprocessing_strategies: 5 entries (OMOP transformation, clinical note tokenization, waveform standardization, imaging de-identification, re-identification limitation); cleaning_strategies: 2 entries (multi-center harmonization, metadata schema validation); labeling_strategies: 1 entry (visualization and annotation environment)
+                    <span class="detail-label">Evidence:</span> preprocessing_strategies describes OMOP standardization, semantic mappings with a clinical-validation SOP, and clinical-note tokenization using OHNLP.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Concrete transformations support understanding of processing. Labeling is explicitly prospective; cleaning details, annotation-quality results, and imputation protocols are not supplied.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> data_processing is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -913,21 +1372,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> preprocessing/acquisition reference OHDSI tool stack, OHNLP toolkit, OMOP CDM, PhysioNet schema, DICOM schema; GitHub organization (chorus-ai) with 28 repositories including chorus_waveform, privacy_scan_tool, chorus-container-apps; software_and_tools field not populated
+                    <span class="detail-label">Evidence:</span> preprocessing_strategies names the OHNLP toolkit as the software used to extract and tokenize clinical notes.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> OHNLP transforms notes into the tokens described as shared, satisfying the processing-role threshold. A version or software DOI is not required for this item.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> processing_software is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    External Standards and Resources Referenced
+                    External Standards, Resources, and Imputation Protocols
                     <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> external_resources: 10 entries; preprocessing references OMOP CDM, DICOM, WFDB, OHNLP, EDF+, Persyst schemas; OHDSI community included in external_resources; conforms_to field not populated
+                    <span class="detail-label">Evidence:</span> external_resources links the GitHub organization and identifies SOP, mapping, extraction, reporting, and waveform resources; conforms_to names relevant standards.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The external documentation and standards provide substantive technical support. Imputation use is unspecified and is recorded as a remaining documentation gap.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -936,8 +1419,8 @@
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">2/5 (0%)</div>
+                <div class="element-title">Element 9: Dataset Evaluation and Limitations Disclosure</div>
+                <div class="element-score score-low">Fixed: 0/5 (0.0%)<br>N/A-adjusted: 0/5 (0.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -949,21 +1432,45 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> updates mentions ongoing collection and quality assurance processes; discouraged_uses mentions completeness limitations during ongoing collection; known_limitations field not populated
+                    <span class="detail-label">Evidence:</span> known_limitations is absent. source_caveats discusses source timing, flattened source tables, and distinctions between plans and observations.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Source-document caveats and modality-processing status do not provide an explicit assessment of dataset limitations affecting analysis or generalization.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Systematic Biases Identified and Described
+                    Biases Categorized Using Standard Taxonomy (RAI-aligned)
                     <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> addressing_gaps mentions bias management and Social Determinants of Health but no explicit bias documentation for the dataset itself; known_biases field not populated
+                    <span class="detail-label">Evidence:</span> known_biases and future_use_impacts are absent; sampling_strategies describes future balanced-cohort goals.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Diversity aspirations do not identify a bias category, observed representativeness limitation, or fairness issue.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -977,7 +1484,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> cleaning_strategies document quality checks but no anomalies field; quality assurance mentioned as ongoing
+                    <span class="detail-label">Evidence:</span> anomalies is absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> References to characterization reports and source-table flattening do not report actual anomalies, outliers, or quality findings in the dataset.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -985,27 +1504,51 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Sensitive Content and Warnings Provided
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> sensitive_elements: 4 entries (clinical/medical data with protected health information subject to HIPAA; physiological monitoring data revealing health conditions; medical imaging with de-identification; Social Determinants of Health with privacy-preserving transformations)
+                    <span class="detail-label">Evidence:</span> sensitive_elements and content_warnings are absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Clinical modality descriptions and controlled access imply a need for care but do not explicitly identify sensitive content or supply user-facing warnings.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
-                    Ethical Review Details Including Conflicts
-                    <span class="sub-element-score score-1">1/1</span>
+                    Ethical Review and Social Impact Analysis
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> human_subject_research: IRB approvals at 14 sites, community ethics focus groups, legal/ethical advisory teams, multidisciplinary expertise (law, ethics, health services, biomedical science, engineering, publications); ethical_reviews field not populated
+                    <span class="detail-label">Evidence:</span> ethical_reviews and future_use_impacts are absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Goals concerning privacy, accountability, equity, and clinical benefit do not constitute an ethical review or downstream social-impact analysis with mitigations.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> applicable
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1014,20 +1557,32 @@
 
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element None: None</div>
-                <div class="element-score score-low">4/5 (0%)</div>
+                <div class="element-title">Element 10: Cross-Platform and Community Integration</div>
+                <div class="element-score score-low">Fixed: 2/5 (40.0%)<br>N/A-adjusted: 2/5 (40.0%)</div>
             </div>
 
             <div class="sub-element">
                 <div class="sub-element-name">
                     Dataset Published on a Recognized Platform
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> CHoRUS secure enclave mentioned in license_and_use_terms, distribution_formats, and maintainers; external_resources includes NIH RePORTER, Bridge2AI program; publisher field not populated
+                    <span class="detail-label">Evidence:</span> publisher is absent, and distribution_formats identifies only a cloud enclave.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The record does not identify a specific dataset publisher, repository, or preservation service. The GitHub organization is described as hosting supporting software and documentation.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1035,13 +1590,25 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Citation and DOI for Cross-referencing
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> external_resources includes published research with DOI (http://doi:10.1007/s12028-024-02007); id field is URL not DOI; citation field not populated
+                    <span class="detail-label">Evidence:</span> Neither citation nor doi is provided; source_caveats acknowledges the absence of a dataset DOI.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The project URI identifies the dataset but does not supply the citation guidance or DOI requested by this item.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1055,7 +1622,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> OMOP Common Data Model, DICOM, WFDB/PhysioNet, OHNLP, EDF+, Persyst schemas referenced extensively; OHDSI community in external_resources; FAIR principles implied by Bridge2AI program; conforms_to field not populated
+                    <span class="detail-label">Evidence:</span> conforms_to names OMOP, DICOM, and WFDB, with additional qualified EEG representations.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The stated standards connect the data to established clinical, imaging, and waveform ecosystems.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1069,7 +1648,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> external_resources: 10 entries (CHoRUS website, GitHub org with 28 repos, Chorus_SOP documentation, developer docs, NIH RePORTER, Bridge2AI, AIM-AHEAD partnership, OHDSI community, published research, contact emails); page field present
+                    <span class="detail-label">Evidence:</span> page supplies the project landing page, and external_resources links the GitHub organization with descriptions of SOPs and supporting resources.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> The supplied links provide useful routes to project documentation and community resources.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1083,7 +1674,19 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> No related_datasets field found; Bridge2AI program mentioned but no typed relationships to other Bridge2AI datasets
+                    <span class="detail-label">Evidence:</span> related_datasets is absent.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Quality Note:</span> Links to organizational resources and software repositories do not identify related datasets or their relationship types.
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Status:</span> unknown
+                </div>
+
+                <div class="detail">
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1091,72 +1694,169 @@
         </div>
 
         <h2>Semantic Analysis</h2>
+<h3>Issues Detected</h3>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> parent_datasets, related_datasets, external_resources</div>
+<div class="detail"><span class="detail-label">Description:</span> No parent-dataset links or typed related-dataset relationships are documented.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document relevant dataset relationships with target identifiers and explicit relationship types.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> regulatory_restrictions, data_governance, license_and_use_terms</div>
+<div class="detail"><span class="detail-label">Description:</span> Controlled access is described without a confidentiality classification, applicable regulatory compliance status, or identified responsible governance committee.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> State the applicable regulatory and confidentiality framework and identify the responsible governance contact.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> license_and_use_terms, source_caveats</div>
+<div class="detail"><span class="detail-label">Description:</span> The requirement to sign an agreement does not disclose substantive dataset reuse permissions. The GitHub MIT license is explicitly outside dataset-license scope.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Provide the dataset agreement or an authoritative summary of permitted uses, redistribution, publication, and restrictions.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> variables, is_tabular, subsets, splits</div>
+<div class="detail"><span class="detail-label">Description:</span> Variable identifiers and definitions, a tabular indicator, and released split/subpopulation role flags are absent. The holdout set is only planned.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Supply a release-specific data dictionary and identify actual dataset subsets, their roles, and split definitions.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> ethical_reviews, human_subject_research, data_protection_impacts, data_governance</div>
+<div class="detail"><span class="detail-label">Description:</span> No ethics review, applicable waiver, oversight decision, or data-protection impact assessment is documented.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document the applicable review or waiver, responsible body, decision scope, and any relevant impact assessment.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> is_deidentified, preprocessing_strategies</div>
+<div class="detail"><span class="detail-label">Description:</span> Deidentification is described as planned or in progress without a specific method.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Describe the deidentification method and its modality-specific application and validation status.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> participant_privacy, is_deidentified, distribution_formats, instances</div>
+<div class="detail"><span class="detail-label">Description:</span> Enclave controls and token-only note sharing are described without an explicit residual re-identification risk assessment.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document identification risks, risk assessment methods, and corresponding safeguards for the shared modalities.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> informed_consent, license_and_use_terms</div>
+<div class="detail"><span class="detail-label">Description:</span> Patient consent procedures or an applicable consent waiver are not documented. Training-program licensing agreements do not establish patient consent.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Describe the applicable patient consent basis or waiver, its scope, and withdrawal arrangements where relevant.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> instances, at_risk_populations, participant_compensation</div>
+<div class="detail"><span class="detail-label">Description:</span> Pediatric and neonatal intensive-care settings are included without documentation of vulnerable-population protections or compensation.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document applicable protections and state whether compensation was provided, with the relevant rationale.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> sampling_strategies, anomalies, missing_data_documentation, external_resources</div>
+<div class="detail"><span class="detail-label">Description:</span> Planned sampling and references to characterization reports do not disclose applied sampling, observed anomalies, missingness patterns, or handling strategies.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Summarize release-specific sampling, quality findings, anomalies, missing-data patterns, and handling procedures.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> version, version_access, updates, errata, source_caveats</div>
+<div class="detail"><span class="detail-label">Description:</span> No dataset version identifier, version-access procedure, completed change history, errata, or update cadence is supplied. Expansion targets do not provide these functions.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Identify the release, explain version retrieval, record dated changes or corrections, and describe the maintenance schedule.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> collection_mechanisms, data_collectors, external_resources</div>
+<div class="detail"><span class="detail-label">Description:</span> Retrospective collection and site SOP use are stated without sufficient detail on applied collection procedures or patient-record time coverage.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Describe the applied collection workflow, selection steps, contributing settings, and collection intervals, with direct protocol references.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> known_limitations, source_caveats, distribution_formats</div>
+<div class="detail"><span class="detail-label">Description:</span> Source-document caveats are supplied without an explicit assessment of limitations affecting dataset analysis and generalization.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document known analytical, coverage, measurement, and generalization limitations for the available release.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> known_biases, future_use_impacts, sampling_strategies</div>
+<div class="detail"><span class="detail-label">Description:</span> No bias categories, fairness issues, or actual representativeness limitations are documented.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Identify supported bias categories and affected populations, with evidence and mitigation guidance.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> sensitive_elements, content_warnings, instances</div>
+<div class="detail"><span class="detail-label">Description:</span> Clinical data types are listed without an explicit sensitive-content description or warning.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Describe sensitive content in the shared data and provide appropriate handling warnings.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> ethical_reviews, future_use_impacts, purposes, intended_uses</div>
+<div class="detail"><span class="detail-label">Description:</span> Privacy, equity, and clinical-benefit goals are not accompanied by ethical-review documentation or downstream social-impact analysis.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document relevant ethical findings, anticipated downstream benefits and harms, affected groups, and mitigation measures.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> publisher, distribution_formats, external_resources</div>
+<div class="detail"><span class="detail-label">Description:</span> The cloud enclave is not identified as a specific dataset publication or preservation platform, and no publisher is named.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Name the responsible dataset publisher and the hosting or preservation platform.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> citation, doi, source_caveats</div>
+<div class="detail"><span class="detail-label">Description:</span> Neither a recommended dataset citation nor a DOI is supplied.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Provide an authoritative citation and a release identifier suitable for cross-referencing.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> correctness</div>
+<div class="detail"><span class="detail-label">Severity:</span> low</div>
+<div class="detail"><span class="detail-label">Field(s):</span> external_resources</div>
+<div class="detail"><span class="detail-label">Description:</span> The external-resource address www.bridge2ai.org/chorus lacks a URL scheme. Other well-formed project and documentation URLs support the credited link items.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Record the authoritative absolute URL with its scheme.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> imputation_protocols, preprocessing_strategies, external_resources</div>
+<div class="detail"><span class="detail-label">Description:</span> The record supplies substantive preprocessing and external technical documentation but does not state whether missing-value imputation was used.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Describe applied imputation methods and validation, or explicitly state that imputation was not used.</div>
+</div>
 
         <h2>Recommendations</h2>
 
         <div class="recommendation-section">
             <h3>Recommendations</h3>
 
-            <div class="recommendation-item">Obtain DOI for dataset via appropriate repository (Zenodo, institutional, or domain-specific) to enable persistent identification and formal citation</div>
+            <div class="recommendation-item">Provide authoritative dataset reuse terms, applicable regulatory classification, and a responsible governance contact.</div>
 
-            <div class="recommendation-item">Add RRID if applicable for additional identifier support and life sciences repository integration</div>
+            <div class="recommendation-item">Document ethics review or an applicable waiver, patient consent or waiver, deidentification methods, re-identification risk, and vulnerable-population safeguards.</div>
 
-            <div class="recommendation-item">Populate version field with current version/snapshot number and implement formal versioning scheme for continuous updates</div>
+            <div class="recommendation-item">Supply a release-specific variable dictionary, actual split definitions and subset-role flags, and fuller cohort eligibility and demographic information.</div>
 
-            <div class="recommendation-item">Add version_access class documenting how users access specific dataset versions or snapshots</div>
+            <div class="recommendation-item">Report applied sampling, missingness, anomalies, known limitations, categorized biases, sensitive content, and downstream social impacts.</div>
 
-            <div class="recommendation-item">Create known_limitations field documenting: (1) ongoing collection status and completeness, (2) multi-center harmonization challenges, (3) non-random federated sampling, (4) generalizability across different ICU types, (5) variable data availability by modality (imaging/EEG in process), (6) institutional EHR system variability</div>
+            <div class="recommendation-item">Add a dataset version, recommended citation, named publication platform, version-access instructions, change history, and maintenance schedule.</div>
 
-            <div class="recommendation-item">Add known_biases field identifying: (1) academic medical center bias (14 university-affiliated centers), (2) geographic bias (US-only), (3) temporal bias (specific collection period), (4) clinical bias (ICU patients not general population)</div>
-
-            <div class="recommendation-item">Document informed_consent procedures and model for retrospective EHR collection (waiver rationale, opt-out mechanisms, institutional policies)</div>
-
-            <div class="recommendation-item">Add vulnerable_populations entry for critically ill patients with ethical considerations for this inherently vulnerable population</div>
-
-            <div class="recommendation-item">Add publisher field: 'CHoRUS Consortium / National Institutes of Health Bridge2AI Program'</div>
-
-            <div class="recommendation-item">Create formatted citation field for standard reference in publications</div>
-
-            <div class="recommendation-item">Add conforms_to field listing: OMOP Common Data Model, DICOM, WFDB (extended PhysioNet schema), OHNLP, EDF+, Persyst, OHDSI standards, FAIR principles</div>
-
-            <div class="recommendation-item">Populate conforms_to_schema with structured references to schema versions used</div>
-
-            <div class="recommendation-item">Add variables field with structured variable metadata (can reference external OMOP documentation but provide summary)</div>
-
-            <div class="recommendation-item">Add is_tabular field based on OMOP structured format</div>
-
-            <div class="recommendation-item">Add format and encoding fields for top-level dataset characteristics</div>
-
-            <div class="recommendation-item">Create is_deidentified class instance documenting de-identification methodology and privacy transformations</div>
-
-            <div class="recommendation-item">Add participant_privacy list documenting: (1) de-identification approaches, (2) controlled access model, (3) re-identification prohibition, (4) community ethics input, (5) privacy-preserving transformations</div>
-
-            <div class="recommendation-item">Create ethical_reviews list with entries for each of 14 IRB approvals including institutions and approval scope</div>
-
-            <div class="recommendation-item">Add regulatory_restrictions and confidentiality_level based on HIPAA framework and controlled access requirements</div>
-
-            <div class="recommendation-item">Add prohibited_uses field distinguishing prohibited from discouraged uses (e.g., commercial use restrictions, re-identification prohibition)</div>
-
-            <div class="recommendation-item">Add related_datasets entries with typed relationships to other Bridge2AI datasets (AI-READI, VOICE, CM4AI) and parent Bridge2AI program</div>
-
-            <div class="recommendation-item">Create software_and_tools list extracting from narratives: OHDSI tool stack, OHNLP toolkit, chorus_waveform, privacy_scan_tool, chorus-container-apps, visualization/annotation environment</div>
-
-            <div class="recommendation-item">Add anomalies field if quality issues identified during multi-center harmonization and validation</div>
-
-            <div class="recommendation-item">Add content_warnings field if sensitive clinical content requires user warnings beyond general sensitive_elements</div>
-
-            <div class="recommendation-item">Document participant_compensation (likely not applicable for retrospective collection but clarify)</div>
-
-            <div class="recommendation-item">Add was_derived_from documenting retrospective EHR extraction provenance</div>
-
-            <div class="recommendation-item">Add errata field for tracking data quality issues or corrections discovered post-release</div>
-
-            <div class="recommendation-item">Consider adding parent_datasets or hierarchical resources structure if dataset has logical subdivisions (by site, by modality, by time period)</div>
+            <div class="recommendation-item">Describe collection procedures and time coverage, clarify imputation use, and provide authoritative absolute protocol and documentation URLs.</div>
 
         </div>
 
         <div class="timestamp">
-            Generated on 2026-01-13 16:57:40 using Bridge2AI Data Sheets Schema
+            Rendered using Datasheets for Datasets
         </div>
     </div>
 </body>
