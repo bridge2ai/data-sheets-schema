@@ -14,14 +14,14 @@ To validate evaluations against the schema, run:
   poetry run python scripts/validate_evaluation_schema.py
 """
 import json
+from html import escape
 from pathlib import Path
-from datetime import datetime
 from data_sheets_schema.constants import RUBRIC20_MAX_SCORE
 from data_sheets_schema.semantic_comparison import ScoreBases, score_bases
 from data_sheets_schema.rendering.normalization import for_rendering
 
 
-def generate_evaluation_html(eval_data, output_path):
+def generate_evaluation_html(eval_data, output_path, *, source_path=None):
     """Generate HTML from rubric20 evaluation JSON data"""
 
     eval_data = for_rendering(eval_data)
@@ -34,6 +34,22 @@ def generate_evaluation_html(eval_data, output_path):
     timestamp = eval_data.get("evaluation_timestamp", "N/A")
     model_info = eval_data.get("model", {})
     overall = eval_data.get("overall_score", {})
+    temperature = model_info.get("temperature", "N/A")
+    temperature = "Not exposed" if temperature is None else str(temperature)
+    provenance = [("Record Label", eval_data.get("label")),
+                  ("Instrument ID", eval_data.get("instrument_id"))]
+    if source_path is not None:
+        source = Path(source_path).resolve()
+        try:
+            source_label = source.relative_to(Path(__file__).resolve().parents[3]).as_posix()
+        except ValueError:
+            source_label = Path(source_path).name
+        provenance.append(("Evaluation JSON", source_label))
+    provenance.append(("Temperature Note", model_info.get("temperature_note")))
+    provenance_html = "".join(
+        f'<div class="metadata-item"><div class="metadata-label">{label}</div>'
+        f'<div class="metadata-value">{escape(str(value))}</div></div>'
+        for label, value in provenance if value is not None)
 
     bases = score_bases(eval_data, RUBRIC20_MAX_SCORE)
     fixed_label, adjusted_label = bases.labels()
@@ -52,7 +68,7 @@ def generate_evaluation_html(eval_data, output_path):
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rubric20-Semantic Evaluation: {project}</title>
+    <title>Rubric20-Semantic Evaluation: {escape(str(project))}</title>
     <style>
         * {{
             margin: 0;
@@ -131,6 +147,7 @@ def generate_evaluation_html(eval_data, output_path):
         .metadata-value {{
             font-weight: 500;
             color: #2c3e50;
+            overflow-wrap: anywhere;
         }}
 
         .score-card {{
@@ -400,28 +417,29 @@ def generate_evaluation_html(eval_data, output_path):
             <div class="metadata-grid">
                 <div class="metadata-item">
                     <div class="metadata-label">Project</div>
-                    <div class="metadata-value">{project}</div>
+                    <div class="metadata-value">{escape(str(project))}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">D4D File</div>
-                    <div class="metadata-value">{Path(d4d_file).name}</div>
+                    <div class="metadata-value">{escape(Path(d4d_file).name)}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluator Model</div>
-                    <div class="metadata-value">{model_info.get('name', 'Unknown')}</div>
+                    <div class="metadata-value">{escape(str(model_info.get('name', 'Unknown')))}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Rubric Type</div>
-                    <div class="metadata-value">{rubric}</div>
+                    <div class="metadata-value">{escape(str(rubric))}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Temperature</div>
-                    <div class="metadata-value">{model_info.get('temperature', 'N/A')}</div>
+                    <div class="metadata-value">{escape(temperature)}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluation Date</div>
-                    <div class="metadata-value">{timestamp}</div>
+                    <div class="metadata-value">{escape(str(timestamp))}</div>
                 </div>
+                {provenance_html}
             </div>
         </div>
 
@@ -452,7 +470,7 @@ def generate_evaluation_html(eval_data, output_path):
         html += f"""
             <div class="category-card">
                 <div class="category-header">Category</div>
-                <div class="category-title">{cat_name}</div>
+                <div class="category-title">{escape(str(cat_name))}</div>
                 <div class="category-score">{fixed_category}</div>
                 <div class="category-percentage">{adjusted_category}</div>
             </div>
@@ -472,7 +490,7 @@ def generate_evaluation_html(eval_data, output_path):
         questions = cat.get('questions', [])
         html += f"""
         <div class="category-section">
-            <h3>{cat_name}</h3>
+            <h3>{escape(str(cat_name))}</h3>
 """
 
         for q in questions:
@@ -507,16 +525,16 @@ def generate_evaluation_html(eval_data, output_path):
             <div class="question">
                 <div class="question-header">
                     <div class="question-title">
-                        <span class="question-number">Q{q_num}.</span>
-                        {q_text}
-                        <span class="badge badge-success">{q_type}</span>
+                        <span class="question-number">Q{escape(str(q_num))}.</span>
+                        {escape(str(q_text))}
+                        <span class="badge badge-success">{escape(str(q_type))}</span>
                     </div>
-                    <div class="question-score {score_class}">{q_score_label}</div>
+                    <div class="question-score {score_class}">{escape(q_score_label)}</div>
                 </div>
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">{justification}</div>
+                        <div class="detail-content">{escape(str(justification))}</div>
                     </div>
 """
 
@@ -524,7 +542,7 @@ def generate_evaluation_html(eval_data, output_path):
                 html += f"""
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">{evidence}</div>
+                        <div class="detail-content">{escape(str(evidence))}</div>
                     </div>
 """
 
@@ -532,7 +550,17 @@ def generate_evaluation_html(eval_data, output_path):
                 html += f"""
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">{semantic_analysis}</div>
+                        <div class="detail-content">{escape(str(semantic_analysis))}</div>
+                    </div>
+"""
+
+            for key, label in (("applicability_status", "Applicability Status"),
+                               ("applicability_evidence", "Applicability Evidence")):
+                if q.get(key) is not None:
+                    html += f"""
+                    <div class="detail">
+                        <span class="detail-label">{label}</span>
+                        <div class="detail-content">{escape(str(q[key]))}</div>
                     </div>
 """
 
@@ -562,7 +590,7 @@ def generate_evaluation_html(eval_data, output_path):
             status_class = "passed" if "valid" in str(value).lower() or "correct" in str(value).lower() else ""
             html += f"""
                 <div class="semantic-item {status_class}">
-                    <strong>{key.replace('_', ' ').title()}:</strong><br>{value}
+                    <strong>{escape(str(key).replace('_', ' ').title())}:</strong><br>{escape(str(value))}
                 </div>
 """
         html += """
@@ -585,7 +613,7 @@ def generate_evaluation_html(eval_data, output_path):
                 if key in ['passed', 'failed', 'warnings']:
                     html += f"""
                 <div class="semantic-item">
-                    <strong>{key.title()}:</strong> {value}
+                    <strong>{escape(str(key).title())}:</strong> {escape(str(value))}
                 </div>
 """
             html += """
@@ -604,18 +632,32 @@ def generate_evaluation_html(eval_data, output_path):
 """
             for issue in issues:
                 issue_type = issue.get('type', 'Unknown')
-                severity = issue.get('severity', 'low')
-                fields = issue.get('fields_involved', [])
-                recs = issue.get('recommendations', '')
+                severity = str(issue.get('severity', 'low'))
+                severity_class = severity if severity in {'high', 'medium', 'low'} else 'low'
+                fields = issue.get('fields_involved', issue.get('field', ''))
+                fields = ', '.join(str(field) for field in fields) if isinstance(fields, list) else str(fields)
+                recs = issue.get('recommendation')
+                if recs is None:
+                    recs = issue.get('recommendations', '')
+                if isinstance(recs, list):
+                    recommendation_html = '<ul>' + ''.join(
+                        f'<li>{escape(str(rec))}</li>' for rec in recs) + '</ul>'
+                else:
+                    recommendation_html = escape(str(recs))
+                description_html = ''
+                if issue.get('description') is not None:
+                    description_html = ('<div><strong>Description:</strong> '
+                                        + escape(str(issue['description'])) + '</div>')
 
                 html += f"""
         <div class="issue-item">
             <div class="issue-type">
-                {issue_type}
-                <span class="issue-severity severity-{severity}">{severity.upper()}</span>
+                {escape(str(issue_type))}
+                <span class="issue-severity severity-{severity_class}">{escape(severity.upper())}</span>
             </div>
-            <div><strong>Fields:</strong> {', '.join(fields) if isinstance(fields, list) else fields}</div>
-            <div><strong>Recommendation:</strong> {recs}</div>
+            <div><strong>Fields:</strong> {escape(fields)}</div>
+            {description_html}
+            <div><strong>Recommendation:</strong> {recommendation_html}</div>
         </div>
 """
 
@@ -628,7 +670,7 @@ def generate_evaluation_html(eval_data, output_path):
 """
         for strength in strengths:
             html += f"""
-            <div class="list-item strength">{strength}</div>
+            <div class="list-item strength">{escape(str(strength))}</div>
 """
         html += """
         </div>
@@ -643,7 +685,7 @@ def generate_evaluation_html(eval_data, output_path):
 """
         for weakness in weaknesses:
             html += f"""
-            <div class="list-item weakness">{weakness}</div>
+            <div class="list-item weakness">{escape(str(weakness))}</div>
 """
         html += """
         </div>
@@ -658,16 +700,16 @@ def generate_evaluation_html(eval_data, output_path):
 """
         for rec in recommendations:
             html += f"""
-            <div class="list-item recommendation">{rec}</div>
+            <div class="list-item recommendation">{escape(str(rec))}</div>
 """
         html += """
         </div>
 """
 
     # Close HTML
-    html += f"""
+    html += """
         <div class="timestamp">
-            Generated on {datetime.now().strftime("%Y-%m-%d %H:%M:%S")} using Datasheets for Datasets
+            Rendered using Datasheets for Datasets
         </div>
     </div>
 </body>
@@ -690,7 +732,7 @@ def render_evaluation_file(input_file, output_path):
     with open(input_path, 'r', encoding='utf-8') as f:
         eval_data = json.load(f)
 
-    return generate_evaluation_html(eval_data, html_output_path)
+    return generate_evaluation_html(eval_data, html_output_path, source_path=input_path)
 
 
 

@@ -3,22 +3,51 @@
 Render rubric10-semantic evaluation JSON files to HTML
 """
 import json
+from html import escape
 from pathlib import Path
-from datetime import datetime
 from data_sheets_schema.semantic_comparison import ScoreBases, score_bases
 from data_sheets_schema.rendering.normalization import for_rendering
 
 
-def generate_evaluation_html(eval_data, output_path):
+def _text(value):
+    """Display source values as text, including legacy lists of fields."""
+    if isinstance(value, (list, tuple)):
+        return ", ".join(_text(item) for item in value)
+    return escape(str(value))
+
+
+def _source_label(source_path):
+    """Keep repository provenance without exposing an external absolute path."""
+    path = Path(source_path)
+    try:
+        return path.resolve().relative_to(Path(__file__).resolve().parents[3]).as_posix()
+    except ValueError:
+        return path.name
+
+
+def _sub_element(sub, name):
+    """Normalize old layouts without dropping current evidence or qualifications."""
+    return {
+        **sub,
+        "name": name,
+        "fields": sub.get("fields_found", sub.get("fields", sub.get("field", []))),
+        "score": sub.get("score", 0),
+        "rationale": sub.get("rationale", "N/A"),
+        "semantic_notes": sub.get("semantic_note", sub.get("semantic_notes", "")),
+    }
+
+
+def generate_evaluation_html(eval_data, output_path, *, source_path=None):
     """Generate HTML from evaluation JSON data"""
 
     eval_data = for_rendering(eval_data)
+    model = eval_data.get("model") or {}
     metadata = eval_data.get("evaluation_metadata") or {
         "dataset_id": eval_data.get("project", "Unknown"),
         "method": eval_data.get("method", "Unknown"),
-        "evaluator": eval_data.get("model", {}).get("name", "Unknown"),
+        "evaluator": model.get("name", "Unknown"),
         "rubric_type": eval_data.get("rubric", "rubric10"),
-        "temperature": eval_data.get("model", {}).get("temperature", "N/A"),
+        "temperature": model.get("temperature", "N/A"),
         "evaluation_timestamp": eval_data.get("evaluation_timestamp", "Unknown"),
     }
     element_scores = eval_data.get("element_scores", eval_data.get("elements", []))
@@ -27,6 +56,19 @@ def generate_evaluation_html(eval_data, output_path):
     semantic.setdefault("strengths", assessment.get("strengths", []))
     semantic.setdefault("weaknesses", assessment.get("weaknesses", []))
     recommendations = eval_data.get("recommendations", assessment.get("recommendations", {}))
+    temperature = metadata.get("temperature", model.get("temperature", "N/A"))
+    temperature = "Not exposed" if temperature is None else temperature
+    header_details = [
+        ("Record Label", eval_data.get("label", metadata.get("label"))),
+        ("Instrument ID", eval_data.get("instrument_id", metadata.get("instrument_id"))),
+        ("Evaluation JSON", _source_label(source_path) if source_path is not None else None),
+        ("Temperature Note", metadata.get("temperature_note", model.get("temperature_note"))),
+    ]
+    extra_metadata = "".join(
+        f'<div class="metadata-item"><div class="metadata-label">{label}</div>'
+        f'<div class="metadata-value">{_text(value)}</div></div>'
+        for label, value in header_details if value is not None
+    )
 
     bases = score_bases(eval_data, 50)
     fixed_label, adjusted_label = bases.labels()
@@ -37,7 +79,7 @@ def generate_evaluation_html(eval_data, output_path):
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rubric10-Semantic Evaluation: {metadata.get('dataset_id', 'Unknown')}</title>
+    <title>Rubric10-Semantic Evaluation: {_text(metadata.get('dataset_id', 'Unknown'))}</title>
     <style>
         * {{
             margin: 0;
@@ -110,6 +152,7 @@ def generate_evaluation_html(eval_data, output_path):
         .metadata-value {{
             font-weight: 500;
             color: #2c3e50;
+            overflow-wrap: anywhere;
         }}
 
         .score-card {{
@@ -312,28 +355,29 @@ def generate_evaluation_html(eval_data, output_path):
             <div class="metadata-grid">
                 <div class="metadata-item">
                     <div class="metadata-label">Dataset</div>
-                    <div class="metadata-value">{metadata.get('dataset_id', 'Unknown')}</div>
+                    <div class="metadata-value">{_text(metadata.get('dataset_id', 'Unknown'))}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Generation Method</div>
-                    <div class="metadata-value">{metadata.get('method', 'Unknown')}</div>
+                    <div class="metadata-value">{_text(metadata.get('method', 'Unknown'))}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluator</div>
-                    <div class="metadata-value">{metadata.get('evaluator', 'Unknown')}</div>
+                    <div class="metadata-value">{_text(metadata.get('evaluator', 'Unknown'))}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Rubric Type</div>
-                    <div class="metadata-value">{metadata.get('rubric_type', 'Unknown')}</div>
+                    <div class="metadata-value">{_text(metadata.get('rubric_type', 'Unknown'))}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Temperature</div>
-                    <div class="metadata-value">{metadata.get('temperature', 'N/A')}</div>
+                    <div class="metadata-value">{_text(temperature)}</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluation Date</div>
-                    <div class="metadata-value">{metadata.get('evaluation_timestamp', 'Unknown')}</div>
+                    <div class="metadata-value">{_text(metadata.get('evaluation_timestamp', 'Unknown'))}</div>
                 </div>
+                {extra_metadata}
             </div>
         </div>
 
@@ -367,13 +411,7 @@ def generate_evaluation_html(eval_data, output_path):
                             # Extract sub-element name from key (e.g., "1.1_persistent_identifier" -> "Persistent Identifier")
                             sub_name = sub_key.split('_', 1)[1].replace('_', ' ').title() if '_' in sub_key else sub_key.replace('_', ' ').title()
 
-                            sub_element_scores.append({
-                                'name': sub_name,
-                                'fields': sub_value.get('field', sub_value.get('fields', [])),  # Handle both 'field' and 'fields'
-                                'score': sub_value.get('score', 0),
-                                'rationale': sub_value.get('rationale', 'N/A'),
-                                'semantic_notes': sub_value.get('semantic_note', sub_value.get('semantic_notes', ''))  # Handle both variants
-                            })
+                            sub_element_scores.append(_sub_element(sub_value, sub_name))
 
                 element_list.append({
                     'element_id': elem_num,
@@ -409,25 +447,13 @@ def generate_evaluation_html(eval_data, output_path):
                 # Format: sub_elements is an array
                 for sub in sub_elem:
                     if isinstance(sub, dict):
-                        converted_subs.append({
-                            'name': sub.get('name', ''),
-                            'fields': sub.get('fields_found', sub.get('fields', sub.get('field', []))),
-                            'score': sub.get('score', 0),
-                            'rationale': sub.get('evidence', sub.get('rationale', 'N/A')),
-                            'semantic_notes': sub.get('semantic_note', sub.get('semantic_notes', ''))
-                        })
+                        converted_subs.append(_sub_element(sub, sub.get('name', '')))
             elif isinstance(sub_elem, dict):
                 # Already handled in dict conversion above, but check again for hybrid formats
                 for sub_key, sub_value in sorted(sub_elem.items()):
                     if isinstance(sub_value, dict):
                         sub_name = sub_key.split('_', 1)[1].replace('_', ' ').title() if '_' in sub_key else sub_key.replace('_', ' ').title()
-                        converted_subs.append({
-                            'name': sub_name,
-                            'fields': sub_value.get('field', sub_value.get('fields', [])),
-                            'score': sub_value.get('score', 0),
-                            'rationale': sub_value.get('rationale', 'N/A'),
-                            'semantic_notes': sub_value.get('semantic_note', sub_value.get('semantic_notes', ''))
-                        })
+                        converted_subs.append(_sub_element(sub_value, sub_name))
 
             element['sub_element_scores'] = converted_subs
 
@@ -451,13 +477,14 @@ def generate_evaluation_html(eval_data, output_path):
         html += f"""
         <div class="element">
             <div class="element-header">
-                <div class="element-title">Element {element.get('element_id')}: {element.get('element_name')}</div>
+                <div class="element-title">Element {_text(element.get('element_id'))}: {_text(element.get('element_name'))}</div>
                 <div class="element-score {score_class}">{fixed_element}<br>{adjusted_element}</div>
             </div>
 """
 
         # Add sub-elements
-        for sub in element.get('sub_element_scores', []):
+        for raw_sub in element.get('sub_element_scores', []):
+            sub = _sub_element(raw_sub, raw_sub.get('name', ''))
             score = sub.get('score', 0)
             score_class = f"score-{score}"
             score_label = "N/A (excluded)" if score is None else f"{score}/1"
@@ -468,21 +495,31 @@ def generate_evaluation_html(eval_data, output_path):
             html += f"""
             <div class="sub-element">
                 <div class="sub-element-name">
-                    {sub.get('name')}
+                    {_text(sub.get('name'))}
                     <span class="sub-element-score {score_class}">{score_label}</span>
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Fields:</span> {', '.join(fields)}
+                    <span class="detail-label">Fields:</span> {_text(fields)}
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Rationale:</span> {sub.get('rationale', 'N/A')}
+                    <span class="detail-label">{'Evidence' if 'evidence' in sub else 'Rationale'}:</span> {_text(sub.get('evidence', sub.get('rationale', 'N/A')))}
+                </div>
+"""
+
+            for key, label in (("quality_note", "Quality Note"),
+                               ("applicability_status", "Applicability Status"),
+                               ("applicability_evidence", "Applicability Evidence")):
+                if key in sub:
+                    html += f"""
+                <div class="detail">
+                    <span class="detail-label">{label}:</span> {_text(sub[key])}
                 </div>
 """
 
             if sub.get('semantic_notes'):
                 html += f"""
                 <div class="detail">
-                    <span class="detail-label">Semantic Notes:</span> {sub.get('semantic_notes')}
+                    <span class="detail-label">Semantic Notes:</span> {_text(sub.get('semantic_notes'))}
                 </div>
 """
 
@@ -499,6 +536,27 @@ def generate_evaluation_html(eval_data, output_path):
         <h2>Semantic Analysis</h2>
 """
 
+    # Current semantic issue records, alongside the older semantic sections.
+    if semantic.get("issues_detected"):
+        html += "<h3>Issues Detected</h3>\n"
+        for issue in semantic["issues_detected"]:
+            html += '<div class="semantic-issue">\n'
+            if isinstance(issue, dict):
+                details = (
+                    ("Type", issue.get("type")),
+                    ("Severity", issue.get("severity")),
+                    ("Field(s)", issue.get("field", issue.get("fields_involved", issue.get("fields")))),
+                    ("Description", issue.get("description")),
+                    ("Recommendation", issue.get("recommendation", issue.get("recommendations"))),
+                )
+                for label, value in details:
+                    if value is not None:
+                        html += (f'<div class="detail"><span class="detail-label">{label}:</span> '
+                                 f'{_text(value)}</div>\n')
+            else:
+                html += f"<p>{_text(issue)}</p>\n"
+            html += "</div>\n"
+
     # Identifier validation
     if 'identifier_validation' in semantic:
         id_val = semantic['identifier_validation']
@@ -511,7 +569,7 @@ def generate_evaluation_html(eval_data, output_path):
             if isinstance(value, str):
                 html += f"""
                 <div class="validation-item">
-                    <strong>{key}:</strong><br>{value}
+                    <strong>{_text(key)}:</strong><br>{_text(value)}
                 </div>
 """
         html += """
@@ -538,7 +596,7 @@ def generate_evaluation_html(eval_data, output_path):
 """
                 for gap in gaps[priority]:
                     html += f"""
-            <li class="gap-item {priority_class}">{gap}</li>
+            <li class="gap-item {priority_class}">{_text(gap)}</li>
 """
                 html += """
         </ul>
@@ -555,7 +613,7 @@ def generate_evaluation_html(eval_data, output_path):
 """
         for strength in strengths_list[:10]:  # Top 10
             html += f"""
-            <li class="gap-item strength">{strength}</li>
+            <li class="gap-item strength">{_text(strength)}</li>
 """
         html += """
         </ul>
@@ -568,7 +626,7 @@ def generate_evaluation_html(eval_data, output_path):
 """
         for weakness in weaknesses_list[:10]:  # Top 10
             html += f"""
-            <li class="gap-item weakness">{weakness}</li>
+            <li class="gap-item weakness">{_text(weakness)}</li>
 """
         html += """
         </ul>
@@ -591,7 +649,7 @@ def generate_evaluation_html(eval_data, output_path):
 """
             for rec in recommendations:
                 html += f"""
-            <div class="recommendation-item">{rec}</div>
+            <div class="recommendation-item">{_text(rec)}</div>
 """
             html += """
         </div>
@@ -607,16 +665,16 @@ def generate_evaluation_html(eval_data, output_path):
 """
                     for rec in recommendations[priority]:
                         html += f"""
-            <div class="recommendation-item {priority}">{rec}</div>
+            <div class="recommendation-item {priority}">{_text(rec)}</div>
 """
                     html += """
         </div>
 """
 
     # Close HTML
-    html += f"""
+    html += """
         <div class="timestamp">
-            Generated on {datetime.now().strftime("%Y-%m-%d %H:%M:%S")} using Datasheets for Datasets
+            Rendered using Datasheets for Datasets
         </div>
     </div>
 </body>
@@ -639,7 +697,7 @@ def render_evaluation_file(input_file, output_path):
     with open(input_path, 'r', encoding='utf-8') as f:
         eval_data = json.load(f)
 
-    return generate_evaluation_html(eval_data, html_output_path)
+    return generate_evaluation_html(eval_data, html_output_path, source_path=input_path)
 
 
 
