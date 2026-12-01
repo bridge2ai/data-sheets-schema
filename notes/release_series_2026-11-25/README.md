@@ -65,7 +65,7 @@ replicate numbers, and each provenance record's `repo.resource_root` names the d
   for its phrase) (`scripts/adhoc/write_ai_readi_rep1_values_without_receipt_20261201.py`).
   On the review rows `bundle_lines` lists every line the evidence mentions, including any it
   cites against a value. `as_written`, on the lead's rows only, is yes when the value
-  (underscores read as spaces) is a substring of a cited line.
+  (underscores read as spaces, case and spacing ignored) is a substring of a cited line.
 
 The transcripts (about 60 MB) stay in the launch worktrees and are not committed.
 

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Print the values of the slots the VOICE content reviews charged, for replicates 1, 2 and 3 side by side.
+"""Print the slots the VOICE rep2-against-rep3 comparison names, for replicates 1, 2 and 3.
+
+Those are the slots the rep2 and rep3 content reviews charged, and the tool name of README
+item 8 (machine_annotation_tools), which no review charged. rep1's two charged slots (rules
+07 and 29) are not printed. It prints selected fields of each entry, and an absent slot prints
+as [] or null, like an empty one.
 
 Purpose: the owner asked on 2026-12-01 about VOICE rep2's versions_available (it lists 1.1,
 whose files the source says are no longer available). Under the content-review rule of

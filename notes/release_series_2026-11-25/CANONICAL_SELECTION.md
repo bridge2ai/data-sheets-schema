@@ -233,33 +233,37 @@ under `data/evaluation_repeats/` (issue 6494). For the two amendments already in
 (labels 2026-09-01, generic v7) it did list their rubric evaluations.
 
 No note was added to the page. The page shows the list and then `version_details`, whose
-fourth sentence says that the files of 1.1 are no longer available. If a note is wanted, PR 6486's marking and verifying scripts are the
-precedent.
+fourth sentence says that the files of 1.1 are no longer available. If a note is wanted,
+PR 6486's marking and verifying scripts are the precedent.
 
 **Open for the owner's ruling: does this finding count against rep2?** VOICE's pick was rep2
 over rep3 by label (70 populated slots each). rep1 lists 1.1 the same way as rep2; rep3 lists
-it with "the files for this version are no longer available". Under the content-review rule
-of `notes/score_selection_policy_2026-11-26.md` the finding may therefore count against rep2,
-but only by the owner's ruling. The lead recommends that it not move the pick (the values
-compared are printed by `scripts/adhoc/compare_voice_release_replicates_charged_slots_20261201.py`):
+it with "the files for this version are no longer available". Because rep3, the replicate rep2
+tied with, differs, the finding may count against rep2 under the content-review rule of
+`notes/score_selection_policy_2026-11-26.md`, but only by the owner's ruling. The lead
+recommends that it not move the pick (the values compared are printed by
+`scripts/adhoc/compare_voice_release_replicates_charged_slots_20261201.py`):
 
 - rep3 carries differing defects of its own: its maintainer is taken from the hosting site's
-  footer (rule 21; rep2 names no maintainer), and it names the tool "OpenAI Whisper Large
-  unknown" (README, item 8, a defect seen when the records were merged, not a review
-  finding; rep2 writes "OpenAI Whisper Large").
+  footer (rule 21, a finding its reviewer called borderline; rep2 names no maintainer), and
+  it names the tool "OpenAI Whisper Large unknown" (README, item 8, a defect seen when the
+  records were merged, not a review finding; rep2 writes "OpenAI Whisper Large").
 - The other findings the two reviews charged are shared in substance. Both records state
   `language: English` and the same relationship to the pediatric dataset, and both leave out
   the roster affiliations of the feasibility article (rep3's missed chunk, and its rules 02
   and 13). rep2's two merged entries (rules 05 and 22) are in rep3 too: its
   `collection_mechanisms[0]` names both platforms in one entry, and its only subpopulation
   holds the same five dimensions in one unnamed entry; rep3's review judged both rules
-  followed.
-- The scores do not favour rep3: rep2's mean is 86.5 against 85.8, a gap below the
+  followed without citing either entry.
+- The scores do not favour rep3: rep2's mean is 86.5 against rep3's 85.8, a gap below the
   threshold, so they do not show rep2 to be better either.
 
 Merging this change records the `retain` of the value only; it is not this ruling (issue
-6495). The owner's ruling, when made, is recorded here, and in VOICE's selection block if the
-mark is recorded again, as the policy says.
+6495). A ruling moves no mark by itself: `d4d runs select` takes owner rulings only with
+`--score-policy score_gap_v1` and records them "without automatic ranking effects", and that
+rule, like the label rule, picks rep2. No registered command would mark rep3 (issue 6497).
+The owner's ruling, when made, is recorded here, and in VOICE's selection block only if the
+owner authorizes re-recording the mark under `score_gap_v1`.
 
 **AI_READI keeps rep1.**
 
