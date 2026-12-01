@@ -6,10 +6,11 @@ canonical. Its provenance lists 39 receiptable values without a receipt; its con
 review sampled 25 of them. This script lists the other values with the lines of the
 bundle the record hashed that mention them, so that a person can judge support. It
 judges nothing itself.
-Inputs: the repository root (default "."), and the series label.
+Inputs: the repository root (default "."), and a full run label (default the rep1 label);
+the AI_READI record paths are fixed.
 Outputs: TSV on stdout (path, value, entry context, exact-match lines, candidate lines)
 and a JSON summary on stderr (bundle basis, counts).
-Serves: the release-series decisions PR of 2026-12-01 (VOICE versions_available, AI_READI pick).
+Serves: PR 6491 (VOICE versions_available, AI_READI pick); issue 6490 is its companion.
 Date: 2026-12-01.
 """
 
@@ -81,7 +82,7 @@ def main():
         context = ""
         if isinstance(parent, dict):
             context = " | ".join(f"{k}={str(v)[:160]}" for k, v in parent.items()
-                                 if k not in path.rsplit(".", 1)[-1] and isinstance(v, (str, bool, int)))[:400]
+                                 if k != path.rsplit(".", 1)[-1] and isinstance(v, (str, bool, int)))[:400]
         target = norm(value)
         exact = [str(n + 1) for n, line in enumerate(low) if target and target in line] if not isinstance(value, bool) else []
         tokens = [t for t in re.findall(r"[a-z0-9][a-z0-9-]{3,}", target) if t not in STOP]

@@ -779,13 +779,16 @@ dispositions:
 - item: rule-01
   verdict: violated
   disposition: retain
-  note: 'Lead''s recommendation of 2026-12-01, pending the owner''s merge of the change
-    that records it. Finding: versions_available lists 1.1, whose files the source
-    says are no longer available (bundle line 3829). Retained as generated: this record''s
-    version_details already says that the files of version 1.1 are no longer available;
-    the six rubric scorings, the content review and the receipts describe these bytes;
-    both sibling replicates also list 1.1 (rep3 says in its entry that the files are
-    gone). The amend route cannot remove or change one item of a list of scalars (issue
-    6490).'
-  at: '2026-12-01T07:57:42+00:00'
+  note: 'Lead''s disposition of 2026-12-01, made at the owner''s request; it takes
+    effect with the owner''s merge of PR 6491. The finding stands: versions_available
+    lists 1.1, whose files the source says are no longer available (bundle line 3829).
+    The value is retained because no recorded route can make this edit today: an item
+    cannot be removed from a block list, and this item cannot be changed, because
+    the text 1.1 occurs four times in the full record and the quoted form fails the
+    value check (issue 6490). The page shows the list beside version_details, which
+    says that the files of 1.1 are no longer available. Whether the finding counts
+    against this replicate in its tie with rep3, which marks 1.1 as unavailable, is
+    for the owner to rule (the release series'' CANONICAL_SELECTION.md, Questions
+    of 2026-12-01).'
+  at: '2026-12-01T09:45:21+00:00'
   recorded_by: d4d review disposition
