@@ -9,6 +9,7 @@ import shutil
 import yaml
 import json
 import html
+import re
 from datetime import datetime
 from jinja2 import Template, Environment
 from pathlib import Path
@@ -78,6 +79,7 @@ class HumanReadableRenderer:
 
     def _is_required_field(self, field_name, context_class=None):
         """Check if a field is required based on schema information"""
+        field_name = str(field_name)  # a key that is not text is no schema field, and must not stop the page
         if not self.schema_info:
             # Default: only 'id' is considered required if no schema info
             return field_name.lower() == 'id'
@@ -99,7 +101,7 @@ class HumanReadableRenderer:
         
         def get_section_for_key(key):
             """Determine which D4D section a key belongs to"""
-            key_lower = key.lower()
+            key_lower = str(key).lower()
             
             # Motivation keywords
             if any(word in key_lower for word in ['purpose', 'goal', 'objective', 'motivation', 'funding', 'funder', 'grantor', 'grant']):
@@ -153,12 +155,16 @@ class HumanReadableRenderer:
         # Process the data structure
         if isinstance(data, dict):
             for key, value in data.items():
-                if key == "DatasetCollection" and isinstance(value, dict) and "resources" in value:
-                    # Special handling for DatasetCollection resources
-                    for resource in value.get("resources", []):
+                if key == "DatasetCollection" and isinstance(value, dict) and isinstance(value.get("resources"), list):
+                    # A collection is laid out by the fields of its resources. A resources value that
+                    # is not a list is shown like any other item, and so is an entry that is not a mapping.
+                    for resource in value["resources"]:
                         if isinstance(resource, dict):
                             for res_key, res_value in resource.items():
                                 process_item(res_key, res_value, "Dataset Resource")
+                    others = [resource for resource in value["resources"] if not isinstance(resource, dict) and self._has(resource)]
+                    if others:
+                        process_item("resources", others, "Dataset Resource")
                 else:
                     process_item(key, value)
         elif isinstance(data, list):
@@ -176,7 +182,7 @@ class HumanReadableRenderer:
         elif isinstance(value, dict):
             return self._format_dict(value)
         elif isinstance(value, list):
-            return self._format_list(value)
+            return self._format_list(value, key=key)
         elif isinstance(value, str):
             return self._format_string(value, key=key)
         elif isinstance(value, (int, float)):
@@ -186,6 +192,12 @@ class HumanReadableRenderer:
         else:
             return str(value)
     
+    def format_item(self, key, value):
+        """Format a top-level slot. A list is told its slot name, which selects its table."""
+        if isinstance(value, list):
+            return self._format_list(value, key=key)
+        return self.format_value(value)
+
     def _format_dict(self, d):
         """Format dictionary as nested definition list"""
         if not d:
@@ -199,22 +211,21 @@ class HumanReadableRenderer:
 
         return f"<dl class='nested-dict'>{''.join(items)}</dl>"
     
-    def _format_list(self, lst):
+    def _format_list(self, lst, key=""):
         """Format list as bulleted or numbered list, or as table for structured data"""
         if not lst:
             return ""
         
-        # Check if this is author/creator/contributor data that should be formatted as a table
-        if self._is_author_list(lst):
+        # People and funding entries have tables of their own, chosen by slot name
+        kind = self._table_kind(lst, key)
+        if kind == 'person':
             return self._format_author_table(lst)
-        
+        if kind == 'funding':
+            return self._format_funding_table(lst)
+
         # Check if this is demographic distribution data that should be formatted as a table
         if self._is_distribution_data(lst):
             return self._format_distribution_table(lst)
-        
-        # Check if this is funding/grant data that should be formatted as a table
-        if self._is_funding_data(lst):
-            return self._format_funding_table(lst)
         
         # Check if this is other structured data suitable for table format
         if self._is_tabular_data(lst):
@@ -232,19 +243,36 @@ class HumanReadableRenderer:
         
         return f"<{list_tag} class='formatted-list'>{''.join(items)}</{list_tag}>"
     
-    def _is_author_list(self, lst):
-        """Check if list contains author/creator/contributor data"""
-        if not lst or not isinstance(lst, list):
-            return False
-        
-        # Check if items have author-related keys
-        author_indicators = ['author', 'principal_investigator', 'creator', 'contributor', 'affiliation']
-        return any(
-            isinstance(item, dict) and 
-            any(key in str(item).lower() for key in author_indicators)
-            for item in lst
-        )
-    
+    # A table is chosen from the slot's name alone, never from the items' text
+    # or keys: a consent entry that mentions an "authorization" is not an author,
+    # and was rendered as one (#6502), and a list of works whose items have an
+    # "author" key is not a list of people. The two slot sets are the schema's
+    # multivalued slots whose range is Creator or Person, and FundingMechanism;
+    # tests/test_human_readable_tables.py compares them with the schema. A list
+    # with no mapping among its items stays a list.
+    _PERSON_LIST_SLOTS = frozenset({'creators', 'committee_members'})
+    _FUNDING_LIST_SLOTS = frozenset({'funders'})
+    # Keys under which an entry of a person table may hold the person it is about.
+    _ROLE_KEYS = ('principal_investigator', 'author', 'creator', 'contributor')
+    _ORCID = re.compile(
+        r'(?P<prefix>https?://orcid\.org/|orcid:\s*)?(?P<id>[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X])/?',
+        re.IGNORECASE)
+    _PERSON_COLUMNS = ('Name', 'Identifier', 'Affiliation', 'Details')
+    _FUNDING_COLUMNS = ('Grantor', 'Grant Name', 'Grant Number', 'Details')
+    _BLANK_CELLS = ('-', '-', '-', '')
+
+    def _table_kind(self, lst, key=""):
+        """Which table a list gets, by its slot name: 'funding', 'person' or None."""
+        if not isinstance(lst, list) or not isinstance(key, str):
+            return None
+        if not any(isinstance(item, dict) for item in lst):
+            return None
+        if key in self._FUNDING_LIST_SLOTS:
+            return 'funding'
+        if key in self._PERSON_LIST_SLOTS:
+            return 'person'
+        return None
+
     def _is_tabular_data(self, lst):
         """Check if list contains structured data suitable for table format"""
         if not lst or not isinstance(lst, list) or len(lst) < 2:
@@ -388,145 +416,302 @@ class HumanReadableRenderer:
         
         return category_names
     
-    def _is_funding_data(self, lst):
-        """Check if list contains funding/grant data"""
-        if not lst or not isinstance(lst, list):
+    @staticmethod
+    def _has(value):
+        """Whether a record value holds anything."""
+        if isinstance(value, str):
+            return bool(value.strip())
+        return value is not None and value != [] and value != {}
+
+    def _text(self, value):
+        """A scalar from a record, escaped for HTML; empty for nothing, a blank string included."""
+        return html.escape(str(value)) if self._has(value) else ""
+
+    @classmethod
+    def _orcid_id(cls, value, bare=False):
+        """The ORCID iD that a value is, or None.
+
+        The whole value must be an orcid.org address, or "orcid:" and an iD.
+        The iD alone counts only where bare is true: the value of an orcid field.
+        """
+        if not isinstance(value, str):
+            return None
+        match = cls._ORCID.fullmatch(value.strip())
+        if not match or not (bare or match.group('prefix')):
+            return None
+        return match.group('id').upper()
+
+    @staticmethod
+    def _orcid_link(text, orcid_id):
+        """A record's text linked to the ORCID record it names; only the iD reaches the address."""
+        return f'<a href="https://orcid.org/{orcid_id}" target="_blank">{html.escape(str(text))}</a>'
+
+    def _scalars(self, *values):
+        """Whether every value holds something and none is a list or mapping."""
+        return all(self._has(value) and not isinstance(value, (dict, list)) for value in values)
+
+    def _same_name(self, first, second):
+        """Whether two names are the same text, apart from case and spacing."""
+        if not self._scalars(first, second):
             return False
-        
-        # Look for funding-related patterns
-        funding_indicators = ['grantor', 'grant', 'funding', 'funder', 'sponsor']
-        for item in lst:
-            if isinstance(item, dict):
-                # Check if the item has funding-related keys
-                item_keys = [key.lower() for key in item.keys()]
-                if any(indicator in item_keys for indicator in funding_indicators):
-                    return True
-                # Check nested structures
-                for key, value in item.items():
-                    if isinstance(value, dict):
-                        nested_keys = [k.lower() for k in value.keys()]
-                        if any(indicator in nested_keys for indicator in funding_indicators):
-                            return True
-        return False
-    
-    def _format_funding_table(self, lst):
-        """Format funding/grant data as a compact table"""
-        if not lst:
+        return ' '.join(str(first).split()).casefold() == ' '.join(str(second).split()).casefold()
+
+    def _same_id(self, first, second):
+        """Whether two identifiers are the same: equal text, or two forms of one ORCID iD."""
+        if not self._scalars(first, second):
+            return False
+        ids = self._orcid_id(str(first), bare=True), self._orcid_id(str(second), bare=True)
+        if ids[0] and ids[1]:
+            return ids[0] == ids[1]
+        return str(first).strip() == str(second).strip()
+
+    @staticmethod
+    def _dl(pairs):
+        """A definition list from (escaped label, markup) pairs; empty for none."""
+        if not pairs:
             return ""
-        
+        return "<dl class='nested-dict'>" + "".join(f"<dt>{label}</dt><dd>{inner}</dd>" for label, inner in pairs) + "</dl>"
+
+    def _details_pairs(self, mapping):
+        """(escaped label, markup) for each field of a mapping that holds something."""
+        pairs = []
+        for key, child in mapping.items():
+            inner = self._details_html(child, key=key)
+            if inner:
+                pairs.append((html.escape(self._humanize_key(key)), inner))
+        return pairs
+
+    def _details_html(self, value, key=None):
+        """Any record value as escaped HTML for a table cell, nested where the value is.
+
+        The funding and person tables name a few fields in columns. Everything
+        else an entry holds goes through here, so that a table never hides part
+        of a record (#6502). Field names and values are escaped. A value that is
+        an ORCID is linked (see _orcid_id); any other address is shown as text.
+        A boolean reads True or False, as elsewhere on the page.
+        """
+        if not self._has(value):
+            return ""
+        if isinstance(value, dict):
+            return self._dl(self._details_pairs(value))
+        if isinstance(value, list):
+            inner = [text for text in (self._details_html(child, key=key) for child in value) if text]
+            if not inner:
+                return ""
+            if not any(isinstance(child, (dict, list)) for child in value):
+                return ", ".join(inner)
+            return "<ul class='formatted-list'>" + "".join(f"<li>{text}</li>" for text in inner) + "</ul>"
+        orcid_id = self._orcid_id(value, bare=(key == 'orcid'))
+        if orcid_id:
+            return self._orcid_link(value, orcid_id)
+        return html.escape(str(value))
+
+    def _cell(self, value):
+        """A record value for a table cell: a scalar escaped, a list or mapping laid out."""
+        if isinstance(value, (dict, list)):
+            return self._details_html(value)
+        return self._text(value)
+
+    def _named_parts(self, entry):
+        """An organisation or person given as text or as an object: ("Name (id)", markup of its other fields)."""
+        if isinstance(entry, dict):
+            rest = dict(entry)
+            name, ident = rest.pop('name', None), rest.pop('id', None)
+            if isinstance(name, (dict, list)) or isinstance(ident, (dict, list)):
+                return "", self._details_html(entry)
+            label = self._text(name)
+            if self._text(ident):
+                label = f"{label} ({self._text(ident)})" if label else self._text(ident)
+            return label, self._details_html(rest)
+        if isinstance(entry, list):
+            return "", self._details_html(entry)
+        return self._text(entry), ""
+
+    def _named_html(self, value):
+        """One or several organisations or people, one per line, the other fields of each beneath it."""
+        parts = []
+        for entry in (value if isinstance(value, list) else [value]):
+            label, extra = self._named_parts(entry)
+            if label or extra:
+                parts.append(label + extra)
+        return "<br>".join(parts)
+
+    def _identifier_html(self, ident, orcid=None):
+        """An entry's identifier cell: its id, and its orcid field where that says more. An ORCID is linked."""
+        orcid_id = self._orcid_id(orcid, bare=True)
+        cells = []
+        if self._has(ident):
+            ident_orcid = self._orcid_id(ident)
+            if ident_orcid is None and orcid_id is not None and self._orcid_id(ident, bare=True) == orcid_id:
+                ident_orcid = orcid_id  # an iD alone, which the orcid field confirms
+            cells.append(self._orcid_link(ident, ident_orcid) if ident_orcid else self._cell(ident))
+            if (ident_orcid is not None and ident_orcid == orcid_id) or self._same_id(ident, orcid):
+                orcid = None  # the orcid field repeats the identifier
+        if isinstance(orcid, (dict, list)):
+            cells.append(self._details_html(orcid, key='orcid'))
+        elif self._has(orcid):
+            cells.append(self._orcid_link(orcid, orcid_id) if orcid_id else self._text(orcid))
+        return "<br>".join(cell for cell in cells if cell)
+
+    def _table(self, columns, rows):
+        """A data table from rows of cell markup.
+
+        A column that is empty in every row is left out, except the first. An
+        empty cell shows "-", except under Details, where it shows nothing.
+        Each cell carries its column name as data-label, which the stylesheet
+        prints where it stacks the cells of a row on a narrow screen.
+        """
+        keep = [index for index in range(len(columns)) if index == 0 or any(row[index] for row in rows)]
+        head = "".join(f"<th>{columns[index]}</th>" for index in keep)
+        body = "".join(
+            "<tr>" + "".join(f'<td data-label="{columns[index]}">{row[index] or self._BLANK_CELLS[index]}</td>'
+                             for index in keep) + "</tr>"
+            for row in rows)
+        return f'<table class="data-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+
+    def _format_funding_table(self, lst):
+        """Funding entries as a table that shows every field, one row per grant.
+
+        Reads the current shape (a grantor given as text and a list of grants,
+        D4D_Motivation since #360) and the older one (a grantor object and one
+        grant object). Every row of an entry that has a grantor names it, so
+        that a row still says who funds it where the stylesheet stacks rows on
+        a narrow screen.
+        Whatever else the funder entry holds is beneath the grantor in its
+        first row, and a grant's other fields are in Details. An entry with no
+        grantor is shown under its own name. A grant with no grant_number shows
+        its id in that column, and a grant given as text is shown there too.
+        """
         rows = []
         for item in lst:
-            if isinstance(item, dict):
-                # Extract funding information
-                grantor_name = ""
-                grantor_id = ""
-                grant_name = ""
-                grant_id = ""
-                grant_number = ""
-                
-                # Check for grantor information
-                if 'grantor' in item:
-                    grantor = item['grantor']
-                    if isinstance(grantor, dict):
-                        grantor_name = grantor.get('name', '')
-                        grantor_id = grantor.get('id', '')
-                
-                # Check for grant information
-                if 'grant' in item:
-                    grant = item['grant']
-                    if isinstance(grant, dict):
-                        grant_name = grant.get('name', '')
-                        grant_id = grant.get('id', '')
-                        grant_number = grant.get('grant_number', '')
-                
-                # Create row with available information
-                row = [
-                    grantor_name or grantor_id or "-",
-                    grant_name if grant_name and grant_name != "Not specified" else "-",
-                    grant_number or grant_id or "-"
-                ]
-                rows.append(row)
-        
+            if not self._has(item):
+                continue
+            if not isinstance(item, dict):
+                rows.append([self._cell(item), "", "", ""])
+                continue
+            rest = dict(item)
+            grantor = rest.pop('grantor', None)
+            grants = []
+            for key in ('grants', 'grant'):
+                value = rest.pop(key, None)
+                if isinstance(value, list):
+                    grants.extend(value)
+                elif self._has(value):
+                    grants.append(value)
+            grants = [grant for grant in grants if self._has(grant)]
+            if not self._has(grantor):
+                grantor = rest.pop('name', None)  # the entry's own name stands for a missing grantor
+            label, extra = self._named_parts(grantor)
+            label = f"<strong>{label}</strong>" if label else ""
+            other = self._details_html(rest)
+            first = (label or ("" if extra or not other else "-")) + extra + other
+            again = label or extra
+            for index, grant in enumerate(grants or [None]):
+                if isinstance(grant, dict):
+                    grant_rest = dict(grant)
+                    name = grant_rest.pop('name', None)
+                    number = grant_rest.pop('grant_number', None)
+                    if not self._has(number):
+                        number = grant_rest.pop('id', None)
+                    cells = [self._cell(name), self._cell(number), self._details_html(grant_rest)]
+                elif isinstance(grant, list):
+                    cells = ["", "", self._details_html(grant)]
+                else:
+                    cells = ["", self._text(grant), ""]
+                rows.append([first if index == 0 else again] + cells)
+
         if not rows:
             return self._format_list_fallback(lst)
-        
-        # Generate table HTML
-        table_html = '<table class="data-table"><thead><tr>'
-        table_html += '<th>Grantor</th><th>Grant Name</th><th>Grant Number</th>'
-        table_html += '</tr></thead><tbody>'
-        
-        for row in rows:
-            table_html += '<tr>'
-            for cell in row:
-                table_html += f'<td>{cell}</td>'
-            table_html += '</tr>'
-        
-        table_html += '</tbody></table>'
-        return table_html
-    
+        return self._table(self._FUNDING_COLUMNS, rows)
+
     def _format_author_table(self, lst):
-        """Format author/contributor data as a compact table"""
-        if not lst:
-            return ""
-        
+        """People or organisations as a table that shows every field of each entry.
+
+        Name, identifier and affiliation have columns, and whatever else an
+        entry holds is in Details. Under a role key (principal_investigator,
+        author, creator, contributor) an entry may hold a person. Where that
+        person is the entry's own (the entry has no name, or the person has the
+        entry's name or id), the person's name, identifier and affiliation fill
+        the columns the entry leaves empty, what merely repeats the entry is
+        left out, and Details says which role it was. Where the person stands
+        for an entry without a name, the Identifier column is the person's (it
+        is empty for a person given as text), and an identifier of the entry's
+        own stays in Details. Any other role person stays in Details whole,
+        and so does a role given as text that names someone else. Names are compared apart from case and
+        spacing, so a name written with an initial or a title is another
+        person here; identifiers are compared as written, two forms of one
+        ORCID iD counting as the same, and no check is made that a shared
+        identifier is a real one.
+        """
         rows = []
         for item in lst:
-            if isinstance(item, dict):
-                role = ""
-                name = ""
-                orcid = ""
-                affiliation = ""
-                
-                # Extract role and person info
-                if 'principal_investigator' in item:
-                    role = "Principal Investigator"
-                    person_info = item['principal_investigator']
-                elif 'author' in item:
-                    role = "Author"
-                    person_info = item['author']
-                elif 'creator' in item:
-                    role = "Creator"
-                    person_info = item['creator']
+            if not self._has(item):
+                continue
+            if not isinstance(item, dict):
+                rows.append([self._cell(item), "", "", ""])
+                continue
+            rest = dict(item)
+            name = rest.pop('name', None)
+            if not self._has(name):
+                name = None
+            ident, role = None, None
+            for role_key in self._ROLE_KEYS:
+                person = rest.get(role_key)
+                if isinstance(person, str):
+                    if not person.strip() or not (name is None or self._same_name(name, person)):
+                        continue
+                    if name is None:
+                        name, ident = person, {}  # no identifier is known for a person given as text
+                    del rest[role_key]
+                elif isinstance(person, dict):
+                    stands_for_entry = name is None and self._has(person.get('name'))
+                    if not (stands_for_entry or self._same_name(name, person.get('name'))
+                            or self._same_id(rest.get('id'), person.get('id'))):
+                        continue
+                    person = dict(person)
+                    if stands_for_entry:
+                        name = person.pop('name')
+                        ident = {field: person.pop(field) for field in ('id', 'orcid') if self._has(person.get(field))}
+                        for field in ('id', 'orcid'):
+                            if not self._has(rest.get(field)) or self._same_id(rest.get(field), ident.get(field)):
+                                rest.pop(field, None)
+                    else:
+                        if self._same_name(name, person.get('name')):
+                            del person['name']
+                        ident = {field: rest.pop(field) for field in ('id', 'orcid') if self._has(rest.get(field))}
+                        for field in ('id', 'orcid'):
+                            if not self._has(person.get(field)):
+                                continue
+                            if field not in ident:
+                                ident[field] = person.pop(field)
+                            elif self._same_id(ident[field], person[field]):
+                                del person[field]
+                    if not any(self._has(rest.get(field)) for field in ('affiliation', 'affiliations')):
+                        for field in ('affiliation', 'affiliations'):
+                            if self._has(person.get(field)):
+                                rest[field] = person.pop(field)
+                    if any(self._has(value) for value in person.values()):
+                        rest[role_key] = person
+                    else:
+                        del rest[role_key]
                 else:
-                    # Try to extract directly from item
-                    person_info = item
-                    role = "Contributor"
-                
-                # Extract name and ID
-                if isinstance(person_info, dict):
-                    name = person_info.get('name', '')
-                    person_id = person_info.get('id', '')
-                    if person_id and 'orcid.org' in str(person_id):
-                        orcid_id = person_id.split('/')[-1] if '/' in person_id else person_id
-                        orcid = f'<a href="{person_id}" target="_blank">{orcid_id}</a>'
-                    elif person_id:
-                        orcid = person_id
-                elif isinstance(person_info, str):
-                    name = person_info
-                
-                # Extract affiliation
-                if 'affiliation' in item and isinstance(item['affiliation'], dict):
-                    affiliation = item['affiliation'].get('name', item['affiliation'].get('id', ''))
-                
-                rows.append([role, name, orcid or "-", affiliation or "-"])
-        
+                    continue
+                role = self._humanize_key(role_key)
+                break
+            if ident is None:
+                ident = {field: rest.pop(field) for field in ('id', 'orcid') if field in rest}
+            identifier = self._identifier_html(ident.get('id'), ident.get('orcid'))
+            affiliation = "<br>".join(
+                text for text in (self._named_html(rest.pop(field))
+                                  for field in [key for key in rest if key in ('affiliation', 'affiliations')])
+                if text)
+            pairs = ([("Role", html.escape(role))] if role else []) + self._details_pairs(rest)
+            rows.append([self._cell(name), identifier, affiliation, self._dl(pairs)])
+
         if not rows:
-            return ""
-        
-        # Generate table HTML
-        table_html = '<table class="data-table"><thead><tr>'
-        table_html += '<th>Role</th><th>Name</th><th>ORCID</th><th>Affiliation</th>'
-        table_html += '</tr></thead><tbody>'
-        
-        for row in rows:
-            table_html += '<tr>'
-            for cell in row:
-                table_html += f'<td>{cell}</td>'
-            table_html += '</tr>'
-        
-        table_html += '</tbody></table>'
-        return table_html
-    
+            return self._format_list_fallback(lst)
+        return self._table(self._PERSON_COLUMNS, rows)
+
     def _format_data_table(self, lst):
         """Format structured data as a compact table"""
         if not lst:
@@ -542,7 +727,7 @@ class HumanReadableRenderer:
             all_keys.update(item.keys())
         
         # Sort keys for consistent column order
-        keys = sorted(all_keys)
+        keys = sorted(all_keys, key=str)
         
         # Generate table HTML
         table_html = '<table class="data-table"><thead><tr>'
@@ -588,7 +773,7 @@ class HumanReadableRenderer:
         elif isinstance(value, str):
             escaped = html.escape(value)
             # Always wrap description-type fields with blue-bar styling
-            if key and key.lower() in self._DESCRIPTION_FIELDS:
+            if key and str(key).lower() in self._DESCRIPTION_FIELDS:
                 return f'<div class="long-description">{escaped}</div>' if value else ""
             if len(value) > 80:
                 return f'<div class="long-description">{escaped}</div>'
@@ -619,7 +804,7 @@ class HumanReadableRenderer:
                 return f'<a href="{s}" target="_blank">{s}</a>'
 
         # Always wrap description-type fields with blue-bar styling
-        if key and key.lower() in self._DESCRIPTION_FIELDS:
+        if key and str(key).lower() in self._DESCRIPTION_FIELDS:
             return f'<div class="long-description">{s}</div>'
 
         # Wrap other long strings
@@ -707,8 +892,8 @@ class HumanReadableRenderer:
         if key in self.FIELD_LABEL_MAP:
             return self.FIELD_LABEL_MAP[key]
 
-        # Convert snake_case and camelCase to Title Case
-        key = key.replace('_', ' ').replace('-', ' ')
+        # Convert snake_case and camelCase to Title Case (a key that is not text is shown as text)
+        key = str(key).replace('_', ' ').replace('-', ' ')
 
         # Handle common abbreviations and terms
         replacements = {
@@ -716,6 +901,7 @@ class HumanReadableRenderer:
             'url': 'URL',
             'uri': 'URI',
             'doi': 'DOI',
+            'orcid': 'ORCID',
             'api': 'API',
             'ai': 'AI',
             'ml': 'ML',
@@ -798,7 +984,7 @@ class HumanReadableRenderer:
                         <label class="item-label optional-field">
                             {{ humanize_key(item.key) }}
                         </label>
-                        <div class="item-value">{{ format_value(item.value)|safe }}</div>
+                        <div class="item-value">{{ format_item(item.key, item.value)|safe }}</div>
                     </div>
                     {% endfor %}
                 </div>
@@ -850,6 +1036,7 @@ class HumanReadableRenderer:
         env = Environment()
         env.globals['humanize_key'] = self._humanize_key
         env.globals['format_value'] = self.format_value
+        env.globals['format_item'] = self.format_item
         
         template = env.from_string(template_str)
         
