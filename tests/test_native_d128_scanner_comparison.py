@@ -38,7 +38,7 @@ PR6325_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6325_successor.json'
 PR6325_SUCCESSOR_SHA256 = 'c42a5bd39765bf511de20720f110424978b8fa1d5006caa7896abf4816eb842c'
 # Remains inactive until the complete new ledger receives independent review.
 TERM_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_term_conformance_successor.json')
-TERM_SUCCESSOR_SHA256 = None
+TERM_SUCCESSOR_SHA256 = '90cf40cbf7645fee5e4fcd1de8ae6d543645037ad44a57c9fe07f6a8e87fa053'
 
 
 def encoded(value):

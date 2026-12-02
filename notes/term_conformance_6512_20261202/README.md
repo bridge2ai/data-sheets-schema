@@ -24,8 +24,18 @@ guard because this evidence directory was created concurrently. The rerun held
 The final-path suite passed all 47 tests. The finite scanner-contract suite
 passed 35 cases. The real API execution canary passed, and its completed-resume
 case plus 57 strict successor-validator cases passed in the next bounded run.
-These results precede the complete immutable scanner comparison and do not
-activate its successor pin.
+The whole-audit canary also passed. The historical native contract group had
+149 passes and three safe-refusal diagnostic mismatches; issue 6522 records the
+test-only correction, and all six affected rejection cases then passed.
+
+The four immutable scanner runs and six complete ordered-array comparison legs
+have received independent review. [The review record](specificity-review.md)
+pins the complete evidence and describes the finite source-location changes.
+The frozen baseline, active approval, and nine historical violation objects
+remain unchanged. The compact successor is selected only after that review;
+its final committed-HEAD qualification and the full skill regression run are
+recorded separately when complete. Issue 6523 records the corrected read-only
+verifier metadata checks; both independent evidence reviewers reran it.
 
 ## Export canary
 
@@ -62,3 +72,7 @@ freeze remain separate acceptance requirements. A passing focused test or a
 candidate scanner proposal is not a substitute for those gates. The dated
 release successors are available for a separately authorized real canary after
 review and the owner's merge decision.
+
+Issue [6521](https://github.com/bridge2ai/data-sheets-schema/issues/6521) tracks
+the separate schema enum-meaning audit and coordinated schema-product update.
+No schema meanings or release versions were changed in this implementation.
