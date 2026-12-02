@@ -541,6 +541,61 @@ def test_a_collection_is_shown_whatever_its_resources_value_is(renderer, resourc
         assert text in page, text
 
 
+def test_empty_entries_of_a_resource_list_make_no_item_and_zero_and_false_are_shown(renderer):
+    resources = [{"title": "Part one"}, None, "", "  ", [], {}]
+    page = renderer.render_to_html({"DatasetCollection": {"resources": resources}}, "Example dataset")
+    assert "Part one" in page and page.count('class="data-item"') == 1
+    page = renderer.render_to_html({"DatasetCollection": {"resources": resources + [0, False]}}, "Example dataset")
+    assert page.count('class="data-item"') == 2 and "<li>0</li><li>False</li>" in page
+
+
+class OwnFormatter(HumanReadableRenderer):
+    """A subclass that formats every value itself, as a publication script of this repository does."""
+
+    def format_value(self, value, context="", key=""):
+        if isinstance(value, dict):
+            return "{" + ", ".join(f"{html.escape(str(k))}={self.format_value(v)}" for k, v in value.items()) + "}"
+        if isinstance(value, list):
+            return "[" + ", ".join(self.format_value(v) for v in value) + "]"
+        return "own:" + html.escape(str(value))
+
+
+def test_a_subclass_with_its_own_format_value_formats_every_item():
+    # The page template calls format_item, which gives a list its table by its slot name. A class
+    # that formats values itself formatted every item before #6502, lists included, and still does.
+    record = {"id": "example:dataset", "creators": [{"name": "Person A"}], "funders": [{"grantor": "Fund A"}],
+              "keywords": ["first", "second"], "informed_consent": [{"consent_type": "A form is signed."}]}
+    page = OwnFormatter().render_to_html(record, "Example dataset")
+    for text in ("[{name=own:Person A}]", "[{grantor=own:Fund A}]", "[own:first, own:second]",
+                 "[{consent_type=own:A form is signed.}]", "own:example:dataset"):
+        assert text in page, text
+    assert "<table" not in page and "<ul" not in page
+    # the class itself keeps its tables and lists
+    page = HumanReadableRenderer().render_to_html(record, "Example dataset")
+    assert page.count("<table") == 2 and "<ul" in page
+    # a collection is laid out by the fields of its resources, and each of them is the class's own to format
+    collection = {"DatasetCollection": {"resources": [{"title": "Part one", "creators": [{"name": "Person B"}]}]}}
+    page = OwnFormatter().render_to_html(collection, "Example dataset")
+    assert "own:Part one" in page and "[{name=own:Person B}]" in page and "<table" not in page
+    # what the page newly lays out is handed to such a class as well: an entry of a resources list that is no mapping
+    mixed = {"DatasetCollection": {"resources": [{"title": "Part one"}, "text entry"]}}
+    page = OwnFormatter().render_to_html(mixed, "Example dataset")
+    assert "own:Part one" in page and "[own:text entry]" in page
+
+
+def test_only_a_class_with_a_format_value_of_its_own_formats_lists_itself(renderer):
+    class Plain(HumanReadableRenderer):
+        """A subclass that changes nothing."""
+
+    class Child(OwnFormatter):
+        """A subclass of a class that formats values itself."""
+
+    creators = [{"name": "Person A"}]
+    assert "<table" in renderer.format_item("creators", creators)
+    assert "<table" in Plain().format_item("creators", creators)
+    assert Child().format_item("creators", creators) == "[{name=own:Person A}]"
+
+
 def test_a_rendered_page_shows_funders_and_creators_in_their_columns(renderer):
     record = {"id": "example:dataset", "name": "Example dataset", "funders": FUNDERS, "creators": CREATORS,
               "informed_consent": [{"consent_type": "An authorization form is signed."}]}

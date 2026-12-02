@@ -8,7 +8,9 @@ tree is not changed: the package is copied once to a temporary directory, and on
 copy's renderer is rewritten.
 Inputs: repository root (cwd); src/data_sheets_schema; tests/test_human_readable_tables.py.
 Outputs: JSON on stdout: for each breakage whether a test failed, and a list of survivors;
-exit 0 when the unbroken copy passes and every breakage fails a test, 1 otherwise.
+exit 0 when the unbroken copy passes and every breakage fails a test, 1 otherwise. A breakage
+after which pytest ends with a status other than 0 or 1 (it did not get as far as a failing
+test) is listed as unusable, and counts against the result.
 Serves: issue 6502. Date: 2026-12-01.
 """
 import json
@@ -231,6 +233,16 @@ BREAKAGES = [
      'isinstance(value, dict) and isinstance(value.get("resources"), list):', 'isinstance(value, dict) and "resources" in value:'),
     ('entries of a resources list that are not mappings are dropped',
      '                    if others:', '                    if False:'),
+    ('empty entries of a resources list make an item',
+     'if not isinstance(resource, dict) and self._has(resource)]', 'if not isinstance(resource, dict)]'),
+    ('a subclass with its own format_value does not format a top-level list',
+     '        if isinstance(value, list) and not self._formats_values_itself():', '        if isinstance(value, list):'),
+    ('every class is taken for one that formats values itself',
+     '        return type(self).format_value is not HumanReadableRenderer.format_value', '        return True'),
+    ('every subclass is taken for one that formats values itself',
+     '        return type(self).format_value is not HumanReadableRenderer.format_value', '        return type(self) is not HumanReadableRenderer'),
+    ('a class that inherits its own format_value from a subclass is not taken for one that formats values itself',
+     '        return type(self).format_value is not HumanReadableRenderer.format_value', "        return 'format_value' in vars(type(self))"),
 ]
 
 
@@ -264,9 +276,11 @@ def main():
                 continue
             target.write_text(source.replace(old, new), encoding='utf-8')
             code, last = run_tests(copy)
-            results[name] = {'a_test_fails': code != 0, 'last_line': last}
+            results[name] = {'a_test_fails': code == 1, 'exit': code, 'last_line': last}
             if code == 0:
                 survivors.append(name)
+            elif code != 1:  # pytest did not get as far as a failing test (a collection error, say)
+                unusable.append(name)
         target.write_text(source, encoding='utf-8')
     ok = results['unbroken']['exit'] == 0 and not survivors and not unusable
     print(json.dumps({'breakages': len(BREAKAGES), 'survivors': survivors, 'unusable': unusable,

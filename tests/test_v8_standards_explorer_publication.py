@@ -82,3 +82,13 @@ def test_voice_placeholders_and_aireadi_grants_survive_publication():
     ai_readi = (output / "D4D_-_AI-READI_v8_human_readable.html").read_text()
     assert "OT2OD032644" in ai_readi
     assert "Source Caveats" in ai_readi
+
+
+def test_the_publication_class_formats_every_item_of_a_rendered_page():
+    """The page template must ask this class for lists too (#6502; review 4 of pull request 6510)."""
+    data = {"title": "Example dataset", "keywords": ["first", "second"],
+            "creators": [{"name": "Person A", "notes": "All fields stay"}],
+            "funders": [{"grantor": "Fund A", "grants": [{"grant_number": "EX-0001"}]}]}
+    page = PublicationRenderer().render_to_html(data, "Example dataset")
+    assert verify_values(data, page) == 7  # every scalar of the record, counted by the class's own check
+    assert "<table" not in page

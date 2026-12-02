@@ -193,8 +193,8 @@ class HumanReadableRenderer:
             return str(value)
     
     def format_item(self, key, value):
-        """Format a top-level slot. A list is told its slot name, which selects its table."""
-        if isinstance(value, list):
+        """Format a top-level slot. A list is told its slot name, which selects its table (see _formats_values_itself)."""
+        if isinstance(value, list) and not self._formats_values_itself():
             return self._format_list(value, key=key)
         return self.format_value(value)
 
@@ -919,6 +919,19 @@ class HumanReadableRenderer:
                 words[i] = word.capitalize()
 
         return ' '.join(words)
+
+    def _formats_values_itself(self):
+        """Whether a subclass has its own format_value.
+
+        The page template calls format_item, which gives a list its table by its slot name.
+        A class that formats values itself lays lists out its own way, and did so for every
+        item before issue 6502 (the Standards Explorer builder in scripts/adhoc is one): it
+        keeps doing so, and gets no table from here. It inherits what the page lays out: where
+        categorize_data shows what the renderer before issue 6502 left out or stopped on (a
+        resources value that is not a list, entries of that list that are not mappings, a key
+        that is not text), such a class is handed those values too.
+        """
+        return type(self).format_value is not HumanReadableRenderer.format_value
     
     def _extract_title_from_data(self, data, fallback_title):
         """Extract the actual dataset title from YAML data"""
