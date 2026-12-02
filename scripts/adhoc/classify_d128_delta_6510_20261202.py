@@ -11,8 +11,11 @@ lead's rule of 2026-11-24 accepts for a chained successor (line-only relocations
 Inputs: two scan.json files written by .claude/skills/d4d-generation-specificity-audit/scan.py
 with --full-json (argv[1]: the scan of main, the predecessor state; argv[2]: the scan of
 the candidate), and tests/fixtures/native_d128_pr6325_successor.json for the approved digests.
-Outputs: JSON on stdout: per array the counts by class, the paths with relocated rows, and
-every row that is not an exact match or a line-only relocation. Reads only.
+Outputs: JSON on stdout: per array the counts by class, the paths with relocated rows,
+whether every exactly matched or relocated row keeps its index, and every row that is not an
+exact match or a line-only relocation. Reads only. (The index check covered relocated rows
+only until the Codex review of the PR6510 successor pointed it out; the authoritative
+comparison is compare_pr6510_d128_successor_20261202.py, which always checked every row.)
 """
 from collections import Counter, defaultdict
 import hashlib
@@ -38,7 +41,7 @@ def without(row, *fields):
 
 def classify(old, new):
     """Pair rows greedily: exact first, then equal apart from line, then by path order."""
-    out = {'exact': 0, 'line_only': [], 'other_changed': [], 'added': [], 'removed': []}
+    out = {'exact': 0, 'exact_pairs': [], 'line_only': [], 'other_changed': [], 'added': [], 'removed': []}
     remaining_new = defaultdict(list)
     for index, row in enumerate(new):
         remaining_new[encoded(row)].append(index)
@@ -46,8 +49,10 @@ def classify(old, new):
     for index, row in enumerate(old):
         bucket = remaining_new.get(encoded(row))
         if bucket:
-            used.add(bucket.pop(0))
+            j = bucket.pop(0)
+            used.add(j)
             out['exact'] += 1
+            out['exact_pairs'].append((index, j))
         else:
             unmatched_old.append(index)
     by_rest = defaultdict(list)
@@ -106,7 +111,7 @@ def main():
             'exact': result['exact'], 'line_only_relocations': len(result['line_only']),
             'relocated_rows_by_path': dict(paths.most_common()),
             'other_changed': result['other_changed'], 'added': result['added'], 'removed': result['removed'],
-            'order_of_matched_rows_kept': [j for _, j in sorted(result['line_only'])] == sorted(j for _, j in result['line_only']),
+            'every_matched_row_keeps_its_index': all(i == j for i, j in result['exact_pairs'] + result['line_only']),
         }
     print(json.dumps(report, indent=1, ensure_ascii=False))
 
