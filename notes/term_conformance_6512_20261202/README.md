@@ -15,6 +15,18 @@ coverage, continuation rechecks, the finite native specificity contract, and
 exact final-artifact binding. Issue 6517 also tracks the complete scanner
 comparison and successor review. Historical approval fixtures remain unchanged.
 
+The frozen compatibility rerun passed: 295 tests passed and 11 skipped. The
+earlier run had the same assertion result but was rejected by the preservation
+guard because this evidence directory was created concurrently. The rerun held
+`notes/` fixed and completed with exit 0. Its receipt is
+`.temp/term-conformance/checks/legacy-and-neutral-frozen.json`.
+
+The final-path suite passed all 47 tests. The finite scanner-contract suite
+passed 35 cases. The real API execution canary passed, and its completed-resume
+case plus 57 strict successor-validator cases passed in the next bounded run.
+These results precede the complete immutable scanner comparison and do not
+activate its successor pin.
+
 ## Export canary
 
 `edam-data-canary/index.json` and `receipt.json` are the successful single-source
