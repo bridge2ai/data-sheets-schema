@@ -5,7 +5,7 @@ metadata:
   category: audit
   requires_database: false
   requires_internet: false
-  version: 1.10.3
+  version: 1.10.4
 ---
 
 # D4D generation-specificity audit (#4007)
@@ -20,6 +20,15 @@ possible, and must be tracked as such.
 
 This skill runs a scanner and reads its report. It does not fix findings,
 edit pinned files, or launch any run.
+
+Version 1.10.4 adds one finite native-v3 producer family for the optional
+term-conformance axis (#6512, #6517). All five complete executable contracts
+must match together: production preparation, synthetic preparation, their
+internal helper, preparer verification, and term-policy file pinning. Historical
+families and the existing import, caller, rebinding, and source-pin checks remain.
+This proves argument and pin transport. It does not establish term validity,
+expose version 1 through the unchanged native CLI, or approve a launch. The
+D128 evidence and its independently reviewed successor remain separate gates.
 
 Version 1.10.1 adds the U3-F2 source contracts and limits command discovery
 to literal named mappings and nested list/tuple command tables in existing

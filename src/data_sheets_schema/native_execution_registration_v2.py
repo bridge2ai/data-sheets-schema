@@ -289,8 +289,30 @@ def _environment_pin(path, pins):
     return pin
 
 
+def _term_policy_pins(spec, pins):
+    """Protect explicitly selected policy/index files like other native inputs.
+
+    RunSpec boundary: validated-caller
+    RunSpec precondition: Preparation has constructed and entry-checked the spec;
+    the term policy capture was validated before this input-pin projection.
+    """
+    if not spec.term_conformance_version:
+        return
+    import json
+    policy = spec.term_conformance_policy
+    root = Path(policy['path']).resolve().parent
+    manifest = json.loads(json.loads(spec._term_policy_capture)['manifest']['raw'])
+    rows = [(Path(policy['path']).resolve(), policy['sha256'])]
+    rows.extend(((root / item['path']).resolve(), item['sha256']) for item in manifest['sources'])
+    for path, digest in rows:
+        if pins.setdefault(str(path), digest) != digest:
+            raise ValueError('term authority conflicts with another native input pin')
+        if c.sha(path.read_bytes()) != digest:
+            raise ValueError('term authority changed during native preparation')
+
+
 def prepare(selection_path, runtime_path, *, job_id, run_date, max_draft_checks,
-            environment_manifest_path):
+            environment_manifest_path, term_conformance_version=0, term_conformance_policy=None):
     """Prepare a real native contract; explicit software-test runtimes refuse.
 
     RunSpec boundary: validated-caller
@@ -326,6 +348,8 @@ def prepare(selection_path, runtime_path, *, job_id, run_date, max_draft_checks,
         runtime=c.RUNTIME, provider=runtime['provider'], reasoning_effort=runtime['effort'],
         prompt_text_env=True, run_date=run_date, native_shared_generation_version=1,
         native_shared_generation_registration=captured.registration.raw.decode('utf-8'),
+        term_conformance_version=term_conformance_version,
+        term_conformance_policy=term_conformance_policy,
         registered_input_paths=True)
     _require_registered_input_spellings(spec)
     spec._native_shared_runtime_capture = runtime_capture
@@ -340,6 +364,7 @@ def prepare(selection_path, runtime_path, *, job_id, run_date, max_draft_checks,
     instruction = spec.instruction
     dependencies = authority.dependency_identity()
     pins = _pin_map(captured, runtime_capture, dependencies)
+    _term_policy_pins(spec, pins)
     pins[runtime['executable']['path']] = runtime['executable']['sha256']
     environment_pin = _environment_pin(environment_manifest_path, pins)
     body = {'kind': PREPARATION_KIND, 'schema_version': VERSION, 'execution': PREPARATION_SCOPE,
@@ -363,7 +388,7 @@ def prepare(selection_path, runtime_path, *, job_id, run_date, max_draft_checks,
 
 
 def prepare_synthetic(selection_path, runtime_path, *, job_id, run_date, max_draft_checks,
-                      environment_manifest_path):
+                      environment_manifest_path, term_conformance_version=0, term_conformance_policy=None):
     """Prepare the distinct software-test contract over the exact isolated peer.
 
     RunSpec boundary: validated-caller
@@ -375,11 +400,13 @@ def prepare_synthetic(selection_path, runtime_path, *, job_id, run_date, max_dra
                                         c.HARD_LIMITS['input_bytes']).raw, 'runtime declaration'))
     return _prepare(selection_path, runtime_path, job_id=job_id, run_date=run_date,
                     max_draft_checks=max_draft_checks, expected_profile=SYNTHETIC_PROFILE,
+                    term_conformance_version=term_conformance_version,
+                    term_conformance_policy=term_conformance_policy,
                     environment_manifest_path=environment_manifest_path)
 
 
 def _prepare(selection_path, runtime_path, *, job_id, run_date, max_draft_checks, expected_profile,
-             environment_manifest_path):
+             environment_manifest_path, term_conformance_version=0, term_conformance_policy=None):
     """Prepare the explicit shared-native input contract; perform no writes.
 
     RunSpec boundary: validated-caller
@@ -413,6 +440,8 @@ def _prepare(selection_path, runtime_path, *, job_id, run_date, max_draft_checks
         runtime=c.RUNTIME, provider=runtime['provider'], reasoning_effort=runtime['effort'],
         prompt_text_env=True, run_date=run_date, native_shared_generation_version=1,
         native_shared_generation_registration=captured.registration.raw.decode('utf-8'),
+        term_conformance_version=term_conformance_version,
+        term_conformance_policy=term_conformance_policy,
         registered_input_paths=True)
     _require_registered_input_spellings(spec)
     spec._native_shared_runtime_capture = runtime_capture
@@ -427,6 +456,7 @@ def _prepare(selection_path, runtime_path, *, job_id, run_date, max_draft_checks
     instruction = spec.instruction
     dependencies = authority.dependency_identity()
     pins = _pin_map(captured, runtime_capture, dependencies)
+    _term_policy_pins(spec, pins)
     pins[runtime['executable']['path']] = runtime['executable']['sha256']
     environment_pin = _environment_pin(environment_manifest_path, pins)
     body = {'kind': PREPARATION_KIND, 'schema_version': VERSION, 'execution': PREPARATION_SCOPE,
@@ -472,9 +502,13 @@ def verify_preparer(raw, *, job_id):
     runtime = c.strict_json(_read(body['runtime']['path'], 'runtime declaration',
                                  c.HARD_LIMITS['input_bytes']).raw, 'runtime declaration')
     preparer = prepare_synthetic if profile_name(runtime) == SYNTHETIC_PROFILE else prepare
+    term_args = {}
+    if 'term_conformance_version' in body['render_spec']:
+        term_args = {key: body['render_spec'][key] for key in
+                     ('term_conformance_version', 'term_conformance_policy')}
     expected = preparer(body['selection']['path'], body['runtime']['path'], job_id=job_id,
                        run_date=body['run_date'], max_draft_checks=body['max_draft_checks'],
-                       environment_manifest_path=body['environment_manifest']['path'])
+                       environment_manifest_path=body['environment_manifest']['path'], **term_args)
     if c.canonical(body) != c.canonical(expected['registration']):
         raise ValueError('v2 preparation differs from current pins, selection, runtime or rendering')
     if body['dependencies'] != dependencies:

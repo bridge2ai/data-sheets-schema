@@ -108,8 +108,17 @@ def current_evidence(run):
 
 
 def schema_gate(prepared, projections):
+    from .api_runner import _term_conformance_metadata
     from .native_shared_schema_gates import check_schemas
-    return check_schemas(_run(prepared).selection, _final(prepared, 'final_full'), _final(prepared, 'final_core'))
+    spec = prepared['state'].spec
+    terms = _term_conformance_metadata(spec)
+    if not terms:
+        return check_schemas(_run(prepared).selection, _final(prepared, 'final_full'),
+                             _final(prepared, 'final_core'))
+    import json
+    return check_schemas(_run(prepared).selection, _final(prepared, 'final_full'),
+                        _final(prepared, 'final_core'), term_conformance=terms,
+                        term_policy_capture=json.loads(spec._term_policy_capture))
 
 
 def pair_gate(prepared, projections):

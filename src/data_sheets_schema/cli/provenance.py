@@ -954,7 +954,36 @@ def record(project, method, label, input_bundle, prompts, prompt_text,
     destination = (Path(registered._agentic_artifact_paths["core"]).resolve().parent / f"{project}_provenance.yaml"
                    if registered is not None else record_path_for(project, method, label, concat_dir=concat_dir.absolute()))
     origin_prior = _recorded_receipt_origin(destination)        # a re-record keeps it (#2933)
+    term_failed = False
+    if registered is not None and registered.term_conformance_version == 1:
+        from data_sheets_schema.api_runner import term_conformance_check
+        from data_sheets_schema.provenance import preservable_validation
+        try:
+            term_check = term_conformance_check(registered)
+        except (ValueError, OSError, TypeError) as exc:
+            term_check = {"version": 1, "checked": False, "passed": False,
+                          "status": "unverified", "reason": str(exc)}
+        if not isinstance(term_check, dict):
+            term_check = {"version": 1, "checked": False, "passed": False,
+                          "status": "unverified", "reason": "term check returned no result"}
+        term_failed = (term_check.get("checked") is not True
+                       or term_check.get("passed") is not True
+                       or term_check.get("status") not in {"pass", "not_applicable"})
+        # Attaching this new check must not discard an earlier validation
+        # whose artifact and schema pins still hold. A term-only pass does
+        # not claim that the other validation checks have passed.
+        if "validation" not in rec.data:
+            carried = preservable_validation(destination, rec.data)
+            rec.data["validation"] = dict(carried) if carried is not None else {}
+            if carried is not None:
+                rec.validation_carried = True
+        rec.data["validation"]["term_conformance"] = term_check
+        if term_failed:
+            rec.data["validation"]["passed"] = False
     out = rec.write(destination)
+    if term_failed:
+        raise click.ClickException(
+            f"term conformance did not pass; failed-attempt provenance written to {out}")
     click.echo(f"✓ {out}")
     # Evidence pins retain the same portable spelling as the record's
     # outputs. Reuse the resolved address without another corpus selection.

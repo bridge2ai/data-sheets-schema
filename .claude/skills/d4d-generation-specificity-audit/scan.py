@@ -13095,6 +13095,153 @@ _NATIVE_V3_RENDER_SOURCES = {
 }
 
 
+# Issue 6512, 2026-12-02: one complete optional-term transport family.
+# These are scanner-owned executable contracts, not code read from the scanned
+# checkout. Every body must match before the additional module shape is usable.
+# They prove argument/pin transport only, not successful ontology validation or
+# launch authority. Historical producer contracts and D128 approvals are separate.
+_NATIVE_V3_TERM_PRODUCERS = {
+    '_term_policy_pins': """def _term_policy_pins(spec, pins):
+    if not spec.term_conformance_version:
+        return
+    import json
+    policy = spec.term_conformance_policy
+    root = Path(policy['path']).resolve().parent
+    manifest = json.loads(json.loads(spec._term_policy_capture)['manifest']['raw'])
+    rows = [(Path(policy['path']).resolve(), policy['sha256'])]
+    rows.extend(((root / item['path']).resolve(), item['sha256']) for item in manifest['sources'])
+    for path, digest in rows:
+        if pins.setdefault(str(path), digest) != digest:
+            raise ValueError('term authority conflicts with another native input pin')
+        if c.sha(path.read_bytes()) != digest:
+            raise ValueError('term authority changed during native preparation')""",
+    'prepare': r"""def prepare(selection_path, runtime_path, *, job_id, run_date, max_draft_checks, environment_manifest_path, term_conformance_version=0, term_conformance_policy=None):
+    from .api_runner import RunSpec, _require_registered_input_spellings
+    from .native_shared_evidence import read_regular as current_read_regular
+    from .native_runtime_profiles import require_production
+    _job_id(job_id)
+    c.positive_int(max_draft_checks, 'maximum draft checks')
+    if type(run_date) is not str or re.fullmatch(r'\d{4}-\d{2}-\d{2}', run_date) is None:
+        raise ValueError('run_date must be an explicit ISO date')
+    from datetime import date
+    date.fromisoformat(run_date)
+    if Path.cwd().resolve() != authority.ROOT:
+        raise ValueError('v2 preparation requires its exact source checkout root')
+    runtime_capture = current_read_regular(str(runtime_path), 'runtime_declaration', max_bytes=c.HARD_LIMITS['input_bytes']).captured
+    declared_runtime = c.strict_json(runtime_capture.raw, 'runtime declaration')
+    require_production(declared_runtime)
+    runtime = validate_runtime(declared_runtime)
+    captured = selection.capture(selection_path)
+    doc = captured.document()
+    inputs = doc['inputs']
+    manifest = inputs['source_manifest']
+    spec = RunSpec(**doc['run'], condition=c.CONDITION, render_version=c.RENDERER, bundle=Path(inputs['bundle']['path']), chunk_manifest=Path(inputs['chunk_manifest']['path']), manifest=None if manifest is None else Path(manifest['path']), profile=inputs['profile']['name'], profile_basis=inputs['profile']['basis'], runtime=c.RUNTIME, provider=runtime['provider'], reasoning_effort=runtime['effort'], prompt_text_env=True, run_date=run_date, native_shared_generation_version=1, native_shared_generation_registration=captured.registration.raw.decode('utf-8'), term_conformance_version=term_conformance_version, term_conformance_policy=term_conformance_policy, registered_input_paths=True)
+    _require_registered_input_spellings(spec)
+    spec._native_shared_runtime_capture = runtime_capture
+    basis = runtime['limits_basis']
+    if basis.lstrip().startswith('{'):
+        declared = c.strict_json(basis.encode('utf-8'), 'runtime profile basis', 16384)
+        if type(declared) is dict and declared.get('kind') == 'd4d_native_u4b_runtime_basis':
+            from .agentic_runtime import toolchain
+            spec._agentic_toolchain = toolchain(native_shared=True)
+    spec._native_shared_max_draft_checks = max_draft_checks
+    instruction = spec.instruction
+    dependencies = authority.dependency_identity()
+    pins = _pin_map(captured, runtime_capture, dependencies)
+    _term_policy_pins(spec, pins)
+    pins[runtime['executable']['path']] = runtime['executable']['sha256']
+    environment_pin = _environment_pin(environment_manifest_path, pins)
+    body = {'kind': PREPARATION_KIND, 'schema_version': VERSION, 'execution': PREPARATION_SCOPE, 'environment_manifest': environment_pin, 'job_id': job_id, 'working_directory': str(authority.ROOT), 'dependencies': dependencies, 'selection': _file_pin(captured.registration), 'runtime': _file_pin(runtime_capture), 'run_date': run_date, 'max_draft_checks': max_draft_checks, 'render_spec': spec.render_spec(), 'input_identity': spec.input_identity(), 'instruction': instruction, 'instruction_sha256': c.sha(instruction.encode('utf-8')), 'outputs': {name: str(Path(path).absolute()) for name, path in {'full': spec.full_path, 'core': spec.core_path, 'report': spec.report_path, 'provenance': spec.provenance_path}.items()}, 'pinned_files': pins}
+    if selection.capture(selection_path) != captured or current_read_regular(str(runtime_path), 'runtime_declaration', max_bytes=c.HARD_LIMITS['input_bytes']).captured != runtime_capture or authority.dependency_identity() != dependencies:
+        raise ValueError('v2 preparation authority changed during capture')
+    from . import native_environment_manifest
+    native_environment_manifest.verify(environment_pin, mode=native_environment_manifest.preparation_mode())
+    return _envelope(body, dependencies)""",
+    'prepare_synthetic': """def prepare_synthetic(selection_path, runtime_path, *, job_id, run_date, max_draft_checks, environment_manifest_path, term_conformance_version=0, term_conformance_policy=None):
+    from .native_runtime_profiles import SYNTHETIC_PROFILE, require_synthetic
+    require_synthetic(c.strict_json(_read(str(runtime_path), 'runtime declaration', c.HARD_LIMITS['input_bytes']).raw, 'runtime declaration'))
+    return _prepare(selection_path, runtime_path, job_id=job_id, run_date=run_date, max_draft_checks=max_draft_checks, expected_profile=SYNTHETIC_PROFILE, term_conformance_version=term_conformance_version, term_conformance_policy=term_conformance_policy, environment_manifest_path=environment_manifest_path)""",
+    '_prepare': r"""def _prepare(selection_path, runtime_path, *, job_id, run_date, max_draft_checks, expected_profile, environment_manifest_path, term_conformance_version=0, term_conformance_policy=None):
+    from .api_runner import RunSpec, _require_registered_input_spellings
+    from .native_shared_evidence import read_regular as current_read_regular
+    _job_id(job_id)
+    c.positive_int(max_draft_checks, 'maximum draft checks')
+    if type(run_date) is not str or re.fullmatch(r'\d{4}-\d{2}-\d{2}', run_date) is None:
+        raise ValueError('run_date must be an explicit ISO date')
+    from datetime import date
+    date.fromisoformat(run_date)
+    if Path.cwd().resolve() != authority.ROOT:
+        raise ValueError('v2 preparation requires its exact source checkout root')
+    captured = selection.capture(selection_path)
+    runtime_capture = current_read_regular(str(runtime_path), 'runtime_declaration', max_bytes=c.HARD_LIMITS['input_bytes']).captured
+    runtime = validate_runtime(c.strict_json(runtime_capture.raw, 'runtime declaration'))
+    from .native_runtime_profiles import profile_name
+    if profile_name(runtime) != expected_profile:
+        raise ValueError('preparation entry differs from the explicitly selected runtime profile')
+    doc = captured.document()
+    inputs = doc['inputs']
+    manifest = inputs['source_manifest']
+    spec = RunSpec(**doc['run'], condition=c.CONDITION, render_version=c.RENDERER, bundle=Path(inputs['bundle']['path']), chunk_manifest=Path(inputs['chunk_manifest']['path']), manifest=None if manifest is None else Path(manifest['path']), profile=inputs['profile']['name'], profile_basis=inputs['profile']['basis'], runtime=c.RUNTIME, provider=runtime['provider'], reasoning_effort=runtime['effort'], prompt_text_env=True, run_date=run_date, native_shared_generation_version=1, native_shared_generation_registration=captured.registration.raw.decode('utf-8'), term_conformance_version=term_conformance_version, term_conformance_policy=term_conformance_policy, registered_input_paths=True)
+    _require_registered_input_spellings(spec)
+    spec._native_shared_runtime_capture = runtime_capture
+    basis = runtime['limits_basis']
+    if basis.lstrip().startswith('{'):
+        declared = c.strict_json(basis.encode('utf-8'), 'runtime profile basis', 16384)
+        if type(declared) is dict and declared.get('kind') == 'd4d_native_u4b_runtime_basis':
+            from .agentic_runtime import toolchain
+            spec._agentic_toolchain = toolchain(native_shared=True)
+    spec._native_shared_max_draft_checks = max_draft_checks
+    instruction = spec.instruction
+    dependencies = authority.dependency_identity()
+    pins = _pin_map(captured, runtime_capture, dependencies)
+    _term_policy_pins(spec, pins)
+    pins[runtime['executable']['path']] = runtime['executable']['sha256']
+    environment_pin = _environment_pin(environment_manifest_path, pins)
+    body = {'kind': PREPARATION_KIND, 'schema_version': VERSION, 'execution': PREPARATION_SCOPE, 'environment_manifest': environment_pin, 'job_id': job_id, 'working_directory': str(authority.ROOT), 'dependencies': dependencies, 'selection': _file_pin(captured.registration), 'runtime': _file_pin(runtime_capture), 'run_date': run_date, 'max_draft_checks': max_draft_checks, 'render_spec': spec.render_spec(), 'input_identity': spec.input_identity(), 'instruction': instruction, 'instruction_sha256': c.sha(instruction.encode('utf-8')), 'outputs': {name: str(Path(path).absolute()) for name, path in {'full': spec.full_path, 'core': spec.core_path, 'report': spec.report_path, 'provenance': spec.provenance_path}.items()}, 'pinned_files': pins}
+    if selection.capture(selection_path) != captured or current_read_regular(str(runtime_path), 'runtime_declaration', max_bytes=c.HARD_LIMITS['input_bytes']).captured != runtime_capture or authority.dependency_identity() != dependencies:
+        raise ValueError('v2 preparation authority changed during capture')
+    from . import native_environment_manifest
+    native_environment_manifest.verify(environment_pin, mode=native_environment_manifest.preparation_mode())
+    return _envelope(body, dependencies)""",
+    'verify_preparer': """def verify_preparer(raw, *, job_id):
+    _job_id(job_id)
+    body, dependencies = _wire(raw)
+    c.exact(body, _PREPARATION_KEYS, 'shared-native v2 preparation')
+    if body['kind'] != PREPARATION_KIND or body['execution'] != PREPARATION_SCOPE or body['job_id'] != job_id:
+        raise ValueError('not the selected shared-native v2 preparation')
+    c.file_pin(body['selection'], 'selection pin')
+    c.file_pin(body['runtime'], 'runtime pin')
+    from . import native_environment_manifest
+    native_environment_manifest.verify(body['environment_manifest'], mode=native_environment_manifest.preparation_mode())
+    from .native_runtime_profiles import profile_name, SYNTHETIC_PROFILE
+    runtime = c.strict_json(_read(body['runtime']['path'], 'runtime declaration', c.HARD_LIMITS['input_bytes']).raw, 'runtime declaration')
+    preparer = prepare_synthetic if profile_name(runtime) == SYNTHETIC_PROFILE else prepare
+    term_args = {}
+    if 'term_conformance_version' in body['render_spec']:
+        term_args = {key: body['render_spec'][key] for key in ('term_conformance_version', 'term_conformance_policy')}
+    expected = preparer(body['selection']['path'], body['runtime']['path'], job_id=job_id, run_date=body['run_date'], max_draft_checks=body['max_draft_checks'], environment_manifest_path=body['environment_manifest']['path'], **term_args)
+    if c.canonical(body) != c.canonical(expected['registration']):
+        raise ValueError('v2 preparation differs from current pins, selection, runtime or rendering')
+    if body['dependencies'] != dependencies:
+        raise ValueError('v2 preparation source authority changed')
+    return expected['registration']""",
+}
+
+
+def _native_term_producer_bodies_match(tree):
+    """Require every executable body, default, signature and import together."""
+    for name, source in _NATIVE_V3_TERM_PRODUCERS.items():
+        found = [node for node in tree.body
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name]
+        if len(found) != 1 or not isinstance(found[0], ast.FunctionDef):
+            return False
+        observed = ast.parse(ast.unparse(found[0])).body[0]
+        observed.body = _without_docstring(observed.body)
+        if ast.dump(observed) != ast.dump(ast.parse(source).body[0]):
+            return False
+    return True
+
+
 def _native_producer_module_matches(tree, *, v3):
     """Compare only the selected reviewed version, including definition time.
 
@@ -13341,6 +13488,20 @@ def _native_producer_module_matches(tree, *, v3):
         '    pass'
     )
     expected_module = ast.parse(v3_template if v3 else v2_template)
+    if v3 and _native_term_producer_bodies_match(tree):
+        # The five complete bodies have already matched literal contracts.
+        # Construct the extra module shape from those same literals, never
+        # from observed definitions or by dropping optional observed code.
+        replacements = {name: ast.parse(source).body[0]
+                        for name, source in _NATIVE_V3_TERM_PRODUCERS.items()}
+        for node in replacements.values():
+            node.body = [ast.Pass()]
+        expected_module.body = [replacements.get(node.name, node)
+                                if isinstance(node, ast.FunctionDef) else node
+                                for node in expected_module.body]
+        index = next(index for index, node in enumerate(expected_module.body)
+                     if isinstance(node, ast.FunctionDef) and node.name == 'prepare')
+        expected_module.body.insert(index, replacements['_term_policy_pins'])
     return ast.dump(module_shape) == ast.dump(expected_module)
 
 
@@ -13483,7 +13644,11 @@ def render_native_shared(selection, runtime_declaration, job_id, provider, reaso
             '    from . import native_environment_manifest\n'
             '    native_environment_manifest.verify(environment_pin, mode=native_environment_manifest.preparation_mode())\n'
             '    return _envelope(body, dependencies)', 1)
-    if v3:
+    terms = v3 and _native_term_producer_bodies_match(tree)
+    if terms:
+        exact(prepare, _NATIVE_V3_TERM_PRODUCERS['prepare'])
+        integrated = True
+    elif v3:
         exact(prepare, with_manifest(integrated_prepare),
               alternatives=(with_manifest(integrated_without_u4b),))
         integrated = True
@@ -13615,13 +13780,16 @@ def render_native_shared(selection, runtime_declaration, job_id, provider, reaso
         raise ValueError('v2 authority envelope exceeds its byte bound')
     return value""",
         })
+    if terms:
+        helpers.update({name: source for name, source in _NATIVE_V3_TERM_PRODUCERS.items()
+                        if name != 'prepare'})
     producers = {'prepare': prepare}
     for name, template in helpers.items():
         found = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name]
         if len(found) != 1 or not isinstance(found[0], ast.FunctionDef):
             raise fail('missing unique v2 render producer: ' + name)
         alternatives = ((template.replace(anchor + u4b_hook, anchor, 1),)
-                        if integrated and name == '_prepare' else ())
+                        if integrated and not terms and name == '_prepare' else ())
         exact(found[0], template, alternatives=alternatives)
         producers[name] = found[0]
     # Retain U5's imported-authority escape proof alongside U3-F2's full

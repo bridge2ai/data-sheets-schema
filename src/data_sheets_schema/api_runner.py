@@ -728,6 +728,15 @@ class RunSpec:
     # from the shared configuration. None renders the configuration's name
     # and keeps every existing render spec byte-identical.
     launcher_model: str | None = None
+    # Explicit term-conformance axis. Historical specs omit every term field.
+    term_conformance_version: int = 0
+    term_conformance_policy: dict | None = None
+    term_conformance_vocabulary: dict | None = None
+    term_conformance_schemas: dict | None = None
+    term_conformance_artifacts: dict | None = None
+    _term_policy_capture: bytes | None = field(default=None, init=False, repr=False)
+    _term_conformance_snapshots: tuple | None = field(default=None, init=False, repr=False)
+    _term_conformance_binding: bytes | None = field(default=None, init=False, repr=False)
     # Independent opt-in instruction axis; absent/zero preserves every historical renderer.
     api_playbook_version: int = 0
     native_source_attribution_version: int = 0
@@ -963,6 +972,8 @@ class RunSpec:
             from .native_shared_render import bind_selection
             bind_selection(self)
         if not self._replay_only:
+            _bind_term_conformance(self)
+        if not self._replay_only:
             # Retain the construction decision independently of mutable spec
             # attributes. Keep a private mirror for inspection, never authority.
             _freeze_input_binding(self, registration)
@@ -1080,6 +1091,11 @@ class RunSpec:
         """
         if "registered_input_paths" in recorded and recorded["registered_input_paths"] is not True:
             raise ValueError("registered_input_paths is recorded only as true")
+        term_keys = {key for key in recorded if key.startswith("term_conformance_")}
+        if term_keys and (term_keys != _TERM_CONFORMANCE_KEYS
+                or type(recorded.get("term_conformance_version")) is not int
+                or recorded["term_conformance_version"] != 1):
+            raise ValueError("term conformance replay requires the complete explicit version 1 authority")
         if any(k.startswith("native_shared_") for k in recorded):
             from .native_shared_render import validate_metadata
             validate_metadata(recorded)
@@ -1118,6 +1134,11 @@ class RunSpec:
                    complete_recorder_line=recorded.get("complete_recorder_line") is True,
                    relative_toolchain=recorded.get("relative_toolchain") is True,
                    launcher_model=recorded.get("launcher_model"),
+                   term_conformance_version=recorded.get("term_conformance_version", 0),
+                   term_conformance_policy=recorded.get("term_conformance_policy"),
+                   term_conformance_vocabulary=recorded.get("term_conformance_vocabulary"),
+                   term_conformance_schemas=recorded.get("term_conformance_schemas"),
+                   term_conformance_artifacts=recorded.get("term_conformance_artifacts"),
                    native_source_attribution_version=recorded.get("native_source_attribution_version", 0),
                    native_source_attribution_max_checks=recorded.get("native_source_attribution_max_checks"),
                    api_playbook_version=recorded.get("api_playbook_version", 0),
@@ -1215,6 +1236,10 @@ class RunSpec:
         if spec.native_shared_generation_version:
             from .native_shared_render import restore
             restore(spec, recorded)
+        # Selected term authority may reopen only its pinned retained inputs.
+        # Restore saved manifest/native metadata first; construction deliberately
+        # uses manifest=None while those literal replay fields are incomplete.
+        _bind_term_conformance(spec)
         return spec
 
     @property
@@ -1344,6 +1369,7 @@ class RunSpec:
         authorizes execution.
         """
         policy_metadata = {}
+        policy_metadata.update(_term_conformance_metadata(self))
         if self.native_shared_generation_version:
             from .native_shared_render import metadata
             policy_metadata.update(metadata(self))
@@ -4624,6 +4650,206 @@ def keep_recorded_algorithms(new: dict, prior: dict) -> dict:
     return out
 
 
+_TERM_CONFORMANCE_KEYS = frozenset(("term_conformance_version", "term_conformance_policy",
+    "term_conformance_vocabulary", "term_conformance_schemas", "term_conformance_artifacts"))
+
+
+def _term_schema_identity(snapshot):
+    """Portable identity of every captured member, independent of snapshot.key."""
+    return [{"name": name, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+            for name, _path, raw in snapshot.sources]
+
+
+def _term_conformance_metadata(spec):
+    """Read the constructor-bound secondary axis; never select ambient authority.
+
+    RunSpec boundary: validated-caller
+    RunSpec precondition: Serialization or final checking follows construction;
+    the retained bytes detect mutation of the selected secondary axis.
+    """
+    fields = {name: getattr(spec, name) for name in _TERM_CONFORMANCE_KEYS}
+    version = fields["term_conformance_version"]
+    if type(version) is not int or version not in (0, 1):
+        raise ValueError("term_conformance_version must be exact integer 0 or 1")
+    if version == 0:
+        if any(value is not None for name, value in fields.items() if name != "term_conformance_version"):
+            raise ValueError("term conformance authority requires explicit version 1")
+        result = {}
+    else:
+        result = fields
+    encoded = json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    if spec._term_conformance_binding is not None and encoded != spec._term_conformance_binding:
+        raise ValueError("term conformance selection changed after construction")
+    if version and spec._term_conformance_binding is not None and not spec._replay_only:
+        if fields["term_conformance_artifacts"] != {"full": str(spec.full_path), "core": str(spec.core_path)}:
+            raise ValueError("term conformance output paths changed after construction")
+    return copy.deepcopy(result)
+
+
+def _bind_term_conformance(spec):
+    """Capture the explicitly selected term authority before model admission.
+
+    RunSpec boundary: validated-caller
+    RunSpec precondition: RunSpec.__post_init__ has selected the profile and
+    captured any shared/native authority; no execution is admitted here.
+    """
+    if type(spec.term_conformance_version) is not int or spec.term_conformance_version not in (0, 1):
+        raise ValueError("term_conformance_version must be exact integer 0 or 1")
+    if not spec.term_conformance_version:
+        _term_conformance_metadata(spec)
+        spec._term_conformance_binding = b"{}"
+        return
+    from .term_conformance import capture_policy, preflight_policy
+    policy = spec.term_conformance_policy
+    if (type(policy) is not dict or set(policy) != {"path", "sha256"}
+            or type(policy["path"]) is not str or not policy["path"]
+            or type(policy["sha256"]) is not str
+            or re.fullmatch(r"[a-f0-9]{64}", policy["sha256"]) is None):
+        raise ValueError("term conformance requires an explicit retained policy path and SHA256")
+    captured_policy = capture_policy(Path(policy["path"]), policy["sha256"], profile_name=spec.profile)
+    spec.term_conformance_policy = copy.deepcopy(policy)
+    spec._term_policy_capture = json.dumps(captured_policy,
+        sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    snapshots = None
+    selected_vocabulary = None
+    selected_schema_pins = None
+    if spec.native_shared_generation_version:
+        from .native_shared_contract import parse_selection
+        selected = parse_selection(spec.native_shared_generation_registration.encode("utf-8"))["inputs"]
+        selected_schema_pins = {kind: [{key: row[key] for key in ("name", "bytes", "sha256")}
+            for row in selected[kind + "_schema"]["sources"]] for kind in ("full", "core")}
+        if spec._replay_only:
+            from .schema_snapshot import capture_schema
+            snapshots = tuple(capture_schema(Path(selected[kind + "_schema"]["root"]), strict=True)
+                              for kind in ("full", "core"))
+        else:
+            from .native_shared_receipts import schema_snapshot
+            capture = spec._native_shared_generation_capture
+            snapshots = tuple(schema_snapshot(capture, kind) for kind in ("full", "core"))
+            pin = selected["profile"]["vocabulary"]
+            selected_vocabulary = capture.raw(pin["path"]) if pin is not None else b""
+    elif spec.shared_generation_version:
+        from .shared_generation import capture
+        captured = capture(spec)
+        snapshots = (captured.full_schema, captured.core_schema)
+        pin = captured.document()["inputs"]["profile"]["vocabulary"]
+        selected_vocabulary = captured.raw(pin["path"]) if pin is not None else b""
+    else:
+        from .resources import resource_path
+        from .schema_snapshot import capture_schema
+        snapshots = tuple(capture_schema(resource_path(path), strict=True)
+                          for path in (FULL_SCHEMA_PATH, CORE_SCHEMA_PATH))
+        if not spec._replay_only:
+            from .profiles import vocabulary_bytes
+            selected_vocabulary = vocabulary_bytes(spec.profile_obj)
+    if spec.term_conformance_vocabulary is None and not spec._replay_only:
+        spec.term_conformance_vocabulary = {"raw": selected_vocabulary.decode("utf-8"),
+            "sha256": hashlib.sha256(selected_vocabulary).hexdigest()}
+    vocabulary = spec.term_conformance_vocabulary
+    if (type(vocabulary) is not dict or set(vocabulary) != {"raw", "sha256"}
+            or type(vocabulary["raw"]) is not str
+            or hashlib.sha256(vocabulary["raw"].encode("utf-8")).hexdigest() != vocabulary["sha256"]):
+        raise ValueError("term conformance requires exact captured profile vocabulary bytes")
+    vocabulary_raw = vocabulary["raw"].encode("utf-8")
+    if selected_vocabulary is not None and vocabulary_raw != selected_vocabulary:
+        raise ValueError("term conformance vocabulary differs from selected profile authority")
+    if spec.native_shared_generation_version:
+        pin = selected["profile"]["vocabulary"]
+        if ((pin is None and vocabulary_raw) or (pin is not None and
+                (pin["sha256"] != vocabulary["sha256"] or pin["bytes"] != len(vocabulary_raw)))):
+            raise ValueError("term conformance vocabulary differs from captured native selection")
+    actual_schemas = ({kind: _term_schema_identity(snapshot)
+                      for kind, snapshot in zip(("full", "core"), snapshots)}
+                     if snapshots is not None else selected_schema_pins)
+    if selected_schema_pins is not None and actual_schemas != selected_schema_pins:
+        raise ValueError("term conformance schema capture differs from selected native closures")
+    if spec.term_conformance_schemas is None and not spec._replay_only:
+        spec.term_conformance_schemas = actual_schemas
+    if spec.term_conformance_schemas != actual_schemas:
+        raise ValueError("term conformance schema member hashes differ from recorded authority")
+    spec.term_conformance_vocabulary = copy.deepcopy(vocabulary)
+    spec.term_conformance_schemas = copy.deepcopy(actual_schemas)
+    spec._term_conformance_snapshots = snapshots
+    actual_paths = {"full": str(spec.full_path), "core": str(spec.core_path)}
+    if spec.term_conformance_artifacts is None and not spec._replay_only:
+        spec.term_conformance_artifacts = actual_paths
+    if not spec._replay_only and spec.term_conformance_artifacts != actual_paths:
+        raise ValueError("term conformance artifact paths differ from selected output paths")
+    spec.term_conformance_artifacts = copy.deepcopy(spec.term_conformance_artifacts)
+    term_conformance_paths(spec)
+    if not spec._replay_only:
+        preflight_policy(policy_capture=captured_policy, profile_name=spec.profile,
+            vocabulary_raw=vocabulary_raw or None,
+            schemas=tuple(zip(snapshots, ("Dataset", "CoreDataset"))))
+    spec._term_conformance_binding = json.dumps(_term_conformance_metadata(spec),
+        sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def term_conformance_paths(spec):
+    """Return only the final paths bound by the explicit term selection.
+
+    RunSpec boundary: validated-caller
+    RunSpec precondition: Construction or literal restoration supplies the term
+    metadata; replay never infers an output directory from conventional paths.
+    """
+    selected = _term_conformance_metadata(spec)
+    if not selected:
+        raise ValueError("term conformance paths require explicit version 1")
+    paths = selected["term_conformance_artifacts"]
+    if (type(paths) is not dict or set(paths) != {"full", "core"}
+            or any(type(value) is not str or not value or "\x00" in value for value in paths.values())):
+        raise ValueError("term conformance requires explicit full/core artifact paths")
+    agentic = spec._agentic_artifact_paths
+    if agentic is not None and any(paths[key] != agentic.get(key) for key in ("full", "core")):
+        raise ValueError("term conformance artifact paths differ from recorded agentic bindings")
+    return Path(paths["full"]), Path(paths["core"])
+
+
+def term_conformance_check(spec):
+    """Check both final artifacts against the constructor's frozen term authority.
+
+    RunSpec boundary: validated-caller
+    RunSpec precondition: The API completion or registered recorder caller has
+    validated its selected spec; native gates supply captured records separately.
+    """
+    selected = _term_conformance_metadata(spec)
+    if not selected:
+        return None
+    from .term_conformance import check_pair, policy_sha256
+    snapshots = spec._term_conformance_snapshots
+    if snapshots is None:
+        raise ValueError("term conformance requires the selected immutable schema captures")
+    if {kind: _term_schema_identity(snapshot) for kind, snapshot in
+            zip(("full", "core"), snapshots)} != selected["term_conformance_schemas"]:
+        raise ValueError("term conformance schema capture changed after construction")
+    policy_capture = json.loads(spec._term_policy_capture)
+    if policy_sha256(policy_capture) != selected["term_conformance_policy"]["sha256"]:
+        raise ValueError("term policy capture differs from selected policy identity")
+    full_path, core_path = term_conformance_paths(spec)
+    return check_pair(full_path.read_bytes(), core_path.read_bytes(),
+        full_schema=snapshots[0], core_schema=snapshots[1], profile_name=spec.profile,
+        vocabulary_raw=selected["term_conformance_vocabulary"]["raw"].encode("utf-8") or None,
+        policy_capture=policy_capture)
+
+
+def _term_conformance_completion(spec, problems):
+    """Retain an unavailable/failed check and block success without paid repair.
+
+    RunSpec boundary: validated-caller
+    RunSpec precondition: API completion has finished shape repair and holds the
+    validated selected spec; the result is attached before provenance publication.
+    """
+    try:
+        result = term_conformance_check(spec)
+    except (ValueError, OSError, TypeError) as exc:
+        result = {"version": 1, "checked": False, "passed": False,
+                  "status": "unverified", "reason": str(exc)}
+    if result is not None and (result.get("checked") is not True or result.get("passed") is not True):
+        problems.append({"artifact": "full/core", "error": "term conformance did not pass",
+                         "check": "term_conformance"})
+    return result
+
+
 @dataclass(frozen=True)
 class ValidationInputs:
     """Existing artifacts selected for validation, independent of generation inputs."""
@@ -7661,6 +7887,7 @@ def execute(spec: RunSpec, *, dry_run: bool = False, resume: bool = True,
     # Historical/offline refusals precede newer fields; executable specs still
     # require their construction binding before main's pre-lock sequence.
     _require_registered_input_spellings(spec)
+    _term_conformance_metadata(spec)
     from .latch_journal import guarded_launch, require_launch_head
     def prepare():
         _refuse_shared_no_resume(spec, resume)
@@ -8080,7 +8307,7 @@ def _execute(spec: RunSpec, *, resume: bool, client) -> dict[str, Any]:
             if _unrecorded_reasoning(spec, existing):
                 raise UsageLedgerError("surviving reasoning usage is absent from completed accounting; "
                                        "restore its progress and accounting before resuming")
-            if not foreign_progress:
+            if not foreign_progress and not spec.term_conformance_version:
                 _progress_path(spec).unlink(missing_ok=True)
             # Re-validate rather than report a clean bill nobody checked.
             # Returning `[]` here asserted "no problems" about records this call
@@ -8089,6 +8316,11 @@ def _execute(spec: RunSpec, *, resume: bool, client) -> dict[str, Any]:
             # from exactly this field. Validation is local and free, and it
             # checks the bytes on disk now rather than a claim recorded earlier.
             problems = validate_outputs(spec)
+            term_check = _term_conformance_completion(spec, problems)
+            if (term_check is not None
+                    and (existing.get("validation") or {}).get("term_conformance") != term_check):
+                problems.append({"artifact": "full/core", "check": "term_conformance",
+                    "error": "saved term conformance differs from the independently checked final artifacts"})
             # And conformance, for the third time on this exit and for the same
             # reason as the first two (#619). `check_provenance` asks whether a
             # usable record exists, not whether it conforms — so a record
@@ -8141,13 +8373,16 @@ def _execute(spec: RunSpec, *, resume: bool, client) -> dict[str, Any]:
                     (existing.get("model") or {}).get("runtime_integrity") != runtime_integrity):
                 raise UsageLedgerError("completed provenance does not disclose the applied D41 override; "
                                        "it cannot be returned as an unassisted completed run")
+            if spec.term_conformance_version and not foreign_progress and not problems:
+                _progress_path(spec).unlink(missing_ok=True)
             return {"label": spec.label, "project": spec.project,
                     "usage": existing.get("api_usage") or [],
                     "skipped": list(PHASES), "validation_problems": problems,
                     "checks": {"pair": pair_consistency(spec),
                                "record_age": latch_journal.record_age(existing),
                                "runtime_integrity": runtime_integrity,
-                               "validation": validation_block(spec, problems),
+                               "validation": {**validation_block(spec, problems),
+                                   **({"term_conformance": term_check} if term_check is not None else {})},
                                # A run this runner produced asked for the
                                # dispositions table (#929); its record says so.
                                "report": {**(report_claims_block(spec, record=existing) or {}),
@@ -8628,7 +8863,9 @@ def _execute(spec: RunSpec, *, resume: bool, client) -> dict[str, Any]:
                 removal_check["findings"] = [{"kind": "removal_report_refresh_failed"}]
                 refresh_outcome(spec, removal_check)
                 record_evidence_refusal(spec, "report", removal_check)
-    rec.data["validation"] = validation_block(spec, problems)
+    term_check = _term_conformance_completion(spec, problems)
+    rec.data["validation"] = {**validation_block(spec, problems),
+        **({"term_conformance": term_check} if term_check is not None else {})}
     if CORE_DERIVED:
         # After repair, for the same reason validation is: repair rewrites the
         # full and re-derives the core, so facts computed earlier would name a

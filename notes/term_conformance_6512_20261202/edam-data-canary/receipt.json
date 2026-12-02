@@ -1,0 +1,71 @@
+{
+  "class_identifier_count": 1493,
+  "complete": true,
+  "embedded_metadata": [
+    {
+      "ontology": "http://edamontology.org",
+      "predicate": "doap:Version",
+      "value": "1.25"
+    },
+    {
+      "ontology": "http://edamontology.org",
+      "predicate": "obo:date",
+      "value": "18.06.2020 09:15 UTC"
+    }
+  ],
+  "excluded_malformed_classes": [],
+  "identifier_count": 1493,
+  "incomplete_reasons": [],
+  "index_sha256": "ed3d951388ca7a54a31811accbbded361d4e84825c6a9977b06720a5683821cb",
+  "kind": "d4d_term_index_export_receipt",
+  "limitations": [
+    "The source hash identifies the SQLite derivative, not original OWL bytes.",
+    "Embedded ontology metadata is not an upstream acquisition receipt or proof of freshness.",
+    "Completeness is relative to declared classes in this snapshot, not all registry resource kinds."
+  ],
+  "namespace": "http://edamontology.org/data_",
+  "obsolete_identifier_count": 544,
+  "obsolete_policy": "Retain declared owl:Class identities; separately mark owl:deprecated true or 1.",
+  "ontology_iris": [
+    "http://edamontology.org"
+  ],
+  "prefix_policy": "Each consumed compact identifier must have one unique expansion; unrelated conflicting aliases are not resolved.",
+  "scope": "Every named owl:Class in the selected namespace of this local snapshot; imports in other namespaces excluded.",
+  "source_bytes": 11878400,
+  "source_file": "edam.db",
+  "source_format": "semantic-sql-sqlite",
+  "source_id": "edam-data",
+  "source_sha256": "b349e90656551d5e01a8f94d16bb79009b037bdcf021f50a66cff175723b3c06",
+  "source_sha256_after": "b349e90656551d5e01a8f94d16bb79009b037bdcf021f50a66cff175723b3c06",
+  "unconsumed_ambiguous_prefixes": {
+    "CHEMINF": [
+      "http://purl.obolibrary.org/obo/CHEMINF_",
+      "http://semanticscience.org/resource/CHEMINF_"
+    ],
+    "FMA": [
+      "http://purl.obolibrary.org/obo/FMA_",
+      "http://purl.org/sig/ont/fma/fma"
+    ],
+    "MESH": [
+      "http://id.nlm.nih.gov/mesh/",
+      "http://identifiers.org/mesh/"
+    ],
+    "complexportal": [
+      "http://purl.obolibrary.org/obo/complexportal_",
+      "http://purl.obolibrary.org/obo/wikipathways_"
+    ],
+    "dbpedia": [
+      "http://dbpedia.org/",
+      "http://dbpedia.org/resource/"
+    ],
+    "drugbank": [
+      "http://purl.obolibrary.org/obo/drugbank_",
+      "http://purl.obolibrary.org/obo/drugcentral_"
+    ],
+    "hgnc.genegroup": [
+      "http://purl.obolibrary.org/obo/dictybase_",
+      "http://purl.obolibrary.org/obo/hgnc.genegroup_"
+    ]
+  },
+  "version": 1
+}
