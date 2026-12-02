@@ -41,7 +41,7 @@ PR6325_SUCCESSOR_SHA256 = 'c42a5bd39765bf511de20720f110424978b8fa1d5006caa7896ab
 # line-only relocations from PR 6510.
 PR6510_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6510_successor.json')
 # Filled only after independent review of the complete PR6510 successor ledger.
-PR6510_SUCCESSOR_SHA256 = None
+PR6510_SUCCESSOR_SHA256 = '609a102f4ae1398759c058c67aa3049c71b3902057fbe8e2ef16266f88db2c7c'
 
 
 def encoded(value):
