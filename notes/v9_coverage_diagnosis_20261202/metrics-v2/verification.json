@@ -1,0 +1,303 @@
+{
+  "all_bundle_assertions_present_and_match_provenance": true,
+  "all_non_bundle_record_fields_unchanged": true,
+  "input_recheck_passed": true,
+  "inputs": [
+    {
+      "bytes": 4409,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/scripts/adhoc/verify_v9_bundle_metrics_6526_20261202.py",
+      "sha256": "c59507a775f86414a5c0d50e07d45fe53c3e9be87c9b881acd14506c236918fc"
+    },
+    {
+      "bytes": 366067,
+      "path": "notes/v9_coverage_diagnosis_20261202/metrics/diagnostic.json",
+      "sha256": "1afe8e5210b04e94f32a8e7051dedc5fd1249919355f3eb10ec458fb46e60351"
+    },
+    {
+      "bytes": 377409,
+      "path": "notes/v9_coverage_diagnosis_20261202/metrics-v2/full/diagnostic.json",
+      "sha256": "c572d239829bde925f014e54d731cb78ecb6fc6766ac8a303a00f0afbe4b4233"
+    },
+    {
+      "bytes": 37633,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep1/AI_READI_provenance.yaml",
+      "sha256": "25b431b81c48245d6766ef5c48abbca8a4979661f067e23b8f1ae95372ff5ac7"
+    },
+    {
+      "bytes": 40989,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep2/AI_READI_provenance.yaml",
+      "sha256": "9debb857c95777dea107954bf2d51e77e7b829cf2084b495b43d5628b0773a61"
+    },
+    {
+      "bytes": 37740,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep3/AI_READI_provenance.yaml",
+      "sha256": "a3b311e5f7cd59f370a1b30a0e098f323b85336e2d81f48511768d8337c5962a"
+    },
+    {
+      "bytes": 27385,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/AI_READI_provenance.yaml",
+      "sha256": "ba180a6d084014b73fa061579cffa4bd28a24ebd5d1c1bac3f2dd9b69b67e78d"
+    },
+    {
+      "bytes": 28787,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/AI_READI_provenance.yaml",
+      "sha256": "4349045709a302a998598022d0ff94595e858c804538426ee65e9fdf0d756f24"
+    },
+    {
+      "bytes": 27509,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/AI_READI_provenance.yaml",
+      "sha256": "e2a5cebdd5e6e3ace93fc29a6ffbb72c86738f1dc381f0d128009e54367c20c2"
+    },
+    {
+      "bytes": 34144,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/AI_READI_provenance.yaml",
+      "sha256": "4d0d1068875529266f47f56384b69792eeb02075f0fc96f2e2cdb60ddc873b42"
+    },
+    {
+      "bytes": 31494,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_provenance.yaml",
+      "sha256": "923741dc92576d75ced35d92446837620378ad39b0d24bbd2bdb7d9abd9f1d88"
+    },
+    {
+      "bytes": 31132,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/AI_READI_provenance.yaml",
+      "sha256": "eb7b64393783d4857908065991b7c41867aadd02be46cd587f060cb1b53b31e7"
+    },
+    {
+      "bytes": 32745,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/CHORUS_provenance.yaml",
+      "sha256": "49e29d0b9882e27a11d0cf3a7d16990b6405df585eb2659f6ed635ae3fabc85d"
+    },
+    {
+      "bytes": 31355,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep2/CHORUS_provenance.yaml",
+      "sha256": "fde00d1d09ce32b874e6de4bffebde97b2077a725da670ee3474df0df1cc7eba"
+    },
+    {
+      "bytes": 31290,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep3/CHORUS_provenance.yaml",
+      "sha256": "fbafb60adb190e40f5ff305ade0bb1dc572b2a43499473eb112c1a4e7f853356"
+    },
+    {
+      "bytes": 25106,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS_provenance.yaml",
+      "sha256": "04c85a2f057b0ef8713c51be58cf01ddbaf52ca908ba7ec42b5e4775ce2e34c9"
+    },
+    {
+      "bytes": 26850,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CHORUS_provenance.yaml",
+      "sha256": "a3ff4a72fc4eaefa2c0f5bd5c0ee3807763937f911e632d3ed062d65db113fa6"
+    },
+    {
+      "bytes": 25263,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CHORUS_provenance.yaml",
+      "sha256": "05d5da21bb3b470dfcb4707a6d043ef4a0461a69ab364b0e287beba01082667e"
+    },
+    {
+      "bytes": 29394,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_provenance.yaml",
+      "sha256": "5d2ae3fd7a1924ebfffccac7eeb05054ad0c6493bbac04de8c45a0735e532739"
+    },
+    {
+      "bytes": 30680,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_provenance.yaml",
+      "sha256": "f51cfe204ced0cd6f5e10160e413c4c4e651ab12575c13c16ff4266faea90e53"
+    },
+    {
+      "bytes": 30355,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CHORUS_provenance.yaml",
+      "sha256": "36cf855c7aa5c593deade126148633118389df3629a132870bd0047576f4fb9d"
+    },
+    {
+      "bytes": 35418,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep1/CM4AI_provenance.yaml",
+      "sha256": "ac9f6dedd874e6ff0fdcef663efd004c52f063298acd5e480ba97258270fc2eb"
+    },
+    {
+      "bytes": 37102,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep2/CM4AI_provenance.yaml",
+      "sha256": "1d4a520f503ab4810f2e5977ed5ae122ed219337b23ca13ce1fe5c67619895f6"
+    },
+    {
+      "bytes": 42079,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep3/CM4AI_provenance.yaml",
+      "sha256": "63a8d3adf1bf650c33ebe3addd69f82700bd7eca07199158ef21e418e45030b1"
+    },
+    {
+      "bytes": 27582,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CM4AI_provenance.yaml",
+      "sha256": "9e820db2ab4a4aabd4cfc3e95bca1fda6640310a901842a3afd4a5c18a874063"
+    },
+    {
+      "bytes": 26037,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CM4AI_provenance.yaml",
+      "sha256": "0b740d3f2c808e39fba7987b2ddc904273629d8e580de486376e23835f35404c"
+    },
+    {
+      "bytes": 27017,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CM4AI_provenance.yaml",
+      "sha256": "382548b492af8d0bf9359733cab82a245a82140e6993a9df1aac822f1e6c7b70"
+    },
+    {
+      "bytes": 29441,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CM4AI_provenance.yaml",
+      "sha256": "d7f9efb4114bcaf2282576c5ef9ae97dbfb2fd1be4bd3d4e2bafdb607878ecfa"
+    },
+    {
+      "bytes": 30717,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_provenance.yaml",
+      "sha256": "dfd4ea5e156185eed686c6c5c29029a54788b81c602709a281c2e0a04f0d4979"
+    },
+    {
+      "bytes": 29438,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CM4AI_provenance.yaml",
+      "sha256": "e4d0bb9e310dc53a77111505aef1d6b5120a111f29f421bc48e0450be5bcb322"
+    },
+    {
+      "bytes": 36734,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/VOICE_provenance.yaml",
+      "sha256": "c8536ee18cdbef989165c7b1dcc62616358d5717fe8b19a4f1aa5514ce58b924"
+    },
+    {
+      "bytes": 33070,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep2/VOICE_provenance.yaml",
+      "sha256": "ff69edd52fb5448cd58872a5200fbf35632f50578ba20b81ab88354b2270ce5d"
+    },
+    {
+      "bytes": 33627,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep3/VOICE_provenance.yaml",
+      "sha256": "fb6cf4554e84b6a75e50001d845c3077f20377d639b644179ddb7033aea1c499"
+    },
+    {
+      "bytes": 25916,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_provenance.yaml",
+      "sha256": "c8fdc5984b93dd4ef2a51401c597710e9ed14f97691e3285863062ce1eac65a8"
+    },
+    {
+      "bytes": 25184,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_provenance.yaml",
+      "sha256": "349e301afd7255e104c3abdf1d3bc5a1f7fd7e039518ea89ce9e75dec88b4b0a"
+    },
+    {
+      "bytes": 26614,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_provenance.yaml",
+      "sha256": "76c9701ad9294fb345ce32d6bbdeb7876d383224b77d9b591acfa1a3ae5b8677"
+    },
+    {
+      "bytes": 30694,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_provenance.yaml",
+      "sha256": "62cebf91d9d2d0e7c487c45b683b535a2921405e2b00c6fec9759ddb14d5afd6"
+    },
+    {
+      "bytes": 33158,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_provenance.yaml",
+      "sha256": "254337877be22f6afd1b10cc2178958f05545c1f24b38b05f531d8f201ff68b0"
+    },
+    {
+      "bytes": 31471,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_provenance.yaml",
+      "sha256": "3dbc8b91b9d8a376bbe7e61762637bbbe7885e4c857e7620e81a61a015e88102"
+    },
+    {
+      "bytes": 25589,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_provenance.yaml",
+      "sha256": "878e4299a95c095c92781c14f1e93016f45d5be7875ebae181e2e44afc82ecc3"
+    },
+    {
+      "bytes": 27846,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_provenance.yaml",
+      "sha256": "51fdda1359325cb16c90872691d500de67c2a70a4248135772e1ad570ce7ac60"
+    },
+    {
+      "bytes": 25671,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_provenance.yaml",
+      "sha256": "7348a20d6963063385676b42e67b1ac75f2b2a8bad0c436c2fc97b7d698dca2e"
+    },
+    {
+      "bytes": 30859,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_provenance.yaml",
+      "sha256": "35d38c06b7c9dab5d9f51255e5613a21a15fb87e63c6d1ae6f2df10fd7abea35"
+    },
+    {
+      "bytes": 31187,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_provenance.yaml",
+      "sha256": "10d5769270860c02896267467b091988e558fe838c1436da2e81f90b22343093"
+    },
+    {
+      "bytes": 31002,
+      "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_provenance.yaml",
+      "sha256": "28cbc3fac9d62e6ac76ba9f8c7f2aef224d9e675799925ffe4985eabd88e6d51"
+    },
+    {
+      "bytes": 73128,
+      "path": "notes/v9_coverage_diagnosis_20261202/metrics/records.tsv",
+      "sha256": "4280f8cc4a89c3da66629412abd4db29c6a45a085d209b98feaa711adb45db5c"
+    },
+    {
+      "bytes": 73128,
+      "path": "notes/v9_coverage_diagnosis_20261202/metrics-v2/full/records.tsv",
+      "sha256": "4280f8cc4a89c3da66629412abd4db29c6a45a085d209b98feaa711adb45db5c"
+    },
+    {
+      "bytes": 368952,
+      "path": "notes/v9_coverage_diagnosis_20261202/metrics/slot_transitions.tsv",
+      "sha256": "b38d2bde4410849f2daee0b96366bfb63cab8fff4ef3795dc4a50d06ad8c5989"
+    },
+    {
+      "bytes": 368952,
+      "path": "notes/v9_coverage_diagnosis_20261202/metrics-v2/full/slot_transitions.tsv",
+      "sha256": "b38d2bde4410849f2daee0b96366bfb63cab8fff4ef3795dc4a50d06ad8c5989"
+    }
+  ],
+  "kind": "v9_bundle_metrics_verification",
+  "limitation": "Recorded bundle identity and hash_basis do not independently prove generation consumed those bytes.",
+  "measurement_tsvs_byte_identical": true,
+  "passed": true,
+  "record_ids": [
+    "v8_api/AI_READI/rep1",
+    "v8_api/AI_READI/rep2",
+    "v8_api/AI_READI/rep3",
+    "v9_agentic/AI_READI/rep1",
+    "v9_agentic/AI_READI/rep2",
+    "v9_agentic/AI_READI/rep3",
+    "v9_release/AI_READI/rep1",
+    "v9_release/AI_READI/rep2",
+    "v9_release/AI_READI/rep3",
+    "v8_api/CHORUS/rep1",
+    "v8_api/CHORUS/rep2",
+    "v8_api/CHORUS/rep3",
+    "v9_agentic/CHORUS/rep1",
+    "v9_agentic/CHORUS/rep2",
+    "v9_agentic/CHORUS/rep3",
+    "v9_release/CHORUS/rep1",
+    "v9_release/CHORUS/rep2",
+    "v9_release/CHORUS/rep3",
+    "v8_api/CM4AI/rep1",
+    "v8_api/CM4AI/rep2",
+    "v8_api/CM4AI/rep3",
+    "v9_agentic/CM4AI/rep1",
+    "v9_agentic/CM4AI/rep2",
+    "v9_agentic/CM4AI/rep3",
+    "v9_release/CM4AI/rep1",
+    "v9_release/CM4AI/rep2",
+    "v9_release/CM4AI/rep3",
+    "v8_api/VOICE/rep1",
+    "v8_api/VOICE/rep2",
+    "v8_api/VOICE/rep3",
+    "v9_agentic/VOICE/rep1",
+    "v9_agentic/VOICE/rep2",
+    "v9_agentic/VOICE/rep3",
+    "v9_release/VOICE/rep1",
+    "v9_release/VOICE/rep2",
+    "v9_release/VOICE/rep3",
+    "v9_agentic/VOICE_PEDIATRIC/rep1",
+    "v9_agentic/VOICE_PEDIATRIC/rep2",
+    "v9_agentic/VOICE_PEDIATRIC/rep3",
+    "v9_release/VOICE_PEDIATRIC/rep1",
+    "v9_release/VOICE_PEDIATRIC/rep2",
+    "v9_release/VOICE_PEDIATRIC/rep3"
+  ],
+  "records_checked": 42,
+  "schema_boundaries_and_transitions_unchanged": true,
+  "version": 1
+}
