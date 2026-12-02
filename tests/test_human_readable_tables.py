@@ -18,6 +18,7 @@ import html
 from pathlib import Path
 import re
 
+from markupsafe import Markup
 import pytest
 
 from data_sheets_schema.rendering.human_readable_renderer import HumanReadableRenderer
@@ -594,6 +595,184 @@ def test_only_a_class_with_a_format_value_of_its_own_formats_lists_itself(render
     assert "<table" in renderer.format_item("creators", creators)
     assert "<table" in Plain().format_item("creators", creators)
     assert Child().format_item("creators", creators) == "[{name=own:Person A}]"
+
+
+MARKUP = "<img src=x onerror=alert(1)>"
+QUOTED_ADDRESS = 'https://example.invalid/" onmouseover="alert(1)'
+
+
+def names_on(page):
+    """The element names and the attribute names of a page, as an HTML parser reads them."""
+    from html.parser import HTMLParser
+
+    class Names(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.tags, self.attributes = set(), set()
+
+        def handle_starttag(self, tag, attrs):
+            self.tags.add(tag)
+            self.attributes.update(name for name, _ in attrs)
+
+    names = Names()
+    names.feed(page)
+    return names.tags, names.attributes
+
+
+class Loud(int):
+    """A number whose text is markup, as a caller of the Python interface could pass."""
+
+    def __str__(self):
+        return MARKUP
+
+    def __format__(self, spec):
+        return MARKUP
+
+
+class Sticky(Markup):
+    """Text of a type whose own conversion hands the same type back."""
+
+    def __str__(self):
+        return self
+
+
+class Marked(int):
+    """A number whose text is of a type that html.escape leaves as it is."""
+
+    def __str__(self):
+        return Markup(MARKUP)
+
+    def __format__(self, spec):
+        return Markup(MARKUP)
+
+
+class MarkedObject:
+    """Any other object whose text is of such a type."""
+
+    def __str__(self):
+        return Markup(MARKUP)
+
+
+@pytest.mark.parametrize("record", [
+    # raw on the page before #6520, at main and after #6502 alike
+    {"note": MARKUP},
+    {"note": "x" * 90 + MARKUP},
+    {"note": {"inner": MARKUP}},
+    {"note": {"description": MARKUP}},
+    {"keywords": [MARKUP]},
+    {"page": "https://example.org/" + MARKUP},
+    {"doi": "doi:10.1234/x" + MARKUP},
+    {"DatasetCollection": {"resources": [{"description": MARKUP}]}},
+    {"DatasetCollection": {"resources": [{"title": MARKUP}]}},
+    {"DatasetCollection": {"other": MARKUP}},
+    {"informed_consent": [{"consent_type": "consent " + MARKUP}]},
+    {MARKUP: "labelled"},
+    {"note": {MARKUP: "labelled"}},
+    {"note": [{MARKUP: "one", "b": "x"}, {MARKUP: "two", "b": "y"}]},
+    {"counts": [MARKUP + " total: Group one (144), Group two (167)"]},
+    # on no page at main, and raw after #6502
+    {"informed_consent": [{"consent_type": "authorization " + MARKUP}]},
+    {1: MARKUP},
+    {"note": {1: MARKUP}},
+    {"DatasetCollection": {"resources": MARKUP}},
+    {"DatasetCollection": {"resources": [MARKUP]}},
+    {"DatasetCollection": {"resources": 1}, "note": MARKUP},
+    {"funders": [{1: "numbered note"}], "note": MARKUP},
+    # text and numbers of another type than the plain ones, which only the Python interface can pass
+    {"note": Markup(MARKUP)},
+    {"page": Markup("https://example.org/" + MARKUP)},
+    {"rows": [{"a": Markup(MARKUP), "b": 1}, {"a": "z", "b": 2}]},
+    {"counts": [Markup(MARKUP + " total: Group one (144), Group two (167)")]},
+    {"DatasetCollection": {"resources": [{"title": Markup(MARKUP)}]}},
+    {"count": Loud(5)},
+    {"count": Loud(5000)},
+    # and types whose conversion to text does not hand back a built-in string
+    {"note": Sticky(MARKUP)},
+    {"page": Sticky("https://example.org/" + MARKUP)},
+    {"count": Marked(5)},
+    {"count": Marked(5000)},
+    {"note": MarkedObject()},
+    {"rows": [{"a": Sticky(MARKUP), "b": 1}, {"a": "z", "b": 2}]},
+    {"rows": [{"a": [Sticky(MARKUP)], "b": {"k": "x"}}, {"a": [], "b": {"k": Sticky(MARKUP)}}]},
+    {"rows": [{"a": MarkedObject(), "b": 1}, {"a": "z", "b": 2}]},
+    {"creators": [{"name": Sticky(MARKUP), "id": Sticky(MARKUP), "note": Sticky(MARKUP)}]},
+    {"funders": [{"grantor": Sticky(MARKUP), "grants": [{"grant_number": Marked(5)}]}]},
+    {"counts": [Sticky(MARKUP + " total: Group one (144), Group two (167)")]},
+    {"DatasetCollection": {"resources": [{"title": Sticky(MARKUP)}]}},
+])
+def test_record_text_is_escaped_wherever_the_page_shows_it(renderer, record):
+    page = renderer.render_to_html(record, "Example dataset")
+    tags, attributes = names_on(page)
+    assert "img" not in tags and not [name for name in attributes if name.startswith("on")]
+    assert MARKUP.lower() not in page.lower()
+    assert html.escape(MARKUP, quote=False).lower() in page.lower()
+
+
+def test_the_label_of_an_item_is_escaped_whatever_type_of_text_it_is():
+    class MarkupLabels(HumanReadableRenderer):
+        """A subclass whose labels are of a text type that html.escape leaves as it is."""
+
+        def _humanize_key(self, key):
+            return Sticky(str(key))
+
+    record = {MARKUP: "labelled", "note": {MARKUP: "nested"}, "rows": [{MARKUP: "one", "b": 1}, {MARKUP: "two", "b": 2}],
+              "creators": [{"name": "Person A", MARKUP: "detail", "author": "Person B"}],
+              "funders": [{"grantor": "Fund A", MARKUP: "detail"}],
+              "cells": [{"a": {MARKUP: "in a cell"}, "b": 1}, {"a": {}, "b": 2}]}
+    page = MarkupLabels().render_to_html(record, "Example dataset")
+    assert "img" not in names_on(page)[0] and page.count(html.escape(MARKUP, quote=False)) == 6
+
+
+def test_an_address_is_escaped_inside_its_link(renderer):
+    record = {"note": QUOTED_ADDRESS, "doi": 'doi:10.1234/x" onmouseover="alert(1)', "page": Markup(QUOTED_ADDRESS),
+              "other": Sticky(QUOTED_ADDRESS)}
+    page = renderer.render_to_html(record, "Example dataset")
+    assert not [name for name in names_on(page)[1] if name.startswith("on")]
+    assert 'href="https://example.invalid/&quot; onmouseover=&quot;alert(1)"' in page
+    assert 'href="https://doi.org/10.1234/x&quot; onmouseover=&quot;alert(1)"' in page
+    assert page.count('href="https://example.invalid/&quot; onmouseover=&quot;alert(1)"') == 3
+
+
+def test_text_is_escaped_once_and_plain_text_is_as_it_was(renderer):
+    record = {"note": "plain text", "other": "A & B < C > D", "more": ['"quoted" and it\'s fine'],
+              "funders": [{"grantor": "A & B"}], "rows": [{"a": "x & y", "b": 1}, {"a": "z", "b": 2}]}
+    page = renderer.render_to_html(record, "Example dataset")
+    assert '<div class="item-value">plain text</div>' in page
+    assert "A &amp; B &lt; C &gt; D" in page and page.count("A &amp; B") == 2 and "x &amp; y" in page
+    assert "&amp;amp;" not in page and "&amp;lt;" not in page
+    assert '<li>"quoted" and it\'s fine</li>' in page  # a quote needs no escape in text
+    # a value of another type is shown as text too
+    assert renderer.format_value({MARKUP}) == html.escape(str({MARKUP}), quote=False)
+
+
+def test_a_title_from_the_record_is_escaped_and_the_callers_title_is_inserted_as_given(renderer):
+    collection = {"DatasetCollection": {"resources": [{"title": "A & B " + MARKUP}]}}
+    page = renderer.render_to_html(collection, "Fallback")
+    assert "<h1>A &amp; B &lt;img src=x onerror=alert(1)&gt;</h1>" in page and "img" not in names_on(page)[0]
+    # the caller answers for the title and the rows it passes: this one has escaped its own
+    page = renderer.render_to_html({"note": "plain text"}, "Caller &amp; title",
+                                   provenance=[("Label &amp; more", "one &amp; two")],
+                                   unverified=[("field &lt; x", "a &lt; b")])
+    assert "<h1>Caller &amp; title</h1>" in page and "<th>Label &amp; more</th><td>one &amp; two</td>" in page
+    assert "<code>field &lt; x</code> — a &lt; b" in page
+    assert "&amp;amp;" not in page and "&amp;lt;" not in page
+
+
+def test_render_yaml_file_escapes_the_title_and_the_rows_it_passes(tmp_path):
+    import yaml
+    from data_sheets_schema.rendering.human_readable_renderer import render_yaml_file
+    record = tmp_path / "method" / "label" / "A & B <x>_d4d.yaml"
+    record.parent.mkdir(parents=True)
+    record.write_text("note: plain text\n", encoding="utf-8")
+    provenance = tmp_path / "method_core" / "label" / "A & B <x>_provenance.yaml"
+    provenance.parent.mkdir(parents=True)
+    provenance.write_text(yaml.safe_dump({"run": {"label": "label " + MARKUP},
+                                          "unverified": [{"field": "field " + MARKUP, "reason": "why " + MARKUP}]}),
+                          encoding="utf-8")
+    page = render_yaml_file(record, tmp_path / "out" / "page.html").read_text(encoding="utf-8")
+    assert "<h1>A &amp; B &lt;x&gt; d4d</h1>" in page
+    assert MARKUP not in page and page.count(html.escape(MARKUP, quote=False)) == 3
+    assert "img" not in names_on(page)[0]
 
 
 def test_a_rendered_page_shows_funders_and_creators_in_their_columns(renderer):
