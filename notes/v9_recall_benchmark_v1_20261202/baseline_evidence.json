@@ -730,6 +730,7 @@
   "full_schema_diff": {
     "added_classes": [],
     "added_enums": [],
+    "class_meta_diffs": {},
     "dataset_root_diffs": {
       "added_slots": [],
       "changed_slots": {
@@ -774,7 +775,16 @@
       "removed_slots": []
     },
     "dataset_root_slot_count": 98,
-    "enum_diffs": {},
+    "enum_diffs": {
+      "DataStandardEnum": {
+        "added_pvs": [],
+        "changed_pv_desc_or_meaning": [],
+        "enum_meta_changed": [
+          "description"
+        ],
+        "removed_pvs": []
+      }
+    },
     "nested_class_diffs": {
       "AddressingGap": {
         "added_slots": [],

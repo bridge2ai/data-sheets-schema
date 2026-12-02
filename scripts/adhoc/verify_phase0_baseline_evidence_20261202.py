@@ -323,18 +323,46 @@ def verify_full_schema_diff(ledger: dict[str, dict[str, Any]]) -> dict[str, Any]
             else:
                 nested_diffs[cname] = entry
 
+    def raw_anns_dict(obj: Any) -> dict[str, str]:
+        anns: dict[str, str] = {}
+        raw_anns = getattr(obj, "annotations", None)
+        if raw_anns:
+            ann_items = raw_anns.items() if isinstance(raw_anns, dict) else raw_anns._items()
+            for k, v in ann_items:
+                anns[str(k)] = str(getattr(v, "value", v))
+        return anns
+
+    class_meta_diffs = {}
+    for cname in sorted(c8 & c9):
+        co8, co9 = sv8.get_class(cname), sv9.get_class(cname)
+        ch = []
+        if co8.description != co9.description:
+            ch.append("description")
+        if raw_anns_dict(co8) != raw_anns_dict(co9):
+            ch.append("annotations")
+        if ch:
+            class_meta_diffs[cname] = ch
+
     enum_diffs = {}
     for ename in sorted(e8 & e9):
-        p8 = sv8.get_enum(ename).permissible_values or {}
-        p9 = sv9.get_enum(ename).permissible_values or {}
+        eo8, eo9 = sv8.get_enum(ename), sv9.get_enum(ename)
+        p8 = eo8.permissible_values or {}
+        p9 = eo9.permissible_values or {}
         added_pv = sorted(set(p9) - set(p8))
         removed_pv = sorted(set(p8) - set(p9))
         desc_changed = [
             pv for pv in sorted(set(p8) & set(p9))
-            if (p8[pv].description, p8[pv].meaning) != (p9[pv].description, p9[pv].meaning)
+            if (p8[pv].description, p8[pv].meaning, raw_anns_dict(p8[pv]))
+            != (p9[pv].description, p9[pv].meaning, raw_anns_dict(p9[pv]))
         ]
-        if added_pv or removed_pv or desc_changed:
+        enum_meta_changed = []
+        if eo8.description != eo9.description:
+            enum_meta_changed.append("description")
+        if raw_anns_dict(eo8) != raw_anns_dict(eo9):
+            enum_meta_changed.append("annotations")
+        if added_pv or removed_pv or desc_changed or enum_meta_changed:
             enum_diffs[ename] = {
+                "enum_meta_changed": enum_meta_changed,
                 "added_pvs": added_pv,
                 "removed_pvs": removed_pv,
                 "changed_pv_desc_or_meaning": desc_changed,
@@ -357,13 +385,15 @@ def verify_full_schema_diff(ledger: dict[str, dict[str, Any]]) -> dict[str, Any]
         "dataset_root_diffs": root_diffs,
         "nested_class_diffs_count": len(nested_diffs),
         "nested_class_diffs": nested_diffs,
+        "class_meta_diffs": class_meta_diffs,
         "enum_diffs": enum_diffs,
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=None, help="Fresh JSON output path (refuses overwrite)")
+    parser.add_argument("--out", type=Path, default=None, help="JSON output path (refuses overwrite unless --overwrite is passed)")
+    parser.add_argument("--overwrite", action="store_true", help="Allow overwriting an existing --out file")
     args = parser.parse_args()
 
     ledger: dict[str, dict[str, Any]] = {}
@@ -387,7 +417,8 @@ def main() -> None:
 
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        with args.out.open("x", encoding="utf-8") as fh:
+        mode = "w" if args.overwrite else "x"
+        with args.out.open(mode, encoding="utf-8") as fh:
             json.dump(result, fh, indent=2, sort_keys=True)
             fh.write("\n")
 

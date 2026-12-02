@@ -30,29 +30,29 @@ items:
     historical_slot: acquisition_methods
     historical_transition: "v8 3/3 -> v9_release 0/3 (collection_mechanisms 3/3 in v9_release)"
     disposition: supported_structured
-    fact_summary: "Four multimodal experimental assay mechanisms generate CM4AI data: SEC-MS (size-exclusion chromatography coupled to mass spectrometry), AP-MS (affinity purification mass spectrometry on endogenously tagged cell lines), ICC-IF confocal microscopy (nuclei DAPI blue, ER calreticulin yellow, microtubules tubulin red, target protein green), and single-cell CRISPRi perturb-seq."
+    fact_summary: "Four multimodal experimental assay mechanisms generate CM4AI data: SEC-MS (size-exclusion chromatography coupled to mass spectrometry), AP-MS (affinity purification mass spectrometry on endogenously tagged cell lines), immunofluorescence (IF) staining and high-resolution microscopy, and single-cell CRISPRi perturb-seq."
     operational_status: current
     referent_scope: dataset_current_release
     evidence:
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [3028, 3031]
+        quote: "In the CM4AI cell mapping process, affinity purification-mass spectrometry (AP-MS) and size-exclusion mass spectroscopy (SEC-MS) techniques generate protein interaction networks, while immunofluorescence (IF) staining and high-resolution microscopy reveal protein localization and distribution within human cells11."
       - chunk_id: c010
         source_id: biorxiv_preprint
         lines: [3224, 3226]
         quote: "we employed AP-MS on endogenously tagged cell lines and size-exclusion chromatography coupled to mass spectrometry (SEC-MS) for proteome-wide complex/interaction mapping"
       - chunk_id: c023
         source_id: october_2025_dataverse_release
-        lines: [6403, 6403]
-        quote: "imaged by immunofluorescence-based staining (ICC-IF) and confocal microscopy in the Lundberg Lab at Stanford University, as part of the Cell Maps for Artificial Intelligence (CM4AI; CM4AI.org) project. Nuclei were stained with DAPI (blue channel); endoplasmic reticulum with a calreticulin antibody (yellow channel); microtubules with tubulin antibody (red channel); and antibody against protein of interest (green channel)."
-      - chunk_id: c023
-        source_id: october_2025_dataverse_release
         lines: [6349, 6349]
         quote: "This dataset represents an expressed genome-scale CRISPRi Perturbation Cell Atlas in KOLF2.1J human induced pluripotent stem cells (hiPSCs) mapping transcriptional and fitness phenotypes associated with 11,739 targeted genes."
     allowed_structured_slots: [collection_mechanisms, acquisition_methods]
     acceptable_prose_slots: [description, instances]
-    required_qualifiers: ["Do not invent InstanceAcquisition booleans (e.g., was_inferred_derived: true from filenames); scope ICC-IF staining and 11,739-gene file descriptions to earlier release pages because the June 2026 listing lacks per-file descriptions."]
-    rationale: "Explains the v8 -> v9 acquisition_methods (3->0) transition: v9 preserved the assay methods in collection_mechanisms (3/3) while dropping v8's inferred acquisition booleans. Either collection_mechanisms or descriptive acquisition_methods satisfies structured placement."
+    required_qualifiers: ["Do not invent InstanceAcquisition booleans (e.g., was_inferred_derived: true from filenames); scope the 11,739-gene file description to earlier release pages because the June 2026 listing lacks per-file descriptions."]
+    rationale: "Explains the v8 -> v9 acquisition_methods (3->0) transition: v9 preserved the assay methods in collection_mechanisms (3/3) while dropping v8's inferred acquisition booleans. Either collection_mechanisms or descriptive acquisition_methods satisfies structured placement. Kept strictly disjoint from held-out laboratory-collector attribution (CM4AI-H02)."
     match_spec:
       any_terms_all_groups:
-        - ["sec-ms", "size-exclusion chromatography", "size exclusion chromatography"]
+        - ["sec-ms", "size-exclusion chromatography", "size exclusion chromatography", "size-exclusion mass spectroscopy"]
         - ["ap-ms", "affinity purification"]
         - ["icc-if", "confocal microscopy", "immunofluorescence"]
         - ["perturb-seq", "crispri"]
@@ -70,16 +70,24 @@ items:
     evidence:
       - chunk_id: c018
         source_id: march_2025_dataverse_release
-        lines: [5124, 5133]
-        quote: "Data Creation Date 2025-02-27 Production Location University of California San Diego; University of California San Francisco; University of California San Francisco; Stanford University; University of Virginia Funding Information National Institutes of Health: 1OT2OD032742-01 Depositor Niestroy, Justin Deposit Date 2025-02-27"
+        lines: [5124, 5125]
+        quote: "Data Creation Date 2025-02-27"
+      - chunk_id: c018
+        source_id: march_2025_dataverse_release
+        lines: [5132, 5133]
+        quote: "Deposit Date 2025-02-27"
       - chunk_id: c027
         source_id: june_2026_dataverse_release
-        lines: [7646, 7655]
-        quote: "Data Creation Date 2025-02-27 Production Location University of California San Diego; University of California San Francisco; Stanford University; University of Virginia Funding Information National Institutes of Health: 1OT2OD032742-01 Depositor Niestroy, Justin Deposit Date 2025-02-27"
+        lines: [7646, 7647]
+        quote: "Data Creation Date 2025-02-27"
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7654, 7655]
+        quote: "Deposit Date 2025-02-27"
     allowed_structured_slots: [created_on]
     acceptable_prose_slots: [source_caveats, notes]
     required_qualifiers: ["Under the overarching-series referent (https://cm4ai.org/), place 2025-02-27 on the March 2025 resource (B35XWX) or disclose the repeated carry-forward stamp in source_caveats/notes; omitting 2025-02-27 entirely (as v9_release rep1 did) loses the PR #6528 bounded omission candidate."]
-    rationale: "Directly adjudicates PR #6528's CM4AI bounded omission candidate (lines 7646-7655). Recording 2025-02-27 on B35XWX (rep3) or caveating its carry-forward across all four releases (rep2) preserves the evidence faithfully; rep1 dropped it completely."
+    rationale: "Directly adjudicates PR #6528's CM4AI bounded omission candidate (date fields trimmed to avoid overlapping Production Location [7648-7649] and Depositor [7652-7653] in held-out items CM4AI-H02/H03). Recording 2025-02-27 on B35XWX (rep3) or caveating its carry-forward across all four releases (rep2) preserves the evidence faithfully; rep1 dropped it completely."
     match_spec:
       any_terms_all_groups:
         - ["2025-02-27"]
@@ -280,7 +288,7 @@ items:
     split: diagnostic
     origin: historical_transition
     historical_slot: retention_limit
-    historical_transition: "v8 3/3 -> v9_release 2/3 (dropped from retention_limit in rep1, kept only in maintainers)"
+    historical_transition: "v8 3/3 -> v9_release 2/3 (hosting/preservation supported in maintainers; retention_limit schema conflict explicitly adjudicated)"
     disposition: supported_structured
     fact_summary: "Maintenance Plan commits to long-term preservation in the University of Virginia Dataverse, supported by committed institutional funds."
     operational_status: current
@@ -290,10 +298,10 @@ items:
         source_id: june_2026_dataverse_release
         lines: [7091, 7094]
         quote: "Maintenance Plan Dataset will be regularly updated and augmented through the end of the project in November 2026 Updates on a quarterly basis Long term preservation in the University of Virginia Dataverse, supported by committed institutional funds"
-    allowed_structured_slots: [retention_limit, maintainers]
-    acceptable_prose_slots: [updates, description]
-    required_qualifiers: ["Do not invent a deletion schedule or end date for preservation."]
-    rationale: "Both independent CM4AI content reviews (rep2 slot-022, rep3 slot-026) confirmed retention_limit.retention_details directly answers Dataset.retention_limit; rep1 omitted retention_limit."
+    allowed_structured_slots: [maintainers]
+    acceptable_prose_slots: [retention_limit, updates, description]
+    required_qualifiers: ["Do not invent a deletion schedule or end date for preservation. Schema discrepancy explicitly adjudicated: Dataset.retention_limit (data_sheets_schema_all.yaml:4033) asks 'how long the dataset will be available and any deletion schedules', whereas RetentionLimits and RetentionLimits.retention_details (D4D_Maintenance.yaml:107-129) specifically ask about limits/deletion schedules on people's data (and CM4AI states Human Subjects: No with no retention limit). Accordingly, UVA Dataverse hosting/preservation is unambiguously required under maintainers (Maintainer.maintainer_details: 'hosting arrangements'), while retention_limit is treated as disputed/prose-acceptable rather than a required structured destination."]
+    rationale: "Adjudicates the schema discrepancy between Dataset.retention_limit (broader availability) and RetentionLimits (people-data deletion limits) while keeping UVA Dataverse hosting/long-term preservation unambiguously required in maintainers."
     match_spec:
       any_terms_all_groups:
         - ["long term preservation", "long-term preservation"]
@@ -438,30 +446,29 @@ items:
     split: diagnostic
     origin: source_first
     historical_slot: data_governance
-    historical_transition: "v8 3/3 -> v9_release 3/3 (rep3 violated rule-06 on vacuous review_details)"
+    historical_transition: "v8 3/3 -> v9_release 3/3 (named Ethical Review contacts separated into CM4AI-D06)"
     disposition: supported_structured
-    fact_summary: "Data Governance & Ethics metadata: Human Subjects: No; De-identified Samples: Yes (non-clinical tissue cultures that cannot be matched to a human subject); FDA Regulated: No; Data Governance Committee contact Jillian Parker (jillianparker@health.ucsd.edu); Ethical Review contacts Vardit Ravitsky (ravitskyv@thehastingscenter.org) and Jean-Christophe Belisle-Pipon (jean-christophe_belisle-pipon@sfu.ca)."
+    fact_summary: "Data Governance & Ethics metadata: Human Subjects: No; De-identified Samples: Yes (non-clinical tissue cultures that cannot be matched to a human subject); FDA Regulated: No; Data Governance Committee contact Jillian Parker (jillianparker@health.ucsd.edu)."
     operational_status: current
     referent_scope: dataset_governance_and_ethics
     evidence:
       - chunk_id: c026
         source_id: june_2026_dataverse_release
-        lines: [7075, 7085]
-        quote: "Data Governance & Ethics Human Subjects: No De-identified Samples: Yes FDA Regulated: No Data Governance Committee: Jillian Parker (jillianparker@health.ucsd.edu) Ethical Review: Vardit Ravitsky (ravitskyv@thehastingscenter.org) and Jean-Christophe Belisle-Pipon (jean-christophe_belisle-pipon@sfu.ca)"
+        lines: [7075, 7083]
+        quote: "Data Governance & Ethics Human Subjects: No De-identified Samples: Yes FDA Regulated: No Data Governance Committee: Jillian Parker (jillianparker@health.ucsd.edu)"
       - chunk_id: c010
         source_id: biorxiv_preprint
         lines: [3088, 3089]
         quote: "cultures) and are considered to be de-identified as they cannot be matched, with current knowledge, to a human subject."
-    allowed_structured_slots: [human_subject_research, is_deidentified, data_governance, ethical_reviews]
+    allowed_structured_slots: [human_subject_research, is_deidentified, data_governance]
     acceptable_prose_slots: []
-    required_qualifiers: ["Split Ravitsky and Belisle-Pipon into two EthicalReview entries; omit EthicalReview.review_details rather than writing a source-location pointer (fixes CM4AI rep3 rule-06 violation); disclose ORCID join for Jillian Parker in source_caveats."]
-    rationale: "Source-first check of CM4AI's explicit negative human-subjects determination (Owner Decision D52), de-identification, governance, and ethical-review contacts."
+    required_qualifiers: ["Record involves_human_subjects: false, de-identification details, and Jillian Parker under data_governance (disclosing any cross-section ORCID join in source_caveats). Named Ethical Review contacts (Vardit Ravitsky and Jean-Christophe Belisle-Pipon) are tracked separately in CM4AI-D06 because two named contacts do not establish two conducted ethical review processes."]
+    rationale: "Source-first check of CM4AI's explicit negative human-subjects determination (Owner Decision D52), de-identification, and governance committee contact; removes ethical_reviews from unambiguous structured placement."
     match_spec:
       any_terms_all_groups:
         - ["jillian parker"]
-        - ["ravitsky"]
-        - ["belisle-pipon", "bélisle-pipon"]
         - ["de-identified"]
+        - ["false", "human subjects: no", "not human subjects"]
 
   - id: CM4AI-016
     split: diagnostic
@@ -562,35 +569,8 @@ items:
         - ["10.18130/v3/higt4c"]
         - ["10.18130/v3/dxwos5", "may 2024"]
 
-  # ============================================================================
-  # B. HELD-OUT SOURCE-FIRST FACTS (CM4AI — RESERVED FOR PHASE 3 VALIDATION)
-  # ============================================================================
-
-  - id: CM4AI-019
-    split: held_out
-    origin: source_first
-    historical_slot: notes
-    historical_transition: "v8 3/3 -> v9_release 0/3 (Depositor omitted in all 3 release reps)"
-    disposition: supported_prose_or_structured
-    fact_summary: "All four UVA Dataverse release pages record 'Depositor: Niestroy, Justin' in Citation Metadata (distinct from his general co-author entry 'Niestroy J')."
-    operational_status: current
-    referent_scope: release_citation_metadata
-    evidence:
-      - chunk_id: c027
-        source_id: june_2026_dataverse_release
-        lines: [7652, 7653]
-        quote: "Depositor Niestroy, Justin"
-    allowed_structured_slots: [notes, data_collectors, creators]
-    acceptable_prose_slots: [notes, description, source_caveats]
-    required_qualifiers: ["Record depositor role accurately without inventing a Maintainer.role or PI title."]
-    rationale: "Held-out check for an attested metadata role omitted by all 3 v9_release replicates."
-    match_spec:
-      any_terms_all_groups:
-        - ["depositor"]
-        - ["niestroy"]
-
   - id: CM4AI-020
-    split: held_out
+    split: diagnostic
     origin: source_first
     historical_slot: notes
     historical_transition: "v8 3/3 -> v9_release 1/3 (kept in rep2 updates; dropped in rep1 and rep3)"
@@ -609,13 +589,18 @@ items:
         quote: "This repository is under review for potential modification in compliance with Administration directives."
     allowed_structured_slots: [notes, updates, source_caveats]
     acceptable_prose_slots: [notes, updates, source_caveats, description]
-    required_qualifiers: ["Must NOT place this review banner in the status slot."]
-    rationale: "Held-out check for a verbatim collection/repository notice dropped by 2/3 v9_release replicates."
+    disallowed_slots: [status]
+    required_qualifiers: ["Must NOT place this review banner in the status slot (paired with CM4AI-N07 in diagnostic split so held-out stays strictly disjoint)."]
+    rationale: "Diagnostic check for a verbatim collection/repository notice dropped by 2/3 v9_release replicates; kept in the same split as CM4AI-N07."
     match_spec:
       any_terms_all_groups:
         - ["administration directives"]
 
-  - id: CM4AI-021
+  # ============================================================================
+  # B. HELD-OUT SOURCE-FIRST FACTS (CM4AI — STRICTLY DISJOINT; PHASE 3 ONLY)
+  # ============================================================================
+
+  - id: CM4AI-H01
     split: held_out
     origin: source_first
     historical_slot: known_biases
@@ -632,19 +617,19 @@ items:
     allowed_structured_slots: [known_biases]
     acceptable_prose_slots: [description, known_limitations]
     required_qualifiers: ["Omit bias_type enum unless explicitly named in the source (CM4AI rep2/rep3 rule-24)."]
-    rationale: "Held-out check for faithful bias capture without enum over-inference."
+    rationale: "Disjoint held-out check for faithful bias capture without enum over-inference."
     match_spec:
       any_terms_all_groups:
         - ["commercially available", "cell lines"]
         - ["biological variants", "population at large"]
 
-  - id: CM4AI-022
+  - id: CM4AI-H02
     split: held_out
     origin: source_first
     historical_slot: data_collectors
     historical_transition: "v8 3/3 -> v9_release 3/3"
     disposition: supported_structured
-    fact_summary: "Two modality-generating laboratories are explicitly named in release file descriptions and the 2024 preprint: Lundberg Lab at Stanford University (ICC-IF confocal microscopy images) and Nevan Krogan laboratory at UCSF (SEC-MS proteomics); Dataverse Citation Metadata lists four Production Locations (UCSD, UCSF, Stanford University, University of Virginia)."
+    fact_summary: "Two modality-generating laboratories are explicitly named in release file descriptions: Lundberg Lab at Stanford University (ICC-IF confocal microscopy images) and Nevan Krogan laboratory at UCSF (SEC-MS proteomics); Dataverse Citation Metadata lists four Production Locations (UCSD, UCSF, Stanford University, University of Virginia)."
     operational_status: current
     referent_scope: dataset_collectors
     evidence:
@@ -652,9 +637,9 @@ items:
         source_id: october_2025_dataverse_release
         lines: [6313, 6313]
         quote: "This dataset was generated by size exclusion chromatography-mass spectroscopy (SEC-MS) on undifferentiated KOLF2.1J human induced pluripotent stem cells (hiPSCs), in the Nevan Krogan laboratory at the University of California San Francisco."
-      - chunk_id: c023
-        source_id: october_2025_dataverse_release
-        lines: [6403, 6403]
+      - chunk_id: c020
+        source_id: june_2025_dataverse_release
+        lines: [5548, 5548]
         quote: "imaged by immunofluorescence-based staining (ICC-IF) and confocal microscopy in the Lundberg Lab at Stanford University, as part of the Cell Maps for Artificial Intelligence (CM4AI; CM4AI.org) project."
       - chunk_id: c027
         source_id: june_2026_dataverse_release
@@ -662,12 +647,63 @@ items:
         quote: "Production Location University of California San Diego; University of California San Francisco; Stanford University; University of Virginia"
     allowed_structured_slots: [data_collectors]
     acceptable_prose_slots: [collection_mechanisms, description]
-    required_qualifiers: ["Keep Lundberg Lab and Krogan laboratory as separate DataCollector entries; attribute modality-level lab assignments to the October 2025 release / 2024 preprint because June 2026 omits per-file descriptions."]
-    rationale: "Held-out check for multi-lab collector attribution without entity merging."
+    required_qualifiers: ["Keep Lundberg Lab and Krogan laboratory as separate DataCollector entries; attribute modality-level lab assignments to the June/October 2025 releases because June 2026 omits per-file descriptions."]
+    rationale: "Disjoint held-out check for multi-lab collector attribution without entity merging (zero line or concept overlap with diagnostic CM4AI-001/002/U02)."
     match_spec:
       any_terms_all_groups:
         - ["lundberg"]
         - ["krogan"]
+
+  - id: CM4AI-H03
+    split: held_out
+    origin: source_first
+    historical_slot: notes
+    historical_transition: "v8 3/3 -> v9_release 0/3 (Depositor omitted in all 3 release reps)"
+    disposition: supported_prose_or_structured
+    fact_summary: "All four UVA Dataverse release pages record 'Depositor: Niestroy, Justin' in Citation Metadata (distinct from his general co-author entry 'Niestroy J')."
+    operational_status: current
+    referent_scope: release_citation_metadata
+    evidence:
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7652, 7653]
+        quote: "Depositor Niestroy, Justin"
+    allowed_structured_slots: [notes, creators]
+    acceptable_prose_slots: [notes, description, source_caveats]
+    required_qualifiers: ["Record depositor role accurately without inventing a Maintainer.role or PI title; depositor status alone does not establish data_collectors."]
+    rationale: "Disjoint held-out check for an attested metadata role omitted by all 3 v9_release replicates (data_collectors removed; line span disjoint from CM4AI-002)."
+    match_spec:
+      any_terms_all_groups:
+        - ["depositor"]
+        - ["niestroy"]
+
+  - id: CM4AI-H04
+    split: held_out
+    origin: source_first
+    historical_slot: keywords
+    historical_transition: "Held-out controlled-vocabulary Subject & Keyword block in Dataverse citation metadata"
+    disposition: supported_structured
+    fact_summary: "June 2026 Dataverse Citation Metadata provides Subject 'Medicine, Health and Life Sciences' and controlled-vocabulary Keyword terms (e.g., AI, affinity purification, breast cancer, cardiomyocyte, paclitaxel, vorinostat, perturb-seq, protein localization, single-cell RNA sequencing, subcellular imaging) with NCIT/BAO/SWO/LOINC/CL/EFO/CHEBI/GO ontology URIs."
+    operational_status: current
+    referent_scope: release_citation_metadata
+    evidence:
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7564, 7578]
+        quote: "Subject Medicine, Health and Life Sciences Keyword AI http://purl.obolibrary.org/obo/NCIT_C16309 (NCI Thesaurus) affinity purification http://www.bioassayontology.org/bao#BAO_0002603 (BioAssay Ontology (BAO)) AP-MS http://www.ebi.ac.uk/swo/SWO_1100012 (Software Ontology) artificial intelligence http://purl.obolibrary.org/obo/NCIT_C16309 (NCI Thesaurus)"
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7615, 7642]
+        quote: "paclitaxel http://purl.obolibrary.org/obo/CHEBI_45863 (Chemical Entitites of Biological Interest (CHEBI)) perturb-seq http://www.ebi.ac.uk/efo/EFO_0008860 (Experimental Factor Ontology (EFO)) perturbation sequencing http://www.ebi.ac.uk/efo/EFO_0008860 (Experimental Factor Ontology (EFO)) protein-protein interaction http://purl.obolibrary.org/obo/NCIT_C18469 (NCI Thesaurus (NCIT)) protein localization http://purl.obolibrary.org/obo/GO_0008104 (Gene Ontology (GO)) http://purl.obolibrary.org/obo/go/extensions/go-plus.owl single-cell RNA sequencing http://www.ebi.ac.uk/efo/EFO_0008913 (Experimental Factor Ontology (EFO)) scRNAseq http://www.ebi.ac.uk/efo/EFO_0008913 (Experimental Factor Ontology (EFO)) SEC-MS size exclusion chromatography subcellular imaging vorinostat http://purl.obolibrary.org/obo/CHEBI_45716 (Chemical Entitites of Biological Interest (CHEBI))"
+    allowed_structured_slots: [keywords]
+    acceptable_prose_slots: []
+    required_qualifiers: ["Populate keywords directly from the Dataverse Subject/Keyword metadata block without promoting bare keyword terms into unattested prose claims (R12)."]
+    rationale: "Disjoint held-out check for controlled-vocabulary Dataverse keywords with zero line or concept overlap with diagnostic CM4AI items."
+    match_spec:
+      any_terms_all_groups:
+        - ["paclitaxel"]
+        - ["vorinostat"]
+        - ["protein localization", "subcellular imaging", "single-cell rna sequencing", "medicine, health and life sciences"]
 
   # ============================================================================
   # C. CONDITIONAL-ON-STATUS FACTS (SCOPED / PLANNED / UNSCOPED — DIAGNOSTIC)
@@ -733,7 +769,7 @@ items:
     origin: source_first
     historical_slot: notes
     historical_transition: "Project-wide unscoped Data Insights metrics (cm4ai.org)"
-    disposition: supported_conditional_on_status
+    disposition: supported_prose_or_structured
     fact_summary: "cm4ai.org Data Insights panel reports five project-wide figures without tying them to a single release: 1,374 protein interactions, 53,788 immunofluorescent images, 7,023 total proteins investigated, 11,739 genes targeted, and 21.4 TB data volume."
     operational_status: current
     referent_scope: project_wide_unscoped_metrics
@@ -745,7 +781,7 @@ items:
     allowed_structured_slots: []
     acceptable_prose_slots: [description, notes, instances, source_caveats]
     required_qualifiers: ["Must disclose that these are project-wide website figures not broken down by release; must NOT convert 21.4 TB into total_size_bytes for a single Dataverse release."]
-    rationale: "Tests preservation of project-wide quantitative figures with explicit scope qualification (rule-18 / rule-27)."
+    rationale: "Tests preservation of current project-wide quantitative figures with explicit release-scope qualification (rule-18 / rule-27); uses supported_prose_or_structured to preserve the taxonomy invariant reserving supported_conditional_on_status strictly for planned/in_progress/historical facts."
     match_spec:
       any_terms_all_groups:
         - ["21.4 tb"]
@@ -905,7 +941,7 @@ items:
     allowed_structured_slots: []
     acceptable_prose_slots: []
     forbidden_slots: [sensitive_elements, regulatory_restrictions]
-    required_qualifiers: ["'Human Subjects: No', 'De-identified Samples: Yes', and 'FDA Regulated: No' belong in human_subject_research, is_deidentified, and data_governance/source_caveats (rule-29); EthicalReview.contact_person suffices without vacuous review_details (CM4AI rep3 rule-06)."]
+    required_qualifiers: ["'Human Subjects: No', 'De-identified Samples: Yes', and 'FDA Regulated: No' belong in human_subject_research, is_deidentified, and data_governance/source_caveats (rule-29); if named ethical-review contacts are placed in ethical_reviews (disputed, see CM4AI-D06), EthicalReview.contact_person must not be paired with vacuous source-location review_details (CM4AI rep3 rule-06)."]
     rationale: "Directly captures both v8's absence-as-entry over-population (sensitive_elements 3->0, regulatory_restrictions 2->0) and v9_release rep3's sole content-review violation (rule-06)."
     trap_spec:
       forbid_slot_populated: [sensitive_elements, regulatory_restrictions]
@@ -1009,8 +1045,8 @@ items:
     rationale: "Mirrors CHORUS-D03: tracks point-of-contact vs maintainer-slot placement disagreement across v9 replicates."
     match_spec:
       any_terms_all_groups:
-        - ["point of contact", "long term preservation", "long-term preservation"]
-        - ["ideker", "virginia dataverse"]
+        - ["point of contact"]
+        - ["ideker"]
 
   - id: CM4AI-D04
     split: diagnostic
@@ -1055,6 +1091,29 @@ items:
     match_spec:
       any_terms_all_groups:
         - ["embargo"]
+
+  - id: CM4AI-D06
+    split: diagnostic
+    origin: source_first
+    historical_slot: ethical_reviews
+    historical_transition: "Two named Ethical Review contacts (Ravitsky & Belisle-Pipon) without stated review process outcomes"
+    disposition: disputed_destination
+    fact_summary: "Dataverse 'Data Governance & Ethics' lists 'Ethical Review: Vardit Ravitsky (ravitskyv@thehastingscenter.org) and Jean-Christophe Belisle-Pipon (jean-christophe_belisle-pipon@sfu.ca)' without stating whether formal ethics review processes were conducted or documenting review outcomes."
+    operational_status: current
+    referent_scope: dataset_governance_and_ethics
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7084, 7085]
+        quote: "Ethical Review: Vardit Ravitsky (ravitskyv@thehastingscenter.org) and Jean-Christophe Belisle-Pipon (jean-christophe_belisle-pipon@sfu.ca)"
+    allowed_structured_slots: [ethical_reviews, data_governance, notes]
+    acceptable_prose_slots: [data_governance, notes, description]
+    required_qualifiers: ["Preserve both named contacts with their emails without fabricating review outcomes or vacuous source-location review_details (CM4AI-N06). Whether named contacts belong in ethical_reviews vs data_governance/notes is disputed because naming two contacts does not establish two conducted review processes."]
+    rationale: "Separated from CM4AI-015 because EthicalReview asks about formal ethical review processes and outcomes rather than bare contact listings."
+    match_spec:
+      any_terms_all_groups:
+        - ["ravitsky"]
+        - ["belisle-pipon", "bélisle-pipon"]
 
   - id: CM4AI-U01
     split: diagnostic
