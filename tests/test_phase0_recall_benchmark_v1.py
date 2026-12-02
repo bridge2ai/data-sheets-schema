@@ -51,7 +51,7 @@ def test_benchmark_v1_quotes_schema_enums_exact_denominators_and_disjoint_holdou
     expected = {
         "CHORUS": {
             "total_items": 41,
-            "verified_quotes": 63,
+            "verified_quotes": 62,
             "diagnostic_held_out_line_overlap": 0,
             "diagnostic_held_out_shingle_overlap": 0,
             "diagnostic": {

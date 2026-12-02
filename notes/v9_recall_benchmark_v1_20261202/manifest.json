@@ -19,7 +19,7 @@
     {
       "bytes": 9132,
       "path": "notes/v9_recall_benchmark_v1_20261202/README.md",
-      "sha256": "184dcab4d296b57b16c51e0c4c555f0a295ad0242bab2068a33d6c8eed3ff455"
+      "sha256": "7f8d8d2d70725a16b8b9874ccc7f8de57d1322b0467f17df96b4adbab106d59b"
     },
     {
       "bytes": 95275,
@@ -29,12 +29,12 @@
     {
       "bytes": 537216,
       "path": "notes/v9_recall_benchmark_v1_20261202/benchmark_v1_baseline_scores.json",
-      "sha256": "ee44119a6c5fefc047e6f9d7320236a712d448792378cbc7237ad8ea84029669"
+      "sha256": "70e12f9d8dae9be1eaa7f7510a1fac936c314967df48aa34709349532face236"
     },
     {
-      "bytes": 67029,
+      "bytes": 66746,
       "path": "notes/v9_recall_benchmark_v1_20261202/chorus_adjudication_v1.yaml",
-      "sha256": "c514f5b15741413217d564fda6f9e309cb8f9961862152632bb3ceeeabf1156c"
+      "sha256": "191f84b2bf3129caa07d6203361b8d20dff2ace97ddb75ab376fbf4ecaf4488d"
     },
     {
       "bytes": 83842,
@@ -59,7 +59,7 @@
     {
       "bytes": 17126,
       "path": "tests/test_phase0_recall_benchmark_v1.py",
-      "sha256": "5995470a8be984a9ccf0563085ecfeaba0a6a8f695e36e7ea2ae8a6a8ff15477"
+      "sha256": "fe76dec9cb80891409e114b7abf2466272822a344017e3f809f37de21f97e5cc"
     }
   ],
   "pinned_main_commit": "936158f3925b4da5cb896f9d27e2c667e21f093a",

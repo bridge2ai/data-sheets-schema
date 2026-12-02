@@ -556,7 +556,7 @@ items:
     historical_slot: external_resources
     historical_transition: null
     disposition: supported_structured
-    fact_summary: "Public CHoRUS infrastructure and waveform repositories listed under chorus-ai on GitHub: chorus-container-apps (dockerized container applications deployed to support CHoRUS services on Azure), chorus_waveform_resources (resources supporting preparation and release of waveforms), and chorus_waveform (waveform documentation and conversion scripts)."
+    fact_summary: "Public CHoRUS Azure/web-application infrastructure repositories listed under chorus-ai on GitHub: chorus-container-apps (dockerized container applications and configurations deployed to support CHoRUS services on Azure) and chorus-apps-internal (CHoRUS internally built web applications)."
     operational_status: current
     referent_scope: external_ecosystem_resources
     evidence:
@@ -566,19 +566,15 @@ items:
         quote: "chorus-container-apps Public Set of dockerized container applications and associated configurations to be deployed to support CHoRUS services on Azure"
       - chunk_id: c008
         source_id: github_organization_overview
-        lines: [1554, 1558]
-        quote: "chorus_waveform_resources Public Resources which support the preparation and release of waveforms"
-      - chunk_id: c008
-        source_id: github_organization_overview
-        lines: [1644, 1646]
-        quote: "chorus_waveform Public CHoRUS waveform documentation and various waveform conversion scripts"
+        lines: [1628, 1632]
+        quote: "chorus-apps-internal Public CHoRUS internally built web applications."
     allowed_structured_slots: [external_resources]
     acceptable_prose_slots: [description, notes]
-    required_qualifiers: ["List as external ecosystem repositories without claiming unattested software execution on the released dataset or copying MIT license to the dataset."]
-    rationale: "Disjoint held-out source-first check in c007/c008 with zero line or concept overlap with diagnostic items."
+    required_qualifiers: ["List as external infrastructure/application repositories without claiming unattested software execution on the released dataset or copying MIT license to the dataset."]
+    rationale: "Unexposed disjoint held-out source-first check on Azure container and web-application infrastructure repositories in c007/c008."
     match_spec:
       any_terms_all_groups:
-        - ["chorus-container-apps", "chorus_waveform_resources", "chorus_waveform"]
+        - ["chorus-container-apps", "chorus-apps-internal"]
 
   - id: CHORUS-H02
     split: held_out

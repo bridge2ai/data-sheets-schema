@@ -12,7 +12,7 @@
 |---|---|
 | `BENCHMARK_SPEC.md` | Protocol, 8-category closed disposition taxonomy, orthogonal metric denominators, strict diagnostic/held-out separation, release-identity and `disallowed_slots` semantics, adopted owner HSR policy (2026-12-02), and automation limits. |
 | `baseline_evidence.json` | Reproducible cross-arm trajectory (11 cohorts, 125 pinned git blobs), exact PR #6528 transition buckets, complete runtime-v3 transcript metrics, 40-verdict content-review census across 15 release records, and induced LinkML schema diff (`2.0.0` vs `3.2.1`: 73 reachable classes, 98 induced `Dataset` slots, 43 nested classes with slot-metadata diffs, 0 class-metadata diffs, and 1 enum metadata diff — `DataStandardEnum.description`, with 0 added/removed/changed permissible values). |
-| `chorus_adjudication_v1.yaml` | 41 adjudicated CHORUS items backed by 63 exact verbatim quotes verified against `CHORUS_preprocessed.txt` (8 chunks, 1,698 lines) and schema `3.2.1` (0 diagnostic/held-out line or 8-gram quote overlap). |
+| `chorus_adjudication_v1.yaml` | 41 adjudicated CHORUS items backed by 62 exact verbatim quotes verified against `CHORUS_preprocessed.txt` (8 chunks, 1,698 lines) and schema `3.2.1` (0 diagnostic/held-out line or 8-gram quote overlap). |
 | `cm4ai_adjudication_v1.yaml` | 44 adjudicated CM4AI items backed by 85 exact verbatim quotes verified against `CM4AI_preprocessed.txt` (28 chunks, 7,866 lines) and schema `3.2.1` (0 diagnostic/held-out line or 8-gram quote overlap). |
 | `benchmark_v1_baseline_scores.json` | Machine-assisted (**non-certifying**) diagnostic-split-only per-item pre-scores across historical cohorts (`v8_api`, `v9_api_canary`, `v10_api_archived`, `v9_agentic_22b`, `v9_release_25c`). |
 | `manifest.json` | Deterministic SHA-256 freeze manifest covering all Benchmark v1 data/docs, executable verification/scoring scripts, regression tests, and pinned adjudication authorities (`data_sheets_schema_all.yaml`, `source_manifest.yaml`, `notes/adjudication_rulings_2026-09-01.md`). |
@@ -21,9 +21,9 @@
 
 | Project | Total Items | Verbatim Quotes | Diag/Held Overlap (Lines / 8-grams) | Diagnostic Recall | Diagnostic Placement | Diagnostic Neg-Traps | Disputed (Excluded) | Unresolved (Excluded) | Held-Out Recall (Placement) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **CHORUS** | 41 | 63 | 0 / 0 | 24 | 20 | 8 | 5 | 1 | 3 (1) |
+| **CHORUS** | 41 | 62 | 0 / 0 | 24 | 20 | 8 | 5 | 1 | 3 (1) |
 | **CM4AI** | 44 | 85 | 0 / 0 | 25 | 22 | 7 | 6 | 2 | 4 (2) |
-| **Total** | **85** | **148** | **0 / 0** | **49** | **42** | **15** | **11** | **3** | **7 (3)** |
+| **Total** | **85** | **147** | **0 / 0** | **49** | **42** | **15** | **11** | **3** | **7 (3)** |
 
 ---
 
@@ -63,7 +63,7 @@
 # 1. Reproduce pinned baseline evidence (125 git blobs, 40 adverse verdicts, induced schema + enum metadata diff)
 python scripts/adhoc/verify_phase0_baseline_evidence_20261202.py
 
-# 2. Verify pinned authorities, all 148 verbatim quotes, zero diag/held overlap, and diagnostic pre-scores
+# 2. Verify pinned authorities, all 147 verbatim quotes, zero diag/held overlap, and diagnostic pre-scores
 python scripts/adhoc/verify_and_score_benchmark_v1_20261202.py --projects CHORUS CM4AI
 
 # 3. Run regression and adversarial unit tests for Benchmark v1 integrity, scoring, anti-leakage, and freeze manifest
