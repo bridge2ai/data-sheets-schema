@@ -26,10 +26,15 @@ Added after reviews 2 and 3 of PR 6501 (issue 6503):
   commit printed as head: git status must succeed and list nothing under them, and the
   bytes of each file read must equal its blob at HEAD. It is required unless
   --allow-uncommitted is given.
+Added with the pages' re-render for issue 6502: once the pages are rendered again, no ref
+holds them without their notes. --rendered-after-base then leaves out the comparison of a
+page without its note with the base page (the value is null in the output); the page
+without its note must still equal its per-label copy.
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
 claudecode_release/; notes/release_series_2026-11-25/CANONICAL_SELECTION.md; --base, a
 git ref holding the pages before the notes (required); --project for one page;
---allow-uncommitted for a run before committing. Run from the repository root.
+--allow-uncommitted for a run before committing; --rendered-after-base as above. Run from
+the repository root.
 Outputs: JSON on stdout; exit 0 when every check passes, 1 otherwise, 2 on a usage error.
 Writes nothing.
 Serves: issues 6499 and 6503. Date: 2026-12-01.
@@ -119,6 +124,9 @@ def main():
     parser.add_argument('--project')
     parser.add_argument('--allow-uncommitted', action='store_true',
                         help='do not require the checked files to be as committed at HEAD')
+    parser.add_argument('--rendered-after-base', action='store_true',
+                        help='the pages were rendered again after --base: do not compare a page '
+                             'without its note with the base page')
     args = parser.parse_args()
     if Path.cwd().resolve() != ROOT:
         parser.error('run from the repository root, as page_label() reads a relative path')
@@ -149,7 +157,7 @@ def main():
         'head': git('rev-parse', 'HEAD').stdout.decode().strip(),
         'checked_files_unchanged_from_head': not differing,
         'checked_files_differing_from_head': differing,
-        'options': {'allow_uncommitted': args.allow_uncommitted},
+        'options': {'allow_uncommitted': args.allow_uncommitted, 'rendered_after_base': args.rendered_after_base},
         'link_script_address_is_the_record_on_main': mark.RECORD_URL == RECORD_URL,
         'note_hrefs': checker.hrefs,
         'note_well_formed': not checker.errors and not checker.stack,
@@ -187,7 +195,7 @@ def main():
             'one_note_after_header': placed and page.count(block) == 1,
             'per_label_copies': [str(path.relative_to(ROOT)) for path in copies],
             'without_note_equals_per_label_copy': len(copies) == 1 and without == copies[0].read_bytes(),
-            'without_note_equals_base': bool(base) and without == base,
+            'without_note_equals_base': None if args.rendered_after_base else bool(base) and without == base,
             'page_label': label,
             'page_label_error': label_error,
             'page_shows_one_run_label': label is not None and watcher == [label],
@@ -205,8 +213,12 @@ def main():
                                                     and ancestors[-2:] == ['aside', 'p']),
             'note_changes_no_parse_result': whole.errors == bare.errors and whole.stack == bare.stack,
         }
-        row['ok'] = all(row[key] for key in (
-            'one_note_after_header', 'without_note_equals_per_label_copy', 'without_note_equals_base',
+        if args.rendered_after_base:
+            row_base_ok = row['without_note_equals_base'] is None
+        else:
+            row_base_ok = row['without_note_equals_base'] is True
+        row['ok'] = row_base_ok and all(row[key] is True for key in (
+            'one_note_after_header', 'without_note_equals_per_label_copy',
             'page_shows_one_run_label', 'page_label_matches_copy_directory', 'page_label_matches_selection_table',
             'one_record_link_on_page', 'no_record_link_without_note', 'record_link_in_body_inside_the_note',
             'note_changes_no_parse_result'))
