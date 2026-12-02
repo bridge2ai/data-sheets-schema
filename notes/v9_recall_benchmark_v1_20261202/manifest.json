@@ -1,0 +1,38 @@
+{
+  "benchmark_version": 1,
+  "files": [
+    {
+      "bytes": 9524,
+      "path": "notes/v9_recall_benchmark_v1_20261202/BENCHMARK_SPEC.md",
+      "sha256": "905f6d0e5aebd7f98239781467dd19a07192dcfbea6106ecaa463e835c63c56f"
+    },
+    {
+      "bytes": 6508,
+      "path": "notes/v9_recall_benchmark_v1_20261202/README.md",
+      "sha256": "970f315c76bf39e753f9549d02f373aaee1d1e66f9bbecf78565f46e97a3469b"
+    },
+    {
+      "bytes": 95047,
+      "path": "notes/v9_recall_benchmark_v1_20261202/baseline_evidence.json",
+      "sha256": "4213444464d9eda9854789b7b4a39ab3b8ca96f247981162f69b40ff26b8ce5d"
+    },
+    {
+      "bytes": 385081,
+      "path": "notes/v9_recall_benchmark_v1_20261202/benchmark_v1_baseline_scores.json",
+      "sha256": "9c0fe530b2746e2c92b20f111f7e85d305c060c3de1f531eca55f1ea380ac0c0"
+    },
+    {
+      "bytes": 60780,
+      "path": "notes/v9_recall_benchmark_v1_20261202/chorus_adjudication_v1.yaml",
+      "sha256": "0cd5f0e7ca9b7b5d9285a93f1c66ef00fcf68403283e5ed45b92facd29610f63"
+    },
+    {
+      "bytes": 73609,
+      "path": "notes/v9_recall_benchmark_v1_20261202/cm4ai_adjudication_v1.yaml",
+      "sha256": "6e0fa0bd5c62c4b836c3fe5c3d2e3d275ffbbe9219420eacce99b31adbcf67b5"
+    }
+  ],
+  "pinned_main_commit": "936158f3925b4da5cb896f9d27e2c667e21f093a",
+  "pinned_pr6528_commit": "7d9f301dd48a0314f814439cc73727027aef2b39",
+  "schema_version": "3.2.1"
+}
