@@ -142,9 +142,9 @@ hashes for each. Adverse verdicts, rep1 / rep2 / rep3:
   The counts are reported only, as the review policy says (#835); they were not used to
   choose or to revisit a mark. `notes/score_selection_policy_2026-11-26.md` (section
   "Content-review findings"), merged after these reviews were written, says how a charged
-  finding may count against a replicate where its siblings differ, by the owner's ruling. No
-  such ruling has been made on any finding listed here; one is put to the owner in "Questions
-  of 2026-12-01" below (VOICE rep2, rule 01).
+  finding may count against a replicate where its siblings differ, by the owner's ruling. The
+  owner has ruled on one finding listed here, VOICE rep2's rule 01: it does not count against
+  rep2 ("Questions of 2026-12-01" below).
 - One finding was checked as a difference between records: VOICE_PEDIATRIC rep3 names the
   SenseLab software on the strength of passages about the adult dataset; rep1 and rep2 do not
   name it.
@@ -186,6 +186,14 @@ These scores are not comparable with the semantic rubric scores above.
 - Canonical pages: `data/d4d_html/concatenated/claudecode_release/<label>/<PROJECT>_d4d.html`
   and the flat `data/d4d_html/concatenated/claudecode_release/<PROJECT>_d4d.html`
   (`d4d render generate-all --method claudecode_release --label L --project P --publish --execute`).
+- Since issue 6499 each flat `<PROJECT>_d4d.html` also carries a marked note after its header
+  that links to this record on main
+  (`scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py`), so the per-label
+  copy is the page as rendered. Any `--publish` of this method that includes a project
+  rewrites that project's flat page and removes its note. Rerunning the script restores the
+  note as long as the rendered page still has the header the script looks for; if a renderer
+  change alters that header, the script exits 2 and writes nothing. No test checks that the
+  notes are present (issue 6500); the script's `--check` does, when it is run.
 - Previews of all 15 runs: `html/` (see its README).
 - The documentation build (`make gendoc`) now copies the flat release pages after the flat
   agentic pages, so the site's `html_output/<PROJECT>_d4d.html` is this series' page and no
@@ -212,9 +220,9 @@ These scores are not comparable with the semantic rubric scores above.
 
 On 2026-12-01 the owner asked whether the VOICE record should be corrected and whether the
 AI_READI pick should be revisited, and asked the lead to address both. This section is the
-lead's answer. It changes no datasheet (full or core record) and no mark; it adds one
-disposition entry to the VOICE rep2 provenance record. One question in it is left for the
-owner's ruling.
+lead's answer. It changes no datasheet (full or core record) and no mark. PR 6491, which
+added this section, also added one disposition entry to the VOICE rep2 provenance record.
+One question in the section was put to the owner, who ruled on it the same day.
 
 **VOICE rep2 keeps 1.1 in `versions_available`; the finding stands.** The content review
 charged this under rule 01: the version 1.1 page in the bundle says "The files for this
@@ -232,16 +240,45 @@ not list them: its `evaluations_predating` looks only directly under
 under `data/evaluation_repeats/` (issue 6494). For the two amendments already in the corpus
 (labels 2026-09-01, generic v7) it did list their rubric evaluations.
 
-No note was added to the page. The page shows the list and then `version_details`, whose
-fourth sentence says that the files of 1.1 are no longer available. If a note is wanted,
-PR 6486's marking and verifying scripts are the precedent.
+No note about this finding was added to the page. The page shows the list and then
+`version_details`, whose fourth sentence says that the files of 1.1 are no longer available.
+If a note is wanted, PR 6486's marking and verifying scripts are the precedent.
 
-**Open for the owner's ruling: does this finding count against rep2?** VOICE's pick was rep2
-over rep3 by label (70 populated slots each). rep1 lists 1.1 the same way as rep2; rep3 lists
-it with "the files for this version are no longer available". Because rep3, the replicate rep2
-tied with, differs, the finding may count against rep2 under the content-review rule of
-`notes/score_selection_policy_2026-11-26.md`, but only by the owner's ruling. The lead
-recommends that it not move the pick (the values compared are printed by
+**The owner's ruling of 2026-12-01: the finding does not count against rep2.** VOICE's pick
+was rep2 over rep3 by label (70 populated slots each). rep1 lists 1.1 the same way as rep2;
+rep3 lists it with "the files for this version are no longer available". Because rep3, the
+replicate rep2 tied with, differs, the finding could count against rep2 under the
+content-review rule of `notes/score_selection_policy_2026-11-26.md`, but only by the owner's
+ruling. The lead recommended that it not move the pick, and the owner ruled that it does not
+(issue 6495); VOICE stays rep2.
+
+The ruling was given in the lead's session on 2026-12-01, in the second of two messages from
+the owner (times in UTC). Each quotes a question the lead had asked; the first leaves it
+unanswered.
+
+- 18:42:46Z. The owner's message was about another matter. It quoted the first two items of
+  a list that the lead had written at 18:30:48Z. Item 1 held this question, and the message
+  did not answer it:
+
+  > […] Is your ruling no, meaning the finding doesn't count and VOICE stays replicate 2? If
+  > you say no, I'll record it […]
+
+- 19:56:50Z. The owner's message was this paragraph, which the lead had written at
+  18:44:57Z, with the answer under it:
+
+  > VOICE (#6495): with the email out, a "no" keeps every VOICE link consistent. Switching to
+  > replicate 3 would change the VOICE pages in place, but the pinned VOICE YAML and JSON
+  > links would still show replicate 2. Is your ruling no?
+
+  The owner's answer, in full: "no".
+
+This record reads the answer by the first question's definition: "no" means that the finding
+does not count and that VOICE stays rep2. The second question's wording agrees with the
+second half (it sets a "no" against switching to replicate 3) and does not mention the
+finding. Taken alone, one word in answer to "Is your ruling no?" could be read either way,
+which is why the questions are quoted here (review of PR 6501, issue 6503).
+
+The lead's reasons for the recommendation (the values compared are printed by
 `scripts/adhoc/compare_voice_release_replicates_charged_slots_20261201.py`):
 
 - rep3 carries differing defects of its own: its maintainer is taken from the hosting site's
@@ -258,12 +295,22 @@ recommends that it not move the pick (the values compared are printed by
 - The scores do not favour rep3: rep2's mean is 86.5 against rep3's 85.8, a gap below the
   threshold, so they do not show rep2 to be better either.
 
-Merging this change records the `retain` of the value only; it is not this ruling (issue
-6495). A ruling moves no mark by itself: `d4d runs select` takes owner rulings only with
+Merging PR 6491 recorded the `retain` of the value only; the ruling is recorded here and in
+issue 6495. It moves no mark: `d4d runs select` takes owner rulings only with
 `--score-policy score_gap_v1` and records them "without automatic ranking effects", and that
-rule, like the label rule, picks rep2. No registered command would mark rep3 (issue 6497).
-The owner's ruling, when made, is recorded here, and in VOICE's selection block only if the
-owner authorizes re-recording the mark under `score_gap_v1`.
+rule, like the label rule, picks rep2. VOICE's selection block is unchanged: recording the
+ruling there would mean re-recording the mark under `score_gap_v1`, which the owner has not
+asked for. No registered command would mark rep3 (issue 6497); after this ruling none is
+needed for VOICE.
+
+Two texts written before the ruling do not match how it is recorded, and both are left as
+they are. The note of the `retain` entry in the VOICE rep2 provenance record still calls the
+question open: it ends "is for the owner to rule (issue 6495); this disposition is not that
+ruling". `d4d review disposition` recorded it at 10:19Z on 2026-12-01, before the ruling, and
+the entry is kept as the command wrote it. And `notes/score_selection_policy_2026-11-26.md`
+says that the selection block records an owner's ruling; this one is recorded outside the
+selection block, here and in issue 6495, for the reason given in the paragraph before this
+one.
 
 **AI_READI keeps rep1.**
 
