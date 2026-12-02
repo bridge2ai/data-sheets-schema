@@ -538,9 +538,9 @@ items:
         lines: [1065, 1071]
         quote: "Anticipated Final Dataset 100,000 Patient admissions 9 Different data modalities 14 Data contributing hospitals"
     allowed_structured_slots: []
-    acceptable_prose_slots: [description, updates, instances, source_caveats]
-    required_qualifiers: ["Must keep 'Anticipated Final Dataset' explicitly qualified as planned/target rather than current released count; keep 100,000 patient admissions distinct from NIH abstract's 100,000 critically ill patients."]
-    rationale: "Separated from CHORUS-012 per Adjudication ruling 2 so growth targets are scored as conditional planned prose rather than masquerading as update procedures."
+    acceptable_prose_slots: [description, instances, source_caveats]
+    required_qualifiers: ["Must keep 'Anticipated Final Dataset' explicitly qualified as planned/target rather than current released count; keep 100,000 patient admissions distinct from NIH abstract's 100,000 critically ill patients; per Adjudication ruling 2, growth targets do not belong in updates."]
+    rationale: "Separated from CHORUS-012 per Adjudication ruling 2 so growth targets are scored as conditional planned prose outside updates rather than masquerading as update procedures."
     match_spec:
       any_terms_all_groups:
         - ["100,000", "100000"]
@@ -554,7 +554,7 @@ items:
     split: held_out
     origin: source_first
     historical_slot: external_resources
-    historical_transition: "Held-out independent c008 infrastructure & waveform repos"
+    historical_transition: null
     disposition: supported_structured
     fact_summary: "Public CHoRUS infrastructure and waveform repositories listed under chorus-ai on GitHub: chorus-container-apps (dockerized container applications deployed to support CHoRUS services on Azure), chorus_waveform_resources (resources supporting preparation and release of waveforms), and chorus_waveform (waveform documentation and conversion scripts)."
     operational_status: current
@@ -575,7 +575,7 @@ items:
     allowed_structured_slots: [external_resources]
     acceptable_prose_slots: [description, notes]
     required_qualifiers: ["List as external ecosystem repositories without claiming unattested software execution on the released dataset or copying MIT license to the dataset."]
-    rationale: "Disjoint held-out source-first check in c008 with zero line or concept overlap with diagnostic items (CHORUS-005/010/D01)."
+    rationale: "Disjoint held-out source-first check in c007/c008 with zero line or concept overlap with diagnostic items."
     match_spec:
       any_terms_all_groups:
         - ["chorus-container-apps", "chorus_waveform_resources", "chorus_waveform"]
@@ -584,7 +584,7 @@ items:
     split: held_out
     origin: source_first
     historical_slot: external_resources
-    historical_transition: "Held-out independent c004 Collaborative Cloud & OHDSI/Jupyter tooling"
+    historical_transition: null
     disposition: supported_prose_or_structured
     fact_summary: "The Bridge2AI AI/ML for Clinical Care Collaborative Cloud provides canonical Jupyter Notebooks and the OHDSI tool stack / OHDSI/OMOP common data model environment for working with CHoRUS data."
     operational_status: current
@@ -610,29 +610,33 @@ items:
   - id: CHORUS-H03
     split: held_out
     origin: source_first
-    historical_slot: notes
-    historical_transition: "Held-out independent c006/c007 consortium scale & Bridge2AI URL"
+    historical_slot: external_resources
+    historical_transition: null
     disposition: supported_prose_or_structured
-    fact_summary: "CHoRUS involves 60+ consortium members across 20 different institutions and lists www.bridge2ai.org/chorus as a companion website URL."
+    fact_summary: "Workforce training resources associated with CHoRUS include the online, self-paced AI-LEARN Curriculum for Bridge2AI Broad Learning Communities (synced with DSTC_MHRI workshops) and CHoRUS training for engineers, data scientists, and clinicians in AI in Clinical Care Data Engineering Infrastructure."
     operational_status: current
-    referent_scope: consortium_scale_and_portal
+    referent_scope: training_curriculum_and_workforce
     evidence:
+      - chunk_id: c004
+        source_id: cohort_2_webinar
+        lines: [581, 583]
+        quote: "AI-LEARN Curriculum for Bridge2AI Broad Learning Communities Courses to leverage & sync DSTC_MHRI Workshops"
+      - chunk_id: c004
+        source_id: cohort_2_webinar
+        lines: [593, 595]
+        quote: "Format: Online, self-paced with video lectures, case studies, and exercises."
       - chunk_id: c006
         source_id: project_documentation
-        lines: [1072, 1073]
-        quote: "60+ CHoRUS consortium members across 20 different institutions"
-      - chunk_id: c007
-        source_id: github_organization_overview
-        lines: [1385, 1385]
-        quote: "Website: www.bridge2ai.org/chorus"
-    allowed_structured_slots: [notes, external_resources]
-    acceptable_prose_slots: [description, notes, external_resources, data_collectors]
-    required_qualifiers: ["Preserve verbatim '60+' and '20 different institutions' distinct from the 14 data contributing hospitals."]
-    rationale: "Disjoint held-out source-first check on consortium membership scale and companion portal URL."
+        lines: [1088, 1089]
+        quote: "People Dedicated to engaging the community in CHoRUS and Bridge2AI work products, CHoRUS project is dedicated to training engineers, data scientists, and clinicians to solidify AI in Clinical Care Data Engineering Infrastructure."
+    allowed_structured_slots: [external_resources, notes]
+    acceptable_prose_slots: [description, notes, external_resources, purposes]
+    required_qualifiers: ["Keep training curriculum and workforce goals distinct from scheduled Cohort 2 start dates (CHORUS-N07)."]
+    rationale: "Disjoint held-out source-first check on AI-LEARN curriculum and workforce training with zero line or concept overlap with diagnostic items."
     match_spec:
       any_terms_all_groups:
-        - ["60+"]
-        - ["bridge2ai.org/chorus", "consortium members"]
+        - ["ai-learn", "dstc_mhri", "data engineering infrastructure"]
+        - ["engineers", "data scientists", "clinicians", "self-paced", "curriculum"]
 
   # ============================================================================
   # C. CONDITIONAL-ON-STATUS FACTS (PLANNED / IN-PROGRESS — DIAGNOSTIC)

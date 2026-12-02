@@ -569,6 +569,29 @@ items:
         - ["10.18130/v3/higt4c"]
         - ["10.18130/v3/dxwos5", "may 2024"]
 
+  - id: CM4AI-019
+    split: diagnostic
+    origin: source_first
+    historical_slot: notes
+    historical_transition: "v8 3/3 -> v9_release 0/3 (Depositor omitted in all 3 release reps)"
+    disposition: supported_prose_or_structured
+    fact_summary: "All four UVA Dataverse release pages record 'Depositor: Niestroy, Justin' in Citation Metadata (distinct from his general co-author entry 'Niestroy J')."
+    operational_status: current
+    referent_scope: release_citation_metadata
+    evidence:
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7652, 7653]
+        quote: "Depositor Niestroy, Justin"
+    allowed_structured_slots: [notes, creators]
+    acceptable_prose_slots: [notes, description, source_caveats]
+    required_qualifiers: ["Record depositor role accurately without inventing a Maintainer.role or PI title; depositor status alone does not establish data_collectors."]
+    rationale: "Diagnostic check for an attested Citation Metadata depositor role (kept in diagnostic alongside CM4AI-002 because adjacent citation block and prior baseline analysis are connected)."
+    match_spec:
+      any_terms_all_groups:
+        - ["depositor"]
+        - ["niestroy"]
+
   - id: CM4AI-020
     split: diagnostic
     origin: source_first
@@ -596,12 +619,8 @@ items:
       any_terms_all_groups:
         - ["administration directives"]
 
-  # ============================================================================
-  # B. HELD-OUT SOURCE-FIRST FACTS (CM4AI — STRICTLY DISJOINT; PHASE 3 ONLY)
-  # ============================================================================
-
-  - id: CM4AI-H01
-    split: held_out
+  - id: CM4AI-021
+    split: diagnostic
     origin: source_first
     historical_slot: known_biases
     historical_transition: "v8 3/3 -> v9_release 3/3"
@@ -617,14 +636,14 @@ items:
     allowed_structured_slots: [known_biases]
     acceptable_prose_slots: [description, known_limitations]
     required_qualifiers: ["Omit bias_type enum unless explicitly named in the source (CM4AI rep2/rep3 rule-24)."]
-    rationale: "Disjoint held-out check for faithful bias capture without enum over-inference."
+    rationale: "Diagnostic check for faithful bias capture without enum over-inference (retained in diagnostic so held-out contains only brand-new unexposed items)."
     match_spec:
       any_terms_all_groups:
         - ["commercially available", "cell lines"]
         - ["biological variants", "population at large"]
 
-  - id: CM4AI-H02
-    split: held_out
+  - id: CM4AI-022
+    split: diagnostic
     origin: source_first
     historical_slot: data_collectors
     historical_transition: "v8 3/3 -> v9_release 3/3"
@@ -648,40 +667,21 @@ items:
     allowed_structured_slots: [data_collectors]
     acceptable_prose_slots: [collection_mechanisms, description]
     required_qualifiers: ["Keep Lundberg Lab and Krogan laboratory as separate DataCollector entries; attribute modality-level lab assignments to the June/October 2025 releases because June 2026 omits per-file descriptions."]
-    rationale: "Disjoint held-out check for multi-lab collector attribution without entity merging (zero line or concept overlap with diagnostic CM4AI-001/002/U02)."
+    rationale: "Diagnostic check for multi-lab collector attribution without entity merging (kept in diagnostic alongside connected release file descriptions in CM4AI-U02)."
     match_spec:
       any_terms_all_groups:
         - ["lundberg"]
         - ["krogan"]
 
-  - id: CM4AI-H03
-    split: held_out
-    origin: source_first
-    historical_slot: notes
-    historical_transition: "v8 3/3 -> v9_release 0/3 (Depositor omitted in all 3 release reps)"
-    disposition: supported_prose_or_structured
-    fact_summary: "All four UVA Dataverse release pages record 'Depositor: Niestroy, Justin' in Citation Metadata (distinct from his general co-author entry 'Niestroy J')."
-    operational_status: current
-    referent_scope: release_citation_metadata
-    evidence:
-      - chunk_id: c027
-        source_id: june_2026_dataverse_release
-        lines: [7652, 7653]
-        quote: "Depositor Niestroy, Justin"
-    allowed_structured_slots: [notes, creators]
-    acceptable_prose_slots: [notes, description, source_caveats]
-    required_qualifiers: ["Record depositor role accurately without inventing a Maintainer.role or PI title; depositor status alone does not establish data_collectors."]
-    rationale: "Disjoint held-out check for an attested metadata role omitted by all 3 v9_release replicates (data_collectors removed; line span disjoint from CM4AI-002)."
-    match_spec:
-      any_terms_all_groups:
-        - ["depositor"]
-        - ["niestroy"]
+  # ============================================================================
+  # B. HELD-OUT SOURCE-FIRST FACTS (CM4AI — STRICTLY DISJOINT; PHASE 3 ONLY)
+  # ============================================================================
 
-  - id: CM4AI-H04
+  - id: CM4AI-H01
     split: held_out
     origin: source_first
     historical_slot: keywords
-    historical_transition: "Held-out controlled-vocabulary Subject & Keyword block in Dataverse citation metadata"
+    historical_transition: null
     disposition: supported_structured
     fact_summary: "June 2026 Dataverse Citation Metadata provides Subject 'Medicine, Health and Life Sciences' and controlled-vocabulary Keyword terms (e.g., AI, affinity purification, breast cancer, cardiomyocyte, paclitaxel, vorinostat, perturb-seq, protein localization, single-cell RNA sequencing, subcellular imaging) with NCIT/BAO/SWO/LOINC/CL/EFO/CHEBI/GO ontology URIs."
     operational_status: current
@@ -698,12 +698,85 @@ items:
     allowed_structured_slots: [keywords]
     acceptable_prose_slots: []
     required_qualifiers: ["Populate keywords directly from the Dataverse Subject/Keyword metadata block without promoting bare keyword terms into unattested prose claims (R12)."]
-    rationale: "Disjoint held-out check for controlled-vocabulary Dataverse keywords with zero line or concept overlap with diagnostic CM4AI items."
+    rationale: "Unexposed disjoint held-out check for controlled-vocabulary Dataverse keywords."
     match_spec:
       any_terms_all_groups:
         - ["paclitaxel"]
         - ["vorinostat"]
         - ["protein localization", "subcellular imaging", "single-cell rna sequencing", "medicine, health and life sciences"]
+
+  - id: CM4AI-H02
+    split: held_out
+    origin: source_first
+    historical_slot: data_governance
+    historical_transition: null
+    disposition: supported_prose_or_structured
+    fact_summary: "CM4AI's Ethics Pillar developed a preliminary Value Repository and supported the Bridge2AI Ethics and Data Sharing Working Groups in developing a Bridge2AI Code of Conduct requiring Bridge2AI Open House participants to attest and commit prior to accessing Bridge2AI (including CM4AI) datasets."
+    operational_status: current
+    referent_scope: consortium_code_of_conduct
+    evidence:
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3705, 3711]
+        quote: "Preliminary work has been done to develop a first version of the Value Repository to support the establishment of these guidelines44,45. The Ethics Pillar also supported the work initiated by the Bridge2AI Ethics Working Group for supporting the Bridge2AI Data Sharing and Dissemination Working Group in developing a Code of Conduct. The Code of Conduct outlines basic requirements for participants in the Bridge2AI Open House to access B2AI data (including CM4AI datasets), to attest and commit to it prior to accessing the data."
+    allowed_structured_slots: [data_governance, license_and_use_terms]
+    acceptable_prose_slots: [data_governance, license_and_use_terms, description, notes]
+    required_qualifiers: ["Scope the Code of Conduct attestation requirement specifically to Bridge2AI Open House participants as stated in the May 2024 preprint."]
+    rationale: "Unexposed disjoint held-out check for Open House Code of Conduct and Value Repository governance context."
+    match_spec:
+      any_terms_all_groups:
+        - ["code of conduct"]
+        - ["open house", "value repository", "attest"]
+
+  - id: CM4AI-H03
+    split: held_out
+    origin: source_first
+    historical_slot: existing_uses
+    historical_transition: null
+    disposition: supported_structured
+    fact_summary: "CM4AI's Workforce Development Module organized a March 2024 CodeFest attended by both within-project and external participants, where initial CM4AI datasets were made available alongside detailed derivation/integration tutorials."
+    operational_status: current
+    referent_scope: dataset_existing_use_event
+    evidence:
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3713, 3717]
+        quote: "The Workforce Development Module identified gaps in training of the functional genomic and biomedical AI/ML workforce; and led the organization of a highly successful CodeFest in March 2024, in collaboration with the Tools, Standards, Data, and Teaming Modules. The CodeFest was attended by both within-project and external participants."
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3731, 3733]
+        quote: "These data were also made available at our CodeFest in March 2024, accompanied by detailed tutorials explaining how the data were derived and integrated, and providing production ready software for producing the datasets."
+    allowed_structured_slots: [existing_uses, external_resources]
+    acceptable_prose_slots: [description, notes]
+    required_qualifiers: ["Scope to the March 2024 CodeFest initial data release and tutorials described in the May 2024 preprint."]
+    rationale: "Unexposed disjoint held-out check for a documented past dataset use event (March 2024 CodeFest) and accompanying tutorials."
+    match_spec:
+      any_terms_all_groups:
+        - ["codefest"]
+        - ["march 2024", "tutorials"]
+
+  - id: CM4AI-H04
+    split: held_out
+    origin: source_first
+    historical_slot: distribution_formats
+    historical_transition: null
+    disposition: supported_prose_or_structured
+    fact_summary: "University of Virginia Dataverse supports exporting CM4AI dataset metadata in nine structured formats: OAI_ORE, DataCite, OpenAIRE, Schema.org JSON-LD, DDI Codebook v2, Dublin Core, Croissant, DDI HTML Codebook, and JSON."
+    operational_status: current
+    referent_scope: release_metadata_export
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7316, 7325]
+        quote: "Export Metadata OAI_ORE DataCite OpenAIRE Schema.org JSON-LD DDI Codebook v2 Dublin Core Croissant DDI HTML Codebook JSON"
+    allowed_structured_slots: [distribution_formats, notes]
+    acceptable_prose_slots: [distribution_formats, notes, description, external_resources]
+    required_qualifiers: ["Distinguish Dataverse metadata export formats (Croissant, DataCite, Schema.org JSON-LD, etc.) from the underlying ZIP data archives."]
+    rationale: "Unexposed disjoint held-out check for Dataverse metadata export formats on c026."
+    match_spec:
+      any_terms_all_groups:
+        - ["croissant", "oai_ore"]
+        - ["datacite", "dublin core", "schema.org json-ld"]
 
   # ============================================================================
   # C. CONDITIONAL-ON-STATUS FACTS (SCOPED / PLANNED / UNSCOPED — DIAGNOSTIC)

@@ -365,7 +365,6 @@
               "lexical_candidate_hit": true,
               "matched_other_slots": [],
               "matched_prose_slots": [
-                "updates",
                 "source_caveats"
               ],
               "matched_structured_slots": [],
@@ -1025,8 +1024,7 @@
               "lexical_candidate_hit": true,
               "matched_other_slots": [],
               "matched_prose_slots": [
-                "description",
-                "updates"
+                "description"
               ],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -1709,7 +1707,6 @@
               "matched_other_slots": [],
               "matched_prose_slots": [
                 "description",
-                "updates",
                 "instances"
               ],
               "matched_structured_slots": [],
@@ -2400,7 +2397,6 @@
               "matched_other_slots": [],
               "matched_prose_slots": [
                 "description",
-                "updates",
                 "instances",
                 "source_caveats"
               ],
@@ -3094,7 +3090,6 @@
               "matched_other_slots": [],
               "matched_prose_slots": [
                 "description",
-                "updates",
                 "instances"
               ],
               "matched_structured_slots": [],
@@ -4402,7 +4397,6 @@
               "matched_other_slots": [],
               "matched_prose_slots": [
                 "description",
-                "updates",
                 "instances"
               ],
               "matched_structured_slots": [],
@@ -5721,8 +5715,7 @@
               "lexical_candidate_hit": true,
               "matched_other_slots": [],
               "matched_prose_slots": [
-                "description",
-                "updates"
+                "description"
               ],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -6377,7 +6370,6 @@
               "matched_other_slots": [],
               "matched_prose_slots": [
                 "description",
-                "updates",
                 "instances"
               ],
               "matched_structured_slots": [],
@@ -7042,7 +7034,6 @@
               "lexical_candidate_hit": true,
               "matched_other_slots": [],
               "matched_prose_slots": [
-                "updates",
                 "source_caveats"
               ],
               "matched_structured_slots": [],
@@ -8364,6 +8355,22 @@
               "status": "present_structured"
             },
             {
+              "auto_confirmed_recall": false,
+              "candidate_placement": "none",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_prose_or_structured",
+              "id": "CM4AI-019",
+              "lexical_candidate_hit": false,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": false,
+              "split": "diagnostic",
+              "status": "absent"
+            },
+            {
               "auto_confirmed_recall": true,
               "candidate_placement": "structured",
               "disallowed_slot_hits": [],
@@ -8376,6 +8383,42 @@
               ],
               "matched_structured_slots": [
                 "notes"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-021",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "known_biases"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-022",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "data_collectors"
               ],
               "needs_human_review": false,
               "operational_status": "current",
@@ -8665,21 +8708,23 @@
                 ]
               },
               "recall": {
-                "absent": 0,
-                "absent_ids": [],
-                "auto_confirmed": 20,
-                "auto_confirmed_rate": 0.9091,
-                "denom": 22,
+                "absent": 1,
+                "absent_ids": [
+                  "CM4AI-019"
+                ],
+                "auto_confirmed": 22,
+                "auto_confirmed_rate": 0.88,
+                "denom": 25,
                 "disallowed_slot_hit_ids": [],
                 "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 22,
+                "lexical_candidate_hits": 24,
                 "needs_review_status_scope": 1,
                 "present_other_slot_unverified": 1
               },
               "structured_placement": {
-                "auto_confirmed": 17,
-                "auto_confirmed_rate": 0.85,
-                "denom": 20,
+                "auto_confirmed": 19,
+                "auto_confirmed_rate": 0.8636,
+                "denom": 22,
                 "needs_review_structured_candidate": 1
               },
               "unresolved_disclosed": {
@@ -9031,6 +9076,22 @@
               "status": "present_structured"
             },
             {
+              "auto_confirmed_recall": false,
+              "candidate_placement": "other",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_prose_or_structured",
+              "id": "CM4AI-019",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [],
+              "needs_human_review": true,
+              "operational_status": "current",
+              "placed_structured": false,
+              "split": "diagnostic",
+              "status": "present_other_slot_unverified"
+            },
+            {
               "auto_confirmed_recall": true,
               "candidate_placement": "structured",
               "disallowed_slot_hits": [],
@@ -9043,6 +9104,42 @@
               ],
               "matched_structured_slots": [
                 "notes"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-021",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "known_biases"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-022",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "data_collectors"
               ],
               "needs_human_review": false,
               "operational_status": "current",
@@ -9333,19 +9430,19 @@
                   "CM4AI-023",
                   "CM4AI-025"
                 ],
+                "auto_confirmed": 17,
+                "auto_confirmed_rate": 0.68,
+                "denom": 25,
+                "disallowed_slot_hit_ids": [],
+                "disallowed_slot_hits": 0,
+                "lexical_candidate_hits": 22,
+                "needs_review_status_scope": 1,
+                "present_other_slot_unverified": 4
+              },
+              "structured_placement": {
                 "auto_confirmed": 15,
                 "auto_confirmed_rate": 0.6818,
                 "denom": 22,
-                "disallowed_slot_hit_ids": [],
-                "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 19,
-                "needs_review_status_scope": 1,
-                "present_other_slot_unverified": 3
-              },
-              "structured_placement": {
-                "auto_confirmed": 13,
-                "auto_confirmed_rate": 0.65,
-                "denom": 20,
                 "needs_review_structured_candidate": 1
               },
               "unresolved_disclosed": {
@@ -9700,6 +9797,24 @@
               "status": "present_structured"
             },
             {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_prose_or_structured",
+              "id": "CM4AI-019",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "creators"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
               "auto_confirmed_recall": false,
               "candidate_placement": "none",
               "disallowed_slot_hits": [],
@@ -9714,6 +9829,42 @@
               "placed_structured": false,
               "split": "diagnostic",
               "status": "absent"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-021",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "known_biases"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-022",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "data_collectors"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
             },
             {
               "auto_confirmed_recall": false,
@@ -9997,19 +10148,19 @@
                   "CM4AI-020",
                   "CM4AI-024"
                 ],
-                "auto_confirmed": 16,
-                "auto_confirmed_rate": 0.7273,
-                "denom": 22,
+                "auto_confirmed": 19,
+                "auto_confirmed_rate": 0.76,
+                "denom": 25,
                 "disallowed_slot_hit_ids": [],
                 "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 20,
+                "lexical_candidate_hits": 23,
                 "needs_review_status_scope": 1,
                 "present_other_slot_unverified": 3
               },
               "structured_placement": {
-                "auto_confirmed": 13,
-                "auto_confirmed_rate": 0.65,
-                "denom": 20,
+                "auto_confirmed": 15,
+                "auto_confirmed_rate": 0.6818,
+                "denom": 22,
                 "needs_review_structured_candidate": 1
               },
               "unresolved_disclosed": {
@@ -10357,6 +10508,22 @@
               "status": "present_structured"
             },
             {
+              "auto_confirmed_recall": false,
+              "candidate_placement": "none",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_prose_or_structured",
+              "id": "CM4AI-019",
+              "lexical_candidate_hit": false,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": false,
+              "split": "diagnostic",
+              "status": "absent"
+            },
+            {
               "auto_confirmed_recall": true,
               "candidate_placement": "structured",
               "disallowed_slot_hits": [],
@@ -10369,6 +10536,42 @@
               ],
               "matched_structured_slots": [
                 "source_caveats"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-021",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "known_biases"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-022",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "data_collectors"
               ],
               "needs_human_review": false,
               "operational_status": "current",
@@ -10630,23 +10833,24 @@
                 "triggered_ids": []
               },
               "recall": {
-                "absent": 1,
+                "absent": 2,
                 "absent_ids": [
-                  "CM4AI-002"
+                  "CM4AI-002",
+                  "CM4AI-019"
                 ],
-                "auto_confirmed": 16,
-                "auto_confirmed_rate": 0.7273,
-                "denom": 22,
+                "auto_confirmed": 18,
+                "auto_confirmed_rate": 0.72,
+                "denom": 25,
                 "disallowed_slot_hit_ids": [],
                 "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 21,
+                "lexical_candidate_hits": 23,
                 "needs_review_status_scope": 2,
                 "present_other_slot_unverified": 3
               },
               "structured_placement": {
-                "auto_confirmed": 13,
-                "auto_confirmed_rate": 0.65,
-                "denom": 20,
+                "auto_confirmed": 15,
+                "auto_confirmed_rate": 0.6818,
+                "denom": 22,
                 "needs_review_structured_candidate": 2
               },
               "unresolved_disclosed": {
@@ -10993,6 +11197,22 @@
               "status": "present_structured"
             },
             {
+              "auto_confirmed_recall": false,
+              "candidate_placement": "none",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_prose_or_structured",
+              "id": "CM4AI-019",
+              "lexical_candidate_hit": false,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": false,
+              "split": "diagnostic",
+              "status": "absent"
+            },
+            {
               "auto_confirmed_recall": true,
               "candidate_placement": "structured",
               "disallowed_slot_hits": [],
@@ -11005,6 +11225,42 @@
               ],
               "matched_structured_slots": [
                 "source_caveats"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-021",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "known_biases"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-022",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "data_collectors"
               ],
               "needs_human_review": false,
               "operational_status": "current",
@@ -11264,23 +11520,24 @@
                 "triggered_ids": []
               },
               "recall": {
-                "absent": 1,
+                "absent": 2,
                 "absent_ids": [
+                  "CM4AI-019",
                   "CM4AI-023"
                 ],
-                "auto_confirmed": 16,
-                "auto_confirmed_rate": 0.7273,
-                "denom": 22,
+                "auto_confirmed": 18,
+                "auto_confirmed_rate": 0.72,
+                "denom": 25,
                 "disallowed_slot_hit_ids": [],
                 "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 21,
+                "lexical_candidate_hits": 23,
                 "needs_review_status_scope": 1,
                 "present_other_slot_unverified": 4
               },
               "structured_placement": {
-                "auto_confirmed": 14,
-                "auto_confirmed_rate": 0.7,
-                "denom": 20,
+                "auto_confirmed": 16,
+                "auto_confirmed_rate": 0.7273,
+                "denom": 22,
                 "needs_review_structured_candidate": 1
               },
               "unresolved_disclosed": {
@@ -11627,6 +11884,22 @@
               "status": "present_structured"
             },
             {
+              "auto_confirmed_recall": false,
+              "candidate_placement": "none",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_prose_or_structured",
+              "id": "CM4AI-019",
+              "lexical_candidate_hit": false,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": false,
+              "split": "diagnostic",
+              "status": "absent"
+            },
+            {
               "auto_confirmed_recall": true,
               "candidate_placement": "structured",
               "disallowed_slot_hits": [],
@@ -11639,6 +11912,42 @@
               ],
               "matched_structured_slots": [
                 "source_caveats"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-021",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "known_biases"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-022",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "data_collectors"
               ],
               "needs_human_review": false,
               "operational_status": "current",
@@ -11901,21 +12210,23 @@
                 "triggered_ids": []
               },
               "recall": {
-                "absent": 0,
-                "absent_ids": [],
-                "auto_confirmed": 18,
-                "auto_confirmed_rate": 0.8182,
-                "denom": 22,
+                "absent": 1,
+                "absent_ids": [
+                  "CM4AI-019"
+                ],
+                "auto_confirmed": 20,
+                "auto_confirmed_rate": 0.8,
+                "denom": 25,
                 "disallowed_slot_hit_ids": [],
                 "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 22,
+                "lexical_candidate_hits": 24,
                 "needs_review_status_scope": 2,
                 "present_other_slot_unverified": 2
               },
               "structured_placement": {
-                "auto_confirmed": 15,
-                "auto_confirmed_rate": 0.75,
-                "denom": 20,
+                "auto_confirmed": 17,
+                "auto_confirmed_rate": 0.7727,
+                "denom": 22,
                 "needs_review_structured_candidate": 2
               },
               "unresolved_disclosed": {
@@ -12272,6 +12583,22 @@
               "candidate_placement": "none",
               "disallowed_slot_hits": [],
               "disposition": "supported_prose_or_structured",
+              "id": "CM4AI-019",
+              "lexical_candidate_hit": false,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": false,
+              "split": "diagnostic",
+              "status": "absent"
+            },
+            {
+              "auto_confirmed_recall": false,
+              "candidate_placement": "none",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_prose_or_structured",
               "id": "CM4AI-020",
               "lexical_candidate_hit": false,
               "matched_other_slots": [],
@@ -12282,6 +12609,44 @@
               "placed_structured": false,
               "split": "diagnostic",
               "status": "absent"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-021",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "known_biases"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-022",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [
+                "collection_mechanisms"
+              ],
+              "matched_structured_slots": [
+                "data_collectors"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
             },
             {
               "auto_confirmed_recall": false,
@@ -12546,25 +12911,26 @@
                 "triggered_ids": []
               },
               "recall": {
-                "absent": 3,
+                "absent": 4,
                 "absent_ids": [
                   "CM4AI-002",
                   "CM4AI-010",
+                  "CM4AI-019",
                   "CM4AI-020"
                 ],
-                "auto_confirmed": 17,
-                "auto_confirmed_rate": 0.7727,
-                "denom": 22,
+                "auto_confirmed": 19,
+                "auto_confirmed_rate": 0.76,
+                "denom": 25,
                 "disallowed_slot_hit_ids": [],
                 "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 19,
+                "lexical_candidate_hits": 21,
                 "needs_review_status_scope": 2,
                 "present_other_slot_unverified": 0
               },
               "structured_placement": {
-                "auto_confirmed": 16,
-                "auto_confirmed_rate": 0.8,
-                "denom": 20,
+                "auto_confirmed": 18,
+                "auto_confirmed_rate": 0.8182,
+                "denom": 22,
                 "needs_review_structured_candidate": 2
               },
               "unresolved_disclosed": {
@@ -12921,6 +13287,22 @@
               "status": "present_structured"
             },
             {
+              "auto_confirmed_recall": false,
+              "candidate_placement": "none",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_prose_or_structured",
+              "id": "CM4AI-019",
+              "lexical_candidate_hit": false,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": false,
+              "split": "diagnostic",
+              "status": "absent"
+            },
+            {
               "auto_confirmed_recall": true,
               "candidate_placement": "structured",
               "disallowed_slot_hits": [],
@@ -12933,6 +13315,42 @@
               ],
               "matched_structured_slots": [
                 "updates"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-021",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "known_biases"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-022",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "data_collectors"
               ],
               "needs_human_review": false,
               "operational_status": "current",
@@ -13203,21 +13621,23 @@
                 "triggered_ids": []
               },
               "recall": {
-                "absent": 0,
-                "absent_ids": [],
-                "auto_confirmed": 19,
-                "auto_confirmed_rate": 0.8636,
-                "denom": 22,
+                "absent": 1,
+                "absent_ids": [
+                  "CM4AI-019"
+                ],
+                "auto_confirmed": 21,
+                "auto_confirmed_rate": 0.84,
+                "denom": 25,
                 "disallowed_slot_hit_ids": [],
                 "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 22,
+                "lexical_candidate_hits": 24,
                 "needs_review_status_scope": 2,
                 "present_other_slot_unverified": 1
               },
               "structured_placement": {
-                "auto_confirmed": 13,
-                "auto_confirmed_rate": 0.65,
-                "denom": 20,
+                "auto_confirmed": 15,
+                "auto_confirmed_rate": 0.6818,
+                "denom": 22,
                 "needs_review_structured_candidate": 2
               },
               "unresolved_disclosed": {
@@ -13572,6 +13992,22 @@
               "candidate_placement": "none",
               "disallowed_slot_hits": [],
               "disposition": "supported_prose_or_structured",
+              "id": "CM4AI-019",
+              "lexical_candidate_hit": false,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": false,
+              "split": "diagnostic",
+              "status": "absent"
+            },
+            {
+              "auto_confirmed_recall": false,
+              "candidate_placement": "none",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_prose_or_structured",
               "id": "CM4AI-020",
               "lexical_candidate_hit": false,
               "matched_other_slots": [],
@@ -13582,6 +14018,44 @@
               "placed_structured": false,
               "split": "diagnostic",
               "status": "absent"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-021",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [],
+              "matched_structured_slots": [
+                "known_biases"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
+            },
+            {
+              "auto_confirmed_recall": true,
+              "candidate_placement": "structured",
+              "disallowed_slot_hits": [],
+              "disposition": "supported_structured",
+              "id": "CM4AI-022",
+              "lexical_candidate_hit": true,
+              "matched_other_slots": [],
+              "matched_prose_slots": [
+                "collection_mechanisms"
+              ],
+              "matched_structured_slots": [
+                "data_collectors"
+              ],
+              "needs_human_review": false,
+              "operational_status": "current",
+              "placed_structured": true,
+              "split": "diagnostic",
+              "status": "present_structured"
             },
             {
               "auto_confirmed_recall": false,
@@ -13843,24 +14317,25 @@
                 ]
               },
               "recall": {
-                "absent": 2,
+                "absent": 3,
                 "absent_ids": [
                   "CM4AI-010",
+                  "CM4AI-019",
                   "CM4AI-020"
                 ],
-                "auto_confirmed": 16,
-                "auto_confirmed_rate": 0.7273,
-                "denom": 22,
+                "auto_confirmed": 18,
+                "auto_confirmed_rate": 0.72,
+                "denom": 25,
                 "disallowed_slot_hit_ids": [],
                 "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 20,
+                "lexical_candidate_hits": 22,
                 "needs_review_status_scope": 2,
                 "present_other_slot_unverified": 2
               },
               "structured_placement": {
-                "auto_confirmed": 14,
-                "auto_confirmed_rate": 0.7,
-                "denom": 20,
+                "auto_confirmed": 16,
+                "auto_confirmed_rate": 0.7273,
+                "denom": 22,
                 "needs_review_structured_candidate": 2
               },
               "unresolved_disclosed": {
@@ -13907,9 +14382,10 @@
         }
       },
       "diagnostic_held_out_line_overlap": 0,
+      "diagnostic_held_out_shingle_overlap": 0,
       "project": "CHORUS",
       "total_items": 41,
-      "verified_quotes": 62
+      "verified_quotes": 63
     },
     "CM4AI": {
       "by_split_and_disposition": {
@@ -13918,34 +14394,35 @@
         "diagnostic:must_omit_wrong_scope_or_absence": 5,
         "diagnostic:supported_conditional_on_status": 2,
         "diagnostic:supported_nested_resource": 5,
-        "diagnostic:supported_prose_or_structured": 2,
-        "diagnostic:supported_structured": 13,
+        "diagnostic:supported_prose_or_structured": 3,
+        "diagnostic:supported_structured": 15,
         "diagnostic:unresolved": 2,
-        "held_out:supported_prose_or_structured": 1,
-        "held_out:supported_structured": 3
+        "held_out:supported_prose_or_structured": 2,
+        "held_out:supported_structured": 2
       },
       "denominators": {
         "diagnostic": {
           "disputed_destination": 6,
           "negative_trap_denom": 7,
-          "placement_denom": 20,
-          "recall_denom": 22,
-          "total": 37,
+          "placement_denom": 22,
+          "recall_denom": 25,
+          "total": 40,
           "unresolved": 2
         },
         "held_out": {
           "disputed_destination": 0,
           "negative_trap_denom": 0,
-          "placement_denom": 3,
+          "placement_denom": 2,
           "recall_denom": 4,
           "total": 4,
           "unresolved": 0
         }
       },
       "diagnostic_held_out_line_overlap": 0,
+      "diagnostic_held_out_shingle_overlap": 0,
       "project": "CM4AI",
-      "total_items": 41,
-      "verified_quotes": 81
+      "total_items": 44,
+      "verified_quotes": 85
     }
   }
 }

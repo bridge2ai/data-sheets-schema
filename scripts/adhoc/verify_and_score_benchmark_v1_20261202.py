@@ -131,6 +131,8 @@ MULTI_RELEASE_SUMMARY_SLOTS = {
     "file_collections",
 }
 NESTED_KEY_RE = re.compile(r"^([a-z0-9_]+)\[\]\.([a-z0-9_]+)$")
+DOI_PREFIX_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
+DOI_CANONICAL_RE = re.compile(r"^10\.\d{4,9}/\S+$", re.IGNORECASE)
 
 BASELINE_ARMS: dict[str, dict[str, list[str]]] = {
     "CHORUS": {
@@ -283,16 +285,41 @@ def iter_dataset_nodes(record: dict[str, Any], prefix: str = "") -> list[tuple[s
     return nodes
 
 
+def normalize_doi(raw: Any) -> str | None:
+    """Normalize a standalone DOI / DOI CURIE / doi.org URL to canonical lowercase 10.xxxx/suffix."""
+    if not isinstance(raw, str):
+        return None
+    s = norm_ws(raw).strip()
+    if not s:
+        return None
+    s = DOI_PREFIX_RE.sub("", s).strip().rstrip("/")
+    if not DOI_CANONICAL_RE.match(s):
+        return None
+    return s.lower()
+
+
 def record_matches_doi(node: dict[str, Any], target_doi: str) -> bool:
-    """Check whether a Dataset node's own identity fields (id or doi) match target_doi."""
-    td = norm_ws(target_doi).lower()
+    """Check whether a Dataset node's own id or doi equals the normalized target_doi exactly."""
+    td = normalize_doi(target_doi)
     if not td:
         return False
     for key in ("id", "doi"):
-        val = norm_ws(flatten_text(node.get(key))).lower()
-        if td in val:
-            return True
+        val = node.get(key)
+        if isinstance(val, str):
+            if normalize_doi(val) == td:
+                return True
+        elif isinstance(val, list):
+            if any(isinstance(v, str) and normalize_doi(v) == td for v in val):
+                return True
     return False
+
+
+def quote_shingles(text: str, width: int = 8) -> set[tuple[str, ...]]:
+    """Return word n-gram shingles for detecting duplicated passages across splits."""
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    if len(words) < width:
+        return set()
+    return {tuple(words[i : i + width]) for i in range(len(words) - width + 1)}
 
 
 def verify_benchmark_file(path: Path, dataset_slots: set[str]) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
@@ -346,6 +373,10 @@ def verify_benchmark_file(path: Path, dataset_slots: set[str]) -> tuple[dict[str
         "diagnostic": defaultdict(set),
         "held_out": defaultdict(set),
     }
+    shingles_by_split: dict[str, dict[tuple[str, ...], set[str]]] = {
+        "diagnostic": defaultdict(set),
+        "held_out": defaultdict(set),
+    }
 
     for item in items:
         iid = item.get("id", "<missing-id>")
@@ -359,6 +390,10 @@ def verify_benchmark_file(path: Path, dataset_slots: set[str]) -> tuple[dict[str
         op_status = item.get("operational_status")
         if split not in VALID_SPLITS:
             errors.append(f"{proj}/{iid}: invalid split {split!r}")
+        if split == "held_out" and item.get("historical_transition") is not None:
+            errors.append(
+                f"{proj}/{iid}: held_out items must set historical_transition: null (no baseline outcome annotations)"
+            )
         if origin not in VALID_ORIGINS:
             errors.append(f"{proj}/{iid}: invalid origin {origin!r}")
         if disp not in VALID_DISPOSITIONS:
@@ -370,8 +405,8 @@ def verify_benchmark_file(path: Path, dataset_slots: set[str]) -> tuple[dict[str
                 f"{proj}/{iid}: supported_conditional_on_status requires operational_status in "
                 f"{sorted(CONDITIONAL_ALLOWED_OP_STATUS)}, got {op_status!r}"
             )
-        if disp == "supported_nested_resource" and not item.get("resource_match_doi"):
-            errors.append(f"{proj}/{iid}: supported_nested_resource requires resource_match_doi")
+        if disp == "supported_nested_resource" and not normalize_doi(item.get("resource_match_doi")):
+            errors.append(f"{proj}/{iid}: supported_nested_resource requires valid resource_match_doi")
         if not item.get("fact_summary") or not item.get("rationale"):
             errors.append(f"{proj}/{iid}: missing fact_summary or rationale")
 
@@ -436,6 +471,8 @@ def verify_benchmark_file(path: Path, dataset_slots: set[str]) -> tuple[dict[str
                 if split in lines_by_split:
                     for ln in range(lstart, lend + 1):
                         lines_by_split[split][ln].add(iid)
+                    for sh in quote_shingles(qnorm):
+                        shingles_by_split[split][sh].add(iid)
 
         # Validate match_spec / trap_spec requirements
         if disp in TRAP_DISPOSITIONS:
@@ -473,7 +510,7 @@ def verify_benchmark_file(path: Path, dataset_slots: set[str]) -> tuple[dict[str
             if not isinstance(ms, dict) or not ms.get("any_terms_all_groups"):
                 errors.append(f"{proj}/{iid}: non-trap item missing match_spec.any_terms_all_groups")
 
-    # Enforce strict zero line-span overlap between diagnostic and held_out evidence
+    # Enforce strict zero line-span overlap and zero duplicated-passage shingle overlap between diagnostic and held_out
     overlap_lines = sorted(set(lines_by_split["diagnostic"].keys()) & set(lines_by_split["held_out"].keys()))
     if overlap_lines:
         diag_ids = sorted({iid for ln in overlap_lines for iid in lines_by_split["diagnostic"][ln]})
@@ -482,12 +519,21 @@ def verify_benchmark_file(path: Path, dataset_slots: set[str]) -> tuple[dict[str
             f"{proj}: diagnostic/held_out evidence line overlap on {len(overlap_lines)} line(s) "
             f"(sample={overlap_lines[:10]}): diagnostic={diag_ids} vs held_out={held_ids}"
         )
+    overlap_shingles = sorted(set(shingles_by_split["diagnostic"].keys()) & set(shingles_by_split["held_out"].keys()))
+    if overlap_shingles:
+        diag_ids = sorted({iid for sh in overlap_shingles for iid in shingles_by_split["diagnostic"][sh]})
+        held_ids = sorted({iid for sh in overlap_shingles for iid in shingles_by_split["held_out"][sh]})
+        errors.append(
+            f"{proj}: diagnostic/held_out quote shingle overlap ({len(overlap_shingles)} shared 8-grams, "
+            f"sample={' '.join(overlap_shingles[0])!r}): diagnostic={diag_ids} vs held_out={held_ids}"
+        )
 
     summary = {
         "project": proj,
         "total_items": len(items),
         "verified_quotes": quote_count,
         "diagnostic_held_out_line_overlap": len(overlap_lines),
+        "diagnostic_held_out_shingle_overlap": len(overlap_shingles),
         "by_split_and_disposition": {
             f"{sp}:{dp}": cnt for (sp, dp), cnt in sorted(counts_by_split_disp.items())
         },

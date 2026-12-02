@@ -12,14 +12,14 @@
       "sha256": "5124a97376f7371b09b7f0c04ba4e0e9103e5186c0b8d90f57ed4181f6e19bdb"
     },
     {
-      "bytes": 12255,
+      "bytes": 12483,
       "path": "notes/v9_recall_benchmark_v1_20261202/BENCHMARK_SPEC.md",
-      "sha256": "6c24b288f77a7ed511b26b25464576ee1e0e50de2f37a166ce6b09e9e71ff6fe"
+      "sha256": "abf1f5aa8093b8da3d237eb10b660c8e198ad0d17b6efd3b50cf7eff4bfd0f59"
     },
     {
-      "bytes": 9006,
+      "bytes": 9132,
       "path": "notes/v9_recall_benchmark_v1_20261202/README.md",
-      "sha256": "3e036e2c7e1e43848694e5b80f1fe6308f2c9951c3bfe83593fdce8bf8b46f64"
+      "sha256": "184dcab4d296b57b16c51e0c4c555f0a295ad0242bab2068a33d6c8eed3ff455"
     },
     {
       "bytes": 95275,
@@ -27,24 +27,24 @@
       "sha256": "5f0d9de25fd12825097a5a991175eb421f4d93db6b2b227f206926297db04f5c"
     },
     {
-      "bytes": 518853,
+      "bytes": 537216,
       "path": "notes/v9_recall_benchmark_v1_20261202/benchmark_v1_baseline_scores.json",
-      "sha256": "973a615999e69cd011be77185eb423caa53176a3adeb6ea940ce02a5aac46c27"
+      "sha256": "ee44119a6c5fefc047e6f9d7320236a712d448792378cbc7237ad8ea84029669"
     },
     {
-      "bytes": 66444,
+      "bytes": 67029,
       "path": "notes/v9_recall_benchmark_v1_20261202/chorus_adjudication_v1.yaml",
-      "sha256": "53a5b25c55d0d45b98302867b0c7758b40c0d1309dd335d6a5738cabf6124e2d"
+      "sha256": "c514f5b15741413217d564fda6f9e309cb8f9961862152632bb3ceeeabf1156c"
     },
     {
-      "bytes": 78989,
+      "bytes": 83842,
       "path": "notes/v9_recall_benchmark_v1_20261202/cm4ai_adjudication_v1.yaml",
-      "sha256": "29bfd72c42f8f91ef863736f2d1794becba14d34fbd9a77f89a6e553c4e11e29"
+      "sha256": "229e622a019ba6396727bb7d46718a07f741b9b8d76d46bd197dc80457e68d0c"
     },
     {
-      "bytes": 49977,
+      "bytes": 52274,
       "path": "scripts/adhoc/verify_and_score_benchmark_v1_20261202.py",
-      "sha256": "c04e6d6dacd985ce278de325001a426664988f80cca20fbc7081ddbe6becaa37"
+      "sha256": "568eb0b4fb5a806c972109fc4e92b27961c45d7a588c4c315b8611997a8ec86f"
     },
     {
       "bytes": 20680,
@@ -57,9 +57,9 @@
       "sha256": "bc560a3cd5d04c49e95fcbf33fa8ac349171df1a877e7e0882827bd526a95214"
     },
     {
-      "bytes": 15605,
+      "bytes": 17126,
       "path": "tests/test_phase0_recall_benchmark_v1.py",
-      "sha256": "de9800cb426457ecbd5f7d91c766eecc8b5b8dbdc1b3b1d48e7b90790b61e570"
+      "sha256": "5995470a8be984a9ccf0563085ecfeaba0a6a8f695e36e7ea2ae8a6a8ff15477"
     }
   ],
   "pinned_main_commit": "936158f3925b4da5cb896f9d27e2c667e21f093a",

@@ -51,8 +51,9 @@ def test_benchmark_v1_quotes_schema_enums_exact_denominators_and_disjoint_holdou
     expected = {
         "CHORUS": {
             "total_items": 41,
-            "verified_quotes": 62,
+            "verified_quotes": 63,
             "diagnostic_held_out_line_overlap": 0,
+            "diagnostic_held_out_shingle_overlap": 0,
             "diagnostic": {
                 "total": 38,
                 "recall_denom": 24,
@@ -71,13 +72,14 @@ def test_benchmark_v1_quotes_schema_enums_exact_denominators_and_disjoint_holdou
             },
         },
         "CM4AI": {
-            "total_items": 41,
-            "verified_quotes": 81,
+            "total_items": 44,
+            "verified_quotes": 85,
             "diagnostic_held_out_line_overlap": 0,
+            "diagnostic_held_out_shingle_overlap": 0,
             "diagnostic": {
-                "total": 37,
-                "recall_denom": 22,
-                "placement_denom": 20,
+                "total": 40,
+                "recall_denom": 25,
+                "placement_denom": 22,
                 "negative_trap_denom": 7,
                 "disputed_destination": 6,
                 "unresolved": 2,
@@ -85,7 +87,7 @@ def test_benchmark_v1_quotes_schema_enums_exact_denominators_and_disjoint_holdou
             "held_out": {
                 "total": 4,
                 "recall_denom": 4,
-                "placement_denom": 3,
+                "placement_denom": 2,
                 "negative_trap_denom": 0,
                 "disputed_destination": 0,
                 "unresolved": 0,
@@ -98,13 +100,16 @@ def test_benchmark_v1_quotes_schema_enums_exact_denominators_and_disjoint_holdou
         assert summ["total_items"] == exp["total_items"]
         assert summ["verified_quotes"] == exp["verified_quotes"]
         assert summ["diagnostic_held_out_line_overlap"] == 0
+        assert summ["diagnostic_held_out_shingle_overlap"] == 0
         assert summ["denominators"]["diagnostic"] == exp["diagnostic"]
         assert summ["denominators"]["held_out"] == exp["held_out"]
 
-        # Taxonomy invariant: supported_conditional_on_status never pairs with operational_status=current
+        # Taxonomy & held-out invariants
         for it in benches[proj]["items"]:
             if it["disposition"] == "supported_conditional_on_status":
                 assert it["operational_status"] in {"planned", "in_progress", "historical"}
+            if it["split"] == "held_out":
+                assert it.get("historical_transition") is None
 
 
 def test_recomputed_diagnostic_scores_match_frozen_json():
@@ -312,6 +317,24 @@ def test_adversarial_release_identity_and_recursive_nested_traps():
     assert mod.eval_positive_item(unrelated_id, c007, ref)["placed_structured"] is False
     assert mod.eval_positive_item(unrelated_id, c002, ref)["placed_structured"] is False
 
+    # Prefix-collision DOI counterexample must NOT match B35XWX at root OR inside resources[]
+    assert mod.normalize_doi("doi:10.18130/V3/B35XWX") == "10.18130/v3/b35xwx"
+    assert mod.normalize_doi("https://doi.org/10.18130/V3/B35XWX/") == "10.18130/v3/b35xwx"
+    assert mod.normalize_doi("doi:10.18130/V3/B35XWX-extra") != "10.18130/v3/b35xwx"
+    prefix_collision_root = {
+        "id": "doi:10.18130/V3/B35XWX-extra",
+        "doi": "doi:10.18130/V3/B35XWX-extra",
+        "created_on": "2025-02-27",
+    }
+    assert mod.eval_positive_item(prefix_collision_root, c002, ref)["placed_structured"] is False
+    prefix_collision_nested = {
+        "id": ref,
+        "resources": [
+            {"id": "doi:10.18130/V3/B35XWX-extra", "doi": "10.18130/V3/B35XWX-extra", "created_on": "2025-02-27"},
+        ],
+    }
+    assert mod.eval_positive_item(prefix_collision_nested, c002, ref)["placed_structured"] is False
+
     # Referent-consistent nested resource matching B35XWX DOES receive structured placement
     nested_ok = {
         "id": ref,
@@ -366,12 +389,18 @@ def test_adversarial_no_cross_slot_stitching_and_chorus012_ruling2():
     assert r_other["auto_confirmed_recall"] is False
     assert r_other["needs_human_review"] is True
 
-    # Ruling 2: CHORUS-012 requires GitHub/Google Form update process, NOT 100,000 growth target
+    # Ruling 2: CHORUS-012 requires GitHub/Google Form update process, NOT 100,000 growth target;
+    # and CHORUS-020 (growth target) does NOT accept updates as a valid destination.
+    c020 = _item_by_id(chorus, "CHORUS-020")
     growth_only = {
         "id": ref,
         "updates": {"update_details": "Anticipated Final Dataset targets 100,000 patient admissions."},
     }
     assert mod.eval_positive_item(growth_only, c012, ref)["status"] == "absent"
+    r_c020_upd = mod.eval_positive_item(growth_only, c020, ref)
+    assert r_c020_upd["status"] == "present_other_slot_unverified"
+    assert r_c020_upd["auto_confirmed_recall"] is False
+    assert "updates" not in (c020.get("acceptable_prose_slots") or [])
 
     proc_ok = {
         "id": ref,
