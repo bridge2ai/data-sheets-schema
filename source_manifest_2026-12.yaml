@@ -1,0 +1,480 @@
+# Source selection for the datasheets of December 2026.
+#
+# Two datasets published new releases after the study's corpus was captured on
+# 2026-07-24: AI-READI 4.0.0 (2026-11-30) and Bridge2AI-Voice 4.0.0 with Bridge2AI-Voice
+# Pediatric 2.0.0 (2026-10-19). This manifest selects the documents that describe the
+# releases current on 2026-12-03; the study's manifest (data/preprocessed/source_manifest.yaml)
+# is not changed, because finished runs name its bytes and its bundles by hash.
+#
+# It is a standalone manifest: its paths resolve from this directory, so it lives at the
+# repository root. Select it with `--manifest source_manifest_2026-12.yaml`. Entries marked "unchanged" are the
+# study's entries word for word. Built by scripts/adhoc/build_release_manifest_20261203.py.
+version: 1
+profile: bridge2ai
+generated_at: "2026-12-03"
+selection_policy: >-
+  The documents that describe the current release of each dataset, plus the literature,
+  protocols and funder records that do not change with a release. Pages of a release that
+  a newer one replaced are left out; their files stay in data/raw.
+
+scope:
+  # As in the study's manifest, with the identifiers of the releases current on 2026-12-03.
+  AI_READI:
+    referent: AI-READI dataset
+    referent_id: https://doi.org/10.60775/fairhub.5
+    referent_note: >-
+      fairhub.5 is release 4.0.0. fairhub.1, fairhub.2 and fairhub.3 are earlier releases
+      (1.0.0, 2.0.0, 3.0.0) of the same dataset, not separate datasets.
+    # FAIRhub also lists a mini version (fairhub.4) and a substudy (fairhub.6) as datasets
+    # of their own. No document in this corpus describes them, so neither is declared here.
+    related_but_distinct: []
+  CHORUS:
+    referent: CHoRUS dataset
+    referent_id: https://chorus4ai.org/
+    # D04 (#5120): the document corpus carries no release record or dataset DOI
+    # for CHORUS (the XNBOPG RO-Crate is excluded by crate_manifest.yaml), so
+    # the omission context's release field is null rather than the landing page.
+    release: null
+    referent_note: >-
+      No dataset DOI appears in any CHORUS source document; the project site is
+      the identifier the records themselves use.
+    related_but_distinct: []
+  CM4AI:
+    referent: CM4AI (Cell Maps for Artificial Intelligence) dataset
+    referent_id: https://cm4ai.org/
+    referent_note: >-
+      The four Dataverse releases in the bundle (B35XWX, F3TD5R, K7TGEM and the
+      June 2026 release) are releases of this dataset, not separate datasets.
+    related_but_distinct: []
+  VOICE:
+    referent: Bridge2AI-Voice dataset (adult)
+    referent_id: https://doi.org/10.13026/37yb-1t42
+    referent_note: >-
+      PhysioNet project-level DOI, recorded in the bundle as "DOI (latest
+      version)". Per-version DOIs for the same dataset: 10.13026/hh2a-kn84
+      (4.0.0), 10.13026/8xbn-nq66 (3.1.0), 10.13026/k81f-qr68 (3.0.0),
+      10.13026/249v-w155 (1.1).
+    related_but_distinct:
+      - id: https://doi.org/10.13026/mf9s-5r03
+        name: Bridge2AI-Voice Pediatric Dataset
+        also_known_as:
+          - https://doi.org/10.13026/3ymv-t964
+          - https://doi.org/10.13026/h995-bt35
+          - https://physionet.org/content/b2ai-voice-pediatric/2.0.0/
+          - https://physionet.org/content/b2ai-voice-pediatric/1.1.0/
+        manifest_key: VOICE_PEDIATRIC
+        why: >-
+          a separate PhysioNet project with its own DOI, protocol and ethics
+          approval, collected from a distinct cohort at a different site — not a
+          version of the adult dataset
+        in_bundle: physionet_pediatric_2_0_0
+        express_as: related_datasets
+  VOICE_PEDIATRIC:
+    referent: Bridge2AI-Voice Pediatric Dataset
+    referent_id: https://doi.org/10.13026/mf9s-5r03
+    referent_note: >-
+      PhysioNet project-level DOI. Release 2.0.0 is 10.13026/3ymv-t964 and release
+      1.1.0 is 10.13026/h995-bt35.
+    related_but_distinct:
+      - id: https://doi.org/10.13026/37yb-1t42
+        name: Bridge2AI-Voice dataset (adult)
+        also_known_as:
+          - https://doi.org/10.13026/hh2a-kn84
+          - https://doi.org/10.13026/8xbn-nq66
+          - https://doi.org/10.13026/k81f-qr68
+          - https://doi.org/10.13026/249v-w155
+        manifest_key: VOICE
+        why: >-
+          the adult cohort is a separate PhysioNet project under its own
+          protocol; the pediatric bundle shares five of its sources with it,
+          so the overlap is in the evidence, not in the referent
+        express_as: related_datasets
+
+# Unchanged: source ranking and naming.
+source_priority:
+  1: [RO-Crate, structured metadata, data resource]
+  2: [documentation, license, DUA, IRB]
+  3: [publication, preprint, white paper]
+  4: [NIH project page, tutorial]
+  5: [historical data release, historical documentation]
+
+default_minimum_characters: 500
+
+naming:
+  AI_READI:
+    canonical_label: AI-READI
+    gc_name: Salutogenesis Grand Challenge
+    programme: the Bridge2AI Salutogenesis Grand Challenge
+    b2ai_org_id: B2AI_ORG:114
+    variants: ["AI_READI", "AIREADI", "AI READI"]
+  CHORUS:
+    canonical_label: CHoRUS
+    gc_name: AI/ML for Clinical Care Grand Challenge
+    programme: the Bridge2AI AI/ML for Clinical Care Grand Challenge
+    b2ai_org_id: B2AI_ORG:115
+    variants: ["CHORUS", "Chorus", "CHoRUS4AI"]
+  CM4AI:
+    canonical_label: CM4AI
+    gc_name: Functional Genomics Grand Challenge
+    programme: the Bridge2AI Functional Genomics Grand Challenge
+    b2ai_org_id: B2AI_ORG:116
+    variants: ["CM4AI Consortium project", "Cell Maps for AI project"]
+  VOICE:
+    canonical_label: Voice
+    gc_name: Precision Public Health Grand Challenge
+    programme: the Bridge2AI Precision Public Health Grand Challenge
+    b2ai_org_id: B2AI_ORG:117
+    variants: ["VOICE", "B2AI-VOICE", "B2AI-Voice", "Bridge2AI-Voice",
+               "Bridge2AI Voice", "Voice as a Biomarker of Health project"]
+
+projects:
+  AI_READI:
+    raw_dir: data/raw/AI_READI
+    source_dir: data/preprocessed/release_2026-12/AI_READI
+    bundle: data/preprocessed/release_2026-12/AI_READI_preprocessed.txt
+    sources:
+      # Captured 2026-12-03: the current release.
+      - id: fairhub_dataset_v4_api
+        source_type: structured metadata
+        url: https://fairhub.io/api/datasets/5
+        raw_file: fairhub_api_dataset_5_2026-12-03.json
+        processed_file: fairhub_api_dataset_5_2026-12-03.txt
+        captured_at: "2026-12-03"
+        verification_url: https://doi.org/10.60775/fairhub.5
+        curation_note: >-
+          Structured metadata of release 4.0.0, served as JSON by the site's API: the
+          healthsheet, the study and dataset descriptions and the list of releases. Its
+          structure inventory is bulk and carries little description.
+        minimum_characters: 50000
+      - id: fairhub_dataset_v4
+        source_type: data resource
+        url: https://fairhub.io/datasets/5
+        raw_file: fairhub_dataset_5_2026-12-03.html
+        processed_file: fairhub_dataset_5_2026-12-03.txt
+        captured_at: "2026-12-03"
+        verification_url: https://doi.org/10.60775/fairhub.5
+        curation_note: >-
+          The landing page of release 4.0.0. FAIRhub is a JavaScript application, so the
+          static page holds little text; the API record above holds the content.
+      - id: dataset_documentation_v4
+        source_type: documentation
+        url: https://docs.aireadi.org/docs/4/about
+        raw_file: docs_aireadi_org_docs-4_2026-12-03.html
+        processed_file: docs_aireadi_org_docs-4_2026-12-03.txt
+        captured_at: "2026-12-03"
+      - id: dataset_changelog_v4
+        source_type: documentation
+        url: https://docs.aireadi.org/docs/4/changelog
+        raw_file: docs_aireadi_org_docs-4-changelog_2026-12-03.html
+        processed_file: docs_aireadi_org_docs-4-changelog_2026-12-03.txt
+        captured_at: "2026-12-03"
+        curation_note: >-
+          Changes between releases, including the date of release 4.0.0.
+      # Unchanged.
+      - id: bmj_protocol_publication
+        source_type: publication
+        url: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11800295/pdf/bmjopen-2024-097449.pdf
+        raw_file: bmjopen-2024-097449_row2.pdf
+        processed_file: bmjopen-2024-097449_row2.txt
+      - id: nature_metabolism_publication
+        source_type: publication
+        url: https://www.nature.com/articles/s42255-024-01165-x.pdf
+        raw_file: s42255-024-01165-x_row3.pdf
+        processed_file: s42255-024-01165-x_row3.txt
+      - id: nih_reporter_project
+        source_type: NIH project page
+        url: https://reporter.nih.gov/project-details/10471118
+        raw_file: reporter_nih_gov_project-details-10471118_row7.txt
+        processed_file: reporter_nih_gov_project-details-10471118_row7.txt
+        minimum_characters: 1000
+      - id: dataset_license
+        source_type: license
+        # v2.0, not v1.0 (#539). The bundle carried AI-READI-LICENSE-v1.0 while
+        # the dataset is at release 3.0.0 and both the RO-Crate and the canonical
+        # D4D record state v2.0 — so the designated licence source was the one
+        # thing in the bundle that disagreed. The record got v2.0 right anyway,
+        # from the docs site rather than from the licence, which is a correct
+        # answer by an unreliable route.
+        url: https://zenodo.org/records/17555036/files/AI-READI-LICENSE-v2.0.pdf?download=1
+        raw_file: AI-READI-LICENSE-v2.0_2026-08-12.pdf
+        processed_file: AI-READI-LICENSE-v2.0_2026-08-12.txt
+        superseded: AI-READI-LICENSE-v1.0_row11.pdf (Zenodo 10642459), retrieved 2026-07-23
+        verification_url: https://doi.org/10.5281/zenodo.17555036
+        curation_note: >-
+          The Zenodo record DOI is retained explicitly because an older
+          DOI-only extraction carried this identifier separately.
+      - id: irb_protocol
+        source_type: IRB
+        url: https://docs.google.com/document/d/1rJsa5kySlBRRNhsO_WY7N3bfSKtqDi-Q/edit
+        raw_file: gdrive_1rJsa5kySlBRRNhsO_WY7N3bfSKtqDi-Q_row13.docx
+        processed_file: gdrive_1rJsa5kySlBRRNhsO_WY7N3bfSKtqDi-Q_row13.txt
+
+  # Unchanged: no new release. The study's sources; only the bundle's header differs,
+  # because it names this manifest.
+  CHORUS:
+    bundle: data/preprocessed/release_2026-12/CHORUS_preprocessed.txt
+    sources:
+      - id: nih_reporter_project
+        source_type: NIH project page
+        url: https://reporter.nih.gov/project-details/10472824
+        raw_file: reporter_nih_gov_project-details-10472824_row7.txt
+        processed_file: reporter_nih_gov_project-details-10472824_row7.txt
+        minimum_characters: 1000
+      - id: cohort_2_webinar
+        source_type: tutorial
+        url: https://www.aim-ahead.net/media/jnzdnid3/bridge2ai-for-clinical-care-informational-webinar-cohort-2.pdf
+        raw_file: bridge2ai-for-clinical-care-informational-webinar-cohort-2_row9.pdf
+        processed_file: bridge2ai-for-clinical-care-informational-webinar-cohort-2_row9.txt
+      - id: project_documentation
+        source_type: documentation
+        url: https://chorus4ai.org/
+        raw_file: chorus4ai_org_row11.html
+        processed_file: chorus4ai_org_row11.txt
+      - id: github_organization_overview
+        source_type: historical documentation
+        url: https://github.com/chorus-ai#table-of-contents
+        raw_file: github_chorus_ai_overview_2025-11-14.pdf
+        processed_file: github_chorus_ai_overview_2025-11-14.txt
+        captured_at: "2025-11-14"
+        fetch: manual
+        fetch_note: >-
+          Not reproducible from the URL: the artifact is a PDF rendering of a web
+          page, so any handler fetching this URL returns HTML and never the
+          declared .pdf. `d4d download supplements` reports it rather than
+          failing. If this file is lost it cannot be regenerated by any command —
+          back it up.
+        curation_note: >-
+          Historical supplement retained because the current source sheet no
+          longer lists the CHoRUS GitHub organization overview and the current
+          project website does not preserve its repository, SOP, standards,
+          contributor-role, and software-tooling detail.
+
+  # Unchanged: no new release. The study's sources; only the bundle's header differs,
+  # because it names this manifest.
+  CM4AI:
+    bundle: data/preprocessed/release_2026-12/CM4AI_preprocessed.txt
+    sources:
+      - id: nature_publication
+        source_type: publication
+        url: https://www.nature.com/articles/s41586-025-08878-3
+        raw_file: www_nature_com_articles-s41586-025-08878-3_row2.html
+        processed_file: www_nature_com_articles-s41586-025-08878-3_row2.txt
+      - id: biorxiv_preprint
+        source_type: preprint
+        url: https://www.biorxiv.org/content/10.1101/2024.05.21.589311v1
+        raw_file: biorxiv_2024.05.21.589311v1_row4.pdf
+        processed_file: biorxiv_2024.05.21.589311v1_row4.txt
+      - id: nih_reporter_project
+        source_type: NIH project page
+        url: https://reporter.nih.gov/project-details/11211616
+        raw_file: reporter_nih_gov_project-details-11211616_row7.txt
+        processed_file: reporter_nih_gov_project-details-11211616_row7.txt
+        minimum_characters: 1000
+      - id: project_documentation
+        source_type: documentation
+        url: https://cm4ai.org/
+        raw_file: cm4ai_org_row10.html
+        processed_file: cm4ai_org_row10.txt
+      - id: data_release_documentation
+        source_type: documentation
+        url: https://cm4ai.org/data-releases/
+        raw_file: cm4ai_org_data-releases_row11.html
+        processed_file: cm4ai_org_data-releases_row11.txt
+        curation_note: >-
+          The page labels HIGT4C as the June 2026 release but displays June 17,
+          2025. Official Dataverse metadata reports publication date 2026-06-17
+          and version 2 release time 2026-07-15T20:28:19Z. The input sheet still
+          selects the older K7TGEM release; the HIGT4C release itself is now
+          captured as june_2026_dataverse_release.
+        verification_url: https://dataverse.lib.virginia.edu/api/datasets/:persistentId/?persistentId=doi:10.18130/V3/HIGT4C
+      - id: dataset_license
+        source_type: license
+        url: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en
+        raw_file: creativecommons_org_licenses-by-nc-sa_row15.html
+        processed_file: creativecommons_org_licenses-by-nc-sa_row15.txt
+      - id: march_2025_dataverse_release
+        source_type: historical data release
+        url: https://dataverse.lib.virginia.edu/dataset.xhtml?persistentId=doi:10.18130/V3/B35XWX
+        raw_file: dataverse_10.18130_V3_B35XWX_row16.html
+        processed_file: dataverse_10.18130_V3_B35XWX_row16.txt
+        captured_at: "2026-04-24"
+        curation_note: >-
+          Historical supplement retained because the current release page only
+          names the March 2025 release; it does not preserve this release's DOI,
+          file inventory, checksums, composition, or version metadata.
+      - id: june_2025_dataverse_release
+        source_type: historical data release
+        url: https://dataverse.lib.virginia.edu/dataset.xhtml?persistentId=doi:10.18130/V3/F3TD5R
+        raw_file: dataverse_10.18130_V3_F3TD5R_row19.html
+        processed_file: dataverse_10.18130_V3_F3TD5R_row19.txt
+        captured_at: "2026-04-24"
+        curation_note: >-
+          Historical supplement retained because the current release page only
+          names the June 2025 release; it does not preserve this release's DOI,
+          revision notes, file inventory, checksums, composition, or version
+          metadata.
+      - id: october_2025_dataverse_release
+        source_type: data resource
+        url: https://dataverse.lib.virginia.edu/dataset.xhtml?persistentId=doi:10.18130/V3/K7TGEM
+        raw_file: dataverse_10.18130_V3_K7TGEM_row16.html
+        processed_file: dataverse_10.18130_V3_K7TGEM_row16.txt
+        superseded_by: june_2026_dataverse_release
+        retained_because: >-
+          Sheet cell B16 was corrected to HIGT4C on 2026-07-27, so this is no
+          longer sheet-selected. Kept for two reasons. First, the current release
+          capture does not mention K7TGEM at all, so its DOI, file inventory and
+          checksums survive nowhere else — the same rationale that already keeps
+          the March and June 2025 releases. Second, CM4AI's pinned referent is
+          the release programme as an ongoing quarterly series, with releases as
+          `resources`; this is one of the releases the record must enumerate, so
+          dropping it would remove a resource the referent requires.
+        curation_note: >-
+          Sheet-selected release, superseded upstream by the June 2026 HIGT4C
+          release captured as june_2026_dataverse_release.
+      - id: june_2026_dataverse_release
+        source_type: data resource
+        url: https://dataverse.lib.virginia.edu/dataset.xhtml?persistentId=doi:10.18130/V3/HIGT4C
+        raw_file: dataverse_10.18130_V3_HIGT4C_2026-07-24.html
+        processed_file: dataverse_10.18130_V3_HIGT4C_2026-07-24.txt
+        captured_at: "2026-07-24"
+        curation_note: >-
+          Current CM4AI data release, DOI 10.18130/V3/HIGT4C, version 2.0,
+          publication date 2026-06-17, version 2 released 2026-07-15T20:28:19Z,
+          10 files. Added because the release page and the input sheet did not
+          supply a processed record for this release; it was previously
+          represented only by a verification URL on
+          data_release_documentation.
+        verification_url: https://dataverse.lib.virginia.edu/api/datasets/:persistentId/?persistentId=doi:10.18130/V3/HIGT4C
+
+  VOICE:
+    raw_dir: data/raw/VOICE
+    source_dir: data/preprocessed/release_2026-12/VOICE
+    bundle: data/preprocessed/release_2026-12/VOICE_preprocessed.txt
+    sources:
+      # Captured 2026-12-03: the current release.
+      - id: physionet_4_0_0
+        source_type: data resource
+        url: https://physionet.org/content/b2ai-voice/4.0.0/
+        raw_file: physionet_b2ai-voice_4.0.0_2026-12-03.html
+        processed_file: physionet_b2ai-voice_4.0.0_2026-12-03.txt
+        captured_at: "2026-12-03"
+        verification_url: https://doi.org/10.13026/hh2a-kn84
+        curation_note: >-
+          Adult release 4.0.0, published 2026-10-19.
+      - id: physionet_pediatric_2_0_0
+        source_type: data resource
+        url: https://physionet.org/content/b2ai-voice-pediatric/2.0.0/
+        raw_file: physionet_b2ai-voice-pediatric_2.0.0_2026-12-03.html
+        processed_file: physionet_b2ai-voice-pediatric_2.0.0_2026-12-03.txt
+        captured_at: "2026-12-03"
+        verification_url: https://physionet.org/content/b2ai-voice-pediatric/
+        curation_note: >-
+          Pediatric release 2.0.0, published 2026-10-19. A separate PhysioNet project from the
+          adult dataset, not a version of it.
+      - id: project_documentation_2026_12
+        source_type: documentation
+        url: https://docs.b2ai-voice.org/
+        raw_file: docs_b2ai-voice_org_2026-12-03.html
+        processed_file: docs_b2ai-voice_org_2026-12-03.txt
+        captured_at: "2026-12-03"
+        curation_note: >-
+          The address redirects to the project's dataset page, which announces the adult 4.0.0
+          and pediatric 2.0.0 releases.
+      - id: physionet_license_4_0_0
+        source_type: license
+        url: https://physionet.org/content/b2ai-voice/view-license/4.0.0/
+        raw_file: physionet_b2ai-voice_license_4.0.0_2026-12-03.html
+        processed_file: physionet_b2ai-voice_license_4.0.0_2026-12-03.txt
+        captured_at: "2026-12-03"
+      - id: physionet_dua_4_0_0
+        source_type: DUA
+        url: https://physionet.org/content/b2ai-voice/view-dua/4.0.0/
+        raw_file: physionet_b2ai-voice_dua_4.0.0_2026-12-03.html
+        processed_file: physionet_b2ai-voice_dua_4.0.0_2026-12-03.txt
+        captured_at: "2026-12-03"
+      # Unchanged.
+      - id: feasibility_publication
+        source_type: publication
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC12037532/
+        raw_file: pmc_ncbi_nlm_nih_gov_articles-PMC12037532_row2.html
+        processed_file: pmc_ncbi_nlm_nih_gov_articles-PMC12037532_row2.txt
+      - id: audiomics_white_paper
+        source_type: white paper
+        url: https://drive.google.com/file/d/1PiK_YlEoFhte1i4LMv7yAPCt2mRA-Si5/view?usp=sharing
+        raw_file: gdrive_1PiK_YlEoFhte1i4LMv7yAPCt2mRA-Si5_row5.pdf
+        processed_file: gdrive_1PiK_YlEoFhte1i4LMv7yAPCt2mRA-Si5_row5.txt
+      - id: nih_reporter_project
+        source_type: NIH project page
+        url: https://reporter.nih.gov/project-details/11376382
+        raw_file: reporter_nih_gov_project-details-11376382_row7.txt
+        processed_file: reporter_nih_gov_project-details-11376382_row7.txt
+        minimum_characters: 1000
+      - id: irb_protocol
+        source_type: IRB
+        url: https://docs.google.com/document/d/1gTFzAM-FoYlM_X9qF0s7fXoswmaz8IqN/edit
+        raw_file: gdrive_1gTFzAM-FoYlM_X9qF0s7fXoswmaz8IqN_row13.docx
+        processed_file: gdrive_1gTFzAM-FoYlM_X9qF0s7fXoswmaz8IqN_row13.txt
+      - id: data_transfer_use_agreement
+        source_type: DUA
+        url: https://drive.google.com/file/d/1z4zZ_Z_Jb017IoVZn5btJnSLKdEOHZPA/view?usp=sharing
+        raw_file: gdrive_1z4zZ_Z_Jb017IoVZn5btJnSLKdEOHZPA_row14.pdf
+        processed_file: gdrive_1z4zZ_Z_Jb017IoVZn5btJnSLKdEOHZPA_row14.txt
+
+  VOICE_PEDIATRIC:
+    raw_dir: data/raw/VOICE
+    source_dir: data/preprocessed/release_2026-12/VOICE_PEDIATRIC
+    bundle: data/preprocessed/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt
+    sources:
+      # Captured 2026-12-03: the current release.
+      - id: physionet_pediatric_2_0_0
+        source_type: data resource
+        url: https://physionet.org/content/b2ai-voice-pediatric/2.0.0/
+        raw_file: physionet_b2ai-voice-pediatric_2.0.0_2026-12-03.html
+        processed_file: physionet_b2ai-voice-pediatric_2.0.0_2026-12-03.txt
+        captured_at: "2026-12-03"
+        verification_url: https://physionet.org/content/b2ai-voice-pediatric/
+        curation_note: >-
+          Pediatric release 2.0.0, published 2026-10-19. A separate PhysioNet project from the
+          adult dataset, not a version of it.
+      - id: project_documentation_2026_12
+        source_type: documentation
+        url: https://docs.b2ai-voice.org/
+        raw_file: docs_b2ai-voice_org_2026-12-03.html
+        processed_file: docs_b2ai-voice_org_2026-12-03.txt
+        captured_at: "2026-12-03"
+        curation_note: >-
+          The address redirects to the project's dataset page, which announces the adult 4.0.0
+          and pediatric 2.0.0 releases.
+      - id: physionet_pediatric_license_2_0_0
+        source_type: license
+        url: https://physionet.org/content/b2ai-voice-pediatric/view-license/2.0.0/
+        raw_file: physionet_b2ai-voice-pediatric_license_2.0.0_2026-12-03.html
+        processed_file: physionet_b2ai-voice-pediatric_license_2.0.0_2026-12-03.txt
+        captured_at: "2026-12-03"
+        curation_note: >-
+          Changed with release 2.0.0: the non-commercial registered-access license.
+      - id: physionet_pediatric_dua_2_0_0
+        source_type: DUA
+        url: https://physionet.org/content/b2ai-voice-pediatric/view-dua/2.0.0/
+        raw_file: physionet_b2ai-voice-pediatric_dua_2.0.0_2026-12-03.html
+        processed_file: physionet_b2ai-voice-pediatric_dua_2.0.0_2026-12-03.txt
+        captured_at: "2026-12-03"
+        curation_note: >-
+          Changed with release 2.0.0: the non-commercial registered-access agreement.
+      # Unchanged.
+      - id: irb_protocol
+        source_type: IRB
+        url: https://docs.google.com/document/d/1gTFzAM-FoYlM_X9qF0s7fXoswmaz8IqN/edit
+        raw_file: gdrive_1gTFzAM-FoYlM_X9qF0s7fXoswmaz8IqN_row13.docx
+        processed_file: gdrive_1gTFzAM-FoYlM_X9qF0s7fXoswmaz8IqN_row13.txt
+      - id: nih_reporter_project
+        source_type: NIH project page
+        url: https://reporter.nih.gov/project-details/11376382
+        raw_file: reporter_nih_gov_project-details-11376382_row7.txt
+        processed_file: reporter_nih_gov_project-details-11376382_row7.txt
+        minimum_characters: 1000
+      - id: data_transfer_use_agreement
+        source_type: DUA
+        url: https://drive.google.com/file/d/1z4zZ_Z_Jb017IoVZn5btJnSLKdEOHZPA/view?usp=sharing
+        raw_file: gdrive_1z4zZ_Z_Jb017IoVZn5btJnSLKdEOHZPA_row14.pdf
+        processed_file: gdrive_1z4zZ_Z_Jb017IoVZn5btJnSLKdEOHZPA_row14.txt

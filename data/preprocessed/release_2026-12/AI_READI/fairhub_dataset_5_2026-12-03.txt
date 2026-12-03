@@ -1,0 +1,66 @@
+SOURCE METADATA
+Project: AI_READI
+Source ID: fairhub_dataset_v4
+Source type: data resource
+Source URL: https://fairhub.io/datasets/5
+Raw file: data/raw/AI_READI/fairhub_dataset_5_2026-12-03.html
+--------------------------------------------------------------------------------
+Flagship Dataset of Type 2 Diabetes from the AI-READI Project
+FAIRhub
+Open main menu
+Find Datasets
+Share Datasets
+About
+Contact
+My Requests
+Flagship Dataset of Type 2 Diabetes from the AI-READI Project
+AI-READI Consortium
+The AI-READI project seeks to create and share a flagship ethically-sourced dataset of type 2 diabetes.
+Access this dataset
+View the dataset documentation
+About
+Healthsheet
+Study Metadata
+Dataset Metadata
+Dataset Structure Preview
+Dataset Quality Dashboard
+Dataset Uses
+Usage statistics
+Views
+Cited by
+Access approved
+All versions
+Current version
+More info on how stats are collected....
+8.28 TB
+704,822
+Files
+A smaller version is available for pipeline development...
+License
+Health Data License
+Keywords
+Diabetes mellitus
+Machine Learning
+Artificial Intelligence
+Electrocardiography
+Continuous Glucose Monitoring
+Retinal imaging
+Eye exam
+Citation
+When using this resource, please cite:
+When using this resource, please follow the citation instructions provided at
+https://docs.aireadi.org/docs/4/citation
+Versions
+Version 4.0.0
+10.60775/fairhub.5
+Nov 30, 2026
+Version 3.0.0
+10.60775/fairhub.3
+Nov 17, 2025
+Version 2.0.0
+10.60775/fairhub.2
+Nov 8, 2024
+Version 1.0.0
+10.60775/fairhub.1
+May 3, 2024
+This repository is under review for potential modification in compliance with Administration directives.
