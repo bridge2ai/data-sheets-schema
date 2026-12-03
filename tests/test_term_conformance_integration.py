@@ -69,7 +69,7 @@ def test_default_and_explicit_zero_keep_render_spec_bytes(tmp_path):
     assert api.term_conformance_check(spec) is None
 
 
-def test_selected_policy_is_compact_and_replay_requires_exact_authority(tmp_path, monkeypatch):
+def test_selected_policy_is_compact_and_the_check_requires_exact_authority(tmp_path, monkeypatch):
     policy = term_authority(tmp_path, monkeypatch)
     spec = selected_spec(tmp_path, policy)
     saved = spec.render_spec()
@@ -81,17 +81,22 @@ def test_selected_policy_is_compact_and_replay_requires_exact_authority(tmp_path
     policy['sha256'] = '0' * 64
     assert spec.render_spec() == saved  # Caller-owned mapping was copied.
     (tmp_path / 'example-index.json').write_text('{}', encoding='utf-8')
+    # A saved record is restored to re-render it long after its run: the authority stays closed
+    # until the check itself, and refuses there.
+    replay = api.RunSpec.from_render_spec(saved, project=spec.project, method=spec.method, label=spec.label)
+    assert replay.render_spec() == saved
     with pytest.raises(ValueError, match='hash|index'):
-        api.RunSpec.from_render_spec(saved, project=spec.project, method=spec.method, label=spec.label)
+        api.term_conformance_check(replay)
 
 
-def test_replay_refuses_changed_schema_members(tmp_path, monkeypatch):
+def test_the_check_refuses_changed_schema_members(tmp_path, monkeypatch):
     spec = selected_spec(tmp_path, term_authority(tmp_path, monkeypatch))
     saved = spec.render_spec()
     path = tmp_path / 'core.yaml'
     path.write_text(path.read_text() + '\n# changed selected schema\n', encoding='utf-8')
+    replay = api.RunSpec.from_render_spec(saved, project=spec.project, method=spec.method, label=spec.label)
     with pytest.raises(ValueError, match='schema member hashes'):
-        api.RunSpec.from_render_spec(saved, project=spec.project, method=spec.method, label=spec.label)
+        api.term_conformance_check(replay)
 
 
 def test_preflight_refuses_incomplete_lookup_before_client_creation(tmp_path, monkeypatch):

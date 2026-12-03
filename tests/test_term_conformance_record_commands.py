@@ -1,0 +1,177 @@
+"""Term results and the commands that rewrite a record's verdict (issue 6512, review of PR 6519).
+
+The question each test answers: can any command sequence leave a run that selected the term
+check valid, without a term result that was checked, passed and is about its current bytes?
+Offline synthetic authority and records; the recorder, the validators and the API runner are real.
+"""
+
+from dataclasses import replace
+import json
+from pathlib import Path
+
+from click.testing import CliRunner
+import pytest
+import yaml
+
+from data_sheets_schema import api_runner as api
+from data_sheets_schema import runs
+from data_sheets_schema.cli import cli
+from tests.test_download.test_api_runner import FakeClient, FakeMessages
+from tests.test_term_conformance_integration import term_authority
+from tests.test_term_conformance_provenance import _record, recorder_case  # noqa: F401
+
+REWRITERS = [("runs", "validate", "--recheck"), ("provenance", "recheck-validation", "--execute")]
+
+
+def _select(spec, *command):
+    return [*command, "--method", spec.method, "--label", spec.label, "--project", spec.project]
+
+
+def _verdict(spec):
+    return yaml.safe_load(spec.provenance_path.read_text(encoding="utf-8")).get("validation") or {}
+
+
+def _status(spec):
+    return runs.validation_status(spec.method, spec.label, spec.project)
+
+
+def _run(spec, *command):
+    from data_sheets_schema.schema_cache import forget
+    result = CliRunner().invoke(cli, _select(spec, *command))
+    forget(spec.provenance_path)
+    return result
+
+
+def _validated(recorder_case):
+    """A recorded run whose terms passed, after the validation the playbook runs next."""
+    spec, command, env = recorder_case()
+    result, record = _record(spec, command, env)
+    assert result.exit_code == 0, result.output
+    assert record["validation"]["term_conformance"]["status"] == "pass"
+    assert _run(spec, "runs", "validate").exit_code == 0
+    return spec, command, env
+
+
+def test_the_next_step_of_the_playbook_keeps_the_term_result(recorder_case):
+    spec, _, _ = _validated(recorder_case)
+    verdict = _verdict(spec)
+    assert verdict["passed"] is True and verdict["term_conformance"]["status"] == "pass"
+    assert _status(spec) == runs.VALID
+
+
+@pytest.mark.parametrize("command", REWRITERS)
+def test_rewriting_a_passing_verdict_keeps_its_term_result(recorder_case, command):
+    spec, _, _ = _validated(recorder_case)
+    before = _verdict(spec)["term_conformance"]
+    assert _run(spec, *command).exit_code == 0
+    after = _verdict(spec)
+    assert after["passed"] is True and after["term_conformance"] == before
+    assert _status(spec) == runs.VALID
+
+
+@pytest.mark.parametrize("command", REWRITERS)
+def test_rewriting_a_failed_verdict_keeps_it_failed(recorder_case, command):
+    spec, recorder, env = recorder_case()
+    spec.full_path.write_text(spec.full_path.read_text().replace("GO:0008150", "GO:9999999"))
+    result, record = _record(spec, recorder, env)
+    assert result.exit_code == 1 and record["validation"]["passed"] is False
+    outcome = _run(spec, *command)
+    after = _verdict(spec)
+    assert after["passed"] is False, outcome.output
+    assert after["term_conformance"] == record["validation"]["term_conformance"]
+    assert [row["check"] for row in after["problems"] if row.get("check")] == ["term_conformance"]
+    assert _status(spec) == runs.INVALID
+
+
+def test_changed_bytes_need_a_new_term_check(recorder_case):
+    spec, recorder, env = _validated(recorder_case)
+    original = spec.full_path.read_bytes()
+    spec.full_path.write_bytes(original + b"# an edit after the check\n")
+    assert _status(spec) == runs.STALE
+    _run(spec, "runs", "validate", "--recheck")
+    verdict = _verdict(spec)
+    assert verdict["passed"] is False and verdict["term_conformance"]["status"] == "unverified"
+    assert "other bytes" in verdict["term_conformance"]["reason"]
+    assert _status(spec) != runs.VALID
+    # Recording the run again, with the authority at hand, checks the new bytes.
+    result, record = _record(spec, recorder, env)
+    assert result.exit_code == 0 and record["validation"]["term_conformance"]["status"] == "pass"
+    _run(spec, "runs", "validate", "--recheck")
+    assert _verdict(spec)["passed"] is True and _status(spec) == runs.VALID
+
+
+@pytest.mark.parametrize("damage, expected", [
+    (lambda v: v.pop("term_conformance"), runs.UNVERIFIED),
+    (lambda v: v["term_conformance"].update(checked=False), runs.UNVERIFIED),
+    (lambda v: v["term_conformance"].update(passed=False, status="fail"), runs.INVALID),
+    (lambda v: v["term_conformance"]["records"]["core"]["inputs"].update(record_sha256="0" * 64), runs.STALE),
+])
+def test_a_version_1_record_is_not_valid_without_a_passing_result_about_its_bytes(recorder_case, damage, expected):
+    from data_sheets_schema.schema_cache import forget
+    spec, _, _ = _validated(recorder_case)
+    record = yaml.safe_load(spec.provenance_path.read_text(encoding="utf-8"))
+    assert record["validation"]["passed"] is True
+    damage(record["validation"])
+    spec.provenance_path.write_text(yaml.safe_dump(record, sort_keys=False), encoding="utf-8")
+    forget(spec.provenance_path)
+    assert _status(spec) == expected
+
+
+def test_a_version_0_run_is_judged_on_the_structure_alone(recorder_case):
+    spec, recorder, env = recorder_case(version=0)
+    assert _record(spec, recorder, env)[0].exit_code == 0
+    for command in (("runs", "validate"), *REWRITERS):
+        assert _run(spec, *command).exit_code == 0
+        assert "term_conformance" not in _verdict(spec) and _status(spec) == runs.VALID
+
+
+def test_a_removed_index_leaves_a_failed_attempt_on_record(recorder_case):
+    spec, recorder, env = recorder_case()
+    (Path(spec.term_conformance_policy["path"]).parent / "go.json").unlink()
+    result, record = _record(spec, recorder, env)
+    assert result.exit_code == 1 and "failed-attempt provenance written" in result.output
+    verdict = record["validation"]
+    assert verdict["passed"] is False and verdict["term_conformance"]["status"] == "unverified"
+    assert "go.json" in verdict["term_conformance"]["reason"]
+
+
+def test_the_render_gate_needs_neither_the_authority_nor_the_schema_of_the_run(recorder_case):
+    spec, _, _ = _validated(recorder_case)
+    where = (spec.method, spec.label, spec.project)
+    assert runs.verify_request(*where)[0] == "match"
+    authority = Path(spec.term_conformance_policy["path"]).parent
+    schema = authority / "synthetic-schema.yaml"
+    schema.write_text(schema.read_text() + "# a later release\n")
+    for path in authority.glob("*.json"):
+        path.unlink()
+    assert runs.verify_request(*where)[0] == "match"
+
+
+def test_version_1_needs_a_recorder_line_that_carries_the_specification(recorder_case):
+    spec, _, _ = recorder_case()
+    with pytest.raises(ValueError, match="requires the complete recorder line"):
+        replace(spec, complete_recorder_line=False, prompt_text_env=False)
+
+
+class TermMessages(FakeMessages):
+    def create(self, **kwargs):
+        result = super().create(**kwargs)
+        result.content[0].text = result.content[0].text.replace("keywords: [a]", "keywords: [EX:known]")
+        return result
+
+
+@pytest.mark.usefixtures("journal_launch_monitor")
+def test_a_completed_api_run_still_resumes_clean_after_its_verdict_is_rewritten(tmp_path, monkeypatch):
+    from tests.test_term_conformance_api_execution import execution_case as case
+    spec, _ = case.__wrapped__(tmp_path, monkeypatch)
+    client = FakeClient()
+    client.messages = TermMessages()
+    monkeypatch.chdir(tmp_path)              # the corpus commands read records below the working directory
+    spec = replace(spec, out_dir=None, term_conformance_artifacts=None)
+    first = api.execute(spec, client=client)
+    assert not first["validation_problems"], first["validation_problems"]
+    before = _verdict(spec)["term_conformance"]
+    assert _run(spec, "runs", "validate", "--recheck").exit_code == 0
+    assert _verdict(spec)["term_conformance"] == before and _status(spec) == runs.VALID
+    again = api.execute(replace(spec), client=client)
+    assert again["already_complete"] is True and not again["validation_problems"], again["validation_problems"]

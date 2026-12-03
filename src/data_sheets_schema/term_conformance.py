@@ -270,6 +270,39 @@ def preflight_policy(*, policy_capture, profile_name, vocabulary_raw, schemas):
     return capture
 
 
+def selects_check(record):
+    """Whether a provenance record's saved specification selects the term check."""
+    node = record
+    for key in ('prompts', 'request', 'spec'):
+        node = node.get(key) if type(node) is dict else None
+    return type(node) is dict and node.get('term_conformance_version') == VERSION
+
+
+def result_state(result, current):
+    """What a recorded term result says about the files as they are now.
+
+    `current(kind, sha256)` answers whether the full or core file still has that hash,
+    or None when it cannot be read. Returns 'pass' only for a result that was checked,
+    passed and was reached on exactly these bytes; 'fail' for one that did not pass;
+    'stale' when it is about other bytes; 'unverified' when it says nothing usable.
+    """
+    rows = result.get('records') if type(result) is dict else None
+    if type(rows) is not dict or set(rows) != {'full', 'core'}:
+        return 'unverified'
+    for kind, row in rows.items():
+        inputs = row.get('inputs') if type(row) is dict else None
+        digest = inputs.get('record_sha256') if type(inputs) is dict else None
+        same = current(kind, digest) if type(digest) is str else None
+        if same is None:
+            return 'unverified'
+        if same is not True:
+            return 'stale'
+    if result.get('checked') is not True:
+        return 'unverified'
+    passed = result.get('passed') is True and result.get('status') in ('pass', 'not_applicable')
+    return 'pass' if passed else 'fail'
+
+
 def _reportable(value):
     """A record value as a report can hold it: itself where JSON can, else its type and text.
 

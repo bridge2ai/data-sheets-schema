@@ -35,9 +35,11 @@ vocabulary bytes/hash, full/core schema member hashes, and exact final artifact
 paths. Replay checks those saved paths even for custom output directories.
 Index bytes are
 captured before admission and held for that execution. They are not embedded
-in the render-spec environment variable. Replay requires the retained policy
-and index files with their exact hashes and matching selected schema closure;
-it never substitutes an ambient cache or downloads a replacement.
+in the render-spec environment variable. Checking a saved selection requires the
+retained policy and index files with their exact hashes and the schema it selected;
+it never substitutes an ambient cache or downloads a replacement. Restoring a
+saved specification opens none of these files, so a record can still be re-rendered
+after a schema release, or where the retained files are not at hand.
 
 The policy manifest has this exact structure (hashes below are placeholders):
 
@@ -136,6 +138,25 @@ nonzero on invalid/unverified terms. The native arm does not carry this axis:
 a run specification that selects native shared generation together with
 version 1 is refused when it is constructed, and native runs stay on
 version 0 (issue 6534).
+
+A run that selected version 1 counts as valid only with a term result that was
+checked, passed and was reached on the full and core files as they are now.
+Comparing runs, selecting a canonical run and planning an evaluation apply that rule.
+(`d4d runs check --strict` asks for an attested verdict, not for a passing one.)
+`d4d runs validate`, `d4d provenance recheck-validation` and `d4d review disposition`
+re-run only the structural check: they keep the term result while the files are
+unchanged, and record the terms as unverified, which does not pass, when the files
+have changed or the record holds no usable result. Running the recorder line again,
+with the term authority at hand, checks the new files.
+
+An agentic run takes version 1 only with the complete recorder line. The bare line
+cannot carry the selection to the recorder, so the check would not run; it is refused
+when the specification is built.
+
+The result in the record is the durable evidence. The check itself can be repeated
+only while the selected schema and the retained files exist unchanged, so freeze the
+schema before the final series and keep the authority in the repository, not in
+`.temp/`, where nothing preserves it.
 
 The dated term-aware release successors require explicit authority selection,
 preflight, retained policy resources, and a fresh saved-spec report before a

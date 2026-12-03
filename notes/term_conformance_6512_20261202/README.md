@@ -22,6 +22,14 @@ recorded in issue 6534:
   version 1 is refused when it is constructed;
 - the closed roster of run-specification fields classifies the eight term fields.
 
+A review of `8f8e03d39` found that the term verdict could be lost or turned
+into a pass after the run: `d4d runs validate` and `d4d provenance
+recheck-validation` rewrote a record's verdict without the term result, so a run
+whose terms had failed read as valid. `tests/test_term_conformance_record_commands.py`
+holds these cases (14 of its 15 tests fail on the source before the fix). Version 1
+now counts as valid only with a passing term result about the current files, and is
+refused on an agentic run whose recorder line cannot carry the selection.
+
 What is said below about the finite native specificity contract, the four
 scanner runs, the six comparisons and the compact successor ledger applies to
 `b16c5cd52` only; those files are in that commit. The D128 ledger of this

@@ -1346,7 +1346,7 @@ def validate_cmd(method, project, label, recheck, dry_run):
     """
     import yaml as _yaml
     from data_sheets_schema.api_runner import (
-        ValidationInputs, validate_outputs, validation_block,
+        ValidationInputs, revalidation_block, validate_outputs,
     )
     from data_sheets_schema.provenance import (
         ProvenanceRecord, record_path_for,
@@ -1407,6 +1407,15 @@ def validate_cmd(method, project, label, recheck, dry_run):
             core_path=corpus_dir / f"{m}_core" / l / f"{p}_d4d_core.yaml")
         problems = validate_outputs(spec)
         rec = record_path_for(p, m, l, corpus_dir)
+        data = None
+        if rec.exists():
+            data = _yaml.safe_load(rec.read_text(encoding="utf-8")) or {}
+            # revalidation_block, not an inline dict: it binds the verdict to the
+            # artifacts' hashes so a record edited afterwards reports STALE instead
+            # of carrying a verdict about bytes that no longer exist, and it keeps the
+            # term result a version 1 run is judged on as well.
+            data["validation"] = revalidation_block(spec, problems, data, recorded_by="d4d runs validate")
+            problems = data["validation"].get("problems") or []
         icon = "✓" if not problems else "❌"
         click.echo(f"   {icon} {p:9} {l}")
         for q in problems:
@@ -1417,13 +1426,6 @@ def validate_cmd(method, project, label, recheck, dry_run):
             # class of false claim provenance.py exists to prevent.
             norec += 1
             continue
-        data = _yaml.safe_load(rec.read_text(encoding="utf-8")) or {}
-        # validation_block, not an inline dict: it binds the verdict to the
-        # artifacts' md5s so a record edited afterwards reports STALE instead of
-        # carrying a verdict about bytes that no longer exist.
-        data["validation"] = validation_block(spec, problems,
-                                              recorded_by="d4d runs validate",
-                                              prior=data.get("validation"))
         # Rewrite through Record.write so the file keeps its header. Dumping
         # `data` directly loses the two leading comment lines that point a
         # reader at the module defining this format — safe_load drops comments
