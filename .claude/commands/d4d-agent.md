@@ -148,7 +148,18 @@ For each declared project:
      rather than omitting the supported parent structured slot, while never
      populating executed-procedure slots (`labeling_strategies`,
      `ethical_reviews`) with future-tense plans or inferring unstated
-     classifications (`human_subject_research`, `at_risk_populations`). Use
+     classifications (`human_subject_research`, `at_risk_populations`).
+     Populate `distribution_formats` only for concrete data, file, or package
+     formats or media types (never a route-only hosting environment or portal
+     with no format), restrict `existing_uses` to uses attested as already
+     performed or underway as of the source capture (placing scheduled or
+     future-tense programs in `intended_uses` or `updates`), and emit one
+     atomic list entry per distinct named source in multivalued source lists
+     such as `raw_data_sources` rather than joining multiple distinct sources
+     with `"and"`. When emitting nested file inventories (`file_collections`
+     and `resources`), receipt file-level leaves (`format`, `media_type`,
+     `file_type`, `compression`, `issued`, `description`) as well as file
+     names and hashes. Use
      `description` as the default home for narrative, `notes` only for
      content `description` cannot hold, and `source_caveats` for evidence
      commentary (source conflicts, transcription notes, unanswered source

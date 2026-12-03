@@ -601,7 +601,20 @@ allowed to prefer a value merely because the full record already states it.
      than populating procedural workflow slots with plans. Likewise, a
      repository or software listing establishes capability, not that the tool
      processed this dataset, unless a passage attests its application to this
-     dataset.
+     dataset;
+   - **format vs access route, temporal status of uses, and atomic source
+     entries:** populate `distribution_formats` only when a source attests a
+     concrete data, file, or package format or media type — never add a
+     route-only entry describing an access environment, hosting platform, or
+     portal with no format (put access routes in `data_governance`,
+     `license_and_use_terms`, or distribution notes instead). Populate
+     `existing_uses` only for uses attested as already performed or underway as
+     of the source capture; move scheduled, future-tense, or planned programs
+     and training activities to `intended_uses` or `updates`. In multivalued
+     source or entity lists (such as `raw_data_sources`, `data_collectors`, or
+     `external_resources`), emit one atomic entry per distinct named source or
+     entity rather than merging multiple distinct sources with `"and"` into a
+     single item.
 4. Back-port every source-supported omission into the full record in the
    correct full-schema slot, and correct the full record wherever the audit
    changes a fact, including every occurrence of the same unsupported
@@ -634,7 +647,13 @@ allowed to prefer a value merely because the full record already states it.
    add the `{slot, snippet}` pair, the snippet double-quoted as in Phase 1,
    to the *existing* entry of the chunk the passage sits in (edit that entry
    in place — a second entry for the same chunk is a finding), and re-run
-   `d4d receipts check`. A value you cannot
+   `d4d receipts check --strict`. Inspect the `slots X/Y with a receipt` ratio
+   printed by `receipts check --strict` — not just exit `0` — and add receipts
+   for any unreceipted populated slot (including nested file-table leaves such
+   as `format`, `media_type`, `file_type`, `compression`, `issued`, and
+   `description` under `file_collections[].resources[]` and
+   `resources[].file_collections[]`) so every receiptable slot carries a
+   verified source snippet before leaving Phase 3. A value you cannot
    receipt from a chunk is not source-supported.
 5. Re-validate the full record after every correction and record the
    source and provenance findings for the reconciliation report. Nothing is
@@ -807,7 +826,17 @@ and reporting.
 
 ## Provenance record (required, per project)
 
-After Phase 4 validates, emit a machine-readable provenance record.
+After Phase 4 validates, emit a machine-readable provenance record and stamp
+its validation verdict.
+
+**Required closing sequence (do not finish after `provenance record` alone):**
+after running `provenance record` and `receipts check --write`, always run
+`runs validate --method {METHOD} --project {PROJECT} --label {VERSION}` (using
+the registered `<python> -m data_sheets_schema.cli` spelling and `--manifest`
+when selected) to write the `validation:` block into
+`{PROJECT}_provenance.yaml`, then confirm `runs check --strict` exits `0`. A
+provenance record that omits `runs validate` has no `validation:` block and
+fails `runs check --strict` even when standalone schema validation passed.
 
 **A registered recorder line is run exactly as written.** Where the launch
 instruction's `provenance record` line carries `--render-spec-json`, run that
