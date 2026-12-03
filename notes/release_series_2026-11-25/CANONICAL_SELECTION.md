@@ -194,7 +194,14 @@ These scores are not comparable with the semantic rubric scores above.
   note as long as the rendered page still has the header the script looks for; if a renderer
   change alters that header, the script exits 2 and writes nothing. No test checks that the
   notes are present (issue 6500); the script's `--check` does, when it is run.
-- Previews of all 15 runs: `html/` (see its README).
+- On 2026-12-02 UTC the five canonical pages were rendered again, from the same five
+  records, with the renderer fix of issue 6502 (their own line "Generated on" reads
+  2026-12-01, the local date of the render). Their Funders and Creators tables now show what the
+  records hold, and the lists that the earlier renderer took for lists of people are shown
+  in full. The command above published them to the flat path, and the link script put the
+  notes back. No record changed.
+- Previews of all 15 runs: `html/` (see its README). They were not rendered again: they are
+  the pages as rendered at the commit their README names, with the earlier tables.
 - The documentation build (`make gendoc`) now copies the flat release pages after the flat
   agentic pages, so the site's `html_output/<PROJECT>_d4d.html` is this series' page and no
   longer the 2026-11-22b agentic page (the owner's decision of 2026-11-26). The agentic pages
