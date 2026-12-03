@@ -342,7 +342,7 @@ class HumanReadableRenderer:
         # Try to infer category names from the data
         category_names = self._infer_category_names(rows)
         for cat_name in category_names:
-            table_html += f'<th>{cat_name}</th>'
+            table_html += f'<th>{html.escape(self._plain(cat_name), quote=False)}</th>'
         
         table_html += '</tr></thead><tbody>'
         
@@ -353,7 +353,7 @@ class HumanReadableRenderer:
             # Remaining columns are demographic data
             for i in range(1, len(row)):
                 if i < len(row):
-                    table_html += f'<td>{row[i]}</td>'
+                    table_html += f'<td>{html.escape(self._plain(row[i]), quote=False)}</td>'
                 else:
                     table_html += '<td>-</td>'
             # Fill empty cells if this row has fewer categories

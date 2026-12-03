@@ -4,6 +4,7 @@ Generate HTML for all D4D YAML files in extracted directories
 Creates HTML subdirectories alongside YAML files
 """
 
+import html
 import os
 import sys
 from pathlib import Path
@@ -71,7 +72,7 @@ def generate_html_for_yaml(yaml_path, css_source_path):
 
         # Generate HTML
         renderer = HumanReadableRenderer()
-        html_content = renderer.render_to_html(data, base_name, css_file="datasheet-common.css")
+        html_content = renderer.render_to_html(data, html.escape(base_name, quote=False), css_file="datasheet-common.css")
 
         # Write output
         with open(output_path, 'w', encoding='utf-8') as f:

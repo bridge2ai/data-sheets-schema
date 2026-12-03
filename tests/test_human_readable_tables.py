@@ -723,6 +723,15 @@ def test_the_label_of_an_item_is_escaped_whatever_type_of_text_it_is():
     assert "img" not in names_on(page)[0] and page.count(html.escape(MARKUP, quote=False)) == 6
 
 
+def test_a_distribution_table_escapes_whatever_its_parser_finds(renderer, monkeypatch):
+    """The cells are safe without relying on the pattern that reads the groups (#6542)."""
+    monkeypatch.setattr(renderer, '_parse_demographic_data', lambda text: [Markup('<b>group</b>')])
+    monkeypatch.setattr(renderer, '_infer_category_names', lambda rows: [Markup('<i>category</i>')])
+    table = renderer._format_distribution_table(['Train Split: Group (1)'])
+    assert '<th>&lt;i&gt;category&lt;/i&gt;</th>' in table
+    assert '<td>&lt;b&gt;group&lt;/b&gt;</td>' in table
+
+
 def test_an_address_is_escaped_inside_its_link(renderer):
     record = {"note": QUOTED_ADDRESS, "doi": 'doi:10.1234/x" onmouseover="alert(1)', "page": Markup(QUOTED_ADDRESS),
               "other": Sticky(QUOTED_ADDRESS)}
