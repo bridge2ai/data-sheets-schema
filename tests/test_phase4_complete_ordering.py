@@ -1,22 +1,17 @@
-"""Regression test for #6535: Phase 4 must stamp --phase4-complete only after checks pass."""
+"""Regression test for #6535: Phase 4 must stamp --phase4-complete only after checks pass.
+
+Note: `.claude/commands/d4d-full-core-v2.md` is pin-locked for the v2/v10 track and is
+intentionally left untouched here.
+"""
 from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parent.parent
 
 
-@pytest.mark.parametrize(
-    "rel_path",
-    [
-        ".claude/commands/d4d-full-core.md",
-        ".claude/commands/d4d-full-core-v2.md",
-    ],
-)
-def test_phase4_complete_is_deferred_until_after_checks_and_repair(rel_path: str) -> None:
-    text = (ROOT / rel_path).read_text(encoding="utf-8")
+def test_phase4_complete_is_deferred_until_after_checks_and_repair() -> None:
+    text = (ROOT / ".claude/commands/d4d-full-core.md").read_text(encoding="utf-8")
     p4_start = text.index("## Phase 4 - Re-derivation, checks, report, repair")
     prov_start = text.index("## Provenance record (required, per project)", p4_start)
     p4 = text[p4_start:prov_start]

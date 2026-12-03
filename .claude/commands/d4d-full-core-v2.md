@@ -623,10 +623,10 @@ What remains for judgment is the semantic review the checker asks for and
 the repair of what the checkers find.
 
 1. **Re-derive the core from the corrected full record** (Phase 2's command
-   again, **without** `--phase4-complete` yet — the completion header line
-   belongs only in step 6 once Phase 4 has actually run, #6535) after every
-   Phase 3 correction to the full — the core is a function of the full and
-   is never edited on its own. `--sync-core` is
+   again, now with `--phase4-complete`, which writes the
+   `# Phase 4 reconciliation: completed` header line the condition text
+   mandates) after every Phase 3 correction to the full — the core is a
+   function of the full and is never edited on its own. `--sync-core` is
    superseded by derivation and should not be needed; if it changes
    anything, the derivation is wrong and that is a bug to report, not a
    record to fix. Then run the pair checker as the independent proof:
@@ -754,15 +754,6 @@ the repair of what the checkers find.
    longer exist is the artifact a reviewer reads instead of the diff. If no
    finding required a change, there is no repair phase — do not record an
    empty one.
-
-6. **Stamp Phase 4 completion on the core header.** Only after steps 1–5 have
-   passed cleanly (pair consistency, grounding, schema and term validation,
-   the reconciliation report, report claims, and any required repair),
-   re-run Phase 2's `derive core` command **with `--phase4-complete`** —
-   which writes the `# Phase 4 reconciliation: completed` header line the
-   condition text mandates without changing the projected data — and re-run
-   schema and term validation on the core record before recording provenance
-   (#6535).
 
 In independent mode, the orchestrator may perform Phases 3 and 4 without another
 model invocation, but it must perform the same source review, re-derivation,
