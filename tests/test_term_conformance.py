@@ -252,11 +252,33 @@ def test_unknown_identifier_is_invalid_only_with_complete_source_data(schema_sna
         _assert_counts(missing, unverified=1)
 
 
-def test_known_member_of_incomplete_source_is_still_verified(schema_snapshot):
+def test_known_member_of_incomplete_source_is_not_verified(schema_snapshot):
+    """An incomplete index verifies nothing, not even a member it lists (review of PR 6519)."""
     report = _check(_raw({"instances": [{"data_topic": "GO:0008150"}]}),
                     schema_snapshot, policy=_policy(incomplete=("go",)))
-    assert report["passed"] is True and report["checked"] is True
-    _assert_counts(report, valid=1)
+    assert report["checked"] is False and report["passed"] is False
+    assert report["status"] == "unverified"
+    _assert_counts(report, unverified=1)
+    assert [row["reason"] for row in report["findings"] if row["status"] == "unverified"] == [
+        "member_of_incomplete_source"]
+
+
+def test_obsolete_member_of_incomplete_source_stays_invalid(schema_snapshot):
+    report = _check(_raw({"instances": [{"data_topic": "GO:0008150"}]}),
+                    schema_snapshot, policy=_policy(incomplete=("go",), obsolete=("go",)))
+    _assert_counts(report, invalid=1)
+    assert [row["reason"] for row in report["findings"] if row["status"] == "invalid"] == [
+        "obsolete_identifier"]
+
+
+def test_a_date_valued_term_is_invalid_and_its_report_can_be_written(schema_snapshot):
+    """YAML reads an unquoted date as a date object; the finding must stay serializable."""
+    report = _check(b"instances:\n  - data_topic: 2026-12-02\n", schema_snapshot)
+    _assert_counts(report, invalid=1)
+    row = [row for row in report["findings"] if row["status"] == "invalid"][0]
+    assert row["reason"] == "malformed_identifier"
+    assert row["value"] == {"python_type": "date", "text": "2026-12-02"}
+    assert json.loads(json.dumps(report, allow_nan=False))["findings"] == report["findings"]
 
 
 def test_empty_complete_source_is_not_confused_with_unavailable_source(schema_snapshot):

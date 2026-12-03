@@ -270,6 +270,19 @@ def preflight_policy(*, policy_capture, profile_name, vocabulary_raw, schemas):
     return capture
 
 
+def _reportable(value):
+    """A record value as a report can hold it: itself where JSON can, else its type and text.
+
+    YAML reads an unquoted date or timestamp as a date object. Such a value is an
+    invalid identifier, and the finding that says so must still be written.
+    """
+    try:
+        json.dumps(value, allow_nan=False)
+    except (TypeError, ValueError):
+        return {'python_type': type(value).__name__, 'text': str(value)}
+    return value
+
+
 def _pointer(path, key):
     return path + '/' + str(key).replace('~', '~0').replace('/', '~1')
 
@@ -302,7 +315,7 @@ def check_record(raw, *, schema_snapshot, target_class, profile_name, vocabulary
                          'term_indices': {row['source_id']: row['sha256'] for row in capture['sources']}}}
 
     def finding(path, cls, slot, value, status, reason, source_id=None, identifier=None):
-        report['findings'].append({'path': path, 'class': cls, 'slot': str(slot.name), 'value': value,
+        report['findings'].append({'path': path, 'class': cls, 'slot': str(slot.name), 'value': _reportable(value),
                                    'status': status, 'reason': reason, 'source_id': source_id,
                                    'identifier': identifier})
         if status == 'not_applicable':
@@ -332,12 +345,17 @@ def check_record(raw, *, schema_snapshot, target_class, profile_name, vocabulary
             index = indices.get(source_id)
             if index is None:
                 status, reason = 'unverified', 'missing_source_data'
+            elif identifier in index[0] and identifier in index[1]:
+                status, reason = 'invalid', 'obsolete_identifier'
+            elif not index[2]:
+                # An incomplete index verifies nothing: not an absence, and not a
+                # membership either, since its obsolete list may be incomplete too.
+                status, reason = 'unverified', ('member_of_incomplete_source' if identifier in index[0]
+                                                else 'incomplete_source_data')
             elif identifier in index[0]:
-                status, reason = ('invalid', 'obsolete_identifier') if identifier in index[1] else ('valid', 'member')
-            elif index[2]:
-                status, reason = 'invalid', 'not_in_snapshot'
+                status, reason = 'valid', 'member'
             else:
-                status, reason = 'unverified', 'incomplete_source_data'
+                status, reason = 'invalid', 'not_in_snapshot'
             finding(path, cls, slot, value, status, reason, source_id, identifier)
         elif missing_forms:
             finding(path, cls, slot, value, 'unverified', 'missing_source_forms')

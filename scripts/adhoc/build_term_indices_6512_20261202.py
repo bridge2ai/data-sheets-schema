@@ -53,6 +53,7 @@ SOURCES = {
     },
 }
 VERSION_PREDICATES = ("owl:versionInfo", "doap:Version", "owl:versionIRI")
+OWL_DEPRECATED = "http://www.w3.org/2002/07/owl#deprecated"
 
 
 def fingerprint(path):
@@ -139,17 +140,24 @@ def build_index(source_id, database):
                 malformed.add(iri)
                 continue
             identifiers.add(local)
+        # The deprecation property under every spelling the database uses for it:
+        # the usual compact one, or the full IRI with or without angle brackets.
+        deprecated_predicates = sorted(
+            predicate for (predicate,) in connection.execute(
+                "SELECT DISTINCT predicate FROM statements WHERE predicate LIKE '%deprecated%'")
+            if predicate == "owl:deprecated" or expand(predicate, prefixes) == OWL_DEPRECATED)
         obsolete = set()
-        for identifier, value in connection.execute(
-            "SELECT subject, value FROM statements WHERE predicate = 'owl:deprecated'"
-        ):
-            if str(value).lower() not in ("true", "1"):
-                continue
-            iri = expand(identifier, prefixes)
-            if iri.startswith(spec["namespace"]):
-                local = iri[len(spec["namespace"]):]
-                if local in identifiers:
-                    obsolete.add(local)
+        for predicate in deprecated_predicates:
+            for identifier, value in connection.execute(
+                "SELECT subject, value FROM statements WHERE predicate = ?", (predicate,)
+            ):
+                if str(value).lower() not in ("true", "1"):
+                    continue
+                iri = expand(identifier, prefixes)
+                if iri.startswith(spec["namespace"]):
+                    local = iri[len(spec["namespace"]):]
+                    if local in identifiers:
+                        obsolete.add(local)
     finally:
         connection.close()
     after_hash = sha256_file(database)
@@ -191,6 +199,7 @@ def build_index(source_id, database):
         "excluded_malformed_classes": sorted(malformed), "complete": not reasons,
         "incomplete_reasons": reasons,
         "obsolete_policy": "Retain declared owl:Class identities; separately mark owl:deprecated true or 1.",
+        "deprecated_predicate_spellings": deprecated_predicates,
         "scope": "Every named owl:Class in the selected namespace of this local snapshot; imports in other namespaces excluded.",
         "limitations": [
             "The source hash identifies the SQLite derivative, not original OWL bytes.",

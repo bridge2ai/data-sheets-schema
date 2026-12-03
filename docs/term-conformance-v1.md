@@ -115,9 +115,9 @@ full/core results:
 
 | Outcome | Meaning | Final-generation result |
 |---|---|---|
-| valid | Identifier exists in the selected allowed source and is not marked obsolete | Term occurrence passes |
+| valid | Identifier is a member of the selected profile vocabulary, or of a complete index of an allowed source that does not mark it obsolete | Term occurrence passes |
 | invalid | Malformed identifier, wrong source, absent from a complete snapshot, or marked obsolete | Fail |
-| unverified | Required vocabulary/source data or machine-readable source forms are unavailable | Fail |
+| unverified | Required vocabulary/source data or machine-readable source forms are unavailable, or the index of the source is incomplete (whether or not it lists the identifier) | Fail |
 | not_applicable | Controlled slot is absent, null, or empty | No term claim; populated/valid counts stay zero |
 
 Reports also reject unreadable/ambiguous YAML and inline structures whose

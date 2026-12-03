@@ -314,3 +314,27 @@ def test_check_spec_restores_real_runspec_and_rejects_changed_retained_policy(se
     rejected = CliRunner().invoke(command.terms, _spec_args(saved, rejected_output))
     assert rejected.exit_code != 0 and "hash mismatch" in rejected.output
     assert not rejected_output.exists()
+
+
+def test_member_of_an_incomplete_index_is_not_a_pass(selected):
+    """`check` accepts a policy that never went through the preflight; it must not certify from it."""
+    selected["policy"], selected["sha"] = _policy_file(selected["root"] / "incomplete", incomplete=("go",))
+    output = selected["root"] / "incomplete.json"
+    result = CliRunner().invoke(command.terms, ["check", *_check_args(selected, output)])
+    assert result.exit_code != 0
+    report = json.loads(output.read_bytes())
+    assert report["passed"] is False and report["checked"] is False and report["status"] == "unverified"
+    assert report["counts"]["unverified"] == 1 and report["counts"]["valid"] == 1
+    assert [row["reason"] for row in report["records"]["full"]["findings"]
+            if row["status"] == "unverified"] == ["member_of_incomplete_source"]
+
+
+def test_a_date_valued_term_still_gets_its_failure_report(selected):
+    selected["full"].write_bytes(b"instances:\n  - data_topic: 2026-12-02\n")
+    output = selected["root"] / "date.json"
+    result = CliRunner().invoke(command.terms, ["check", *_check_args(selected, output)])
+    assert result.exit_code != 0
+    report = json.loads(output.read_bytes())
+    assert report["records"]["full"]["counts"]["invalid"] == 1
+    assert {"python_type": "date", "text": "2026-12-02"} in [
+        row["value"] for row in report["records"]["full"]["findings"]]

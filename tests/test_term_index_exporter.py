@@ -132,3 +132,14 @@ def test_source_byte_change_aborts_before_artifacts(database, tmp_path, monkeypa
         exporter.main()
     assert len(calls) == 2
     assert not output.exists() and not receipt.exists()
+
+
+@pytest.mark.parametrize("spelling", ["<http://www.w3.org/2002/07/owl#deprecated>",
+                                      "http://www.w3.org/2002/07/owl#deprecated"])
+def test_deprecation_written_as_a_full_iri_is_still_obsolete(database, spelling):
+    """A database may spell the property in full; the class must not become a valid member."""
+    with sqlite3.connect(database) as connection:
+        connection.execute("UPDATE statements SET predicate = ? WHERE predicate = 'owl:deprecated'", (spelling,))
+    index, receipt = exporter.build_index("edam-data", database)
+    assert index["identifiers"] == ["0006", "0007"] and index["obsolete_identifiers"] == ["0007"]
+    assert receipt["deprecated_predicate_spellings"] == [spelling]
