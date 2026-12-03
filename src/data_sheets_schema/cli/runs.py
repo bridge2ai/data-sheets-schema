@@ -1787,8 +1787,9 @@ def select_cmd(method, project, config, allow_unverified, execute, ignore_review
         # its recorded term result too, about the files as they are now.
         terms = term_state(method, label, project, _corpus_path(CONCAT_DIR))
         if terms not in (None, "pass"):
-            live = INVALID if terms == "fail" else UNVERIFIED
-            detail = f"{detail}; terms {terms}"
+            # `--allow-unverified` accepts a run with no structural verdict on record. It does not
+            # waive the term check that the run itself selected.
+            live, detail = INVALID, f"{detail}; terms {terms}"
         recorded = validation_status(method, label, project, _corpus_path(CONCAT_DIR))
         candidates.append((label, record, live, slots, recorded, detail))
 
