@@ -190,7 +190,7 @@ class HumanReadableRenderer:
         elif isinstance(value, bool):
             return "Yes" if value else "No"
         else:
-            return str(value)
+            return html.escape(self._plain(value), quote=False)
     
     def format_item(self, key, value):
         """Format a top-level slot. A list is told its slot name, which selects its table (see _formats_values_itself)."""
@@ -205,7 +205,7 @@ class HumanReadableRenderer:
 
         items = []
         for key, value in d.items():
-            formatted_key = self._humanize_key(key)
+            formatted_key = html.escape(self._plain(self._humanize_key(key)), quote=False)
             formatted_value = self.format_value(value, key=key)
             items.append(f"<dt>{formatted_key}</dt><dd>{formatted_value}</dd>")
 
@@ -342,18 +342,18 @@ class HumanReadableRenderer:
         # Try to infer category names from the data
         category_names = self._infer_category_names(rows)
         for cat_name in category_names:
-            table_html += f'<th>{cat_name}</th>'
+            table_html += f'<th>{html.escape(self._plain(cat_name), quote=False)}</th>'
         
         table_html += '</tr></thead><tbody>'
         
         for row in rows:
             table_html += '<tr>'
             # First column is split type
-            table_html += f'<td><strong>{row[0]}</strong></td>'
+            table_html += f'<td><strong>{html.escape(self._plain(row[0]), quote=False)}</strong></td>'
             # Remaining columns are demographic data
             for i in range(1, len(row)):
                 if i < len(row):
-                    table_html += f'<td>{row[i]}</td>'
+                    table_html += f'<td>{html.escape(self._plain(row[i]), quote=False)}</td>'
                 else:
                     table_html += '<td>-</td>'
             # Fill empty cells if this row has fewer categories
@@ -425,7 +425,7 @@ class HumanReadableRenderer:
 
     def _text(self, value):
         """A scalar from a record, escaped for HTML; empty for nothing, a blank string included."""
-        return html.escape(str(value)) if self._has(value) else ""
+        return html.escape(self._plain(value)) if self._has(value) else ""
 
     @classmethod
     def _orcid_id(cls, value, bare=False):
@@ -444,7 +444,7 @@ class HumanReadableRenderer:
     @staticmethod
     def _orcid_link(text, orcid_id):
         """A record's text linked to the ORCID record it names; only the iD reaches the address."""
-        return f'<a href="https://orcid.org/{orcid_id}" target="_blank">{html.escape(str(text))}</a>'
+        return f'<a href="https://orcid.org/{orcid_id}" target="_blank">{html.escape(HumanReadableRenderer._plain(text))}</a>'
 
     def _scalars(self, *values):
         """Whether every value holds something and none is a list or mapping."""
@@ -478,7 +478,7 @@ class HumanReadableRenderer:
         for key, child in mapping.items():
             inner = self._details_html(child, key=key)
             if inner:
-                pairs.append((html.escape(self._humanize_key(key)), inner))
+                pairs.append((html.escape(self._plain(self._humanize_key(key))), inner))
         return pairs
 
     def _details_html(self, value, key=None):
@@ -504,7 +504,7 @@ class HumanReadableRenderer:
         orcid_id = self._orcid_id(value, bare=(key == 'orcid'))
         if orcid_id:
             return self._orcid_link(value, orcid_id)
-        return html.escape(str(value))
+        return html.escape(self._plain(value))
 
     def _cell(self, value):
         """A record value for a table cell: a scalar escaped, a list or mapping laid out."""
@@ -705,7 +705,7 @@ class HumanReadableRenderer:
                 text for text in (self._named_html(rest.pop(field))
                                   for field in [key for key in rest if key in ('affiliation', 'affiliations')])
                 if text)
-            pairs = ([("Role", html.escape(role))] if role else []) + self._details_pairs(rest)
+            pairs = ([("Role", html.escape(self._plain(role)))] if role else []) + self._details_pairs(rest)
             rows.append([self._cell(name), identifier, affiliation, self._dl(pairs)])
 
         if not rows:
@@ -732,7 +732,7 @@ class HumanReadableRenderer:
         # Generate table HTML
         table_html = '<table class="data-table"><thead><tr>'
         for key in keys:
-            table_html += f'<th>{self._humanize_key(key)}</th>'
+            table_html += f'<th>{html.escape(self._plain(self._humanize_key(key)), quote=False)}</th>'
         table_html += '</tr></thead><tbody>'
         
         for item in dict_items:
@@ -764,14 +764,14 @@ class HumanReadableRenderer:
             return ""
         elif isinstance(value, dict):
             items = [
-                f"<strong>{html.escape(self._humanize_key(k))}:</strong> {html.escape(str(v))}"
+                f"<strong>{html.escape(self._plain(self._humanize_key(k)))}:</strong> {html.escape(self._plain(v))}"
                 for k, v in value.items()
             ]
             return "<br>".join(items)
         elif isinstance(value, list):
-            return ", ".join(html.escape(str(v)) for v in value)
+            return ", ".join(html.escape(self._plain(v)) for v in value)
         elif isinstance(value, str):
-            escaped = html.escape(value)
+            escaped = html.escape(self._plain(value))
             # Always wrap description-type fields with blue-bar styling
             if key and str(key).lower() in self._DESCRIPTION_FIELDS:
                 return f'<div class="long-description">{escaped}</div>' if value else ""
@@ -779,7 +779,7 @@ class HumanReadableRenderer:
                 return f'<div class="long-description">{escaped}</div>'
             return escaped
         else:
-            return html.escape(str(value))
+            return html.escape(self._plain(value))
     
     def _format_list_fallback(self, lst):
         """Fallback formatting for non-tabular lists"""
@@ -790,35 +790,35 @@ class HumanReadableRenderer:
         return f"<ul class='formatted-list'>{''.join(items)}</ul>"
     
     def _format_string(self, s, key=""):
-        """Format string with proper emphasis and links"""
+        """Format string with proper emphasis and links; record text is escaped (#6520)"""
         # Return empty string for None or empty string (no "Not specified" message)
         if not s or s is None:
             return ""
-
+        s = self._plain(s)  # a built-in string, whatever type of text the caller holds (#6520)
         # Handle URLs
         if s.startswith(('http://', 'https://', 'doi:')):
             if s.startswith('doi:'):
                 url = f"https://doi.org/{s[4:]}"
-                return f'<a href="{url}" target="_blank">{s}</a>'
+                return f'<a href="{html.escape(url)}" target="_blank">{html.escape(s, quote=False)}</a>'
             else:
-                return f'<a href="{s}" target="_blank">{s}</a>'
+                return f'<a href="{html.escape(s)}" target="_blank">{html.escape(s, quote=False)}</a>'
 
         # Always wrap description-type fields with blue-bar styling
         if key and str(key).lower() in self._DESCRIPTION_FIELDS:
-            return f'<div class="long-description">{s}</div>'
+            return f'<div class="long-description">{html.escape(s, quote=False)}</div>'
 
         # Wrap other long strings
         if len(s) > 80:
-            return f'<div class="long-description">{s}</div>'
+            return f'<div class="long-description">{html.escape(s, quote=False)}</div>'
 
-        return s
+        return html.escape(s, quote=False)
     
     def _format_number(self, n):
         """Format numbers with appropriate units and separators"""
         if isinstance(n, int) and n > 1000:
             # Add thousand separators for large numbers
-            return f"{n:,}"
-        return str(n)
+            return html.escape(self._plain(f"{n:,}"), quote=False)
+        return html.escape(self._plain(n), quote=False)
     
     # Curated human-readable labels for D4D field names
     FIELD_LABEL_MAP = {
@@ -887,7 +887,7 @@ class HumanReadableRenderer:
     }
 
     def _humanize_key(self, key):
-        """Convert key names to human-readable labels"""
+        """Convert key names to human-readable labels (plain text: whoever lays a label out escapes it)"""
         # Check curated label map first (exact match on original key)
         if key in self.FIELD_LABEL_MAP:
             return self.FIELD_LABEL_MAP[key]
@@ -920,6 +920,17 @@ class HumanReadableRenderer:
 
         return ' '.join(words)
 
+    @staticmethod
+    def _plain(value):
+        """The text of a value as a built-in string.
+
+        str() may hand back another type of text (markupsafe.Markup, say, or what a __str__
+        of the caller's returns), and html.escape leaves such text as it is. Every value and
+        every label that this class escapes goes through here first (#6520); text it has made
+        itself from such a string (the text and the target of a link) is escaped directly.
+        """
+        return str.__str__(str(value))
+
     def _formats_values_itself(self):
         """Whether a subclass has its own format_value.
 
@@ -947,14 +958,22 @@ class HumanReadableRenderer:
                         if isinstance(first_resource, dict) and "title" in first_resource:
                             title = first_resource["title"]
                             if title and isinstance(title, str):
-                                return title.strip()
+                                return html.escape(self._plain(title).strip(), quote=False)  # record text
         
         # Fallback to filename-based title with underscores replaced by spaces
         return fallback_title.replace('_', ' ')
     
     def render_to_html(self, data, title, css_file="datasheet-common.css",
                        provenance=None, unverified=None):
-        """Render data to human-readable HTML using external CSS"""
+        """Render data to human-readable HTML using external CSS.
+
+        Record text is escaped wherever this class formats it: values, the labels of keys, and
+        a title taken from the record (#6520). The title given by the caller (its underscores
+        become spaces) and the rows of provenance and unverified are inserted as given: the
+        caller passes text that is safe in HTML. render_yaml_file escapes what it passes; the
+        Standards Explorer builder in scripts/adhoc escapes its own. A label is what
+        _humanize_key returns, escaped here: a subclass returns plain text from it.
+        """
         
         # Extract actual title from data, fall back to filename-based title
         actual_title = self._extract_title_from_data(data, title)
@@ -995,7 +1014,7 @@ class HumanReadableRenderer:
                         <div class="item-context">{{ item.context }}</div>
                         {% endif %}
                         <label class="item-label optional-field">
-                            {{ humanize_key(item.key) }}
+                            {{ humanize_key(item.key)|text }}
                         </label>
                         <div class="item-value">{{ format_item(item.key, item.value)|safe }}</div>
                     </div>
@@ -1050,6 +1069,7 @@ class HumanReadableRenderer:
         env.globals['humanize_key'] = self._humanize_key
         env.globals['format_value'] = self.format_value
         env.globals['format_item'] = self.format_item
+        env.filters['text'] = lambda value: html.escape(self._plain(value), quote=False)
         
         template = env.from_string(template_str)
         
@@ -1159,7 +1179,12 @@ def render_yaml_file(input_file, output_file):
 
     css_name = "datasheet-common.css"
     rows, unverified = provenance_for(input_path)
-    html_content = renderer.render_to_html(data, base_name, css_file=css_name,
+    # render_to_html inserts its title and these rows as given, so they are escaped here (#6520)
+    def safe(text):
+        return html.escape(HumanReadableRenderer._plain(text), quote=False)
+    rows = [(safe(label), safe(value)) for label, value in rows] if rows else rows
+    unverified = [(safe(field), safe(reason)) for field, reason in unverified] if unverified else unverified
+    html_content = renderer.render_to_html(data, safe(base_name), css_file=css_name,
                                            provenance=rows,
                                            unverified=unverified)
 

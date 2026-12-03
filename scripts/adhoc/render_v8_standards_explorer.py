@@ -98,13 +98,10 @@ class PublicationRenderer(HumanReadableRenderer):
     source text, including VOICE's sub-<id>/ses-<id>/audio placeholders.
     """
 
-    def _humanize_key(self, key):
-        return html.escape(super()._humanize_key(str(key)))
-
     def format_value(self, value, context="", key=""):
         if isinstance(value, dict):
             return "<dl class='nested-dict'>" + "".join(
-                f"<dt>{self._humanize_key(k)}</dt><dd>{self.format_value(v)}</dd>"
+                f"<dt>{html.escape(self._humanize_key(str(k)))}</dt><dd>{self.format_value(v)}</dd>"
                 for k, v in value.items()
             ) + "</dl>"
         if isinstance(value, list):
