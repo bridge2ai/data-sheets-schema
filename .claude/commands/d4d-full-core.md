@@ -358,12 +358,12 @@ a mark a validator counts (#708, `notes/receipts_pattern_2026-08-27.md`):
    unreceipted. **Every manifest chunk gets an entry, including the last
    ones**: a chunk you read but never receipted is a chunk the validator
    counts as unreviewed, and the run fails on it.
-4. Only then extract into the record. Search (`grep`) is for re-finding a
-   passage you have already receipted, never a substitute for a chunk entry.
-   Do not build your own schema digest with ad-hoc scripts or write scratch
-   files outside the run's directories: the schema files named under
-   Inputs and `d4d prompt render` are the instrument, and a scratch script
-   is a denied call that buys nothing.
+4. Before extracting, run `poetry run d4d schema digest --class Dataset`
+   (with `--manifest` when selected) to inspect all declared top-level slots,
+   nested classes, keys, and enums, consulting the full schema YAML for full
+   detail; only then extract into the record. Search (`grep`) only re-finds
+   receipted passages. Never build ad-hoc schema-digest scripts or scratch
+   files outside the run's directories: the registered commands are the tool.
 5. **Before Phase 2 — not optional, and not deferred to the end of the
    run** — run `poetry run d4d receipts check --label {VERSION}
    --project {PROJECT} --strict` (under a launch instruction, run the
@@ -565,7 +565,43 @@ allowed to prefer a value merely because the full record already states it.
      or affiliation value — and any slot-filling violation: structured
      slots left empty while their content sits in prose, narrative in
      `notes` that belongs in `description`, sibling values restated in
-     `notes`, or evidence commentary outside `source_caveats`.
+     `notes`, or evidence commentary outside `source_caveats`;
+   - **bidirectional omission and structured-placement sweep (do not make
+     Phase 3 purely subtractive):** walk each chunk receipted as `extracted`
+     and each top-level narrative (`description`, `instances`,
+     `collection_mechanisms`, `source_caveats`) against the depth-2 `Dataset`
+     slot inventory from `d4d schema digest --class Dataset`. Identify any
+     explicitly attested fact that was omitted or left solely in prose while
+     a dedicated declared structured slot asks for it (such as
+     `subpopulations`, `known_limitations`, `confidential_elements`,
+     `sensitive_elements`, `raw_data_sources`, `data_collectors`,
+     `extension_mechanism`, `regulatory_restrictions`, `updates`, or
+     per-release `resources` entries for multi-release collections), and
+     back-port it into that structured slot in step 4 with its exact chunk
+     receipt;
+   - **omit the unstated sub-slot, not the supported parent slot:** when a
+     passage attests a descriptive fact for a structured class (such as an
+     aggregate site count or organizational collection scope, named source
+     systems, modality-specific availability caveats, local-storage or
+     access restrictions, or contributor extension workflows) without stating
+     an optional sub-slot (such as individual person or site names, dates, or
+     totals), populate the supported sub-slots (for example, `description` or
+     `name`) and leave only the unstated sub-slot empty. Never infer
+     unsupported booleans, enums, or classifications: care-setting or subject
+     admissions alone belong in `instances` and `subpopulations`, not in
+     `human_subject_research` without a stated ethics review or formal
+     human-subjects determination, and not in `at_risk_populations` without
+     an explicit vulnerability statement;
+   - **planned-only workflows vs executed procedures:** where a slot's schema
+     description asks for executed procedures, guidelines, or completed
+     reviews (such as `labeling_strategies` or `ethical_reviews`), a
+     future-tense statement of planned capability (`"will label"`, `"will
+     conduct"`) does not attest a completed procedure — record future-tense
+     plans in `updates` or `description` with explicit planned framing rather
+     than populating procedural workflow slots with plans. Likewise, a
+     repository or software listing establishes capability, not that the tool
+     processed this dataset, unless a passage attests its application to this
+     dataset.
 4. Back-port every source-supported omission into the full record in the
    correct full-schema slot, and correct the full record wherever the audit
    changes a fact, including every occurrence of the same unsupported
@@ -670,7 +706,8 @@ the repair of what the checkers find.
    import yaml
    full = yaml.safe_load(Path('<full_file>').read_text())
    core = yaml.safe_load(Path('<core_file>').read_text())
-   out = check_report(Path('<report_file>'), full, core, declared_slots())
+   out = check_report(Path('<report_file>'), full, core, declared_slots(),
+                      recognize_no_removals_sentinel=True)
    [print(f) for f in out['findings']]"
    ```
    Findings are printed once per identifier, not once per slot that repeats
@@ -727,10 +764,11 @@ the repair of what the checkers find.
      in backticks; the checker tests the assertion against the schema
      (`false_schema_claim` when the slot *is* declared) — note this scan
      does not add to `claims_checked`. If you removed nothing, write the
-     single line `No slots were removed.` — **the checker does not yet read
-     that sentinel** (#684 tracks it), so such a report still shows
-     `claims_checked: 0`; write it anyway so the count is measured the day
-     the checker learns it.
+     single line `No slots were removed.` — `check_report(...,
+     recognize_no_removals_sentinel=True)` measures that sentinel
+     (`claims_checked: 1`, `no_removals_sentinel: true`, #684), while default
+     historical replay leaves `recognize_no_removals_sentinel=False` so prior
+     corpus records stay unchanged.
    - `## Semantic review` — one line per `semantic-review-required` warning
      the pair checker emitted (today only `file_collections` ↔
      `distributions`), **plus one line each for the unprompted reviews step 1

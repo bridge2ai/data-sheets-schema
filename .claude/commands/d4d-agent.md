@@ -136,14 +136,23 @@ For each declared project:
    - Respect scalar versus multivalued and inlined-object constraints
    - Follow schema ranges for nested structures and enum values
    - **Slot-filling order** (same contract as the API pipeline's phase
-     instructions): a class's structured slots first — `name`, `id`,
-     `affiliations`, `grants` and kin must not sit empty while their content
-     sits in prose — then `description` as the default home for narrative,
-     then `notes` only for content `description` cannot hold. Evidence
-     commentary (source conflicts, what a value was transcribed from,
-     questions the sources leave unanswered) goes in `source_caveats`,
-     never in `notes`. Never restate a sibling slot's value, and never
-     invent a key.
+     instructions): dedicated declared structured slots first — both nested
+     keys (`name`, `id`, `affiliations`, `grants`) and top-level `Dataset`
+     structured slots listed in `d4d schema digest --class Dataset` (such as
+     `subpopulations`, `known_limitations`, `confidential_elements`,
+     `sensitive_elements`, `raw_data_sources`, `data_collectors`,
+     `extension_mechanism`, `regulatory_restrictions`, and per-release
+     `resources` entries) must not sit empty while their attested facts sit
+     only in `description`, `instances`, or `source_caveats`. Omit an
+     unstated optional sub-slot (such as individual site names or dates)
+     rather than omitting the supported parent structured slot, while never
+     populating executed-procedure slots (`labeling_strategies`,
+     `ethical_reviews`) with future-tense plans or inferring unstated
+     classifications (`human_subject_research`, `at_risk_populations`). Use
+     `description` as the default home for narrative, `notes` only for
+     content `description` cannot hold, and `source_caveats` for evidence
+     commentary (source conflicts, transcription notes, unanswered source
+     questions). Never restate a sibling slot's value, and never invent a key.
    - **Shape check before writing**: a value must match its slot's range —
      no prose where the schema requires a list, no enum values the schema
      does not define, no commentary embedded inside a name, identifier or

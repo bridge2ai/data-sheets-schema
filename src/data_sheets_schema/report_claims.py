@@ -906,7 +906,7 @@ def check_report(report: Path | str, full: dict, core: dict,
                  dispositions_expected: bool | None = None,
                  ranges: dict[str, dict[str, str | None]] | None = None, *,
                  instrument_version: int = 8,
-                 check_watermarks: bool = False,
+                 check_watermarks: bool = False, recognize_no_removals_sentinel: bool = False,
                  receipt: dict | None = None,
                  manifest: dict | None = None,
                  chunk_texts: dict[str, str] | None = None) -> dict[str, Any]:
@@ -955,12 +955,12 @@ def check_report(report: Path | str, full: dict, core: dict,
         text = str(report)
     return _check_report_text(text, full, core, declared, snapshot, dispositions_expected,
                               ranges, instrument_version=instrument_version,
-                              check_watermarks=check_watermarks,
+                              check_watermarks=check_watermarks, recognize_no_removals_sentinel=recognize_no_removals_sentinel,
                               receipt=receipt, manifest=manifest, chunk_texts=chunk_texts)
 
 
 def _check_report_text(text, full, core, declared, snapshot=None, dispositions_expected=None,
-                       ranges=None, *, instrument_version=8, check_watermarks=False,
+                       ranges=None, *, instrument_version=8, check_watermarks=False, recognize_no_removals_sentinel=False,
                        receipt=None, manifest=None, chunk_texts=None):
     if type(instrument_version) is not int or instrument_version not in (7, 8, 9):
         raise ValueError(f"unsupported report-claims instrument version: {instrument_version}")
@@ -1403,6 +1403,38 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
                 "detail": wf["detail"],
                 "claim": wf["claim"],
             })
+    extra_sentinel: dict[str, Any] = {}
+    if recognize_no_removals_sentinel:
+        sentinel_found = has_no_removals_sentinel(text)
+        extra_sentinel["no_removals_sentinel"] = sentinel_found
+        non_wm_claims = claims - (wm_block["total"] if wm_block is not None else 0)
+        if sentinel_found:
+            if non_wm_claims == 0:
+                claims += 1
+            else:
+                findings.append({
+                    "kind": "false_no_removals_claim",
+                    "slot": "",
+                    "record": "both",
+                    "detail": (
+                        "report declares `No slots were removed.` under `## Claims` "
+                        "while also stating one or more slot removals"
+                    ),
+                    "claim": "No slots were removed.",
+                })
+            if isinstance(snapshot, dict) and unrecorded:
+                for u in unrecorded:
+                    findings.append({
+                        "kind": "false_no_removals_claim",
+                        "slot": u["slot"],
+                        "record": "full",
+                        "detail": (
+                            f"report declares `No slots were removed.` under `## Claims`, "
+                            f"but `{u['slot']}` was populated in the phase-1 snapshot and "
+                            "is absent from the final full record"
+                        ),
+                        "claim": "No slots were removed.",
+                    })
     seen, unique = set(), []
     for f in findings:
         target = f.get("record")
@@ -1437,6 +1469,7 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
             "prose_retention_claims": prose_retained,
             "removals_unrecorded": [u["slot"] for u in unrecorded],
             "removals_unrecorded_count": len(unrecorded) if isinstance(snapshot, dict) else None,
+            **extra_sentinel,
             **extra_wm,
             "instrument": (REPORT_CLAIMS_INSTRUMENT_V9 if instrument_version == 9
                            else REPORT_CLAIMS_INSTRUMENT if instrument_version == 8
@@ -1596,3 +1629,34 @@ def declared_ranges_of(view) -> dict[str, dict[str, str | None]]:
         out[cls] = {s.name: (s.range if s.range in classes else None)
                     for s in view.class_induced_slots(cls)}
     return out
+
+
+_NO_REMOVALS_SENTINEL = re.compile(r"^\s*(?:[-*]\s*)?No slots were removed\.?\s*$", re.I)
+_CLAIMS_HEADING = re.compile(r"^#{1,6}\s+Claims\s*$", re.I)
+_ANY_HEADING = re.compile(r"^#{1,6}\s+")
+
+
+def has_no_removals_sentinel(report: Path | str) -> bool:
+    """True when the report declares `No slots were removed.` under `## Claims` (#684).
+
+    Ignores fenced code blocks so quoted examples never trigger a false match.
+    """
+    text = report.read_text(encoding="utf-8", errors="replace") if isinstance(report, Path) else str(report)
+    in_claims = False
+    in_fence = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if _CLAIMS_HEADING.match(stripped):
+            in_claims = True
+            continue
+        if in_claims and _ANY_HEADING.match(stripped):
+            in_claims = False
+            continue
+        if in_claims and _NO_REMOVALS_SENTINEL.match(line):
+            return True
+    return False

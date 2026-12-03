@@ -184,3 +184,42 @@ def check_digest(strict):
                        f"{UNCHECKED_ADVICE}.")
     if strict and bad:
         sys.exit(1)
+
+
+@schema.command("digest")
+@click.option("--class", "class_name", type=click.Choice(["Dataset", "CoreDataset"]),
+              default="Dataset", show_default=True,
+              help="Target schema class to render as a depth-2 slot inventory.")
+@click.option("--manifest", "manifest_path", type=str, default=None,
+              help="Source manifest used to resolve the active profile/vocabulary ('none' for neutral).")
+@click.option("--profile", "profile_name", type=str, default=None,
+              help="Explicit profile name (overrides manifest/ambient profile selection).")
+@click.option("--out", "out_path", type=click.Path(dir_okay=False), default=None,
+              help="Optional output file path; prints to stdout when omitted.")
+@click.pass_context
+def digest_cmd(ctx, class_name, manifest_path, profile_name, out_path):
+    """Print the registered depth-2 schema slot inventory for generation."""
+    from data_sheets_schema import schema_digest
+    from data_sheets_schema.profiles import profile_named, select_profile
+
+    selected_manifest = manifest_path
+    if selected_manifest is None and ctx.parent is not None and ctx.parent.parent is not None:
+        selected_manifest = ctx.parent.parent.params.get("manifest")
+
+    try:
+        if profile_name:
+            prof = profile_named(profile_name)
+        elif selected_manifest is not None:
+            prof = select_profile(None if selected_manifest == "none" else selected_manifest).profile
+        else:
+            prof = select_profile().profile
+        text = schema_digest.digest_text(class_name, profile=prof)
+    except Exception as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if out_path:
+        out = Path(out_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+    else:
+        click.echo(text, nl=False)
