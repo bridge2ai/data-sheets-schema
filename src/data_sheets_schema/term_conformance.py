@@ -270,7 +270,7 @@ def preflight_policy(*, policy_capture, profile_name, vocabulary_raw, schemas):
     return capture
 
 
-def _saved_specification(record):
+def saved_specification(record):
     """The rendering specification a provenance record holds, or an empty mapping."""
     node = record
     for key in ('prompts', 'request', 'spec'):
@@ -280,7 +280,7 @@ def _saved_specification(record):
 
 def selects_check(record):
     """Whether a provenance record's saved specification selects the term check."""
-    return _saved_specification(record).get('term_conformance_version') == VERSION
+    return saved_specification(record).get('term_conformance_version') == VERSION
 
 
 def result_state(result, current):
@@ -319,7 +319,7 @@ def record_state(record, artifacts, path):
     """
     from .provenance import verify_entry
     verdict = record.get('validation') if type(record) is dict else None
-    selected = _saved_specification(record).get('term_conformance_artifacts')
+    selected = saved_specification(record).get('term_conformance_artifacts')
 
     def current(kind, digest):
         answers = []

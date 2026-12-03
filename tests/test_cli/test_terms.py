@@ -127,7 +127,7 @@ def test_missing_profile_pin_is_fatal_for_preflight_and_unverified_for_diagnosti
     absent = selected["root"] / "missing-vocabulary.yaml"
     monkeypatch.setitem(profiles.PROFILES, "test_terms", profiles.Profile("test_terms", vocabulary_pin=absent))
     selected["policy"], selected["sha"] = _policy_file(selected["root"] / "custom", profile="test_terms")
-    selected["full"].write_bytes(_raw({"instances": [{"data_topic": "B2AI_TOPIC:1"}]}))
+    selected["full"].write_bytes(_raw({"instances": [{"data_topic": "EXREG_TOPIC:1"}]}))
     before = CliRunner().invoke(command.terms, ["preflight", *_args(selected)])
     assert before.exit_code != 0 and "vocabulary" in before.output
     output = selected["root"] / "unavailable.json"
@@ -141,8 +141,8 @@ def test_missing_profile_pin_is_fatal_for_preflight_and_unverified_for_diagnosti
 
 def test_vocabulary_override_is_disclosed_and_environment_profile_ignored(selected, monkeypatch):
     override = selected["root"] / "override.yaml"
-    override.write_bytes(_raw({"vocabularies": {"B2AI_TOPIC": {"B2AI_TOPIC:1": "Synthetic topic"}}}))
-    selected["full"].write_bytes(_raw({"instances": [{"data_topic": "B2AI_TOPIC:1"}]}))
+    override.write_bytes(_raw({"vocabularies": {"EXREG_TOPIC": {"EXREG_TOPIC:1": "Synthetic topic"}}}))
+    selected["full"].write_bytes(_raw({"instances": [{"data_topic": "EXREG_TOPIC:1"}]}))
     monkeypatch.setenv("D4D_PROFILE", "an_unknown_ambient_profile")
     monkeypatch.setenv("D4D_MANIFEST", str(selected["root"] / "missing-manifest.yaml"))
     output = selected["root"] / "override.json"
@@ -276,7 +276,7 @@ def test_check_spec_restores_real_runspec_and_rejects_changed_retained_policy(se
         project="SYNTHETIC", method="test_terms", arm="synthetic offline fixture",
         label="2026-12-02_terms_rep1", bundle=bundle, manifest=None,
         condition="generic_v9", render_version=1, run_date="2026-12-02",
-        runtime="synthetic offline fixture", provider="synthetic",
+        provider="synthetic",
         out_dir=selected['root'] / 'custom-final' if custom_output else None,
         profile="neutral", profile_basis="explicit test selection",
         term_conformance_version=1,

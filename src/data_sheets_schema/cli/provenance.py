@@ -954,9 +954,19 @@ def record(project, method, label, input_bundle, prompts, prompt_text,
     destination = (Path(registered._agentic_artifact_paths["core"]).resolve().parent / f"{project}_provenance.yaml"
                    if registered is not None else record_path_for(project, method, label, concat_dir=concat_dir.absolute()))
     origin_prior = _recorded_receipt_origin(destination)        # a re-record keeps it (#2933)
+    from data_sheets_schema.term_conformance import selects_check
+    already = _existing_record(destination)
+    checks_terms = registered is not None and registered.term_conformance_version == 1
+    if not checks_terms and selects_check(already):
+        # The run's record selected the term check. Recording it again without the specification
+        # would drop the selection and its result, and a failed run would then read as one that
+        # was never asked to be checked.
+        raise click.ClickException(
+            "this run selected the term check (version 1): record it again with its complete recorder line, "
+            "which carries its specification")
     term_failed = False
-    if registered is not None and registered.term_conformance_version == 1:
-        from data_sheets_schema.api_runner import term_conformance_check
+    if checks_terms:
+        from data_sheets_schema.api_runner import apply_term_result, term_conformance_check
         from data_sheets_schema.provenance import preservable_validation
         try:
             term_check = term_conformance_check(registered)
@@ -977,9 +987,9 @@ def record(project, method, label, input_bundle, prompts, prompt_text,
             rec.data["validation"] = dict(carried) if carried is not None else {}
             if carried is not None:
                 rec.validation_carried = True
-        rec.data["validation"]["term_conformance"] = term_check
-        if term_failed:
-            rec.data["validation"]["passed"] = False
+            elif _structural_verdict(already):
+                rec.validation_carried = False          # say so: the files changed since it was reached
+        apply_term_result(rec.data["validation"], term_check, "fail" if term_failed else "pass")
     out = rec.write(destination)
     if term_failed:
         raise click.ClickException(
@@ -1023,6 +1033,22 @@ def record(project, method, label, input_bundle, prompts, prompt_text,
                    "was recorded, so the verdict is about bytes that no longer "
                    "exist.\n      Re-run `d4d runs validate --label "
                    f"{label} --project {project}` before `d4d runs check`.")
+
+
+def _existing_record(path):
+    """The record a write would replace, or None when there is none or it cannot be read."""
+    import yaml
+    try:
+        found = yaml.safe_load(Path(path).read_text(encoding="utf-8")) if Path(path).exists() else None
+    except (OSError, UnicodeError, yaml.YAMLError):
+        return None
+    return found if isinstance(found, dict) else None
+
+
+def _structural_verdict(record):
+    """Whether a record holds a verdict about its artifacts, not only a term result."""
+    verdict = record.get("validation") if isinstance(record, dict) else None
+    return isinstance(verdict, dict) and "passed" in verdict and bool(verdict.get("artifacts"))
 
 
 @dataclass(frozen=True)
@@ -1555,7 +1581,7 @@ def _recheck_one(method: str, label: str, project: str, execute: bool, gated: bo
     # (#1190 round 4, M1) — in `validation_block` itself since round 5, so
     # every caller that rewrites an existing block gets it.
     block = revalidation_block(spec, problems, data, recorded_by="d4d provenance recheck-validation",
-                               record_path=path)
+                               record_path=path, identity=(project, base, label))
     from data_sheets_schema.canary import duplicate_key_count
     click.echo(f"{tag}: passed {prior.get('passed')} → {block['passed']}; "
                f"duplicate keys {duplicate_key_count(prior) if 'duplicate_keys' in prior else 'unmeasured'} → "

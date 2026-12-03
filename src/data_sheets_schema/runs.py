@@ -327,6 +327,25 @@ def is_complete(method: str, label: str, project: str,
 VALID, INVALID, UNVERIFIED, STALE = "valid", "invalid", "unverified", "stale"
 
 
+def term_state(method: str, label: str, project: str, concat_dir: Path = CONCAT_DIR) -> str | None:
+    """What a run's recorded term result says about its files; None for a run that did not select the check.
+
+    One of 'pass', 'fail', 'stale' and 'unverified'. For a reader that judges the structure
+    itself: a run that selected the check is judged on both.
+    """
+    from data_sheets_schema.provenance import record_path_for
+    from data_sheets_schema.term_conformance import record_state, selects_check
+    rec = record_path_for(project, method, label, concat_dir)
+    try:
+        data = _cached_yaml(rec) if rec.exists() else None
+    except Exception:                                        # noqa: BLE001
+        return None
+    if not selects_check(data):
+        return None
+    verdict = data.get("validation")
+    return record_state(data, verdict.get("artifacts") if isinstance(verdict, dict) else None, rec)
+
+
 def validation_status(method: str, label: str, project: str,
                       concat_dir: Path = CONCAT_DIR) -> str:
     """Whether a run's records are known to validate against the schema.

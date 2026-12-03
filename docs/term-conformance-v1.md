@@ -120,7 +120,7 @@ full/core results:
 | valid | Identifier is a member of the selected profile vocabulary, or of a complete index of an allowed source that does not mark it obsolete | Term occurrence passes |
 | invalid | Malformed identifier, wrong source, absent from a complete snapshot, or marked obsolete | Fail |
 | unverified | Required vocabulary/source data or machine-readable source forms are unavailable, or the index of the source is incomplete (whether or not it lists the identifier) | Fail |
-| not_applicable | Controlled slot is absent, null, or empty | No term claim; populated/valid counts stay zero |
+| not_applicable | Controlled slot is absent, null, or an empty list (an empty string is an invalid identifier) | No term claim; populated/valid counts stay zero |
 
 Reports also reject unreadable/ambiguous YAML and inline structures whose
 terms cannot be traversed reliably. These traversal checks do not replace
@@ -144,19 +144,24 @@ checked, passed and was reached on the full and core files as they are now.
 Comparing runs, selecting a canonical run and planning an evaluation apply that rule.
 (`d4d runs check --strict` asks for an attested verdict, not for a passing one.)
 `d4d runs validate`, `d4d provenance recheck-validation` and `d4d review disposition`
-re-run only the structural check: they keep the term result while the files are
-unchanged, and record the terms as unverified, which does not pass, when the files
-have changed or the record holds no usable result. Running the recorder line again,
-with the term authority at hand, checks the new files.
+re-run the structural check and keep the term result while the files are unchanged.
+When they have changed, the terms are checked again with the authority the saved
+specification names; where that is not at hand, or the schema it selected has changed,
+the terms are unverified, which does not pass. A run that selected version 1 cannot be
+recorded again without its specification: the bare recorder line is refused, because it
+would drop the selection and its result.
 
 An agentic run takes version 1 only with the complete recorder line. The bare line
 cannot carry the selection to the recorder, so the check would not run; it is refused
-when the specification is built.
+when the specification is built. A runtime the code does not know is refused the same way.
 
-The result in the record is the durable evidence. The check itself can be repeated
-only while the selected schema and the retained files exist unchanged, so freeze the
-schema before the final series and keep the authority in the repository, not in
-`.temp/`, where nothing preserves it.
+The result in the record is the durable evidence; it names the schema members it was
+reached against, and a later schema release does not repeat the check. The check itself can
+be repeated only while the selected schema and the authority files exist unchanged, so
+freeze the schema before the final series, and commit the policy and its indices to the
+repository. The release launcher binds each run to the copy it keeps under
+`.temp/launch/term-authority/`, which nothing preserves: restore that copy from the
+committed files to repeat a check later.
 
 The dated term-aware release successors require explicit authority selection,
 preflight, retained policy resources, and a fresh saved-spec report before a

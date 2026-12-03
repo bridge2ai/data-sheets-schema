@@ -172,6 +172,15 @@ def check_spec(ctx, render_spec, project, method, label, output):
                                          "saved rendering specification")
         if type(recorded.get("term_conformance_version")) is not int or recorded["term_conformance_version"] != 1:
             raise ValueError("check-spec requires explicit term_conformance_version=1; historical version 0 is not checked")
+        from data_sheets_schema.provenance import record_path_for
+        from data_sheets_schema.term_conformance import saved_specification
+        record = record_path_for(project, method, label)
+        if record.exists():
+            # A specification names files, not a run: without this, another run's specification
+            # would be checked and reported under this run's label.
+            held = saved_specification(yaml.safe_load(record.read_text(encoding="utf-8")))
+            if held != recorded:
+                raise ValueError("the saved specification is not the one recorded for this run")
         spec = api_runner.RunSpec.from_render_spec(recorded, project=project, method=method, label=label)
         if spec.render_spec() != recorded:
             raise ValueError("restored rendering specification differs from the saved selection")

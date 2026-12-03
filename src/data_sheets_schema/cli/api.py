@@ -408,7 +408,10 @@ def _spec(project, arm, label, condition, bundle=None, out_dir=None,
           "receipt_completion_registration": registration_text}
     if term_conformance_version or term_conformance_policy is not None or term_conformance_policy_sha256 is not None:
         from data_sheets_schema.profiles import select_profile
-        profile = select_profile(selected)
+        try:
+            profile = select_profile(selected)
+        except ValueError as exc:
+            raise click.ClickException(str(exc)) from exc
         kw.update(_term_kwargs(term_conformance_version, term_conformance_policy,
                                term_conformance_policy_sha256, profile.name))
         kw.update(profile=profile.name, profile_basis=profile.basis)

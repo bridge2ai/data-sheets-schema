@@ -4703,9 +4703,12 @@ def _bind_term_conformance(spec):
     if spec.native_shared_generation_version:
         # The native preparers and the native schema gate do not carry this axis (issue 6534).
         raise ValueError("term conformance version 1 is not available with native shared generation")
-    if spec.is_agentic and spec.render_version < 9 and not spec.complete_recorder_line:
-        # Only a recorder line that carries the specification can run the check: the bare
-        # line records the run with neither the selection nor a term result (#6320).
+    if spec.runtime != RUNTIME and not (
+            spec.is_agentic and (spec.render_version >= 9 or spec.complete_recorder_line)):
+        # The API runner checks the terms itself. Everything else records through the recorder
+        # line, and only a line that carries the specification can run the check (#6320): the bare
+        # line records a run with neither the selection nor a term result. A runtime the code does
+        # not know is not agentic here, so this is stated as what is allowed, not what is refused.
         raise ValueError("term conformance version 1 on an agentic runtime requires the complete recorder line")
     policy = spec.term_conformance_policy
     if (type(policy) is not dict or set(policy) != {"path", "sha256"}
@@ -4946,22 +4949,55 @@ TERM_PROBLEM = {"artifact": "full/core", "error": "term conformance did not pass
                 "check": "term_conformance"}
 
 
+def apply_term_result(block: dict[str, Any], result: dict[str, Any], state: str) -> dict[str, Any]:
+    """Put a term result on a validation verdict; the term part of a verdict is set here only.
+
+    `block` may hold an earlier term result and its problem entry; both are replaced. A result
+    that is not a pass fails the block and names itself among its problems. A pass lifts a failure
+    that only the earlier term result had caused, and claims nothing about a structure that this
+    block does not judge (a verdict about artifacts has `artifacts`).
+    """
+    listed = block.get("problems") or []
+    rest = [row for row in listed if not (isinstance(row, dict) and row.get("check") == "term_conformance")]
+    block["term_conformance"] = result
+    if state != "pass":
+        block["passed"] = False
+        rest.append(dict(TERM_PROBLEM))
+    elif len(rest) != len(listed) and not rest:
+        if "artifacts" in block:
+            block["passed"] = True
+        else:
+            block.pop("passed", None)
+    if rest:
+        block["problems"] = rest
+    else:
+        block.pop("problems", None)
+    return block
+
+
+def _unverified_terms(reason: str) -> dict[str, Any]:
+    return {"version": 1, "checked": False, "passed": False, "status": "unverified", "reason": reason}
+
+
 def revalidation_block(spec: RunSpec | ValidationInputs, problems: list[dict[str, str]],
-                       record: dict[str, Any], *, recorded_by: str,
-                       record_path: Path) -> dict[str, Any]:
+                       record: dict[str, Any], *, recorded_by: str, record_path: Path,
+                       identity: tuple[str, str, str]) -> dict[str, Any]:
     """A fresh validation verdict for a record that exists.
 
     The commands that rewrite a record's `validation` re-run the structural check only.
-    A run that selected the term check (version 1) is judged on both, so a rewrite keeps
-    the term result the record holds for these exact bytes, and its verdict counts; for
-    other bytes, or with no result, the block says the terms are unverified and does not
-    pass. Running the recorder line again, with the term authority at hand, checks them.
+    A run that selected the term check (version 1) is judged on both, so a rewrite keeps the
+    term result the record holds for these exact bytes, and its verdict counts. For other bytes,
+    or with no usable result, the terms are checked again with the authority the saved
+    specification names; where that is not at hand, or the schema it selected has changed, the
+    block says the terms are unverified, which does not pass.
+
+    `identity` is the (project, method, label) the record is filed under.
 
     RunSpec boundary: validated-caller
 
     RunSpec precondition: The caller has selected the saved record and its two artifacts.
     """
-    from .term_conformance import record_state, selects_check
+    from .term_conformance import record_state, saved_specification, selects_check
     held = record.get("validation")
     block = validation_block(spec, problems, recorded_by=recorded_by, prior=held)
     result = held.get("term_conformance") if isinstance(held, dict) else None
@@ -4969,19 +5005,17 @@ def revalidation_block(spec: RunSpec | ValidationInputs, problems: list[dict[str
         return block
     state = record_state(record, block["artifacts"], record_path)
     if state not in ("pass", "fail"):
-        result = {"version": 1, "checked": False, "passed": False, "status": "unverified",
-                  "reason": {"stale": "the recorded term result is about other bytes"}.get(
-                      state, "the record holds no usable term result")
-                  + "; record the run again with its term authority"}
-    block["term_conformance"] = result
-    if state != "pass":
-        block["passed"] = False
-        listed = list(block.get("problems") or [])                 # the caller keeps its own list
-        if not any(isinstance(row, dict) and row.get("check") == "term_conformance" for row in listed):
-            listed.append(dict(TERM_PROBLEM))
-        block["problems"] = listed
-    return block
-
+        project, method, label = identity
+        try:
+            restored = RunSpec.from_render_spec(saved_specification(record), project=project, method=method, label=label)
+            result = term_conformance_check(restored)
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            result = _unverified_terms(str(exc))
+        state = record_state({"prompts": record.get("prompts"), "validation": {"term_conformance": result}},
+                             block["artifacts"], record_path)
+        if state not in ("pass", "fail") and result.get("status") != "unverified":
+            result = _unverified_terms("the term result is about other bytes than the record's files")
+    return apply_term_result(block, result, state)
 
 def _crash_diagnostic(text: str) -> list[str]:
     """The lines of a traceback that say what went wrong: after the last

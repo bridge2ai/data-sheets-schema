@@ -42,6 +42,10 @@ def _python_dispatch(arguments):
         if "runs.verify_request" in code:
             print("render gate: match" if "render gate:" in code else "match")
             return 0
+        if "runs.validation_status" in code:
+            verdict = config.get("record_verdict", "valid")
+            print("record verdict:", verdict)
+            return 0 if verdict == "valid" else 1
         sys.argv = ["-c", *arguments[2:]]
         exec(compile(code, "<original-launcher-command>", "exec"), {"__name__": "__main__"})
         return 0
@@ -238,7 +242,7 @@ def test_wrong_rendered_authority_stops_before_provider(simulation, settings):
 
 
 test_wrong_rendered_authority_stops_before_provider = pytest.mark.parametrize(
-    "settings", [{"render_version": 0}, {"render_profile": "bridge2ai"}])(
+    "settings", [{"render_version": 0}, {"render_profile": "example-profile"}])(
         test_wrong_rendered_authority_stops_before_provider)
 
 
@@ -271,6 +275,21 @@ def test_launch_pass_requires_new_final_term_receipt(simulation, final_check):
 
 test_launch_pass_requires_new_final_term_receipt = pytest.mark.parametrize(
     "final_check", ["pass", "no-receipt"])(test_launch_pass_requires_new_final_term_receipt)
+
+
+def test_a_run_whose_record_does_not_read_valid_fails_its_gates(simulation, verdict):
+    """A session may edit a datasheet after recording it; the record then says so and the launcher must too."""
+    root, _, _ = simulation
+    _configure(root, provider="synthetic-success", record_verdict=verdict)
+    result = _run(simulation)
+    gate = (root / ".temp/launch/gates" / (PROJECT + "_" + LABEL + ".txt")).read_text()
+    assert f"record verdict: {verdict}" in gate
+    assert (result.returncode == 0) is (verdict == "valid")
+    assert ("GATES: PASS" in gate) is (verdict == "valid")
+
+
+test_a_run_whose_record_does_not_read_valid_fails_its_gates = pytest.mark.parametrize(
+    "verdict", ["valid", "invalid", "unverified"])(test_a_run_whose_record_does_not_read_valid_fails_its_gates)
 
 
 def test_assembly_requires_its_own_fresh_term_receipt(simulation, final_check):
@@ -359,7 +378,7 @@ def test_continuation_rejects_a_spec_with_changed_term_binding(simulation, chang
     if change == "v0":
         spec["term_conformance_version"] = 0
     elif change == "profile":
-        spec["profile"] = "bridge2ai"
+        spec["profile"] = "example-profile"
     else:
         spec["term_conformance_policy"]["sha256"] = "0" * 64
     path.write_text(json.dumps(spec, sort_keys=True))

@@ -491,7 +491,7 @@ def disposition(method, label, project, item, disposition, note, slot_path, old,
             problems = validate_outputs(spec)
             rec = yaml.safe_load(bc._split_header(prov.read_text(encoding="utf-8"))[1]) or {}
             rec["validation"] = revalidation_block(spec, problems, rec, recorded_by="d4d review disposition",
-                                                   record_path=prov)
+                                                   record_path=prov, identity=(project, method, label))
             found = rec["validation"].get("problems") or []      # the term result counts as well
             rec["dispositions"][-1]["validation_after"] = "valid" if not found else f"{len(found)} problem(s)"
             ProvenanceRecord(data=rec).write(prov)

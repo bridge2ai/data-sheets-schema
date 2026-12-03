@@ -71,9 +71,9 @@ def _schema_document():
             "Part": {"attributes": {"instances": deepcopy(instances)}},
             "Instance": {
                 "attributes": {
-                    "data_topic": _term_slot("B2AI_TOPIC", topic),
-                    "data_substrate": _term_slot("B2AI_SUBSTRATE", substrate),
-                    "other_topics": _term_slot("B2AI_TOPIC", topic, multivalued=True),
+                    "data_topic": _term_slot("EXREG_TOPIC", topic),
+                    "data_substrate": _term_slot("EXREG_SUBSTRATE", substrate),
+                    "other_topics": _term_slot("EXREG_TOPIC", topic, multivalued=True),
                     "description": {},
                 },
             },
@@ -95,8 +95,8 @@ def schema_snapshot(tmp_path):
 @pytest.fixture
 def vocabulary_raw():
     return _raw({"vocabularies": {
-        "B2AI_TOPIC": {"B2AI_TOPIC:1": "Synthetic topic"},
-        "B2AI_SUBSTRATE": {"B2AI_SUBSTRATE:1": "Synthetic substrate"},
+        "EXREG_TOPIC": {"EXREG_TOPIC:1": "Synthetic topic"},
+        "EXREG_SUBSTRATE": {"EXREG_SUBSTRATE:1": "Synthetic substrate"},
     }})
 
 
@@ -313,12 +313,12 @@ def test_malformed_parent_cannot_hide_nested_terms(schema_snapshot, value):
 
 
 def test_profile_vocabulary_membership_is_slot_specific(schema_snapshot, vocabulary_raw):
-    good = _check(_raw({"instances": [{"data_topic": "B2AI_TOPIC:1"}]}), schema_snapshot,
-                  profile="bridge2ai", vocabulary=vocabulary_raw)
+    good = _check(_raw({"instances": [{"data_topic": "EXREG_TOPIC:1"}]}), schema_snapshot,
+                  profile="example-profile", vocabulary=vocabulary_raw)
     assert good["passed"] is True
     _assert_counts(good, valid=1)
-    wrong = _check(_raw({"instances": [{"data_topic": "B2AI_SUBSTRATE:1"}]}), schema_snapshot,
-                   profile="bridge2ai", vocabulary=vocabulary_raw)
+    wrong = _check(_raw({"instances": [{"data_topic": "EXREG_SUBSTRATE:1"}]}), schema_snapshot,
+                   profile="example-profile", vocabulary=vocabulary_raw)
     assert wrong["passed"] is False and wrong["status"] == "fail"
     _assert_counts(wrong, invalid=1)
 
@@ -329,11 +329,11 @@ def test_explicit_missing_vocabulary_cannot_borrow_ambient_profile(schema_snapsh
     def ambient(*args, **kwargs):
         pytest.fail("term conformance consulted ambient profile or vocabulary")
 
-    monkeypatch.setenv("D4D_PROFILE", "bridge2ai")
+    monkeypatch.setenv("D4D_PROFILE", "example-profile")
     monkeypatch.setattr(profiles, "active_profile", ambient)
     monkeypatch.setattr(schema_digest, "vocabularies", ambient)
-    report = _check(_raw({"instances": [{"data_topic": "B2AI_TOPIC:1"}]}), schema_snapshot,
-                    profile="bridge2ai", vocabulary=None)
+    report = _check(_raw({"instances": [{"data_topic": "EXREG_TOPIC:1"}]}), schema_snapshot,
+                    profile="example-profile", vocabulary=None)
     assert report["status"] == "unverified"
     assert report["checked"] is False and report["passed"] is False
     _assert_counts(report, unverified=1)
@@ -353,10 +353,10 @@ def test_unreadable_or_ambiguous_yaml_cannot_produce_a_pass(schema_snapshot, raw
 
 
 def test_duplicate_vocabulary_keys_cannot_certify_membership(schema_snapshot):
-    vocabulary = b"vocabularies:\n  B2AI_TOPIC:\n    B2AI_TOPIC:1: Old\n    B2AI_TOPIC:1: New\n"
+    vocabulary = b"vocabularies:\n  EXREG_TOPIC:\n    EXREG_TOPIC:1: Old\n    EXREG_TOPIC:1: New\n"
     with pytest.raises(ValueError):
-        _check(_raw({"instances": [{"data_topic": "B2AI_TOPIC:1"}]}), schema_snapshot,
-               profile="bridge2ai", vocabulary=vocabulary)
+        _check(_raw({"instances": [{"data_topic": "EXREG_TOPIC:1"}]}), schema_snapshot,
+               profile="example-profile", vocabulary=vocabulary)
 
 
 def test_captured_schema_and_input_objects_are_not_reopened_or_mutated(schema_snapshot):

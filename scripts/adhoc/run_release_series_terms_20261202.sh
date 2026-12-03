@@ -364,6 +364,9 @@ PYEOF
     TERM_RC=$?
     [ -s "$TERM_RECEIPT" ] || TERM_RC=9
     echo "term_conformance_exit $TERM_RC"
+    echo "--- the verdict in the run's own record (structure and terms, for the files as they are now)"
+    "$PY" -c "import sys; from data_sheets_schema import runs; s = runs.validation_status(sys.argv[1], sys.argv[2], sys.argv[3]); print('record verdict:', s); sys.exit(0 if s == runs.VALID else 1)" "$METHOD" "$LABEL" "$P" 2>&1
+    echo "record_verdict_exit $?"
     echo "--- receipts check --strict"
     "${D4D[@]}" --manifest data/preprocessed/source_manifest.yaml receipts check --method "$METHOD" --label "$LABEL" \
       --project "$P" --bundle "$BUNDLE" --chunk-manifest "$CHUNKS" --strict 2>&1 | tail -4
@@ -424,6 +427,7 @@ PYEOF
   if grep -q "TRANSCRIPT: ok" "$GATE" && ! grep -q "FILE MISSING" "$GATE" \
      && grep -q "^validate_full_exit 0" "$GATE" && grep -q "^validate_core_exit 0" "$GATE" \
      && grep -q "^term_conformance_exit 0$" "$GATE" \
+     && grep -q "^record_verdict_exit 0$" "$GATE" \
      && grep -q "^receipts_exit 0" "$GATE" && grep -q "^scope_exit 0" "$GATE" \
      && grep -q "^observed_exit 0" "$GATE" && grep -q "^runs_check_exit 0" "$GATE" \
      && grep -q "^render_gate_exit 0" "$GATE" && grep -q "^absolute_path_exit 0" "$GATE"; then

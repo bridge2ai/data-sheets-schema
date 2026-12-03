@@ -93,6 +93,29 @@ class TestSelect(unittest.TestCase):
         self.assertEqual(out.exit_code, 0, out.output)
         self.assertIn("→ cfg_rep3", out.output)
 
+    def test_a_run_whose_terms_failed_is_not_selected(self):
+        """The live check reads the structure only. A run that selected the
+        term check (version 1) is judged on that too, whatever the structure
+        says: the largest replicate's terms did not pass."""
+        import hashlib
+        paths = {"full": self.method / "cfg_rep2" / "P_d4d.yaml",
+                 "core": self.root / "claudecode_agent_core" / "cfg_rep2" / "P_d4d_core.yaml"}
+        digest = {kind: hashlib.sha256(path.read_bytes()).hexdigest() for kind, path in paths.items()}
+        prov = self.root / "claudecode_agent_core" / "cfg_rep2" / "P_provenance.yaml"
+        record = yaml.safe_load(prov.read_text(encoding="utf-8"))
+        record["prompts"] = {"request": {"sha256": "0" * 64, "spec": {
+            "term_conformance_version": 1,
+            "term_conformance_artifacts": {kind: str(path) for kind, path in paths.items()}}}}
+        record["validation"] = {"passed": False,
+            "artifacts": {kind: {"path": str(path), "sha256": digest[kind]} for kind, path in paths.items()},
+            "term_conformance": {"version": 1, "checked": True, "passed": False, "status": "fail",
+                "records": {kind: {"inputs": {"record_sha256": digest[kind]}} for kind in paths}}}
+        prov.write_text(yaml.safe_dump(record), encoding="utf-8")
+        out = self._run()
+        self.assertEqual(out.exit_code, 0, out.output)
+        self.assertIn("terms fail", out.output)
+        self.assertIn("→ cfg_rep3", out.output)
+
     def test_an_invalid_core_disqualifies_a_run(self):
         """A run ships two records and selection marks both. Judging it on the
         full record alone can bless a run that cannot ship half of itself —

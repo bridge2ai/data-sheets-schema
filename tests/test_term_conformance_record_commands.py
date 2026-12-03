@@ -83,22 +83,29 @@ def test_rewriting_a_failed_verdict_keeps_it_failed(recorder_case, command):
     assert _status(spec) == runs.INVALID
 
 
-def test_changed_bytes_need_a_new_term_check(recorder_case):
+def test_changed_bytes_are_checked_again_where_the_authority_is_at_hand(recorder_case):
     spec, recorder, env = _validated(recorder_case)
     original = spec.full_path.read_bytes()
     spec.full_path.write_bytes(original + b"# an edit after the check\n")
     assert _status(spec) == runs.STALE
+    _run(spec, "runs", "validate", "--recheck")          # the edit left the terms valid
+    assert _verdict(spec)["passed"] is True and _verdict(spec)["term_conformance"]["status"] == "pass"
+    assert _status(spec) == runs.VALID
+    spec.full_path.write_text(original.decode("utf-8").replace("GO:0008150", "GO:9999999"), encoding="utf-8")
+    assert _status(spec) == runs.STALE
+    _run(spec, "runs", "validate", "--recheck")          # this one did not
+    assert _verdict(spec)["passed"] is False and _status(spec) == runs.INVALID
+
+
+def test_changed_bytes_without_the_authority_are_unverified(recorder_case):
+    spec, _, _ = _validated(recorder_case)
+    spec.full_path.write_bytes(spec.full_path.read_bytes() + b"# an edit after the check\n")
+    for path in Path(spec.term_conformance_policy["path"]).parent.glob("*.json"):
+        path.unlink()
     _run(spec, "runs", "validate", "--recheck")
     verdict = _verdict(spec)
     assert verdict["passed"] is False and verdict["term_conformance"]["status"] == "unverified"
-    assert "other bytes" in verdict["term_conformance"]["reason"]
-    assert _status(spec) != runs.VALID
-    # Recording the run again, with the authority at hand, checks the new bytes.
-    result, record = _record(spec, recorder, env)
-    assert result.exit_code == 0 and record["validation"]["term_conformance"]["status"] == "pass"
-    _run(spec, "runs", "validate", "--recheck")
-    assert _verdict(spec)["passed"] is True and _status(spec) == runs.VALID
-
+    assert _status(spec) == runs.INVALID          # a verdict that does not pass, whatever the reason
 
 @pytest.mark.parametrize("damage, expected", [
     (lambda v: v.pop("term_conformance"), runs.UNVERIFIED),
@@ -160,8 +167,7 @@ class TermMessages(FakeMessages):
         return result
 
 
-@pytest.mark.usefixtures("journal_launch_monitor")
-def test_a_completed_api_run_still_resumes_clean_after_its_verdict_is_rewritten(tmp_path, monkeypatch):
+def _passing_api_run(tmp_path, monkeypatch):
     from tests.test_term_conformance_api_execution import execution_case as case
     spec, _ = case.__wrapped__(tmp_path, monkeypatch)
     client = FakeClient()
@@ -170,12 +176,31 @@ def test_a_completed_api_run_still_resumes_clean_after_its_verdict_is_rewritten(
     spec = replace(spec, out_dir=None, term_conformance_artifacts=None)
     first = api.execute(spec, client=client)
     assert not first["validation_problems"], first["validation_problems"]
+    return spec, client
+
+
+@pytest.mark.usefixtures("journal_launch_monitor")
+def test_a_completed_api_run_still_resumes_clean_after_its_verdict_is_rewritten(tmp_path, monkeypatch):
+    spec, client = _passing_api_run(tmp_path, monkeypatch)
     before = _verdict(spec)["term_conformance"]
     assert _run(spec, "runs", "validate", "--recheck").exit_code == 0
     assert _verdict(spec)["term_conformance"] == before and _status(spec) == runs.VALID
     again = api.execute(replace(spec), client=client)
     assert again["already_complete"] is True and not again["validation_problems"], again["validation_problems"]
 
+
+@pytest.mark.usefixtures("journal_launch_monitor")
+def test_an_api_run_gets_its_term_result_back_after_an_edit_is_undone(tmp_path, monkeypatch):
+    spec, client = _passing_api_run(tmp_path, monkeypatch)
+    original = spec.full_path.read_bytes()
+    spec.full_path.write_bytes(original + b"# edited by hand\n")
+    assert _run(spec, "runs", "validate", "--recheck").exit_code == 0
+    assert _verdict(spec)["term_conformance"]["status"] == "pass"          # checked again on the edited bytes
+    spec.full_path.write_bytes(original)
+    assert _run(spec, "runs", "validate", "--recheck").exit_code == 0
+    assert _status(spec) == runs.VALID
+    again = api.execute(replace(spec), client=client)
+    assert again["already_complete"] is True and not again["validation_problems"], again["validation_problems"]
 
 def _copied_into_the_corpus(recorder_case, tmp_path):
     """A run recorded with a folder of its own, then copied to where the corpus commands look."""
@@ -214,3 +239,57 @@ def test_a_copied_run_whose_original_is_gone_is_not_valid(recorder_case, tmp_pat
     assert _status(spec) == runs.VALID
     spec.full_path.unlink()
     assert _status(spec) == runs.UNVERIFIED
+
+
+def test_a_bare_recorder_line_cannot_replace_a_record_that_selected_the_check(recorder_case):
+    spec, recorder, env = recorder_case()
+    spec.full_path.write_text(spec.full_path.read_text().replace("GO:0008150", "GO:9999999"))
+    result, before = _record(spec, recorder, env)
+    assert result.exit_code == 1
+    bare = [argument for argument in recorder]
+    for flag in ("--render-spec-env", "--render-spec-sha256", "--prompt-text-env"):
+        at = bare.index(flag)
+        del bare[at:at + 2]
+    sent = str(Path(env["D4D_LAUNCH_INSTRUCTION"]))
+    refused = CliRunner().invoke(cli, [*bare, "--prompt-text", sent])
+    assert refused.exit_code != 0 and "selected the term check" in refused.output
+    after = yaml.safe_load(spec.provenance_path.read_text(encoding="utf-8"))
+    assert after["validation"] == before["validation"] and _status(spec) == runs.INVALID
+
+
+def test_the_failed_term_result_is_named_among_the_problems(recorder_case):
+    spec, recorder, env = recorder_case()
+    spec.full_path.write_text(spec.full_path.read_text().replace("GO:0008150", "GO:9999999"))
+    _, record = _record(spec, recorder, env)
+    assert [row["check"] for row in record["validation"]["problems"]] == ["term_conformance"]
+    assert record["validation"]["passed"] is False
+
+
+def test_a_terms_check_that_passes_again_lifts_only_its_own_failure(recorder_case):
+    spec, recorder, env = recorder_case()
+    index = Path(spec.term_conformance_policy["path"]).parent / "go.json"
+    kept = index.read_bytes()
+    index.unlink()
+    result, record = _record(spec, recorder, env)
+    assert result.exit_code == 1 and record["validation"]["passed"] is False
+    index.write_bytes(kept)
+    result, record = _record(spec, recorder, env)
+    assert result.exit_code == 0 and "problems" not in record["validation"]
+    assert record["validation"]["term_conformance"]["status"] == "pass"
+
+
+def test_an_unreadable_artifacts_entry_does_not_crash_the_status(recorder_case):
+    from data_sheets_schema.schema_cache import forget
+    spec, _, _ = _validated(recorder_case)
+    record = yaml.safe_load(spec.provenance_path.read_text(encoding="utf-8"))
+    record["validation"]["artifacts"] = {"full": "a path, not an entry"}
+    spec.provenance_path.write_text(yaml.safe_dump(record, sort_keys=False), encoding="utf-8")
+    forget(spec.provenance_path)
+    assert _status(spec) != runs.VALID
+
+
+@pytest.mark.parametrize("runtime", ["Gemini CLI", "Claude  Code", "claude code"])
+def test_version_1_is_refused_on_a_runtime_the_code_does_not_know(recorder_case, runtime):
+    spec, _, _ = recorder_case()
+    with pytest.raises(ValueError, match="requires the complete recorder line"):
+        replace(spec, runtime=runtime, complete_recorder_line=False, prompt_text_env=False)

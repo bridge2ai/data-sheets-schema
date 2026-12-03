@@ -1,6 +1,9 @@
 {
   "class_identifier_count": 1493,
   "complete": true,
+  "deprecated_predicate_spellings": [
+    "owl:deprecated"
+  ],
   "embedded_metadata": [
     {
       "ontology": "http://edamontology.org",

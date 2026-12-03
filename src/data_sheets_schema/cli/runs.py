@@ -1415,7 +1415,7 @@ def validate_cmd(method, project, label, recheck, dry_run):
             # of carrying a verdict about bytes that no longer exist, and it keeps the
             # term result a version 1 run is judged on as well.
             data["validation"] = revalidation_block(spec, problems, data, recorded_by="d4d runs validate",
-                                                    record_path=rec)
+                                                    record_path=rec, identity=(p, m, l))
             problems = data["validation"].get("problems") or []
         icon = "✓" if not problems else "❌"
         click.echo(f"   {icon} {p:9} {l}")
@@ -1733,7 +1733,7 @@ def select_cmd(method, project, config, allow_unverified, execute, ignore_review
     method = method or resolve_method(config, project)
     import yaml as _yaml
     from data_sheets_schema.runs import (
-        CONCAT_DIR, INVALID, UNVERIFIED, VALID, is_complete, validation_status)
+        CONCAT_DIR, INVALID, UNVERIFIED, VALID, is_complete, term_state, validation_status)
     from data_sheets_schema.provenance import ProvenanceRecord, record_path_for
 
     base_dir = _corpus_path(CONCAT_DIR) / method
@@ -1783,6 +1783,12 @@ def select_cmd(method, project, config, allow_unverified, execute, ignore_review
         # have excluded a perfectly good record.
         ok, detail = _selection_live_validation(record, loaded, score_policy)
         live = VALID if ok else INVALID
+        # The live check covers the structure. A run that selected the term check is judged on
+        # its recorded term result too, about the files as they are now.
+        terms = term_state(method, label, project, _corpus_path(CONCAT_DIR))
+        if terms not in (None, "pass"):
+            live = INVALID if terms == "fail" else UNVERIFIED
+            detail = f"{detail}; terms {terms}"
         recorded = validation_status(method, label, project, _corpus_path(CONCAT_DIR))
         candidates.append((label, record, live, slots, recorded, detail))
 
