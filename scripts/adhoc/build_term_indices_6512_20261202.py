@@ -140,12 +140,17 @@ def build_index(source_id, database):
                 malformed.add(iri)
                 continue
             identifiers.add(local)
-        # The deprecation property under every spelling the database uses for it:
-        # the usual compact one, or the full IRI with or without angle brackets.
+        # The deprecation property under every spelling this database could use for it: the
+        # usual compact one, the full IRI with or without angle brackets, and any prefix whose
+        # base begins the IRI. `expand` refuses a spelling whose prefix is ambiguous.
+        spellings = {"owl:deprecated", OWL_DEPRECATED, "<" + OWL_DEPRECATED + ">"}
+        spellings.update(prefix + ":" + OWL_DEPRECATED[len(base):]
+                         for prefix, bases in prefixes.items() for base in bases
+                         if OWL_DEPRECATED.startswith(base))
         deprecated_predicates = sorted(
-            predicate for (predicate,) in connection.execute(
-                "SELECT DISTINCT predicate FROM statements WHERE predicate LIKE '%deprecated%'")
-            if predicate == "owl:deprecated" or expand(predicate, prefixes) == OWL_DEPRECATED)
+            spelling for spelling in spellings
+            if connection.execute("SELECT 1 FROM statements WHERE predicate = ? LIMIT 1", (spelling,)).fetchone()
+            and (spelling == "owl:deprecated" or expand(spelling, prefixes) == OWL_DEPRECATED))
         obsolete = set()
         for predicate in deprecated_predicates:
             for identifier, value in connection.execute(

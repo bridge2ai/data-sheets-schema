@@ -175,3 +175,42 @@ def test_a_completed_api_run_still_resumes_clean_after_its_verdict_is_rewritten(
     assert _verdict(spec)["term_conformance"] == before and _status(spec) == runs.VALID
     again = api.execute(replace(spec), client=client)
     assert again["already_complete"] is True and not again["validation_problems"], again["validation_problems"]
+
+
+def _copied_into_the_corpus(recorder_case, tmp_path):
+    """A run recorded with a folder of its own, then copied to where the corpus commands look."""
+    spec, command, env = recorder_case(out_dir=tmp_path / "custom")
+    result, _ = _record(spec, command, env)
+    assert result.exit_code == 0, result.output
+    places = {name: spec.output_root / directory / spec.label / (spec.project + suffix) for name, directory, suffix in (
+        ("full", spec.method, "_d4d.yaml"), ("core", spec.method + "_core", "_d4d_core.yaml"),
+        ("provenance", spec.method + "_core", "_provenance.yaml"), ("report", spec.method + "_core", "_reconciliation.md"))}
+    sources = {"full": spec.full_path, "core": spec.core_path, "provenance": spec.provenance_path,
+               "report": spec.report_path}
+    for name, destination in places.items():
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(sources[name].read_bytes())
+    return spec, places
+
+
+@pytest.mark.parametrize("command", REWRITERS)
+def test_a_copied_run_is_judged_with_the_run_it_came_from(recorder_case, tmp_path, command):
+    spec, places = _copied_into_the_corpus(recorder_case, tmp_path)
+    assert _run(spec, *command).exit_code == 0
+    copied = yaml.safe_load(places["provenance"].read_text(encoding="utf-8"))["validation"]
+    assert copied["passed"] is True and _status(spec) == runs.VALID
+    # The run's own file is edited: the term result no longer describes the output it selected.
+    spec.full_path.write_text(spec.full_path.read_text().replace("GO:0008150", "GO:9999999"))
+    assert _status(spec) == runs.STALE
+    _run(spec, *command)
+    after = yaml.safe_load(places["provenance"].read_text(encoding="utf-8"))["validation"]
+    assert after["passed"] is False and after["term_conformance"]["status"] == "unverified"
+    assert _status(spec) != runs.VALID
+
+
+def test_a_copied_run_whose_original_is_gone_is_not_valid(recorder_case, tmp_path):
+    spec, places = _copied_into_the_corpus(recorder_case, tmp_path)
+    _run(spec, "runs", "validate", "--recheck")
+    assert _status(spec) == runs.VALID
+    spec.full_path.unlink()
+    assert _status(spec) == runs.UNVERIFIED

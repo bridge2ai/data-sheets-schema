@@ -4947,7 +4947,8 @@ TERM_PROBLEM = {"artifact": "full/core", "error": "term conformance did not pass
 
 
 def revalidation_block(spec: RunSpec | ValidationInputs, problems: list[dict[str, str]],
-                       record: dict[str, Any], *, recorded_by: str) -> dict[str, Any]:
+                       record: dict[str, Any], *, recorded_by: str,
+                       record_path: Path) -> dict[str, Any]:
     """A fresh validation verdict for a record that exists.
 
     The commands that rewrite a record's `validation` re-run the structural check only.
@@ -4960,21 +4961,13 @@ def revalidation_block(spec: RunSpec | ValidationInputs, problems: list[dict[str
 
     RunSpec precondition: The caller has selected the saved record and its two artifacts.
     """
-    from .term_conformance import result_state, selects_check
+    from .term_conformance import record_state, selects_check
     held = record.get("validation")
     block = validation_block(spec, problems, recorded_by=recorded_by, prior=held)
     result = held.get("term_conformance") if isinstance(held, dict) else None
     if result is None and not selects_check(record):
         return block
-    paths = {"full": spec.full_path, "core": spec.core_path}
-
-    def current(kind, digest):
-        try:
-            return hashlib.sha256(Path(paths[kind]).read_bytes()).hexdigest() == digest
-        except OSError:
-            return None
-
-    state = result_state(result, current)
+    state = record_state(record, block["artifacts"], record_path)
     if state not in ("pass", "fail"):
         result = {"version": 1, "checked": False, "passed": False, "status": "unverified",
                   "reason": {"stale": "the recorded term result is about other bytes"}.get(

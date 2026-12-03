@@ -1554,7 +1554,8 @@ def _recheck_one(method: str, label: str, project: str, execute: bool, gated: bo
     # `prior` makes the write keep whichever algorithm that block recorded
     # (#1190 round 4, M1) — in `validation_block` itself since round 5, so
     # every caller that rewrites an existing block gets it.
-    block = revalidation_block(spec, problems, data, recorded_by="d4d provenance recheck-validation")
+    block = revalidation_block(spec, problems, data, recorded_by="d4d provenance recheck-validation",
+                               record_path=path)
     from data_sheets_schema.canary import duplicate_key_count
     click.echo(f"{tag}: passed {prior.get('passed')} → {block['passed']}; "
                f"duplicate keys {duplicate_key_count(prior) if 'duplicate_keys' in prior else 'unmeasured'} → "

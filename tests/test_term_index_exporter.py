@@ -143,3 +143,22 @@ def test_deprecation_written_as_a_full_iri_is_still_obsolete(database, spelling)
     index, receipt = exporter.build_index("edam-data", database)
     assert index["identifiers"] == ["0006", "0007"] and index["obsolete_identifiers"] == ["0007"]
     assert receipt["deprecated_predicate_spellings"] == [spelling]
+
+
+def test_deprecation_under_a_prefix_that_expands_to_it_is_still_obsolete(database):
+    """The spelling need not contain the word: any prefix may expand to the property."""
+    with sqlite3.connect(database) as connection:
+        connection.execute("INSERT INTO prefix VALUES (?, ?)", ("retirement", "http://www.w3.org/2002/07/owl#depre"))
+        connection.execute("UPDATE statements SET predicate = 'retirement:cated' WHERE predicate = 'owl:deprecated'")
+    index, receipt = exporter.build_index("edam-data", database)
+    assert index["obsolete_identifiers"] == ["0007"]
+    assert receipt["deprecated_predicate_spellings"] == ["retirement:cated"]
+
+
+def test_an_ambiguous_deprecation_prefix_is_refused(database):
+    with sqlite3.connect(database) as connection:
+        connection.executemany("INSERT INTO prefix VALUES (?, ?)", [
+            ("retirement", "http://www.w3.org/2002/07/owl#depre"), ("retirement", "https://example.test/other/")])
+        connection.execute("UPDATE statements SET predicate = 'retirement:cated' WHERE predicate = 'owl:deprecated'")
+    with pytest.raises(ValueError, match="ambiguous prefix"):
+        exporter.build_index("edam-data", database)

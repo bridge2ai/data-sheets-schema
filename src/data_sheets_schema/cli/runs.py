@@ -1414,7 +1414,8 @@ def validate_cmd(method, project, label, recheck, dry_run):
             # artifacts' hashes so a record edited afterwards reports STALE instead
             # of carrying a verdict about bytes that no longer exist, and it keeps the
             # term result a version 1 run is judged on as well.
-            data["validation"] = revalidation_block(spec, problems, data, recorded_by="d4d runs validate")
+            data["validation"] = revalidation_block(spec, problems, data, recorded_by="d4d runs validate",
+                                                    record_path=rec)
             problems = data["validation"].get("problems") or []
         icon = "✓" if not problems else "❌"
         click.echo(f"   {icon} {p:9} {l}")

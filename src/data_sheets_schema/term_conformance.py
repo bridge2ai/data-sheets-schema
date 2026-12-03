@@ -270,12 +270,17 @@ def preflight_policy(*, policy_capture, profile_name, vocabulary_raw, schemas):
     return capture
 
 
-def selects_check(record):
-    """Whether a provenance record's saved specification selects the term check."""
+def _saved_specification(record):
+    """The rendering specification a provenance record holds, or an empty mapping."""
     node = record
     for key in ('prompts', 'request', 'spec'):
         node = node.get(key) if type(node) is dict else None
-    return type(node) is dict and node.get('term_conformance_version') == VERSION
+    return node if type(node) is dict else {}
+
+
+def selects_check(record):
+    """Whether a provenance record's saved specification selects the term check."""
+    return _saved_specification(record).get('term_conformance_version') == VERSION
 
 
 def result_state(result, current):
@@ -302,6 +307,29 @@ def result_state(result, current):
     passed = result.get('passed') is True and result.get('status') in ('pass', 'not_applicable')
     return 'pass' if passed else 'fail'
 
+
+def record_state(record, artifacts, path):
+    """What a provenance record's term result says about the files as they are now.
+
+    The result counts only while two pairs of files hold the bytes that were checked: the
+    ones the saved specification selected, and the ones the record's verdict covers
+    (`artifacts`). A copy of a run is judged against the run it came from, so neither an
+    edited original nor an edited copy is covered by the result of the other. `path` is the
+    record's own location, which anchors the relative paths.
+    """
+    from .provenance import verify_entry
+    verdict = record.get('validation') if type(record) is dict else None
+    selected = _saved_specification(record).get('term_conformance_artifacts')
+
+    def current(kind, digest):
+        answers = []
+        for entry in (artifacts, selected):
+            entry = entry.get(kind) if type(entry) is dict else None
+            where = entry.get('path') if type(entry) is dict else entry
+            answers.append(verify_entry({'path': where, 'sha256': digest}, record=path))
+        return False if False in answers else (None if None in answers else True)
+
+    return result_state(verdict.get('term_conformance') if type(verdict) is dict else None, current)
 
 def _reportable(value):
     """A record value as a report can hold it: itself where JSON can, else its type and text.

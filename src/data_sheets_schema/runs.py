@@ -401,11 +401,9 @@ def validation_status(method: str, label: str, project: str,
     # A run that selected the term check is not valid without it: a passing
     # structural verdict says nothing about the terms, and the commands that
     # rewrite a verdict re-run only the structure (review of PR 6519).
-    from data_sheets_schema.term_conformance import result_state, selects_check
+    from data_sheets_schema.term_conformance import record_state, selects_check
     if selects_check(data):
-        entries = artifacts if isinstance(artifacts, dict) else {}
-        state = result_state(v.get("term_conformance"), lambda kind, digest: verify_entry(
-            {"path": (entries.get(kind) or {}).get("path"), "sha256": digest}, record=rec))
+        state = record_state(data, artifacts, rec)
         return {"pass": VALID, "fail": INVALID, "stale": STALE}.get(state, UNVERIFIED)
     return VALID
 
