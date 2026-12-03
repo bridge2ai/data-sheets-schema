@@ -135,7 +135,10 @@ because the core is a projection, and the pair checker is the proof. What
 remains for judgment is the semantic review of related content (the
 checker's `semantic-review-required` warning and the unprompted count,
 dialect and release-scope reviews the playbook names), written as rows of
-the report's `## Semantic review` section.
+the report's `## Semantic review` section. Re-derive the core without the
+completion header flag during initial checks and stamp the Phase 4 completion
+header only in Step 3 after pair, grounding, and validation checks pass and
+before reporting.
 
 ## Runtime-Specific Controls
 
