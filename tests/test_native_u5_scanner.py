@@ -164,9 +164,7 @@ def test_v3_preparer_manifest_field_and_fresh_checks_are_exact(tmp_path, produce
     prefix, source, suffix = _producer_source(path, producer)
     assert source.count(before.encode()) == 1
     path.write_bytes(prefix + source.replace(before.encode(), after.encode(), 1) + suffix)
-    # A changed helper rejects the complete term-enabled family, so the
-    # historical-template fallback may refuse its entry producer first (#6522).
-    with pytest.raises(scan.ConfigError, match=r'unsupported v2 render producer: (?:prepare|_prepare)'):
+    with pytest.raises(scan.ConfigError, match='unsupported v2 render producer: ' + producer):
         scan.derive_native_shared_route(root, scan._tree(root / RUNNER))
 
 

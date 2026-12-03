@@ -132,10 +132,10 @@ API completion runs this check after structural repair, records it under
 It does not launch an extra paid repair call for term failures. Completed-run
 resume recomputes the check and compares the saved term evidence. Registered
 agentic provenance recording writes rejected-attempt evidence and exits
-nonzero on invalid/unverified terms. Native schema gates include the term
-verdict under the existing schema gate rather than adding a gate name.
-Native preparation currently accepts the term axis through its programmatic
-interface. The existing `render-native-shared` CLI still selects version 0.
+nonzero on invalid/unverified terms. The native arm does not carry this axis:
+a run specification that selects native shared generation together with
+version 1 is refused when it is constructed, and native runs stay on
+version 0 (issue 6534).
 
 The dated term-aware release successors require explicit authority selection,
 preflight, retained policy resources, and a fresh saved-spec report before a

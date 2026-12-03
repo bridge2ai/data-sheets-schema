@@ -9,6 +9,27 @@ version 1 authority selection and full/core identity checking. Version 0 keeps
 historical behavior. No provider generation or schema semantic migration was
 performed to produce this evidence.
 
+## State after 2026-12-03
+
+The work was taken over by another session at head `b16c5cd52`. CI on that
+head (run 46961215650) ended with 28 failures, 27 of them from the native part
+of this change. That part was taken out in the commit that follows and is
+recorded in issue 6534:
+
+- the three native modules, the specificity scanner and its skill file are as
+  on main again;
+- a run specification that selects native shared generation together with
+  version 1 is refused when it is constructed;
+- the closed roster of run-specification fields classifies the eight term fields.
+
+What is said below about the finite native specificity contract, the four
+scanner runs, the six comparisons and the compact successor ledger applies to
+`b16c5cd52` only; those files are in that commit. The D128 ledger of this
+change is rebuilt after pull request 6510 is on main. Issues 6513, 6517, 6522
+and 6523 concern the native part and are no longer closed by this change.
+
+## Evidence at `b16c5cd52`
+
 Independent read-only review produced issues 6513 through 6518. The fixes cover
 native schema restoration, shared manifest restoration, registry-only preflight
 coverage, continuation rechecks, the finite native specificity contract, and
@@ -29,7 +50,7 @@ The whole-audit canary also passed. The historical native contract group had
 test-only correction, and all six affected rejection cases then passed.
 
 The four immutable scanner runs and six complete ordered-array comparison legs
-have received independent review. [The review record](specificity-review.md)
+have received independent review. The review record (`specificity-review.md` in this directory at commit `b16c5cd52`)
 pins the complete evidence and describes the finite source-location changes.
 The frozen baseline, active approval, and nine historical violation objects
 remain unchanged. The compact successor is selected only after that review;

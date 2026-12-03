@@ -4691,7 +4691,8 @@ def _bind_term_conformance(spec):
 
     RunSpec boundary: validated-caller
     RunSpec precondition: RunSpec.__post_init__ has selected the profile and
-    captured any shared/native authority; no execution is admitted here.
+    captured any shared authority; no execution is admitted here. Native shared
+    generation is refused with version 1 (issue 6534).
     """
     if type(spec.term_conformance_version) is not int or spec.term_conformance_version not in (0, 1):
         raise ValueError("term_conformance_version must be exact integer 0 or 1")
@@ -4699,6 +4700,9 @@ def _bind_term_conformance(spec):
         _term_conformance_metadata(spec)
         spec._term_conformance_binding = b"{}"
         return
+    if spec.native_shared_generation_version:
+        # The native preparers and the native schema gate do not carry this axis (issue 6534).
+        raise ValueError("term conformance version 1 is not available with native shared generation")
     from .term_conformance import capture_policy, preflight_policy
     policy = spec.term_conformance_policy
     if (type(policy) is not dict or set(policy) != {"path", "sha256"}
@@ -4712,23 +4716,7 @@ def _bind_term_conformance(spec):
         sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     snapshots = None
     selected_vocabulary = None
-    selected_schema_pins = None
-    if spec.native_shared_generation_version:
-        from .native_shared_contract import parse_selection
-        selected = parse_selection(spec.native_shared_generation_registration.encode("utf-8"))["inputs"]
-        selected_schema_pins = {kind: [{key: row[key] for key in ("name", "bytes", "sha256")}
-            for row in selected[kind + "_schema"]["sources"]] for kind in ("full", "core")}
-        if spec._replay_only:
-            from .schema_snapshot import capture_schema
-            snapshots = tuple(capture_schema(Path(selected[kind + "_schema"]["root"]), strict=True)
-                              for kind in ("full", "core"))
-        else:
-            from .native_shared_receipts import schema_snapshot
-            capture = spec._native_shared_generation_capture
-            snapshots = tuple(schema_snapshot(capture, kind) for kind in ("full", "core"))
-            pin = selected["profile"]["vocabulary"]
-            selected_vocabulary = capture.raw(pin["path"]) if pin is not None else b""
-    elif spec.shared_generation_version:
+    if spec.shared_generation_version:
         from .shared_generation import capture
         captured = capture(spec)
         snapshots = (captured.full_schema, captured.core_schema)
@@ -4753,16 +4741,8 @@ def _bind_term_conformance(spec):
     vocabulary_raw = vocabulary["raw"].encode("utf-8")
     if selected_vocabulary is not None and vocabulary_raw != selected_vocabulary:
         raise ValueError("term conformance vocabulary differs from selected profile authority")
-    if spec.native_shared_generation_version:
-        pin = selected["profile"]["vocabulary"]
-        if ((pin is None and vocabulary_raw) or (pin is not None and
-                (pin["sha256"] != vocabulary["sha256"] or pin["bytes"] != len(vocabulary_raw)))):
-            raise ValueError("term conformance vocabulary differs from captured native selection")
-    actual_schemas = ({kind: _term_schema_identity(snapshot)
+    actual_schemas = {kind: _term_schema_identity(snapshot)
                       for kind, snapshot in zip(("full", "core"), snapshots)}
-                     if snapshots is not None else selected_schema_pins)
-    if selected_schema_pins is not None and actual_schemas != selected_schema_pins:
-        raise ValueError("term conformance schema capture differs from selected native closures")
     if spec.term_conformance_schemas is None and not spec._replay_only:
         spec.term_conformance_schemas = actual_schemas
     if spec.term_conformance_schemas != actual_schemas:
@@ -4810,7 +4790,7 @@ def term_conformance_check(spec):
 
     RunSpec boundary: validated-caller
     RunSpec precondition: The API completion or registered recorder caller has
-    validated its selected spec; native gates supply captured records separately.
+    validated its selected spec.
     """
     selected = _term_conformance_metadata(spec)
     if not selected:

@@ -3,19 +3,13 @@ from copy import deepcopy
 from dataclasses import replace
 import hashlib
 import json
-from pathlib import Path
 
 import pytest
 import yaml
 
 from data_sheets_schema import api_runner as api
-from data_sheets_schema import native_shared_schema_gates as native_gates
-from data_sheets_schema import native_shared_selection
-from data_sheets_schema import term_conformance as terms
-from data_sheets_schema.native_shared_receipts import schema_snapshot
-from data_sheets_schema.schema_snapshot import capture_schema
-from tests.test_native_shared_selection import declaration, pin, save
 from tests.test_native_shared_render import native_spec
+from tests.test_native_shared_selection import declaration  # noqa: F401  (a fixture that native_spec requests)
 from tests.test_generation_manifest_identity import external
 
 
@@ -140,34 +134,6 @@ def test_downgrade_after_selection_refuses_before_startup(tmp_path, monkeypatch)
         api.execute(spec)
 
 
-def test_native_schema_gate_enforces_terms_using_captured_pair(declaration, tmp_path, monkeypatch):
-    policy = term_authority(tmp_path, monkeypatch)
-    for kind, cls in [('full', 'Dataset'), ('core', 'CoreDataset')]:
-        snapshot = capture_schema(tmp_path / (kind + '.yaml'), strict=True)
-        declaration['inputs'][kind + '_schema'] = {'root': str(snapshot.sources[0][1]),
-            'root_class': cls, 'sources': [{'name': name, **pin(path, raw)}
-                                        for name, path, raw in snapshot.sources]}
-    save(declaration)
-    captured = native_shared_selection.capture(declaration['registration_path'])
-    capture = terms.capture_policy(Path(policy['path']), policy['sha256'], profile_name='neutral')
-    metadata = {'term_conformance_version': 1, 'term_conformance_policy': policy,
-                'term_conformance_vocabulary': {'raw': '', 'sha256': hashlib.sha256(b'').hexdigest()},
-                'term_conformance_schemas': {kind: api._term_schema_identity(schema_snapshot(captured, kind))
-                                             for kind in ('full', 'core')}}
-    full = b'id: example:1\ninstances: [{term: EX:known}]\n'
-    core = b'id: example:1\ninstances: [{term: EX:missing}]\n'
-    assert native_gates.check_schemas(captured, full, core) == {'passed': True, 'problems': []}
-    result = native_gates.check_schemas(captured, full, core,
-        term_conformance=metadata, term_policy_capture=capture)
-    assert result['checked'] is True and result['passed'] is False
-    assert result['term_conformance']['records']['core']['counts']['invalid'] == 1
-    altered = deepcopy(metadata)
-    altered['term_conformance_vocabulary']['sha256'] = '0' * 64
-    with pytest.raises(ValueError, match='vocabulary'):
-        native_gates.check_schemas(captured, full, core,
-            term_conformance=altered, term_policy_capture=capture)
-
-
 def test_cli_opt_in_requires_policy_and_hash_before_planning(tmp_path, monkeypatch):
     from click.testing import CliRunner
     from data_sheets_schema.cli.api import plan_cmd
@@ -180,39 +146,20 @@ def test_cli_opt_in_requires_policy_and_hash_before_planning(tmp_path, monkeypat
     assert 'policy and its expected SHA256' in result.output
 
 
-def test_native_replay_has_pinned_schemas_for_final_recorder(native_spec, tmp_path, monkeypatch):
-    from data_sheets_schema import native_shared_contract as contract
-    from data_sheets_schema import corpus
-    monkeypatch.setattr(corpus, 'root', lambda *args: tmp_path.resolve())
-    policy = term_authority(tmp_path, monkeypatch)
-    document = native_spec._native_shared_generation_capture.document()
-    for kind, cls in [('full', 'Dataset'), ('core', 'CoreDataset')]:
-        snapshot = capture_schema(tmp_path / (kind + '.yaml'), strict=True)
-        document['inputs'][kind + '_schema'] = {'root': str(snapshot.sources[0][1]),
-            'root_class': cls, 'sources': [{'name': name, **pin(path, raw)}
-                                        for name, path, raw in snapshot.sources]}
-    save(document)
-    spec = replace(native_spec,
-        native_shared_generation_registration=contract.canonical(document).decode('utf-8'),
-        term_conformance_version=1, term_conformance_policy=policy)
-    spec._native_shared_runtime_capture = native_spec._native_shared_runtime_capture
-    spec._native_shared_max_draft_checks = native_spec._native_shared_max_draft_checks
-    assert spec.full_path.is_relative_to(tmp_path) and spec.core_path.is_relative_to(tmp_path)
-    write_pair(spec)
-    recorded = spec.render_spec()
-    # This explicit new check needs retained schemas/policy, not fresh source
-    # bundle capture; historical native replay remains independent of live inputs.
-    Path(document['inputs']['bundle']['path']).write_text('changed source after rendering')
-    restored = api.RunSpec.from_render_spec(recorded, project=spec.project,
-                                          method=spec.method, label=spec.label)
-    assert restored.render_spec() == recorded
-    result = api.term_conformance_check(restored)
-    assert result['checked'] is True and result['passed'] is True
-    assert result['counts']['valid'] == 2
-    (tmp_path / 'core.yaml').write_text((tmp_path / 'core.yaml').read_text() + '\n# changed closure\n')
-    with pytest.raises(ValueError, match='schema capture differs'):
-        api.RunSpec.from_render_spec(recorded, project=spec.project,
-                                    method=spec.method, label=spec.label)
+def test_native_shared_generation_refuses_version_1(native_spec, tmp_path):
+    """The native preparers and the native schema gate do not carry the axis (issue 6534)."""
+    policy = {'path': str(tmp_path / 'term-policy.json'), 'sha256': '0' * 64}
+    with pytest.raises(ValueError, match='not available with native shared generation'):
+        replace(native_spec, term_conformance_version=1, term_conformance_policy=policy)
+    recorded = native_spec.render_spec()
+    assert not any(key.startswith('term_conformance') for key in recorded)
+    claimed = dict(recorded, term_conformance_version=1, term_conformance_policy=policy,
+        term_conformance_vocabulary={'raw': '', 'sha256': hashlib.sha256(b'').hexdigest()},
+        term_conformance_schemas={'full': [], 'core': []},
+        term_conformance_artifacts={'full': str(native_spec.full_path), 'core': str(native_spec.core_path)})
+    with pytest.raises(ValueError, match='not available with native shared generation'):
+        api.RunSpec.from_render_spec(claimed, project=native_spec.project,
+                                     method=native_spec.method, label=native_spec.label)
 
 
 def test_shared_replay_restores_manifest_before_term_authority(external, tmp_path, monkeypatch):

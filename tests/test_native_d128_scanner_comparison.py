@@ -17,7 +17,6 @@ import pytest
 from scripts.adhoc import native_u5_inputs_20261108 as inputs
 from scripts.adhoc import compare_pr6302_d128_successor_20261122 as successor
 from scripts.adhoc import compare_pr6325_d128_successor_20261124 as successor_pr6325
-from scripts.adhoc import review_term_conformance_specificity_6517_20261202 as successor_terms
 from tests.test_native_u5_scanner_comparison import require_scanner_inventory
 
 
@@ -36,9 +35,6 @@ SUCCESSOR_SHA256 = '0d5a59ec6ad085be920c7d742315cfcaf56b6fd1c9ea36a3d14f60f2bc7b
 PR6325_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6325_successor.json')
 # Filled only after independent review of the complete PR6325 successor ledger.
 PR6325_SUCCESSOR_SHA256 = 'c42a5bd39765bf511de20720f110424978b8fa1d5006caa7896abf4816eb842c'
-# Remains inactive until the complete new ledger receives independent review.
-TERM_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_term_conformance_successor.json')
-TERM_SUCCESSOR_SHA256 = '90cf40cbf7645fee5e4fcd1de8ae6d543645037ad44a57c9fe07f6a8e87fa053'
 
 
 def encoded(value):
@@ -172,13 +168,6 @@ def test_d128_final_composition_has_only_the_finite_approved_scanner_differences
         approved = successor_pr6325.require_successor(PR6325_SUCCESSOR_FIXTURE.read_bytes(),
                                                       PR6325_SUCCESSOR_SHA256, approval(), chained_after)
         active_fixture_sha = PR6325_SUCCESSOR_SHA256
-    term_approved = None
-    if TERM_SUCCESSOR_SHA256 is not None:
-        require(PR6325_SUCCESSOR_SHA256 == successor_terms.ACTIVE_SHA,
-                'the term successor must follow the exact PR6325 successor')
-        term_approved = successor_terms.require_successor(TERM_SUCCESSOR_FIXTURE.read_bytes(),
-            TERM_SUCCESSOR_SHA256, approval(), approved)
-        active_fixture_sha = TERM_SUCCESSOR_SHA256
     candidate_head = inputs.git('rev-parse', '--verify', 'HEAD^{commit}').decode().strip()
     exports = tmp_path / 'exports'
     exports.mkdir()
@@ -200,8 +189,7 @@ def test_d128_final_composition_has_only_the_finite_approved_scanner_differences
     tool = candidate / SKILL / 'scan.py'
     names = inputs.git('ls-tree', '-r', '--name-only', candidate_head, '--', SKILL).decode().splitlines()
     assets = {name: hashlib.sha256((candidate / name).read_bytes()).hexdigest() for name in names}
-    selected_approval = term_approved if term_approved is not None else approved
-    require(assets == selected_approval['tool_assets_sha256'], 'D128 requires the exact approved scanner assets')
+    require(assets == approved['tool_assets_sha256'], 'D128 requires the exact approved scanner assets')
     evidence = dict(decision=('D128' if SUCCESSOR_SHA256 is None else 'PR6302_D128_SUCCESSOR'
                               if PR6325_SUCCESSOR_SHA256 is None else 'PR6325_D128_SUCCESSOR'),
                     baseline=BASELINE, candidate=candidate_head,
@@ -209,9 +197,6 @@ def test_d128_final_composition_has_only_the_finite_approved_scanner_differences
                     approval_fixture_sha256=active_fixture_sha,
                     historical_approval_fixture_sha256=FIXTURE_SHA256,
                     runs={}, status='incomplete')
-    if term_approved is not None:
-        evidence.update(decision='TERM_CONFORMANCE_D128_SUCCESSOR',
-            approved_reference_candidate=term_approved['reference_candidate']['commit'])
     try:
         arrays = {}
         for name in ('before', 'after'):
@@ -219,15 +204,10 @@ def test_d128_final_composition_has_only_the_finite_approved_scanner_differences
             run = scan(source, manifest, tool, assets, tmp_path / name)
             evidence['runs'][name] = {key: value for key, value in run.items() if key != 'arrays'}
             arrays[name] = complete_arrays(run)
-        # The old chain still checks precisely its own approved arrays. The
-        # optional successor independently binds those occurrences to the
-        # actual candidate; it never rewrites an old decision or its stop rule.
-        old_after = (successor_terms.require_delta_on_arrays(term_approved, approved,
-                     arrays['before'], arrays['after']) if term_approved is not None else arrays['after'])
-        require_approved_arrays(arrays['before'], old_after, approved)
+        require_approved_arrays(arrays['before'], arrays['after'], approved)
         if chained_after is not None:
             # The chained delta is bound to these two scans, not taken as declared.
-            successor_pr6325.require_delta_on_arrays(approved, chained_after, arrays['before'], old_after)
+            successor_pr6325.require_delta_on_arrays(approved, chained_after, arrays['before'], arrays['after'])
         for source, manifest, label in selected.values():
             inputs.checked_scanner_input(label, manifest['commit'])
         require(inputs.git('rev-parse', '--verify', 'HEAD^{commit}').decode().strip() == candidate_head,

@@ -5,8 +5,6 @@ full/core schema closures and immutable final bytes, with no path fallback.
 """
 from __future__ import annotations
 
-import hashlib
-
 from linkml.validator import Validator
 from linkml.validator.plugins import JsonschemaValidationPlugin
 
@@ -22,7 +20,7 @@ def _records(selection, full_raw, core_raw):
                  for kind, raw in (('full', full_raw), ('core', core_raw)))
 
 
-def check_schemas(selection, full_raw, core_raw, *, term_conformance=None, term_policy_capture=None):
+def check_schemas(selection, full_raw, core_raw):
     """Run the closed LinkML validator against each captured schema closure.
 
     Unusable input raises; valid mappings that violate the selected schema
@@ -39,34 +37,7 @@ def check_schemas(selection, full_raw, core_raw, *, term_conformance=None, term_
             validator = Validator(view.schema, validation_plugins=[JsonschemaValidationPlugin(closed=True)])
             problems.extend(kind + ': ' + result.message
                             for result in validator.iter_results(record, target_class=cls))
-    result = {'passed': not problems, 'problems': problems}
-    if term_conformance is not None:
-        from .term_conformance import check_pair as check_terms, policy_sha256
-        if (type(term_conformance) is not dict
-                or type(term_conformance.get('term_conformance_version')) is not int
-                or term_conformance['term_conformance_version'] != 1):
-            raise ValueError('native term conformance requires explicit version 1')
-        if policy_sha256(term_policy_capture) != term_conformance['term_conformance_policy']['sha256']:
-            raise ValueError('term policy capture differs from the selected native policy')
-        inputs = selection.document()['inputs']
-        pin = inputs['profile']['vocabulary']
-        vocabulary_raw = selection.raw(pin['path']) if pin is not None else b''
-        if term_conformance.get('term_conformance_vocabulary') != {
-                'raw': vocabulary_raw.decode('utf-8'), 'sha256': hashlib.sha256(vocabulary_raw).hexdigest()}:
-            raise ValueError('term vocabulary differs from immutable native selection')
-        schemas = tuple(schema_snapshot(selection, kind) for kind in ('full', 'core'))
-        identities = {kind: [{'name': name, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
-                            for name, _path, raw in snapshot.sources]
-                      for kind, snapshot in zip(('full', 'core'), schemas)}
-        if term_conformance.get('term_conformance_schemas') != identities:
-            raise ValueError('term schema authority differs from immutable native selection')
-        terms = check_terms(full_raw, core_raw, full_schema=schemas[0], core_schema=schemas[1],
-            profile_name=inputs['profile']['name'], vocabulary_raw=vocabulary_raw or None,
-            policy_capture=term_policy_capture)
-        result.update(checked=terms.get('checked') is True,
-            passed=not problems and terms.get('checked') is True and terms.get('passed') is True,
-            term_conformance=terms)
-    return result
+    return {'passed': not problems, 'problems': problems}
 
 
 def check_pair(selection, full_raw, core_raw):
