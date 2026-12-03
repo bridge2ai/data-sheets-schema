@@ -17,6 +17,7 @@ import pytest
 from scripts.adhoc import native_u5_inputs_20261108 as inputs
 from scripts.adhoc import compare_pr6302_d128_successor_20261122 as successor
 from scripts.adhoc import compare_pr6325_d128_successor_20261124 as successor_pr6325
+from scripts.adhoc import compare_pr6510_d128_successor_20261202 as successor_pr6510
 from tests.test_native_u5_scanner_comparison import require_scanner_inventory
 
 
@@ -35,6 +36,12 @@ SUCCESSOR_SHA256 = '0d5a59ec6ad085be920c7d742315cfcaf56b6fd1c9ea36a3d14f60f2bc7b
 PR6325_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6325_successor.json')
 # Filled only after independent review of the complete PR6325 successor ledger.
 PR6325_SUCCESSOR_SHA256 = 'c42a5bd39765bf511de20720f110424978b8fa1d5006caa7896abf4816eb842c'
+# A third successor, chained after the PR6325 one (the lead's line-only rule of
+# 2026-11-24 applied to PR 6510, with the owner's go-ahead of 2026-12-02):
+# line-only relocations from PR 6510.
+PR6510_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6510_successor.json')
+# Filled only after independent review of the complete PR6510 successor ledger.
+PR6510_SUCCESSOR_SHA256 = '609a102f4ae1398759c058c67aa3049c71b3902057fbe8e2ef16266f88db2c7c'
 
 
 def encoded(value):
@@ -158,7 +165,7 @@ def scan(source, manifest, tool, assets, output):
 def test_d128_final_composition_has_only_the_finite_approved_scanner_differences(tmp_path, monkeypatch):
     approved = approval()
     active_fixture_sha = FIXTURE_SHA256
-    chained_after = None
+    chained_after, chain_helper = None, None
     if SUCCESSOR_SHA256 is not None:
         approved = successor.require_successor(SUCCESSOR_FIXTURE.read_bytes(), SUCCESSOR_SHA256, approved)
         active_fixture_sha = SUCCESSOR_SHA256
@@ -168,6 +175,14 @@ def test_d128_final_composition_has_only_the_finite_approved_scanner_differences
         approved = successor_pr6325.require_successor(PR6325_SUCCESSOR_FIXTURE.read_bytes(),
                                                       PR6325_SUCCESSOR_SHA256, approval(), chained_after)
         active_fixture_sha = PR6325_SUCCESSOR_SHA256
+        chain_helper = successor_pr6325
+    if PR6510_SUCCESSOR_SHA256 is not None:
+        require(PR6325_SUCCESSOR_SHA256 is not None, 'the PR6510 successor is chained after the PR6325 one')
+        chained_after = approved
+        approved = successor_pr6510.require_successor(PR6510_SUCCESSOR_FIXTURE.read_bytes(),
+                                                      PR6510_SUCCESSOR_SHA256, approval(), chained_after)
+        active_fixture_sha = PR6510_SUCCESSOR_SHA256
+        chain_helper = successor_pr6510
     candidate_head = inputs.git('rev-parse', '--verify', 'HEAD^{commit}').decode().strip()
     exports = tmp_path / 'exports'
     exports.mkdir()
@@ -191,7 +206,8 @@ def test_d128_final_composition_has_only_the_finite_approved_scanner_differences
     assets = {name: hashlib.sha256((candidate / name).read_bytes()).hexdigest() for name in names}
     require(assets == approved['tool_assets_sha256'], 'D128 requires the exact approved scanner assets')
     evidence = dict(decision=('D128' if SUCCESSOR_SHA256 is None else 'PR6302_D128_SUCCESSOR'
-                              if PR6325_SUCCESSOR_SHA256 is None else 'PR6325_D128_SUCCESSOR'),
+                              if PR6325_SUCCESSOR_SHA256 is None else 'PR6325_D128_SUCCESSOR'
+                              if PR6510_SUCCESSOR_SHA256 is None else 'PR6510_D128_SUCCESSOR'),
                     baseline=BASELINE, candidate=candidate_head,
                     approved_reference_candidate=approved['reference_candidate']['commit'],
                     approval_fixture_sha256=active_fixture_sha,
@@ -206,8 +222,10 @@ def test_d128_final_composition_has_only_the_finite_approved_scanner_differences
             arrays[name] = complete_arrays(run)
         require_approved_arrays(arrays['before'], arrays['after'], approved)
         if chained_after is not None:
-            # The chained delta is bound to these two scans, not taken as declared.
-            successor_pr6325.require_delta_on_arrays(approved, chained_after, arrays['before'], arrays['after'])
+            # The delta of the last successor in the chain is bound to these two scans, not
+            # taken as declared: the arrays its predecessor approved are rebuilt from the
+            # baseline scan and that predecessor's ledger.
+            chain_helper.require_delta_on_arrays(approved, chained_after, arrays['before'], arrays['after'])
         for source, manifest, label in selected.values():
             inputs.checked_scanner_input(label, manifest['commit'])
         require(inputs.git('rev-parse', '--verify', 'HEAD^{commit}').decode().strip() == candidate_head,
