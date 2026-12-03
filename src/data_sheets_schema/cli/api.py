@@ -766,6 +766,11 @@ def render_prompt_cmd(project, arm, label, condition, bundle, manifest, chunk_ma
             click.echo(f"# ⚠️  {st}: {why}", err=True)
 
     text = resolve_prompt(spec)
+    if spec.term_conformance_version and " provenance record " in text and "--render-spec" not in text:
+        # The instruction is run by hand, and a recorder line without the specification records
+        # the run with neither the term selection nor a term result, whatever runtime it names.
+        raise click.ClickException("term conformance version 1 needs a recorder line that carries the specification: "
+                                   "render with --complete-recorder-line")
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     if spec.shared_generation_version:

@@ -293,3 +293,19 @@ def test_version_1_is_refused_on_a_runtime_the_code_does_not_know(recorder_case,
     spec, _, _ = recorder_case()
     with pytest.raises(ValueError, match="requires the complete recorder line"):
         replace(spec, runtime=runtime, complete_recorder_line=False, prompt_text_env=False)
+
+
+def test_rendering_for_the_api_runtime_is_refused_with_version_1(recorder_case, tmp_path):
+    """`prompt render` prints a recorder line for an API runtime name too; it cannot carry the selection."""
+    spec, _, _ = recorder_case()
+    arguments = ["prompt", "render", "--project", spec.project, "--label", "api_like", "--condition", "generic_v9",
+                 "--method", spec.method, "--runtime", "Claude API (direct)", "--bundle", str(spec.bundle),
+                 "--manifest", str(spec.manifest), "--chunk-manifest", str(spec.chunk_manifest)]
+    version_0 = CliRunner().invoke(cli, [*arguments, "--out", str(tmp_path / "v0.md")])
+    assert version_0.exit_code == 0, version_0.output
+    version_1 = CliRunner().invoke(cli, [*arguments, "--term-conformance-version", "1",
+        "--term-conformance-policy", spec.term_conformance_policy["path"],
+        "--term-conformance-policy-sha256", spec.term_conformance_policy["sha256"],
+        "--out", str(tmp_path / "v1.md")])
+    assert version_1.exit_code != 0 and "carries the specification" in version_1.output
+    assert not (tmp_path / "v1.md").exists()

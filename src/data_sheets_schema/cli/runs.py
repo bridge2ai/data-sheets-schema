@@ -1343,6 +1343,14 @@ def validate_cmd(method, project, label, recheck, dry_run):
     populates that field once.
 
     A run with no recorded result is UNVERIFIED, never assumed valid.
+
+    \f
+
+    RunSpec boundary: validated-caller
+
+    RunSpec precondition: The command selects saved records. A saved specification is
+    restored only to check the terms of a record that selected the term check, and never
+    to execute or to generate.
     """
     import yaml as _yaml
     from data_sheets_schema.api_runner import (

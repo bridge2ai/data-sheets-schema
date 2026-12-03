@@ -1468,6 +1468,14 @@ def recheck_validation(method, label, project, every, execute):
     (#1190 round 2). A record whose verdict, artifacts or problems
     would move is named and left alone — rerun it by label to write it
     deliberately.
+
+    \f
+
+    RunSpec boundary: validated-caller
+
+    RunSpec precondition: The command selects saved records. A saved specification is
+    restored only to check the terms of a record that selected the term check, and never
+    to execute or to generate.
     """
     _require_repo_root_cwd("d4d provenance recheck-validation")
     if every:
