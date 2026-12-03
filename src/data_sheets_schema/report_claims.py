@@ -965,12 +965,12 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
     if type(instrument_version) is not int or instrument_version not in (7, 8, 9):
         raise ValueError(f"unsupported report-claims instrument version: {instrument_version}")
     if check_watermarks:
-        # Watermarks change the checks being performed, including when a
-        # caller otherwise requests historical v7. Never reuse that older
-        # instrument identity for the expanded measurement (#5226, R_V5-F5).
+        # Watermarks change the checks being performed (#5226, R_V5-F5).
         instrument_version = 9
+    if recognize_no_removals_sentinel and instrument_version < 8:
+        raise ValueError("recognize_no_removals_sentinel requires instrument_version >= 8 (#684)")
     findings: list[dict[str, str]] = []
-    claims = unnamed = core_cannot_hold = 0
+    claims = unnamed = core_cannot_hold = removal_claims = unnamed_removals = 0
     # Refused up front, not only on the row that would consult it (#993): a
     # report with no failing `both` row would otherwise check clean against
     # a core schema that could not be read.
@@ -987,9 +987,9 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
     removal_named: set[tuple[str, str]] = set()
 
     def removal(names: list[str], context: str, claim: str) -> None:
-        nonlocal claims, unnamed
+        nonlocal claims, unnamed, removal_claims, unnamed_removals
         if not names:
-            unnamed += 1
+            unnamed += 1; unnamed_removals += 1
             return
         if _ELEMENT_REMOVAL.search(claim):
             # A field removed from every entry is not the slot leaving, so
@@ -999,7 +999,7 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
             unnamed += 1
             return
         removal_named.update((n, _target(context)) for n in names)
-        claims += 1
+        claims += 1; removal_claims += 1
         where = _target(context)
         for name in names:
             # `errata[0] removed` cannot be checked by presence at index 0.
@@ -1192,7 +1192,7 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
     for row in rows:
         if row["disposition"] in ("removed", "deleted", "dropped"):
             if row["record"] == "invalid":
-                unnamed += 1
+                unnamed += 1; unnamed_removals += 1
                 continue
             removal([row["slot"]], _CONTEXT[row["record"]], row["line"])
             continue
@@ -1407,9 +1407,8 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
     if recognize_no_removals_sentinel:
         sentinel_found = has_no_removals_sentinel(text)
         extra_sentinel["no_removals_sentinel"] = sentinel_found
-        non_wm_claims = claims - (wm_block["total"] if wm_block is not None else 0)
         if sentinel_found:
-            if non_wm_claims == 0:
+            if removal_claims == 0 and unnamed_removals == 0:
                 claims += 1
             else:
                 findings.append({
@@ -1422,15 +1421,19 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
                     ),
                     "claim": "No slots were removed.",
                 })
-            if isinstance(snapshot, dict) and unrecorded:
-                for u in unrecorded:
+            if isinstance(snapshot, dict):
+                for key, before in snapshot.items():
+                    if key in _SNAPSHOT_EXEMPT or not _populated(before):
+                        continue
+                    if key in full and _populated(full.get(key)):
+                        continue
                     findings.append({
                         "kind": "false_no_removals_claim",
-                        "slot": u["slot"],
+                        "slot": key,
                         "record": "full",
                         "detail": (
                             f"report declares `No slots were removed.` under `## Claims`, "
-                            f"but `{u['slot']}` was populated in the phase-1 snapshot and "
+                            f"but `{key}` was populated in the phase-1 snapshot and "
                             "is absent from the final full record"
                         ),
                         "claim": "No slots were removed.",
@@ -1446,6 +1449,15 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
         seen.add(key)
         unique.append(f)
     extra_wm = {"watermarks": wm_block} if wm_block is not None else {}
+    base_instrument = (REPORT_CLAIMS_INSTRUMENT_V9 if instrument_version == 9
+                       else REPORT_CLAIMS_INSTRUMENT if instrument_version == 8
+                       else REPORT_CLAIMS_INSTRUMENT_V7)
+    instrument_label = (
+        f"v{instrument_version}+no-removals-sentinel (#684): recognizes `No slots were removed.` "
+        f"under `## Claims`; {base_instrument}"
+        if recognize_no_removals_sentinel
+        else base_instrument
+    )
     return {"checked": True, "findings": unique, "claims_checked": claims,
             # Named rather than dropped: a claim naming no slot in backticks
             # cannot be checked, and a reader should know how many there were.
@@ -1471,9 +1483,7 @@ def _check_report_text(text, full, core, declared, snapshot=None, dispositions_e
             "removals_unrecorded_count": len(unrecorded) if isinstance(snapshot, dict) else None,
             **extra_sentinel,
             **extra_wm,
-            "instrument": (REPORT_CLAIMS_INSTRUMENT_V9 if instrument_version == 9
-                           else REPORT_CLAIMS_INSTRUMENT if instrument_version == 8
-                           else REPORT_CLAIMS_INSTRUMENT_V7)}
+            "instrument": instrument_label}
 
 
 def _leaf_under_root(rec: Any, path: str, root_slots: set[str] | None = None) -> bool:
@@ -1632,31 +1642,47 @@ def declared_ranges_of(view) -> dict[str, dict[str, str | None]]:
 
 
 _NO_REMOVALS_SENTINEL = re.compile(r"^\s*(?:[-*]\s*)?No slots were removed\.?\s*$", re.I)
-_CLAIMS_HEADING = re.compile(r"^#{1,6}\s+Claims\s*$", re.I)
-_ANY_HEADING = re.compile(r"^#{1,6}\s+")
+_FENCE_OPEN = re.compile(r"^(`{3,}|~{3,})(.*)$")
+_MD_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 
 
 def has_no_removals_sentinel(report: Path | str) -> bool:
     """True when the report declares `No slots were removed.` under `## Claims` (#684).
 
-    Ignores fenced code blocks so quoted examples never trigger a false match.
+    Tracks matching fenced code delimiters (```` ``` ```` vs `~~~`, ignoring
+    single-line inline backtick spans) and keeps subheadings (`### ...`) inside
+    the `## Claims` section until a heading of equal or higher level closes it.
     """
     text = report.read_text(encoding="utf-8", errors="replace") if isinstance(report, Path) else str(report)
-    in_claims = False
-    in_fence = False
+    claims_level: int | None = None
+    fence_char: str | None = None
+    fence_len = 0
     for line in text.splitlines():
         stripped = line.strip()
-        if stripped.startswith("```") or stripped.startswith("~~~"):
-            in_fence = not in_fence
+        if fence_char is not None:
+            if stripped.startswith(fence_char * fence_len) and set(stripped) == {fence_char}:
+                fence_char = None
+                fence_len = 0
             continue
-        if in_fence:
-            continue
-        if _CLAIMS_HEADING.match(stripped):
-            in_claims = True
-            continue
-        if in_claims and _ANY_HEADING.match(stripped):
-            in_claims = False
-            continue
-        if in_claims and _NO_REMOVALS_SENTINEL.match(line):
+        m_fence = _FENCE_OPEN.match(stripped)
+        if m_fence:
+            marker, rest = m_fence.group(1), m_fence.group(2)
+            # CommonMark: backtick fence info strings cannot contain backticks
+            # (so ```No slots were removed.``` is an inline code span, not a fence).
+            if not (marker[0] == "`" and "`" in rest):
+                fence_char = marker[0]
+                fence_len = len(marker)
+                continue
+        m_head = _MD_HEADING.match(stripped)
+        if m_head:
+            level = len(m_head.group(1))
+            title = m_head.group(2).strip()
+            if title.lower() == "claims":
+                claims_level = level
+                continue
+            if claims_level is not None and level <= claims_level:
+                claims_level = None
+                continue
+        if claims_level is not None and _NO_REMOVALS_SENTINEL.match(line):
             return True
     return False

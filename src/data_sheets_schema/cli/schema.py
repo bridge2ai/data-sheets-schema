@@ -207,10 +207,15 @@ def digest_cmd(ctx, class_name, manifest_path, profile_name, out_path):
         selected_manifest = ctx.parent.parent.params.get("manifest")
 
     try:
-        if profile_name:
+        if profile_name is not None:
             prof = profile_named(profile_name)
         elif selected_manifest is not None:
-            prof = select_profile(None if selected_manifest == "none" else selected_manifest).profile
+            if str(selected_manifest).lower() == "none":
+                prof = select_profile(None).profile
+            else:
+                if not Path(selected_manifest).exists():
+                    raise FileNotFoundError(f"manifest not found: {selected_manifest}")
+                prof = select_profile(selected_manifest).profile
         else:
             prof = select_profile().profile
         text = schema_digest.digest_text(class_name, profile=prof)

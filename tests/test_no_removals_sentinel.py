@@ -26,16 +26,53 @@ def test_opt_in_sentinel_measures_clean_no_removal_declaration() -> None:
     assert out["no_removals_sentinel"] is True
     assert out["claims_checked"] == 1
     assert out["findings"] == []
+    assert out["instrument"].startswith("v8+no-removals-sentinel")
 
 
-def test_sentinel_ignored_outside_claims_or_inside_code_fence() -> None:
+def test_sentinel_allows_retention_dispositions_and_prose_retentions_without_false_positive() -> None:
+    """Issue #6540 P0-1: non-removal claims must not contradict `No slots were removed.`"""
+    md_disp = (
+        "## Dispositions\n\n"
+        "| Slot | Record | Disposition | Reason |\n|---|---|---|---|\n"
+        "| `notes` | both | retained | supported |\n\n"
+        "## Claims\n\nNo slots were removed.\n"
+    )
+    out_disp = rc.check_report(
+        md_disp, {"notes": "x"}, {"notes": "x"}, DECLARED, recognize_no_removals_sentinel=True
+    )
+    assert out_disp["no_removals_sentinel"] is True
+    assert out_disp["claims_checked"] == 2
+    assert out_disp["findings"] == []
+
+    md_prose = (
+        "## Phase 3\n\nThe note remains in `notes` after source review.\n\n"
+        "## Claims\n\nNo slots were removed.\n"
+    )
+    out_prose = rc.check_report(
+        md_prose, {"notes": "x"}, {"notes": "x"}, DECLARED, recognize_no_removals_sentinel=True
+    )
+    assert out_prose["no_removals_sentinel"] is True
+    assert out_prose["prose_retention_claims"] == 1
+    assert out_prose["claims_checked"] == 2
+    assert out_prose["findings"] == []
+
+
+def test_sentinel_markdown_edge_cases_fences_and_subheadings() -> None:
+    """Issue #6540 P2-1: mixed fences, inline backticks, and `###` subheadings."""
     md_other = "## Summary\n\nNo slots were removed.\n\n## Claims\n\nNothing listed.\n"
     md_fence = "## Claims\n\n```text\nNo slots were removed.\n```\n"
+    md_mixed_fence = "## Claims\n\n```markdown\n~~~\nNo slots were removed.\n```\n"
+    md_inline_backticks = "## Claims\n\n```No slots were removed.```\nNo slots were removed.\n"
+    md_subheading = "## Claims\n\n### Full record\n\nNo slots were removed.\n\n## Semantic review\n"
     assert rc.has_no_removals_sentinel(md_other) is False
     assert rc.has_no_removals_sentinel(md_fence) is False
+    assert rc.has_no_removals_sentinel(md_mixed_fence) is False
+    assert rc.has_no_removals_sentinel(md_inline_backticks) is True
+    assert rc.has_no_removals_sentinel(md_subheading) is True
 
 
-def test_sentinel_contradicting_removal_row_or_snapshot_flags_finding() -> None:
+def test_sentinel_contradicting_removal_row_or_snapshot_or_casual_prose_flags_finding() -> None:
+    """Issue #6540 P1-2: detect removal rows, unnamed removals, and casual-prose snapshot drops."""
     md_both = (
         "## Claims\n\n"
         "| Slot | Action | Reason |\n|---|---|---|\n"
@@ -47,7 +84,21 @@ def test_sentinel_contradicting_removal_row_or_snapshot_flags_finding() -> None:
     )
     assert any(f["kind"] == "false_no_removals_claim" for f in out_both["findings"])
 
-    md_snap = "## Claims\n\nNo slots were removed.\n"
+    md_unnamed = (
+        "## Claims\n\n"
+        "| Slot | Action | Reason |\n|---|---|---|\n"
+        "| unbackticked | Removed | unsupported |\n\n"
+        "No slots were removed.\n"
+    )
+    out_unnamed = rc.check_report(
+        md_unnamed, {}, {}, DECLARED, recognize_no_removals_sentinel=True
+    )
+    assert any(f["kind"] == "false_no_removals_claim" for f in out_unnamed["findings"])
+
+    md_snap = (
+        "## Phase 3 Summary\n\nDuring review we removed `keywords` from the full record.\n\n"
+        "## Claims\n\nNo slots were removed.\n"
+    )
     out_snap = rc.check_report(
         md_snap,
         {"notes": "kept"},
@@ -62,17 +113,32 @@ def test_sentinel_contradicting_removal_row_or_snapshot_flags_finding() -> None:
     )
 
 
+def test_sentinel_refuses_historical_v7_instrument() -> None:
+    """Issue #6540 P1-3: never stamp v7 instrument on sentinel-expanded check."""
+    import pytest
+
+    with pytest.raises(ValueError, match="instrument_version >= 8"):
+        rc.check_report(
+            "## Claims\n\nNo slots were removed.\n",
+            {"notes": "x"},
+            {"notes": "x"},
+            DECLARED,
+            instrument_version=7,
+            recognize_no_removals_sentinel=True,
+        )
+
+
 def test_backfill_checks_default_and_live_provenance_opt_in(monkeypatch, tmp_path) -> None:
     import inspect
     from data_sheets_schema import backfill_checks as bc
     from data_sheets_schema.cli import provenance as cli_prov
 
     sig = inspect.signature(bc.compute)
-    assert sig.parameters["recognize_no_removals_sentinel"].default is False
+    assert sig.parameters["recognize_no_removals_sentinel"].default is None
 
     seen: dict[str, object] = {}
 
-    def fake_compute(path, *, origin_prior=None, recognize_no_removals_sentinel=False):
+    def fake_compute(path, *, origin_prior=None, recognize_no_removals_sentinel=None):
         seen["path"] = path
         seen["recognize_no_removals_sentinel"] = recognize_no_removals_sentinel
         return {"report_claims": {"checked": True, "claims_checked": 1, "findings": []}}
@@ -98,9 +164,11 @@ def test_phase21_playbook_guardrails_and_closing_sequence() -> None:
         assert "raw_data_sources" in text and "atomic" in text
         assert "file_collections" in text and "media_type" in text
 
-    # Explicit required closing `runs validate` right under Provenance record heading
+    # Closing runs validate sequence: root --manifest placement, scoped runs check,
+    # and explicit carve-out for renderers 16-23 / native-shared controllers (#6540 P0-2)
     prov_head = fc.index("## Provenance record (required, per project)")
-    prov_snippet = fc[prov_head : prov_head + 900]
-    assert "runs validate" in prov_snippet
+    prov_snippet = fc[prov_head : prov_head + 1300]
+    assert "[--manifest {MANIFEST}] runs validate --method {METHOD} --project {PROJECT} --label {VERSION}" in prov_snippet
+    assert "[--manifest {MANIFEST}] runs check --strict --method {METHOD} --project {PROJECT} --label {VERSION}" in prov_snippet
+    assert "renderers 16" in prov_snippet and "native-shared" in prov_snippet
     assert "validation:" in prov_snippet
-    assert "runs check --strict" in prov_snippet

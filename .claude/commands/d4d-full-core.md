@@ -358,12 +358,12 @@ a mark a validator counts (#708, `notes/receipts_pattern_2026-08-27.md`):
    unreceipted. **Every manifest chunk gets an entry, including the last
    ones**: a chunk you read but never receipted is a chunk the validator
    counts as unreviewed, and the run fails on it.
-4. Before extracting, run `poetry run d4d schema digest --class Dataset`
+4. Before extracting, where the active command policy allows `schema digest`
+   (release/interactive sessions), run `poetry run d4d schema digest --class Dataset`
    (with `--manifest` when selected) to inspect all declared top-level slots,
-   nested classes, keys, and enums, consulting the full schema YAML for full
-   detail; only then extract into the record. Search (`grep`) only re-finds
-   receipted passages. Never build ad-hoc schema-digest scripts or scratch
-   files outside the run's directories: the registered commands are the tool.
+   nested classes, keys, and enums, consulting the full schema YAML directly
+   (and under strict native-controller rosters, read the schema directly); only
+   then extract. Never build ad-hoc schema-digest scripts outside run directories.
 5. **Before Phase 2 — not optional, and not deferred to the end of the
    run** — run `poetry run d4d receipts check --label {VERSION}
    --project {PROJECT} --strict` (under a launch instruction, run the
@@ -725,10 +725,12 @@ the repair of what the checkers find.
    import yaml
    full = yaml.safe_load(Path('<full_file>').read_text())
    core = yaml.safe_load(Path('<core_file>').read_text())
-   out = check_report(Path('<report_file>'), full, core, declared_slots(),
-                      recognize_no_removals_sentinel=True)
+   out = check_report(Path('<report_file>'), full, core, declared_slots())
    [print(f) for f in out['findings']]"
    ```
+   (Live `d4d provenance record` automatically passes `recognize_no_removals_sentinel=True`
+   so a clean `No slots were removed.` declaration under `## Claims` is counted
+   and verified under #684.)
    Findings are printed once per identifier, not once per slot that repeats
    it: one record had 19 ungrounded identifiers across 78 occurrences, and the
    number to act on is 19.
@@ -829,14 +831,20 @@ and reporting.
 After Phase 4 validates, emit a machine-readable provenance record and stamp
 its validation verdict.
 
-**Required closing sequence (do not finish after `provenance record` alone):**
+**Required closing sequence (non-controller release and interactive runs):**
 after running `provenance record` and `receipts check --write`, always run
-`runs validate --method {METHOD} --project {PROJECT} --label {VERSION}` (using
-the registered `<python> -m data_sheets_schema.cli` spelling and `--manifest`
-when selected) to write the `validation:` block into
-`{PROJECT}_provenance.yaml`, then confirm `runs check --strict` exits `0`. A
-provenance record that omits `runs validate` has no `validation:` block and
-fails `runs check --strict` even when standalone schema validation passed.
+`<python> -m data_sheets_schema.cli [--manifest {MANIFEST}] runs validate --method {METHOD} --project {PROJECT} --label {VERSION}`
+(note `--manifest` is a root CLI option placed *before* `runs validate` /
+`runs check`) to write the `validation:` block into
+`{PROJECT}_provenance.yaml`, then confirm
+`<python> -m data_sheets_schema.cli [--manifest {MANIFEST}] runs check --strict --method {METHOD} --project {PROJECT} --label {VERSION}`
+exits `0`. A provenance record that omits `runs validate` has no `validation:`
+block and fails `runs check --strict` even when standalone schema validation
+passed. *(Exception: under controlled native renderers 16–23 with active
+`draft`/`final_evidence`/`post_final_recorder` governance or native-shared
+controllers, `provenance record` is strictly the terminal tool call — do not
+run `runs validate` or `runs check` after it; the controller handles
+post-recorder verification.)*
 
 **A registered recorder line is run exactly as written.** Where the launch
 instruction's `provenance record` line carries `--render-spec-json`, run that
