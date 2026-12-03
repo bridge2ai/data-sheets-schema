@@ -151,6 +151,11 @@ the terms are unverified, which does not pass. A run that selected version 1 can
 recorded again without its specification: the bare recorder line is refused, because it
 would drop the selection and its result.
 
+A verdict rests on what the record says. A run whose first record is written without its
+specification (a bare recorder line, or `d4d provenance backfill`) says nothing about the
+term check, so no reader can know it was selected; the release launcher's gates and
+`d4d runs check --strict` fail such a run.
+
 An agentic run takes version 1 only with the complete recorder line. The bare line
 cannot carry the selection to the recorder, so the check would not run; it is refused
 when the specification is built. A runtime the code does not know is refused the same way.

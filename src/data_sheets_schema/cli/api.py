@@ -319,8 +319,8 @@ def _shared_plan_line(plan):
     click.echo(f"   full request ~{plan['full_request_approx_input_tokens']:,} input tokens")
 
 
-def _term_kwargs(version, path, digest, profile):
-    """Capture explicit policy bytes before constructing a generation selection."""
+def _term_kwargs(version, path, digest):
+    """The explicit term selection, refused when it is incomplete."""
     if type(version) is not int or version not in (0, 1):
         raise click.ClickException('--term-conformance-version must be 0 or 1')
     if not version:
@@ -412,8 +412,7 @@ def _spec(project, arm, label, condition, bundle=None, out_dir=None,
             profile = select_profile(selected)
         except ValueError as exc:
             raise click.ClickException(str(exc)) from exc
-        kw.update(_term_kwargs(term_conformance_version, term_conformance_policy,
-                               term_conformance_policy_sha256, profile.name))
+        kw.update(_term_kwargs(term_conformance_version, term_conformance_policy, term_conformance_policy_sha256))
         kw.update(profile=profile.name, profile_basis=profile.basis)
     if runtime:
         kw["runtime"] = runtime

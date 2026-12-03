@@ -4997,7 +4997,7 @@ def revalidation_block(spec: RunSpec | ValidationInputs, problems: list[dict[str
 
     RunSpec precondition: The caller has selected the saved record and its two artifacts.
     """
-    from .term_conformance import record_state, saved_specification, selects_check
+    from .term_conformance import record_covers, record_state, saved_specification, selects_check
     held = record.get("validation")
     block = validation_block(spec, problems, recorded_by=recorded_by, prior=held)
     result = held.get("term_conformance") if isinstance(held, dict) else None
@@ -5010,6 +5010,9 @@ def revalidation_block(spec: RunSpec | ValidationInputs, problems: list[dict[str
             restored = RunSpec.from_render_spec(saved_specification(record), project=project, method=method, label=label)
             result = term_conformance_check(restored)
         except (ValueError, OSError, TypeError, KeyError) as exc:
+            if record_covers(record, block["artifacts"], record_path) is True:
+                # The files are the ones it judged: what it found about them still stands.
+                return apply_term_result(block, result, "unverified")
             result = _unverified_terms(str(exc))
         state = record_state({"prompts": record.get("prompts"), "validation": {"term_conformance": result}},
                              block["artifacts"], record_path)

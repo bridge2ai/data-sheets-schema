@@ -107,7 +107,11 @@ class TestSelect(unittest.TestCase):
             "term_conformance_artifacts": {kind: str(path) for kind, path in paths.items()}}}}
         record["validation"] = {"passed": state == "pass",
             "artifacts": {kind: {"path": str(path), "sha256": digest[kind]} for kind, path in paths.items()}}
-        if state != "none":
+        if state == "recorder":
+            # What the recorder line writes when the terms fail: no artifacts, and `runs validate` skips it.
+            record["validation"] = {"passed": False, "term_conformance": {"version": 1, "checked": True,
+                "passed": False, "status": "fail"}}
+        elif state != "none":
             good = state in ("pass", "stale")
             record["validation"]["term_conformance"] = {"version": 1, "checked": True, "passed": good,
                 "status": "pass" if good else "fail",
@@ -118,7 +122,8 @@ class TestSelect(unittest.TestCase):
         """The live check reads the structure only. A run that selected the
         term check (version 1) is judged on that too, and no flag waives it:
         `--allow-unverified` is about a run with no structural verdict."""
-        for state, said in (("fail", "terms fail"), ("stale", "terms stale"), ("none", "terms unverified")):
+        for state, said in (("fail", "terms fail"), ("stale", "terms stale"), ("none", "terms unverified"),
+                            ("recorder", "terms unverified")):
             for flags in ((), ("--allow-unverified",)):
                 with self.subTest(state=state, flags=flags):
                     self._version_1_record(state)

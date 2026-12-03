@@ -309,3 +309,38 @@ def test_rendering_for_the_api_runtime_is_refused_with_version_1(recorder_case, 
         "--out", str(tmp_path / "v1.md")])
     assert version_1.exit_code != 0 and "carries the specification" in version_1.output
     assert not (tmp_path / "v1.md").exists()
+
+
+def test_findings_survive_a_recheck_without_the_authority(recorder_case):
+    """The files are unchanged and nothing can check them again: what was found about them stands."""
+    spec, recorder, env = recorder_case()
+    # One invalid and one unverifiable term: the run is judged as unverified, and its report names the first.
+    spec.full_path.write_text(spec.full_path.read_text().replace("GO:0008150", "GO:9999999")
+                              .replace("EDAM:data_0006", "EXREG_SUBSTRATE:9"))
+    result, record = _record(spec, recorder, env)
+    assert result.exit_code == 1
+    before = record["validation"]["term_conformance"]
+    assert before["counts"]["invalid"] == 1 and before["counts"]["unverified"] == 1
+    for path in Path(spec.term_conformance_policy["path"]).parent.glob("*.json"):
+        path.unlink()
+    _run(spec, "runs", "validate", "--recheck")
+    after = _verdict(spec)
+    assert after["passed"] is False and after["term_conformance"] == before
+
+
+def test_a_copied_run_is_not_judged_by_its_original_alone(recorder_case, tmp_path):
+    """A copied record lists the original files; the edited copy beside it is not what was checked."""
+    spec, places = _copied_into_the_corpus(recorder_case, tmp_path)
+    places["full"].write_text(places["full"].read_text().replace("GO:0008150", "GO:9999999"))
+    assert runs.term_state(spec.method, spec.label, spec.project) == "stale"
+    assert _status(spec) != runs.VALID
+
+
+def test_telemetry_does_not_call_a_run_valid_before_its_structure_is_checked(recorder_case):
+    from data_sheets_schema.run_telemetry import run_telemetry
+    spec, recorder, env = recorder_case()
+    result, _ = _record(spec, recorder, env)
+    assert result.exit_code == 0
+    report = run_telemetry(spec.core_path.parent, spec.project)
+    states = {str(value) for value in (report or {}).values() if value in ("valid", "invalid", "unchecked")}
+    assert "valid" not in states, report

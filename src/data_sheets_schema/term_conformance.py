@@ -283,43 +283,65 @@ def selects_check(record):
     return saved_specification(record).get('term_conformance_version') == VERSION
 
 
-def result_state(result, current):
-    """What a recorded term result says about the files as they are now.
+def _covers(result, current):
+    """Whether a recorded term result is about the files as they are now: True, False or None.
 
-    `current(kind, sha256)` answers whether the full or core file still has that hash,
-    or None when it cannot be read. Returns 'pass' only for a result that was checked,
-    passed and was reached on exactly these bytes; 'fail' for one that did not pass;
-    'stale' when it is about other bytes; 'unverified' when it says nothing usable.
+    `current(kind, sha256)` answers whether the full or core file still has that hash, or None
+    when it cannot be read. None means it cannot be told.
     """
     rows = result.get('records') if type(result) is dict else None
     if type(rows) is not dict or set(rows) != {'full', 'core'}:
-        return 'unverified'
+        return None
+    answers = []
     for kind, row in rows.items():
         inputs = row.get('inputs') if type(row) is dict else None
         digest = inputs.get('record_sha256') if type(inputs) is dict else None
-        same = current(kind, digest) if type(digest) is str else None
-        if same is None:
-            return 'unverified'
-        if same is not True:
-            return 'stale'
+        answers.append(current(kind, digest) if type(digest) is str else None)
+    return False if False in answers else (None if None in answers else True)
+
+
+def result_state(result, current):
+    """What a recorded term result says about the files as they are now.
+
+    'pass' only for a result that was checked, passed and was reached on exactly these bytes;
+    'fail' for one that did not pass; 'stale' when it is about other bytes; 'unverified' when
+    it says nothing usable. `current` is as in `_covers`.
+    """
+    covers = _covers(result, current)
+    if covers is None:
+        return 'unverified'
+    if covers is False:
+        return 'stale'
     if result.get('checked') is not True:
         return 'unverified'
     passed = result.get('passed') is True and result.get('status') in ('pass', 'not_applicable')
     return 'pass' if passed else 'fail'
 
 
-def record_state(record, artifacts, path):
-    """What a provenance record's term result says about the files as they are now.
+def _files_beside(path):
+    """The datasheets that sit with a record in the corpus layout, where they exist."""
+    path = Path(path)
+    parent, name = path.parent.parent, path.name
+    if not name.endswith('_provenance.yaml') or not parent.name.endswith('_core'):
+        return {}
+    stem, method = name[:-len('_provenance.yaml')], parent.name[:-len('_core')]
+    found = {'full': parent.parent / method / path.parent.name / (stem + '_d4d.yaml'),
+             'core': path.parent / (stem + '_d4d_core.yaml')}
+    return {kind: where for kind, where in found.items() if where.is_file()}
 
-    The result counts only while two pairs of files hold the bytes that were checked: the
-    ones the saved specification selected, and the ones the record's verdict covers
-    (`artifacts`). A copy of a run is judged against the run it came from, so neither an
-    edited original nor an edited copy is covered by the result of the other. `path` is the
-    record's own location, which anchors the relative paths.
+
+def _current_of(record, artifacts, path):
+    """`current` for `result_state`, over every copy of the files a record could be about.
+
+    The result counts only while all of them hold the bytes that were checked: the files the
+    saved specification selected, the ones the record's verdict covers (`artifacts`), and the
+    datasheets beside the record. A copy of a run is judged with the run it came from, so
+    neither an edited original nor an edited copy is covered by the result of the other.
+    `path` is the record's own location, which anchors the relative paths.
     """
     from .provenance import verify_entry
-    verdict = record.get('validation') if type(record) is dict else None
     selected = saved_specification(record).get('term_conformance_artifacts')
+    beside = _files_beside(path)
 
     def current(kind, digest):
         answers = []
@@ -327,9 +349,26 @@ def record_state(record, artifacts, path):
             entry = entry.get(kind) if type(entry) is dict else None
             where = entry.get('path') if type(entry) is dict else entry
             answers.append(verify_entry({'path': where, 'sha256': digest}, record=path))
+        if kind in beside:
+            answers.append(_sha(beside[kind].read_bytes()) == digest)
         return False if False in answers else (None if None in answers else True)
 
-    return result_state(verdict.get('term_conformance') if type(verdict) is dict else None, current)
+    return current
+
+
+def _term_result(record):
+    verdict = record.get('validation') if type(record) is dict else None
+    return verdict.get('term_conformance') if type(verdict) is dict else None
+
+
+def record_state(record, artifacts, path):
+    """What a provenance record's term result says about the files as they are now."""
+    return result_state(_term_result(record), _current_of(record, artifacts, path))
+
+
+def record_covers(record, artifacts, path):
+    """Whether a provenance record's term result is about the files as they are now."""
+    return _covers(_term_result(record), _current_of(record, artifacts, path))
 
 def _reportable(value):
     """A record value as a report can hold it: itself where JSON can, else its type and text.

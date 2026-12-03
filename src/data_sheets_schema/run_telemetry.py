@@ -568,7 +568,8 @@ def run_telemetry(run_dir: Path, project: str) -> dict[str, Any] | None:
                 phases[last]["artifact_written_at"] = stamp
 
     validation = prov.get("validation")
-    if isinstance(validation, dict):
+    if isinstance(validation, dict) and ("passed" in validation or "term_conformance" not in validation):
+        # (a verdict that holds only a term result says nothing about the structure)
         probs = validation.get("problems") or []
         state = "valid" if not probs else "invalid"
         prob_count = len(probs)

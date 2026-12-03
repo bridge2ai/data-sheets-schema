@@ -1415,16 +1415,6 @@ def validate_cmd(method, project, label, recheck, dry_run):
             core_path=corpus_dir / f"{m}_core" / l / f"{p}_d4d_core.yaml")
         problems = validate_outputs(spec)
         rec = record_path_for(p, m, l, corpus_dir)
-        data = None
-        if rec.exists():
-            data = _yaml.safe_load(rec.read_text(encoding="utf-8")) or {}
-            # revalidation_block, not an inline dict: it binds the verdict to the
-            # artifacts' hashes so a record edited afterwards reports STALE instead
-            # of carrying a verdict about bytes that no longer exist, and it keeps the
-            # term result a version 1 run is judged on as well.
-            data["validation"] = revalidation_block(spec, problems, data, recorded_by="d4d runs validate",
-                                                    record_path=rec, identity=(p, m, l))
-            problems = data["validation"].get("problems") or []
         icon = "✓" if not problems else "❌"
         click.echo(f"   {icon} {p:9} {l}")
         for q in problems:
@@ -1435,6 +1425,19 @@ def validate_cmd(method, project, label, recheck, dry_run):
             # class of false claim provenance.py exists to prevent.
             norec += 1
             continue
+        data = _yaml.safe_load(rec.read_text(encoding="utf-8")) or {}
+        # revalidation_block, not an inline dict: it binds the verdict to the
+        # artifacts' hashes so a record edited afterwards reports STALE instead of
+        # carrying a verdict about bytes that no longer exist, and it keeps the term
+        # result a version 1 run is judged on as well. A run whose terms do not pass
+        # is named once more, after the structural line above.
+        block = data["validation"] = revalidation_block(spec, problems, data, recorded_by="d4d runs validate",
+                                                          record_path=rec, identity=(p, m, l))
+        found = block.get("problems") or []
+        for q in found:
+            if q.get("check") == "term_conformance":
+                click.echo(f"   ❌ {p:9} {l}: {q.get('error', '')[:130]}")
+        problems = found
         # Rewrite through Record.write so the file keeps its header. Dumping
         # `data` directly loses the two leading comment lines that point a
         # reader at the module defining this format — safe_load drops comments
