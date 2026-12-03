@@ -573,6 +573,12 @@ def run_telemetry(run_dir: Path, project: str) -> dict[str, Any] | None:
         probs = validation.get("problems") or []
         state = "valid" if not probs else "invalid"
         prob_count = len(probs)
+        if state == "valid":
+            from data_sheets_schema.term_conformance import record_state, selects_check
+            if selects_check(prov) and record_state(prov, validation.get("artifacts"), prov_path) != "pass":
+                # A run that selected the term check is not valid without a term result about
+                # its files as they are now; a verdict on record does not say so by itself.
+                state, prob_count = "unchecked", None
     else:
         state, prob_count = "unchecked", None
 

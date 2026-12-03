@@ -165,7 +165,7 @@ def _shared_spec(project, arm, label, condition, bundle, out_dir, runtime, provi
             api_playbook_version=reg['selection']['api_playbook_version'], receipt_completion_version=reg['selection']['receipt_completion_version'],
             receipt_completion_registration=receipt_raw,
             **_term_kwargs(term_conformance_version, term_conformance_policy,
-                           term_conformance_policy_sha256, inputs['profile']['name']))
+                           term_conformance_policy_sha256))
     except (ValueError, OSError) as exc:
         raise click.ClickException(str(exc)) from exc
 

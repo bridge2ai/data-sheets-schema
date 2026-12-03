@@ -344,3 +344,14 @@ def test_telemetry_does_not_call_a_run_valid_before_its_structure_is_checked(rec
     report = run_telemetry(spec.core_path.parent, spec.project)
     states = {str(value) for value in (report or {}).values() if value in ("valid", "invalid", "unchecked")}
     assert "valid" not in states, report
+
+
+def test_telemetry_does_not_call_an_edited_run_valid(recorder_case):
+    """The verdict on record is about the files it was reached on; an edit after it is not covered."""
+    from data_sheets_schema.run_telemetry import run_telemetry
+    spec, _, _ = _validated(recorder_case)
+    before = run_telemetry(spec.core_path.parent, spec.project)
+    spec.full_path.write_text(spec.full_path.read_text().replace("GO:0008150", "GO:9999999"))
+    after = run_telemetry(spec.core_path.parent, spec.project)
+    states = lambda report: {value for value in report.values() if value in ("valid", "invalid", "unchecked")}
+    assert "valid" in states(before) and "valid" not in states(after), (before, after)
