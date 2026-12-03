@@ -615,10 +615,10 @@ What remains for judgment is the semantic review the checker asks for and
 the repair of what the checkers find.
 
 1. **Re-derive the core from the corrected full record** (Phase 2's command
-   again, **without** `--phase4-complete` yet — the completion header line
-   belongs only in step 6 once Phase 4 has actually run, #6535) after every
-   Phase 3 correction to the full — the core is a function of the full and
-   is never edited on its own. `--sync-core` is
+   again, **without** `--phase4-complete` yet — wait until step 3, once the
+   pair, grounding, and validation checks pass, before writing the completion
+   header line, #6535, #6537) after every Phase 3 correction to the full — the
+   core is a function of the full and is never edited on its own. `--sync-core` is
    superseded by derivation and should not be needed; if it changes
    anything, the derivation is wrong and that is a bug to report, not a
    record to fix. Then run the pair checker as the independent proof:
@@ -681,7 +681,17 @@ the repair of what the checkers find.
    still there; `false_schema_claim` means the report says a slot is not
    declared and it is. Both are decidable, and in the 2026-08-13 API arm every
    record that emitted a `distributions` block claimed to have removed it (#546).
-3. Re-run schema and term validation for both records.
+3. Re-run schema and term validation for both records. If steps 1–3 found any
+   issue requiring a change to the full record, fix the full record and its
+   receipt, re-run `d4d receipts check --strict`, and repeat steps 1–3 until
+   clean. **Once steps 1–3 pass cleanly**, stamp Phase 4 completion on the core
+   header by re-running Phase 2's `derive core` command **with
+   `--phase4-complete`** — which writes the
+   `# Phase 4 reconciliation: completed` header line the condition text mandates
+   without changing projected data — and re-run schema and term validation on
+   the core record before writing `{PROJECT}_reconciliation.md` in step 4 (and
+   before starting `draft` preflight or `final_evidence` under native
+   controlled runs, #6535, #6537).
 4. Write `{PROJECT}_reconciliation.md` with separate Phase 3 and Phase 4
    sections: source/provenance findings, the derivation facts the Phase 2
    command printed, corrections, related-content review, files changed, all
@@ -735,30 +745,27 @@ the repair of what the checkers find.
 
 5. **Repair, then re-report — the API pipeline's closing loop, which this path
    previously lacked.** If step 2's checkers (grounding, report claims) or the
-   final pair-consistency run reported findings that require a change: fix
-   the **full record** (`repair`, recorded as its own phase with
+   final pair-consistency run reported findings that require a change: for a
+   report-only finding, fix `{PROJECT}_reconciliation.md` and re-run
+   `report_claims` without rewriting the core; for a finding that requires
+   changing the **full record** (`repair`, recorded as its own phase with
    `iterations` counting the fix-validate loops) — never the core, which
    step 1 re-derives — give every repaired value its receipt as Phase 3 step
    4 prescribes and re-run `d4d receipts check --strict`, re-run every
-   validation from steps 1–3, and **rewrite the reconciliation report** so it describes
-   the bytes that exist (`report_after_repair`). The API pipeline regenerates
-   its report for the same reason (#604): a report describing bytes that no
-   longer exist is the artifact a reviewer reads instead of the diff. If no
-   finding required a change, there is no repair phase — do not record an
-   empty one.
-
-6. **Stamp Phase 4 completion on the core header.** Only after steps 1–5 have
-   passed cleanly (pair consistency, grounding, schema and term validation,
-   the reconciliation report, report claims, and any required repair),
-   re-run Phase 2's `derive core` command **with `--phase4-complete`** —
-   which writes the `# Phase 4 reconciliation: completed` header line the
-   condition text mandates without changing the projected data — and re-run
-   schema and term validation on the core record before recording provenance
-   (#6535).
+   validation from steps 1–3 (including re-stamping the core with
+   `--phase4-complete` at the end of step 3 once checks pass), and **rewrite
+   the reconciliation report** so it describes the bytes that exist
+   (`report_after_repair`), then re-run `report_claims`. (Under renderers 16–23
+   with active `draft` preflight, full-record and core edits are prohibited
+   once `draft` checking begins.) The API pipeline regenerates its report for
+   the same reason (#604): a report describing bytes that no longer exist is
+   the artifact a reviewer reads instead of the diff. If no finding required a
+   change, there is no repair phase — do not record an empty one.
 
 In independent mode, the orchestrator may perform Phases 3 and 4 without another
 model invocation, but it must perform the same source review, re-derivation,
-deterministic checks, semantic related-content review, and reporting.
+deterministic checks, completion-header stamp, semantic related-content review,
+and reporting.
 
 ## Provenance record (required, per project)
 
@@ -826,11 +833,12 @@ belongs only on a phase that actually loops — writing `1` on a phase that
 cannot iterate implies the number was measured. `report` attests the
 reconciliation report Phase 4 step 4 always writes. The `repair` and
 `report_after_repair` phases exist only when Phase 4 step 5 actually ran a
-repair; a run with no findings records neither. The phase named `reconcile`
-is Phase 4 steps 1–3 — re-derivation, the checkers and the semantic review —
-not a manual reconciliation; the name is kept because the recorder's phase
-vocabulary and every earlier agentic record use it, and `iterations` counts
-its fix-full/re-derive/re-check loops.
+repair; a run with no findings records neither. The phase named `reconcile` is Phase 4 steps 1–3 — re-derivation, the checkers,
+the semantic review, and step 3's closing `--phase4-complete` header stamp (do
+not invent a separate `--phase` entry for the stamp, #6537) — not a manual
+reconciliation; the name is kept because the recorder's phase vocabulary and
+every earlier agentic record use it, and `iterations` counts its
+fix-full/re-derive/re-check loops.
 
 **Token accounting has two different speakers, and only one may speak.** The
 phase agent itself has no access to its own accounting (#400) and must not

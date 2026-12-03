@@ -118,8 +118,10 @@ Allowed:
 
 - the same allowed inputs as Phase 3
 - Phase 3 findings for the exact same-run pair
-- `d4d derive core --phase4-complete`, `data_sheets_schema.d4d_pair_consistency`,
-  the grounding, report-claims and receipts checkers
+- `d4d derive core` (Steps 1/5) and `d4d derive core --phase4-complete` (Step 3,
+  only after Steps 1–3 checks pass and before reporting, #6535, #6537),
+  `data_sheets_schema.d4d_pair_consistency`, the grounding, report-claims and
+  receipts checkers
 
 Forbidden:
 
