@@ -719,6 +719,7 @@
           "full_bytes": 15718,
           "full_slots_recorded": 29,
           "grounding_absent": 0,
+          "grounding_distinct_grounded": 0,
           "grounding_grounded": 0,
           "model": "claude-fable-5-2",
           "observed_assistant_turns": 48,
@@ -741,6 +742,7 @@
           "record_mode": "live",
           "report_claims_checked": 1,
           "report_claims_findings": 0,
+          "report_claims_no_removals_sentinel": null,
           "validation_block_present": true,
           "validation_passed": true
         },
@@ -758,6 +760,7 @@
           "output_tokens": 98867,
           "permission_denials_count": 0,
           "report_claims_sentinel_optin_used": false,
+          "schema_digest_calls": [],
           "schema_digest_calls_count": 0,
           "schema_yaml_read_calls": 0,
           "subtype": "success",
@@ -1456,6 +1459,7 @@
           "full_bytes": 18190,
           "full_slots_recorded": 26,
           "grounding_absent": 0,
+          "grounding_distinct_grounded": 0,
           "grounding_grounded": 0,
           "model": "claude-fable-5-2",
           "observed_assistant_turns": 48,
@@ -1478,6 +1482,7 @@
           "record_mode": "live",
           "report_claims_checked": 0,
           "report_claims_findings": 0,
+          "report_claims_no_removals_sentinel": null,
           "validation_block_present": true,
           "validation_passed": true
         },
@@ -1495,6 +1500,7 @@
           "output_tokens": 96522,
           "permission_denials_count": 0,
           "report_claims_sentinel_optin_used": false,
+          "schema_digest_calls": [],
           "schema_digest_calls_count": 0,
           "schema_yaml_read_calls": 0,
           "subtype": "success",
@@ -2214,6 +2220,7 @@
           "full_bytes": 19135,
           "full_slots_recorded": 31,
           "grounding_absent": 0,
+          "grounding_distinct_grounded": 0,
           "grounding_grounded": 0,
           "model": "claude-fable-5-2",
           "observed_assistant_turns": 52,
@@ -2236,6 +2243,7 @@
           "record_mode": "live",
           "report_claims_checked": 1,
           "report_claims_findings": 0,
+          "report_claims_no_removals_sentinel": null,
           "validation_block_present": true,
           "validation_passed": true
         },
@@ -2253,6 +2261,12 @@
           "output_tokens": 99622,
           "permission_denials_count": 0,
           "report_claims_sentinel_optin_used": false,
+          "schema_digest_calls": [
+            {
+              "is_error": false,
+              "result_len": 2125
+            }
+          ],
           "schema_digest_calls_count": 1,
           "schema_yaml_read_calls": 0,
           "subtype": "success",
@@ -2966,6 +2980,7 @@
           "full_bytes": 18774,
           "full_slots_recorded": 28,
           "grounding_absent": 0,
+          "grounding_distinct_grounded": 0,
           "grounding_grounded": 0,
           "model": "claude-fable-5-2",
           "observed_assistant_turns": 57,
@@ -2988,6 +3003,7 @@
           "record_mode": "live",
           "report_claims_checked": 4,
           "report_claims_findings": 0,
+          "report_claims_no_removals_sentinel": false,
           "validation_block_present": true,
           "validation_passed": true
         },
@@ -3005,6 +3021,16 @@
           "output_tokens": 102676,
           "permission_denials_count": 0,
           "report_claims_sentinel_optin_used": true,
+          "schema_digest_calls": [
+            {
+              "is_error": false,
+              "result_len": 897
+            },
+            {
+              "is_error": false,
+              "result_len": 759
+            }
+          ],
           "schema_digest_calls_count": 2,
           "schema_yaml_read_calls": 0,
           "subtype": "success",
@@ -8357,6 +8383,7 @@
           "full_bytes": 49039,
           "full_slots_recorded": 40,
           "grounding_absent": 0,
+          "grounding_distinct_grounded": 44,
           "grounding_grounded": 106,
           "model": "claude-fable-5-2",
           "observed_assistant_turns": 74,
@@ -8379,6 +8406,7 @@
           "record_mode": "live",
           "report_claims_checked": 1,
           "report_claims_findings": 0,
+          "report_claims_no_removals_sentinel": true,
           "validation_block_present": true,
           "validation_passed": true
         },
@@ -8396,6 +8424,32 @@
           "output_tokens": 221592,
           "permission_denials_count": 0,
           "report_claims_sentinel_optin_used": true,
+          "schema_digest_calls": [
+            {
+              "is_error": false,
+              "result_len": 2114
+            },
+            {
+              "is_error": false,
+              "result_len": 2951
+            },
+            {
+              "is_error": false,
+              "result_len": 11118
+            },
+            {
+              "is_error": false,
+              "result_len": 2155
+            },
+            {
+              "is_error": false,
+              "result_len": 3389
+            },
+            {
+              "is_error": false,
+              "result_len": 1505
+            }
+          ],
           "schema_digest_calls_count": 6,
           "schema_yaml_read_calls": 0,
           "subtype": "success",

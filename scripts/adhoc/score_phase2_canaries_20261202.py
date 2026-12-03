@@ -152,6 +152,10 @@ def parse_transcript_telemetry(stream_path: Path) -> dict[str, Any]:
         "bash_calls": bash_calls,
         "schema_yaml_read_calls": read_schema_calls,
         "schema_digest_calls_count": len(digest_calls),
+        "schema_digest_calls": [
+            {"result_len": c["result_len"], "is_error": c["is_error"]}
+            for c in digest_calls
+        ],
         "derive_core_calls": derive_core_calls,
         "derive_core_stamped_calls": derive_core_stamped_calls,
         "report_claims_sentinel_optin_used": report_claims_sentinel_used,
@@ -169,6 +173,7 @@ def summarize_provenance(prov_path: Path) -> dict[str, Any]:
     rc = prov.get("report_claims") or {}
     gr = prov.get("grounding") or {}
     gr_counts = gr.get("counts") or {}
+    gr_distinct = gr.get("distinct") or {}
     val = prov.get("validation") or {}
     return {
         "record_mode": prov.get("record_mode"),
@@ -184,8 +189,10 @@ def summarize_provenance(prov_path: Path) -> dict[str, Any]:
         "pair_errors": pc.get("errors"),
         "pair_warnings": pc.get("warnings"),
         "grounding_grounded": gr_counts.get("grounded"),
+        "grounding_distinct_grounded": gr_distinct.get("grounded"),
         "grounding_absent": gr_counts.get("absent"),
         "report_claims_checked": rc.get("claims_checked"),
+        "report_claims_no_removals_sentinel": rc.get("no_removals_sentinel"),
         "report_claims_findings": len(rc.get("findings") or []),
         "validation_block_present": bool(val),
         "validation_passed": val.get("passed"),

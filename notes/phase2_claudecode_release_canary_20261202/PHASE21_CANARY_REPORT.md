@@ -33,7 +33,7 @@
 
 ### CHORUS Phase 2.1 Manual Verification Highlights
 - **All 3 Phase 2 traps cleanly resolved:** `distribution_formats` omitted (no route-only `Cloud enclave`), `existing_uses` holds present-tense `"being used for training activities"` while future-tense Cohort 2 training moved to `intended_uses`, and `raw_data_sources` splits `Bedside monitors` and `Gateway/middleware` into separate entries.
-- **Additional gains:** `CHORUS-016` (`instances` counts) promoted to auto-confirmed `present_structured`; `CHORUS-021` (community-facing ethics focus groups) recovered in `description`; `CHORUS-005` (`extension_mechanism`) holds `Chorus_SOP` + `chorus-mapping`; `CHORUS-020`/`023`/`024` all cleanly framed as plans in `updates` (`0` disallowed-slot hits); live `report_claims` recorded `claims_checked: 4, findings: []`.
+- **Additional gains:** `CHORUS-016` (`instances` counts) promoted to auto-confirmed `present_structured`; `CHORUS-021` (community-facing ethics focus groups) recovered in `description`; `CHORUS-005` (`extension_mechanism`, machine `absent` because the Discussions/`chorus-developer` routes were omitted) holds `Chorus_SOP` + `chorus-mapping`; `CHORUS-020`/`023`/`024` all cleanly framed as plans in `updates` (`0` disallowed-slot hits); live `report_claims` recorded `claims_checked: 4, findings: []`.
 - **Replicate variance note:** `data_collectors` populated in Phase 2 (`p2a`) and sat in prose (`description`/`instances`/`updates`) in Phase 2.1 (`p2b`), making `CHORUS-010` `present_other_slot_unverified`. Multi-replicate Phase 3 evaluation will measure stability directly.
 
 ---
