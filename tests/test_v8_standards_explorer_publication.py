@@ -92,3 +92,20 @@ def test_the_publication_class_formats_every_item_of_a_rendered_page():
     page = PublicationRenderer().render_to_html(data, "Example dataset")
     assert verify_values(data, page) == 7  # every scalar of the record, counted by the class's own check
     assert "<table" not in page
+
+
+def test_a_title_taken_from_a_collection_is_escaped_for_this_class_as_for_every_class():
+    """The class passes an escaped title; a title that the renderer takes from the record is escaped there (#6520)."""
+    page = PublicationRenderer().render_to_html({"DatasetCollection": {"resources": [{"title": "A & B <x>"}]}}, "Example dataset")
+    assert "<h1>A &amp; B &lt;x&gt;</h1>" in page
+
+
+def test_labels_are_escaped_once_for_this_class():
+    """The page template escapes an item's label, so this class hands it plain text (#6542)."""
+    data = {"participant's note": "x", "a & b": {"c < d": "y"}}
+    page = PublicationRenderer().render_to_html(data, "Example dataset")
+    assert "Participant's Note" in page
+    assert "A &amp; B" in page
+    assert "<dt>C &lt; D</dt>" in page
+    assert "&amp;amp;" not in page and "&amp;lt;" not in page and "&amp;#x27;" not in page
+    assert verify_values(data, page) == 2
