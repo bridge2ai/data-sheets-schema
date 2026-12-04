@@ -2023,16 +2023,17 @@
           "@type": "Annotation"
         }
       ],
-      "description": "Other names by which the dataset, or the project that produced it, is known, such as an acronym or its expansion, an earlier title, or the name a program gives the project. Each name is copied as a source writes it; names of related datasets, parts and software are left out.",
+      "description": "Other names of the dataset or of the project that produced it: an acronym or its expansion, a former name, or the name a program gives the project. List each once, as a source writes it. Leave out the title and name, and the names of releases, parts, related datasets and software.",
       "from_schema": "https://w3id.org/bridge2ai/data-sheets-schema/base",
       "mappings": [
-        "http://schema.org/alternateName"
+        "https://w3id.org/bridge2ai/data-sheets-schema/alternativeNames"
       ],
       "close_mappings": [
+        "http://schema.org/alternateName",
         "http://purl.org/dc/terms/alternative",
         "http://www.w3.org/2004/02/skos/core#altLabel"
       ],
-      "slot_uri": "http://schema.org/alternateName",
+      "slot_uri": "https://w3id.org/bridge2ai/data-sheets-schema/alternativeNames",
       "owner": "Dataset",
       "domain_of": [
         "Dataset"
@@ -14413,7 +14414,7 @@
   "source_file": "data_sheets_schema.yaml",
   "source_file_date": "2026-12-03T13:09:28",
   "source_file_size": 36448,
-  "generation_date": "2026-12-03T13:11:34",
+  "generation_date": "2026-12-03T19:11:09",
   "@type": "SchemaDefinition",
   "@context": [
     "project/jsonld/data_sheets_schema.context.jsonld",

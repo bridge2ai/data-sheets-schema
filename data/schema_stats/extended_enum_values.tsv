@@ -167,15 +167,15 @@ FileCollectionTypeEnum	processed_data	Cleaned, processed, or transformed data fi
 FileCollectionTypeEnum	training_split	Files designated for model training.	d4d:TrainingSplit
 FileCollectionTypeEnum	test_split	Files designated for model testing.	d4d:TestSplit
 FileCollectionTypeEnum	validation_split	Files designated for model validation.	d4d:ValidationSplit
-FileCollectionTypeEnum	documentation	Documentation files (README, codebook, etc.).	schema:Documentation
-FileCollectionTypeEnum	metadata	Metadata or annotation files.	dcat:CatalogRecord
+FileCollectionTypeEnum	documentation	Documentation files (README, codebook, etc.).	
+FileCollectionTypeEnum	metadata	Metadata or annotation files.	
 FileCollectionTypeEnum	code	Code or script files.	schema:SoftwareSourceCode
-FileCollectionTypeEnum	supplementary	Supplementary materials.	schema:SupplementalMaterial
+FileCollectionTypeEnum	supplementary	Supplementary materials.	
 FileCollectionTypeEnum	other	Other file collection type.	d4d:OtherFileCollection
 FileTypeEnum	data_file	A data file containing dataset content.	schema:DataDownload
 FileTypeEnum	code_file	A source code or script file.	schema:SoftwareSourceCode
-FileTypeEnum	documentation_file	A documentation file (README, guide, etc.).	schema:Documentation
-FileTypeEnum	metadata_file	A metadata or annotation file.	dcat:CatalogRecord
+FileTypeEnum	documentation_file	A documentation file (README, guide, etc.).	
+FileTypeEnum	metadata_file	A metadata or annotation file.	
 FileTypeEnum	configuration_file	A configuration or settings file.	d4d:ConfigurationFile
 FileTypeEnum	notebook_file	A computational notebook file (Jupyter, R Markdown, etc.).	d4d:NotebookFile
 FileTypeEnum	image_file	An image or visualization file.	schema:ImageObject

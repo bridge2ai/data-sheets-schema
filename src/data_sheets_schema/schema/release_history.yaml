@@ -85,14 +85,14 @@ releases:
   - version: 3.3.0
     declared: 2026-12-03
     full_source_sha256: 7220591d50b0b8883c8829ca113bf14e56d86788e76bfc21ebd0db34f5f31350
-    full_merged_sha256: 0117a99087f4e057a3f549aacd2bd1f84612783d6dab400f7fe8b2ec13832ef0
+    full_merged_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_source_sha256: 2ba89ed3fb6eff6088dacc37b06feddbc1419abbd3a6d59649303f1af77cb97a
-    core_merged_sha256: 1ef1f11e1e1118fbcf8a011c4e61e31e1d5c7005b2ae968f3fc741159608ff0f
+    core_merged_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
     note: >-
-      Adds alternative_names (schema:alternateName, a list of strings) to
-      Dataset and CoreDataset, for the other names a dataset or its project is
-      known by; DataSubset inherits it. Removes the meaning of five file-type
-      values (#6521): the terms do not exist or are defined as something else.
-      A record valid under 3.2.1 stays valid. Both profiles' digest md5 moved,
-      because the prompt lists the new slot. Historical schema hashes stay
-      unchanged.
+      Adds alternative_names (d4d:alternativeNames, close to
+      schema:alternateName; a list of strings) to Dataset and CoreDataset, for
+      the other names of a dataset or its project. DataSubset inherits it.
+      Removes the meaning of five file-type values (#6521): the terms do not
+      exist or are defined as something else. A record valid under 3.2.1 stays
+      valid. Both profiles' digest md5 moved, because the prompt lists the new
+      slot. Historical schema hashes stay unchanged.

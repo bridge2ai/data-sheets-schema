@@ -145,10 +145,10 @@ class DigestIsAFunctionOfContentTest(unittest.TestCase):
         This is a deliberate model-facing cardinality instruction change;
         historical inventory entries and recorded digests remain unchanged.
 
-        `c807b62f37e927c5d49addf273957a34` -> `7907f6e151eaf428a408d2ee52992d32`, 2026-12-03 (3.3.0):
+        `c807b62f37e927c5d49addf273957a34` -> `d8d832abf8843f110b23c25987c29d1b`, 2026-12-03 (3.3.0):
         the new slot `alternative_names` is listed for Dataset (99 slots) and
         CoreDataset (85). Neutral moves from `94fb1b7b3e8ea42ac151bbe52b5f5f72`
-        to `bb01a2065d903bccb5afa9e340edc2c2`. The range lines of nested
+        to `ca3bf04f1ea626ababa07aea2bb9abd1`. The range lines of nested
         datasets show the first 24 ranges, so they now end one entry earlier.
         No record's validity moves.
         """
@@ -156,7 +156,7 @@ class DigestIsAFunctionOfContentTest(unittest.TestCase):
             self.skipTest("merged schema not present in this checkout")
         self.assertEqual(
             schema_digest.fingerprint(schema_digest.digest_text("Dataset", profile=BRIDGE2AI)),
-            "7907f6e151eaf428a408d2ee52992d32")
+            "d8d832abf8843f110b23c25987c29d1b")
 
 
 class SyncCheckTest(unittest.TestCase):

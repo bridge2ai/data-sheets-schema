@@ -1521,15 +1521,16 @@ slots:
       d4d:docExample:
         tag: d4d:docExample
         value: ECS, Example Cohort Study
-    description: Other names by which the dataset, or the project that produced it,
-      is known, such as an acronym or its expansion, an earlier title, or the name
-      a program gives the project. Each name is copied as a source writes it; names
-      of related datasets, parts and software are left out.
+    description: 'Other names of the dataset or of the project that produced it: an
+      acronym or its expansion, a former name, or the name a program gives the project.
+      List each once, as a source writes it. Leave out the title and name, and the
+      names of releases, parts, related datasets and software.'
     from_schema: https://w3id.org/bridge2ai/data-sheets-schema/core-schema
     close_mappings:
+    - schema:alternateName
     - dcterms:alternative
     - skos:altLabel
-    slot_uri: schema:alternateName
+    slot_uri: d4d:alternativeNames
     domain_of:
     - CoreDataset
     range: string
@@ -43745,15 +43746,16 @@ classes:
           d4d:docExample:
             tag: d4d:docExample
             value: ECS, Example Cohort Study
-        description: Other names by which the dataset, or the project that produced
-          it, is known, such as an acronym or its expansion, an earlier title, or
-          the name a program gives the project. Each name is copied as a source writes
-          it; names of related datasets, parts and software are left out.
+        description: 'Other names of the dataset or of the project that produced it:
+          an acronym or its expansion, a former name, or the name a program gives
+          the project. List each once, as a source writes it. Leave out the title
+          and name, and the names of releases, parts, related datasets and software.'
         from_schema: https://w3id.org/bridge2ai/data-sheets-schema/core-schema
         close_mappings:
+        - schema:alternateName
         - dcterms:alternative
         - skos:altLabel
-        slot_uri: schema:alternateName
+        slot_uri: d4d:alternativeNames
         alias: alternative_names
         owner: CoreDataset
         domain_of:

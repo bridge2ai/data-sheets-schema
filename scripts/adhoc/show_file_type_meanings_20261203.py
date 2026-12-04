@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Show what reads the meaning of a file-type value, 2026-12-03.
 
-Purpose: schema 3.3.0 removes the meaning of five file-type values (issue 6521). Two places use a
-meaning: RDF export, and the prompts that copy whole permissible values (schema_semantics.py and
-fitness_schema.py). This prints both for three values, so two checkouts can be compared.
+Purpose: schema 3.3.0 removes the meaning of five file-type values (issue 6521). Three places read a
+meaning: RDF export, the prompts that copy whole permissible values (schema_semantics.py,
+fitness_schema.py and the audit supplement), and the exporter of the schema statistics
+(.claude/agents/scripts/schema_stats_extended.py). This prints the first two for three values, so
+two checkouts can be compared.
 Inputs: the merged schema and the Python model of the checkout it is run from (repository root).
 Outputs: on stdout, one line per value. Reads only.
 """

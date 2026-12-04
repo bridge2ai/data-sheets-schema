@@ -104,7 +104,7 @@ were already optional there. What changed **after** the label, and so is the
   core) is another such place. It holds the other names by which a dataset, or
   the project that produced it, is known: an acronym or its expansion, an
   earlier title, or the name a program gives the project. It maps to
-  `schema:alternateName`.
+  `d4d:alternativeNames`, a close match of `schema:alternateName`.
 
 **Recorded validation verdicts now read STALE.** A validation block pins
 the merged-schema hashes its verdict was computed against, and `d4d runs

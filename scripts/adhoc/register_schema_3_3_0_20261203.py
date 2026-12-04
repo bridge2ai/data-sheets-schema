@@ -22,13 +22,13 @@ FILES = {"full_source_sha256": "data_sheets_schema.yaml", "full_merged_sha256": 
          "core_merged_sha256": "data_sheets_schema_core_all.yaml"}
 NOTE = """\
     note: >-
-      Adds alternative_names (schema:alternateName, a list of strings) to
-      Dataset and CoreDataset, for the other names a dataset or its project is
-      known by; DataSubset inherits it. Removes the meaning of five file-type
-      values (#6521): the terms do not exist or are defined as something else.
-      A record valid under 3.2.1 stays valid. Both profiles' digest md5 moved,
-      because the prompt lists the new slot. Historical schema hashes stay
-      unchanged.
+      Adds alternative_names (d4d:alternativeNames, close to
+      schema:alternateName; a list of strings) to Dataset and CoreDataset, for
+      the other names of a dataset or its project. DataSubset inherits it.
+      Removes the meaning of five file-type values (#6521): the terms do not
+      exist or are defined as something else. A record valid under 3.2.1 stays
+      valid. Both profiles' digest md5 moved, because the prompt lists the new
+      slot. Historical schema hashes stay unchanged.
 """
 
 

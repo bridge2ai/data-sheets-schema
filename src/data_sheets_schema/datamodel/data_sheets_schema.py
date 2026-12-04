@@ -1,5 +1,5 @@
 # Auto generated from data_sheets_schema.yaml by pythongen.py version: 0.0.1
-# Generation date: 2026-12-03T13:11:35
+# Generation date: 2026-12-03T19:11:11
 # Schema: data-sheets-schema
 #
 # id: https://w3id.org/bridge2ai/data-sheets-schema
@@ -4107,7 +4107,7 @@ slots.themes = Slot(uri=DCAT.theme, name="themes", curie=DCAT.curie('theme'),
 slots.title = Slot(uri=DCTERMS.title, name="title", curie=DCTERMS.curie('title'),
                    model_uri=DATA_SHEETS_SCHEMA.title, domain=None, range=Optional[str])
 
-slots.alternative_names = Slot(uri=SCHEMA.alternateName, name="alternative_names", curie=SCHEMA.curie('alternateName'),
+slots.alternative_names = Slot(uri=D4D.alternativeNames, name="alternative_names", curie=D4D.curie('alternativeNames'),
                    model_uri=DATA_SHEETS_SCHEMA.alternative_names, domain=None, range=Optional[Union[str, list[str]]])
 
 slots.language = Slot(uri=DCTERMS.language, name="language", curie=DCTERMS.curie('language'),
