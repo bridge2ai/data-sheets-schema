@@ -472,8 +472,9 @@ jobs:
 
   # Preserve the stable merge check. Failure, cancellation or an unexpected
   # skip in any required test lane must make this aggregate fail (#1812, #2237).
+  # It is cancelled with its run, so a superseded run does not wait for a runner (#6571).
   test:
-    if: always()
+    if: ${{ !cancelled() }}
     needs: [python-tests, api-completion, sg2-completion, native-public-completion, native-public-long, offline-canary, offline-audit, offline-evaluation, schema-examples]
     runs-on: ubuntu-latest
     timeout-minutes: 5

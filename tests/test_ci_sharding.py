@@ -198,7 +198,8 @@ def test_invalid_explicit_timing_data_is_a_usage_error_before_tests(tmp_path, pa
 def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_path):
     workflow = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())
     gate = workflow["jobs"]["test"]
-    assert gate["if"] == "always()"
+    # Cancelled with its run: a superseded run must not hold up the next one (#6571).
+    assert gate["if"] == "${{ !cancelled() }}"
     assert set(gate["needs"]) == {
         "python-tests", "api-completion", "sg2-completion", "native-public-completion",
         "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "native-public-long"
