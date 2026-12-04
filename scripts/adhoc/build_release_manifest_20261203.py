@@ -9,7 +9,8 @@ Inputs: data/preprocessed/source_manifest.yaml (read only); with --copy-raw, the
 Outputs: source_manifest_2026-12.yaml at the repository root (a standalone manifest
   resolves its paths from its own directory, so it has to be at the root); with --copy-raw,
   copies of those raw files under data/release_2026-12/raw, so the release's corpus is in
-  one folder that no directory-based command scans. Nothing is overwritten.
+  one folder that no directory-based command scans. The manifest is rewritten each time; no
+  raw file is overwritten.
 Serves: the source refresh the owner approved on 2026-12-03 (item 5). Date: 2026-12-03.
 """
 from __future__ import annotations
@@ -169,10 +170,10 @@ VOICE_PEDIATRIC_PAGE = new(
          "dataset, not a version of it.")
 VOICE_SITE = new("project_documentation_2026_12", "documentation", "https://docs.b2ai-voice.org/",
                  "docs_b2ai-voice_org_2026-12-03.html", priority=3,
-                 note="The address redirects to the project's dataset page. Only its banner is new: it "
-                      "announces adult 4.0.0 and pediatric 2.0.0, and the body still describes 2.0.0 to "
-                      "3.x (833 participants, use not limited to non-commercial purposes). Ranked with the "
-                      "literature for that reason, so the release pages and agreements come first.")
+                 note="The address redirects to the project's dataset page. It announces adult 4.0.0 and "
+                      "pediatric 2.0.0 and has new access instructions, but other sections still describe "
+                      "2.0.0 to 3.x (833 participants, use not limited to non-commercial purposes). Ranked "
+                      "with the literature for that reason, so the release pages and agreements come first.")
 VOICE_NEW = [
     new("physionet_4_0_0", "data resource", "https://physionet.org/content/b2ai-voice/4.0.0/",
         "physionet_b2ai-voice_4.0.0_2026-12-03.html", verify="https://doi.org/10.13026/hh2a-kn84",

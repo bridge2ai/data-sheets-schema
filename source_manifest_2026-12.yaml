@@ -379,10 +379,10 @@ projects:
         processed_file: docs_b2ai-voice_org_2026-12-03.txt
         captured_at: "2026-12-03"
         curation_note: >-
-          The address redirects to the project's dataset page. Only its banner is new: it
-          announces adult 4.0.0 and pediatric 2.0.0, and the body still describes 2.0.0 to 3.x
-          (833 participants, use not limited to non-commercial purposes). Ranked with the
-          literature for that reason, so the release pages and agreements come first.
+          The address redirects to the project's dataset page. It announces adult 4.0.0 and
+          pediatric 2.0.0 and has new access instructions, but other sections still describe
+          2.0.0 to 3.x (833 participants, use not limited to non-commercial purposes). Ranked
+          with the literature for that reason, so the release pages and agreements come first.
         priority: 3
       - id: physionet_license_4_0_0
         source_type: license
@@ -447,10 +447,10 @@ projects:
         processed_file: docs_b2ai-voice_org_2026-12-03.txt
         captured_at: "2026-12-03"
         curation_note: >-
-          The address redirects to the project's dataset page. Only its banner is new: it
-          announces adult 4.0.0 and pediatric 2.0.0, and the body still describes 2.0.0 to 3.x
-          (833 participants, use not limited to non-commercial purposes). Ranked with the
-          literature for that reason, so the release pages and agreements come first.
+          The address redirects to the project's dataset page. It announces adult 4.0.0 and
+          pediatric 2.0.0 and has new access instructions, but other sections still describe
+          2.0.0 to 3.x (833 participants, use not limited to non-commercial purposes). Ranked
+          with the literature for that reason, so the release pages and agreements come first.
         priority: 3
       - id: physionet_pediatric_license_2_0_0
         source_type: license
