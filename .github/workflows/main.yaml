@@ -56,6 +56,7 @@ jobs:
           PYTHONPYCACHEPREFIX: ${{ runner.temp }}/d4d-tests-pycache
         run: >-
           poetry run python -m pytest tests -v -p no:cacheprovider
+          ${{ github.event_name == 'pull_request' && github.event.action != 'reopened' && github.run_attempt == '1' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, format('[profile-denial-6467:{0}]', github.event.pull_request.head.sha)) && '-p scripts.adhoc.profile_native_denial_ci' || '' }}
           -p utils.pytest_shard --ci-shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && 12 || 8 }}
           --ci-shard-timings=utils/ci_test_durations.json --ci-lane=ordinary
           --ci-event=${{ github.event_name }}
