@@ -57,9 +57,12 @@ class TestD4DPairConsistency(unittest.TestCase):
     #: dataset, so their correct values *differ* between a pair — identity
     #: made them unrepresentable. `conforms_to` stays here: a standard the
     #: data follows is a fact about the data and is the same in both.
+    #:
+    #: Went 79 -> 80 when `alternative_names` was added (3.3.0): what a dataset
+    #: is also called is the same fact in either record.
     EXPECTED_IDENTITY_SLOTS = (
-    'acquisition_methods', 'addressing_gaps', 'annotation_analyses',
-    'anomalies', 'at_risk_populations', 'cleaning_strategies',
+    'acquisition_methods', 'addressing_gaps', 'alternative_names',
+    'annotation_analyses', 'anomalies', 'at_risk_populations', 'cleaning_strategies',
     'collection_mechanisms', 'collection_timeframes', 'compression',
     'confidential_elements', 'conforms_to', 'conforms_to_standard',
     'content_warnings', 'created_by',

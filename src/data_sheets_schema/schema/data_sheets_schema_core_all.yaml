@@ -7,7 +7,7 @@ description: 'The primary D4D schema for cross-system interoperability.
 
   The full schema (data_sheets_schema.yaml) is the extended reservoir with
 
-  284 attributes; this core schema is the recommended entry point for
+  about 300 slots; this core schema is the recommended entry point for
 
   new datasheets and interoperability use cases.'
 title: D4D Core Schema (Semantic Exchange Layer)
@@ -15,7 +15,7 @@ see_also:
 - https://bridge2ai.github.io/data-sheets-schema
 - src/data_sheets_schema/semantic_exchange/d4d_rocrate_skos_alignment.ttl
 id: https://w3id.org/bridge2ai/data-sheets-schema/core-schema
-version: 3.2.1
+version: 3.3.0
 license: MIT
 prefixes:
   AIO:
@@ -1515,6 +1515,26 @@ slots:
     domain_of:
     - Information
     - CoreDatasetCollection
+  alternative_names:
+    name: alternative_names
+    annotations:
+      d4d:docExample:
+        tag: d4d:docExample
+        value: ECS, Example Cohort Study
+    description: 'Other names of the dataset or of the project that produced it: an
+      acronym or its expansion, a former name, or the name a program gives the project.
+      List each once, as a source writes it. Leave out the title and name, and the
+      names of releases, parts, related datasets and software.'
+    from_schema: https://w3id.org/bridge2ai/data-sheets-schema/core-schema
+    close_mappings:
+    - schema:alternateName
+    - dcterms:alternative
+    - skos:altLabel
+    slot_uri: d4d:alternativeNames
+    domain_of:
+    - CoreDataset
+    range: string
+    multivalued: true
   language:
     name: language
     annotations:
@@ -42901,6 +42921,8 @@ classes:
     close_mappings:
     - dcat:Dataset
     is_a: Information
+    slots:
+    - alternative_names
     attributes:
       distributions:
         name: distributions
@@ -43718,6 +43740,28 @@ classes:
         range: CoreDataset
         multivalued: true
         inlined_as_list: true
+      alternative_names:
+        name: alternative_names
+        annotations:
+          d4d:docExample:
+            tag: d4d:docExample
+            value: ECS, Example Cohort Study
+        description: 'Other names of the dataset or of the project that produced it:
+          an acronym or its expansion, a former name, or the name a program gives
+          the project. List each once, as a source writes it. Leave out the title
+          and name, and the names of releases, parts, related datasets and software.'
+        from_schema: https://w3id.org/bridge2ai/data-sheets-schema/core-schema
+        close_mappings:
+        - schema:alternateName
+        - dcterms:alternative
+        - skos:altLabel
+        slot_uri: d4d:alternativeNames
+        alias: alternative_names
+        owner: CoreDataset
+        domain_of:
+        - CoreDataset
+        range: string
+        multivalued: true
       compression:
         name: compression
         annotations:

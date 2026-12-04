@@ -2,7 +2,7 @@
 
 The **D4D-Core schema** is the curated, interop-focused subset of D4D — the recommended starting point for new datasheets and the canonical surface for systems that exchange datasheets with RO-Crate, FAIRSCAPE, schema.org, DCAT, or Croissant RAI consumers. Every slot in d4d-core is paired with a SKOS-aligned external term in the [Semantic Exchange Layer](semantic_exchange.md).
 
-The full schema (`data_sheets_schema.yaml`, ~284 attributes) remains the extended reservoir; d4d-core (~95 fields) is the cross-system interop layer.
+The full schema (`data_sheets_schema.yaml`, ~300 slots) remains the extended reservoir; d4d-core (~95 fields) is the cross-system interop layer.
 
 ## Schema artifacts
 
@@ -36,7 +36,7 @@ Bridge2AI generating center datasheet renderings (note: AI-READI, CM4AI, and VOI
 
 | Class | Maps to | Notes |
 |---|---|---|
-| `CoreDataset` | `schema:Dataset` | The primary dataset metadata record (~79 induced slots) |
+| `CoreDataset` | `schema:Dataset` | The primary dataset metadata record (~85 induced slots) |
 | `CoreDatasetCollection` | `schema:Dataset` (RO-Crate root) + `dcat:Catalog` | `tree_root: true`; renders as `@id: "./"` with `@type: ["Dataset", "https://w3id.org/EVI#ROCrate"]` |
 | `CoreDistribution` | `dcat:Distribution` | Concrete download/distribution surface |
 | `Person` | `schema:Person` | People referenced in `creator`, `author`, `contributor`, `maintainer`. `Creator`, `Maintainer` and `DataCollector` wrap a person or team with a role and are not themselves `schema:Person` (#3942) |
@@ -48,7 +48,7 @@ The full crosswalk lives in the [Semantic Exchange Layer](semantic_exchange.md).
 ## Why a "core" subset?
 
 - **FAIR interop**: every core slot has a documented SKOS mapping to one of schema.org / RO-Crate / FAIRSCAPE EVI / DCAT / Croissant RAI.
-- **Smaller surface area**: ~95 fields is tractable for hand-authoring and AI-assisted authoring; the full schema (~284 attributes) is for full-coverage research datasheets.
+- **Smaller surface area**: ~95 fields is tractable for hand-authoring and AI-assisted authoring; the full schema (~300 slots) is for full-coverage research datasheets.
 - **Validation-friendly**: `make validate-core` validates the schema itself in seconds; data is validated with `d4d schema validate`.
 - **RO-Crate round-trip**: core ↔ RO-Crate JSON-LD is the supported lossless conversion path; full-schema ↔ RO-Crate may require attribute drops or extension contexts.
 

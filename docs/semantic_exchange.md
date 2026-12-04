@@ -83,7 +83,7 @@ When a D4D class or slot joins the exchange layer, follow the [`/d4d-add-mapping
 
 ## Coverage at a glance
 
-- **301** rows in each comprehensive SSSOM table, one per schema slot name
+- **302** rows in each comprehensive SSSOM table, one per schema slot name
 - **165** rows in the structural SSSOM
 - **150** SKOS mapping triples in the alignment TTL, whose `Alignment Statistics` block breaks them down by predicate and by target namespace
 - **5** SKOS predicates in use: `exactMatch`, `closeMatch`, `relatedMatch`, `narrowMatch`, `broadMatch`

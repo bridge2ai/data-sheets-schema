@@ -125,6 +125,29 @@ class DeriveCore(unittest.TestCase):
             self.assertTrue(out.read_text().startswith("# D4D Core Datasheet for P Dataset"))
             self.assertIn("# Sources:", out.read_text())
 
+    def test_alternative_names_reach_the_core_record(self):
+        """The other names a dataset is known by are copied as the full record
+        lists them, a component dataset's included, and the core validates."""
+        import click.testing
+
+        from data_sheets_schema.cli import derive as derive_cli
+        from data_sheets_schema.d4d_pair_consistency import validate_pair_data
+        full = {"id": "https://example.org/moths", "name": "moths", "title": "Lantern Moth Survey 2",
+                "alternative_names": ["LMS", "Lantern Moth Survey", "Moth Counts Pilot"],
+                "resources": [{"id": "https://example.org/moths/traps", "name": "traps",
+                               "alternative_names": ["LMS-T"]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            source, out = Path(tmp) / "P_d4d.yaml", Path(tmp) / "P_d4d_core.yaml"
+            source.write_text(yaml.safe_dump(full, sort_keys=False))
+            r = click.testing.CliRunner().invoke(
+                derive_cli.derive, ["core", "--full", str(source), "--out", str(out)])
+            self.assertEqual(r.exit_code, 0, r.output)
+            self.assertIn("No issues found", r.output)
+            core = yaml.safe_load(out.read_text())
+        self.assertEqual(core["alternative_names"], full["alternative_names"])
+        self.assertEqual(core["resources"][0]["alternative_names"], ["LMS-T"])
+        self.assertFalse(validate_pair_data(full, core, self.ps).errors)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -21,6 +21,8 @@ class_derivations:
         populated_from: acquisition_methods
       addressing_gaps:
         populated_from: addressing_gaps
+      alternative_names:
+        populated_from: alternative_names
       annotation_analyses:
         populated_from: annotation_analyses
       anomalies:
