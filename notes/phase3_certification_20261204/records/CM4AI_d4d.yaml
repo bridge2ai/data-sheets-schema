@@ -1,0 +1,1182 @@
+# D4D Datasheet for CM4AI Dataset
+# Generation Method: schema-grounded agentic, phase 1
+# Agent runtime: Claude Code (release)
+# Provider: Anthropic
+# Model: claude-fable-5-2
+# Mode: four-phase project agent, generic-v9 prompt
+# Prompt: src/download/prompts/d4d_generic_arm_prompt_v9.md (identical for all projects)
+# Arm: BASELINE (input documents only)
+# Source bundle: data/preprocessed/concatenated/CM4AI_preprocessed.txt
+# Source manifest: data/preprocessed/source_manifest.yaml
+# Schema: src/data_sheets_schema/schema/data_sheets_schema_all.yaml
+# Prior D4D factual reuse: prohibited
+# Temperature: unknown (not observed from the agent runtime)
+# Generated: 2026-12-03
+id: https://cm4ai.org/
+name: CM4AI
+title: Cell Maps for Artificial Intelligence (CM4AI)
+description: >-
+  CM4AI (Cell Maps for Artificial Intelligence) is the Functional Genomics Data
+  Generation Project in the U.S. National Institutes of Health (NIH) Bridge2AI
+  program. The project is generating multi-modal data including protein-protein
+  interaction (PPI), spatial localization, and genetic perturbation data in
+  MDA-MB-468 breast cancer cells (with or without paclitaxel or vorinostat) and
+  induced pluripotent stem cells (iPSCs, with or without differentiation). The
+  data are published as dated data releases in the University of Virginia
+  Dataverse (LibraData). The current release, the June 2026 Data Release (Beta),
+  includes Perturb-seq data for MDA-MB-468 breast cancer cells with and without
+  treatment and undifferentiated (parental) KOLF2.1J iPSCs; SEC-MS data for
+  MDA-MB-468 breast cancer cells with and without treatment, undifferentiated
+  KOLF2.1J iPSCs, and iPSC-derived neuron progenitor cells (NPCs), neurons, and
+  cardiomyocytes; AP-MS data for MDA-MB-468 breast cancer cells with treatment;
+  and IF images in MDA-MB-468 breast cancer cells with and without treatment.
+  The project states that it will deliver machine-readable hierarchical maps of
+  cell architecture as AI-ready data, together with quarterly data releases of
+  map-input data streams; computed cell maps are not included in the current
+  release. The project website's Data Insights panel reports 1,374 protein
+  interactions, 53,788 immunofluorescent images, 7,023 total proteins
+  investigated, 11,739 genes targeted and a data volume of 21.4 TB. CM4AI is a
+  collaboration of UCSD, UCSF, Stanford, UVA, Yale, UT Austin, UA Birmingham,
+  Simon Fraser University, and the Hastings Center, as part of the NIH Bridge2AI
+  program. The 2024 preprint states that both cell lines have been ethically
+  sourced. The project website directs project-related inquiries to Swathi
+  Thaker, PhD, UAB, Program Manager (snthaker@uab.edu).
+page: https://cm4ai.org/
+keywords:
+- AI
+- affinity purification
+- AP-MS
+- artificial intelligence
+- breast cancer
+- Bridge2AI
+- cardiomyocyte
+- CM4AI
+- CRISPR/Cas9
+- induced pluripotent stem cell
+- iPSC
+- KOLF2.1J
+- machine learning
+- mass spectroscopy
+- MDA-MB-468
+- neural progenitor cell
+- NPC
+- neuron
+- paclitaxel
+- perturb-seq
+- perturbation sequencing
+- protein-protein interaction
+- protein localization
+- single-cell RNA sequencing
+- scRNAseq
+- SEC-MS
+- size exclusion chromatography
+- subcellular imaging
+- vorinostat
+license: CC BY-NC-SA 4.0
+conforms_to: RO-Crate
+conforms_to_standard:
+- RO_CRATE
+total_file_count: 10
+purposes:
+- response: >-
+    To produce ethical, AI-ready datasets of cell architecture, inferred from
+    multimodal data collected for human cell lines, to enable transformative
+    biomedical AI research.
+- response: >-
+    To deliver machine-readable hierarchical maps of cell architecture as
+    AI-ready data produced from multimodal interrogation of 100 chromatin
+    modifiers and 100 metabolic enzymes involved in cancer, neuropsychiatric,
+    and cardiac disorders in disease-relevant cell lines under perturbed and
+    unperturbed conditions.
+  source_caveats: >-
+    Objective as stated in the 2024 preprint. The data-releases page states the
+    same objective without the two counts of 100 and adds "other proteins".
+- response: >-
+    To map the spatiotemporal architecture of human cells and use these maps
+    toward the grand challenge of interpretable genotype-phenotype learning.
+tasks:
+- response: Interpretable genotype-phenotype learning.
+- response: >-
+    Interpretation of genetic variants and mutations, a downstream application
+    in human genomics for which cell maps provide a foundation.
+addressing_gaps:
+- response: >-
+    In genomics and precision medicine, machine learning models are often
+    "black boxes," predicting phenotypes from genotypes without understanding
+    the mechanisms by which such translation occurs. The NIH RePORTER abstract
+    states that the project will launch its coordinated mapping effort to
+    address this deficiency.
+creators:
+- id: ORCID:0000-0003-4060-7360
+  name: Clark T
+  affiliations:
+  - id: ROR:0153tk833
+    source_caveats: >-
+      The June 2026 release gives this affiliation only as
+      https://ror.org/0153tk833; the March 2025 release lists the same author
+      with the affiliation University of Virginia.
+- id: ORCID:0000-0003-4535-3486
+  name: Parker J
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0003-4647-3877
+  name: Al Manir S
+  affiliations:
+  - id: ROR:0153tk833
+    source_caveats: >-
+      The June 2026 release gives this affiliation only as
+      https://ror.org/0153tk833; the March 2025 release lists the same author
+      with the affiliation University of Virginia.
+- name: Axelsson U
+  affiliations:
+  - name: KTH Royal Institute of Technology
+- id: ORCID:0000-0002-4180-422X
+  name: Ballllosero Navarro F
+  affiliations:
+  - name: Stanford University
+- name: Chinn B
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0001-9998-705X
+  name: Churas CP
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0002-6711-8260
+  name: Dailamy A
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0009-0009-0483-7506
+  name: Doctor Y
+  affiliations:
+  - name: University of California San Diego
+- name: Fall J
+  affiliations:
+  - name: KTH Royal Institute of Technology
+- id: ORCID:0000-0003-0223-0312
+  name: Forget A
+  affiliations:
+  - name: University of California San Francisco
+- id: ORCID:0000-0002-6311-3526
+  name: Gao J
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0002-4650-9094
+  name: Hansen JN
+  affiliations:
+  - name: Stanford University
+- id: ORCID:0000-0002-1571-8029
+  name: Hu M
+  affiliations:
+  - name: University of California San Diego
+- name: Johannesson A
+  affiliations:
+  - name: KTH Royal Institute of Technology
+- name: Khaliq H
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0003-0917-355X
+  name: Lee YH
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0001-7252-8638
+  name: Lenkiewicz J
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0003-0384-8499
+  name: Levinson MA
+  affiliations:
+  - id: ROR:0153tk833
+    source_caveats: >-
+      The June 2026 release gives this affiliation only as
+      https://ror.org/0153tk833; the March 2025 release lists the same author
+      with the affiliation University of Virginia.
+- id: ORCID:0000-0003-3960-420X
+  name: Marquez C
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0003-2404-3040
+  name: Metallo C
+  affiliations:
+  - name: University of California San Diego
+- name: Muralidharan M
+  affiliations:
+  - name: University of California San Francisco
+- id: ORCID:0000-0003-3881-7588
+  name: Nourreddine S
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0002-1103-3882
+  name: Niestroy J
+  affiliations:
+  - id: ROR:0153tk833
+    source_caveats: >-
+      The June 2026 release gives this affiliation only as
+      https://ror.org/0153tk833; the March 2025 release lists the same author
+      with the affiliation University of Virginia.
+- id: ORCID:0000-0002-4025-1299
+  name: Obernier K
+  affiliations:
+  - name: University of California San Francisco
+- name: Pan E
+  affiliations:
+  - name: University of California San Diego
+- name: Polacco B
+  affiliations:
+  - name: University of California San Francisco
+- id: ORCID:0000-0002-1471-9513
+  name: Pratt D
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0009-0005-4217-2745
+  name: Qian G
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0001-6339-9141
+  name: Schaffer L
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0003-3361-3797
+  name: Sigaeva A
+  affiliations:
+  - name: KTH Royal Institute of Technology
+- id: ORCID:0000-0001-6730-2773
+  name: Thaker S
+  affiliations:
+  - name: University of Alabama at Birmingham
+- name: Zhang Y
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0002-8965-8153
+  name: Bélisle-Pipon JC
+  affiliations:
+  - name: Simon Fraser University
+- id: ORCID:0000-0001-8179-1796
+  name: Brandt C
+  affiliations:
+  - name: Yale University
+- id: ORCID:0000-0002-6112-415X
+  name: Chen JY
+  affiliations:
+  - name: The University of Alabama at Birmingham
+- id: ORCID:0000-0003-2567-2009
+  name: Ding Y
+  affiliations:
+  - name: University of Texas at Austin
+- id: ORCID:0000-0003-4664-3143
+  name: Fodeh S
+  affiliations:
+  - name: Yale University
+- id: ORCID:0000-0003-4902-337X
+  name: Krogan N
+  affiliations:
+  - name: University of California San Francisco
+- id: ORCID:0000-0001-7034-0850
+  name: Lundberg E
+  affiliations:
+  - name: Stanford University
+- id: ORCID:0000-0002-3383-1287
+  name: Mali P
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0002-3508-3577
+  name: Payne-Foster P
+  affiliations:
+  - name: University of Alabama
+- id: ORCID:0000-0002-6644-8284
+  name: Ratcliffe S
+  affiliations:
+  - id: ROR:0153tk833
+    source_caveats: >-
+      The June 2026 release gives this affiliation only as
+      https://ror.org/0153tk833; the March 2025 release lists the same author
+      with the affiliation University of Virginia.
+- id: ORCID:0000-0002-7080-8801
+  name: Ravitsky V
+  affiliations:
+  - name: University of Montreal
+- id: ORCID:0000-0003-0435-6197
+  name: Sali A
+  affiliations:
+  - name: University of California San Diego
+- id: ORCID:0000-0002-2048-4028
+  name: Schulz W
+  affiliations:
+  - name: Yale University
+- id: ORCID:0000-0002-1708-8454
+  name: Ideker T
+  affiliations:
+  - name: University of California San Diego
+  principal_investigator:
+    id: ORCID:0000-0002-1708-8454
+    name: Trey Ideker
+    orcid: 0000-0002-1708-8454
+    affiliation:
+    - name: University of California San Diego
+  source_caveats: >-
+    The principal investigator designation is from the NIH RePORTER project
+    record ("Principal investigator: IDEKER, TREY", University of California,
+    San Diego); the ORCID is from the June 2026 release author list entry
+    "Ideker T".
+funders:
+- grantor: National Institutes of Health
+  grants:
+  - name: Bridge2AI Functional Genomics
+    grant_number: 1OT2OD032742-01
+  - name: "Bridge2AI: Cell Maps for AI (CM4AI) Data Generation Project"
+    grant_number: 3OT2OD032742-01S2
+    source_caveats: >-
+      Project number of the NIH RePORTER record (fiscal year 2025), whose core
+      project number is OT2OD032742.
+  - name: Bridge2AI Bridge Center
+    grant_number: 5U54HG012513-02
+    source_caveats: >-
+      Named only in the acknowledgements of the 2024 preprint as funding "this
+      work"; the Dataverse releases list only 1OT2OD032742-01.
+- grantor: Frederick Thomas Fund of the University of Virginia
+  source_caveats: >-
+    Named only in the acknowledgements of the 2024 preprint as funding "this
+    work"; the Dataverse releases do not list it.
+instances:
+- name: Perturb-seq data
+  instance_type: >-
+    Perturb-seq data for MDA-MB-468 breast cancer cells with and without
+    treatment and undifferentiated (parental) KOLF2.1J iPSCs.
+  data_substrate: B2AI_SUBSTRATE:64
+- name: SEC-MS data
+  instance_type: >-
+    SEC-MS data for MDA-MB-468 breast cancer cells with and without treatment,
+    undifferentiated KOLF2.1J iPSCs, and iPSC-derived neuron progenitor cells
+    (NPCs), neurons, and cardiomyocytes.
+  data_substrate: B2AI_SUBSTRATE:59
+- name: AP-MS data
+  instance_type: AP-MS data for MDA-MB-468 breast cancer cells with treatment.
+  data_substrate: B2AI_SUBSTRATE:58
+- name: IF images
+  instance_type: >-
+    Immunofluorescence (IF) images in MDA-MB-468 breast cancer cells with and
+    without treatment.
+  data_substrate: B2AI_SUBSTRATE:56
+subpopulations:
+- name: MDA-MB-468
+  identification: >-
+    MDA-MB-468 (RRID:CVCL_0419) is a triple negative breast cancer cell line
+    established from a metastatic site pleural effusion of a 51-year-old black
+    female with a metastatic mammary adenocarcinoma, available from ATCC. In
+    CM4AI it is studied untreated and treated with paclitaxel or vorinostat.
+- name: KOLF2.1J
+  identification: >-
+    The KOLF2.1J (RRID:CVCL_B5P3) iPSC line was derived from a healthy male
+    Northern European donor and is available from the Human Induced Pluripotent
+    Stem Cells Initiative (HipSci) resource. In CM4AI it is studied
+    undifferentiated and after differentiation.
+subsets:
+- id: https://cm4ai.org/#subset-ipsc-flagship-dataset
+  name: iPSC flagship dataset
+  description: >-
+    The data-releases page describes a curated dataset for undifferentiated
+    (parental) iPSCs and iPSC-derived neural progenitor cells (NPCs), neurons,
+    and cardiomyocytes that includes Perturb-seq of more than 11,000 genes
+    (whole-genome) and SEC-MS capturing about 7,000 proteins, with IF images
+    marked "coming soon".
+- id: https://cm4ai.org/#subset-tnbc-flagship-dataset
+  name: TNBC flagship dataset
+  description: >-
+    The data-releases page describes curated datasets for TNBC cells under
+    untreated (DMSO control), vorinostat, and paclitaxel conditions that
+    include SEC-MS capturing about 7,000 proteins, IF images for 523 proteins
+    and Perturb-seq of 200 genes, with AP-MS interactomes marked "coming soon".
+  source_caveats: >-
+    The page marks AP-MS interactomes as "coming soon", while the June 2026
+    release (higher-ranked source) includes AP-MS data for treated MDA-MB-468
+    cells. File descriptions in the 2025 releases give 563 (March 2025) and
+    464 (June and October 2025) proteins of interest for the IF image
+    archives, against 523 on the page.
+collection_mechanisms:
+- name: Immunofluorescence subcellular microscopy
+  mechanism_details: >-
+    Immunofluorescence (IF) subcellular microscopy generates the spatial
+    proteomics data. File descriptions in the October 2025 release state that
+    the images were acquired by immunofluorescence-based staining (ICC-IF) and
+    confocal microscopy, with nuclei stained with DAPI (blue channel),
+    endoplasmic reticulum with a calreticulin antibody (yellow channel),
+    microtubules with a tubulin antibody (red channel), and an antibody against
+    the protein of interest (green channel).
+- name: Affinity purification mass spectroscopy (AP-MS)
+  mechanism_details: >-
+    Affinity purification mass spectroscopy (AP-MS) generates protein-protein
+    interaction (PPI) data.
+- name: Size exclusion mass spectroscopy (SEC-MS)
+  mechanism_details: >-
+    Size exclusion mass spectroscopy (SEC-MS), also described as size exclusion
+    chromatography-mass spectroscopy, generates protein-protein interaction
+    (PPI) data.
+- name: Single-cell CRISPR perturbation screens
+  mechanism_details: >-
+    Single-cell CRISPR-Cas perturbation screens by cell type (Perturb-seq)
+    generate the genetic perturbation data.
+data_collectors:
+- name: Lundberg Lab at Stanford University
+  collector_details: >-
+    File descriptions in the October 2025 release state that the
+    immunofluorescence images of MDA-MB-468 cells were acquired in the Lundberg
+    Lab at Stanford University.
+- name: Nevan Krogan laboratory at the University of California San Francisco
+  collector_details: >-
+    File descriptions in the October 2025 release state that the SEC-MS data
+    for KOLF2.1J hiPSCs and MDA-MB468 cells were generated in the Nevan Krogan
+    laboratory at the University of California San Francisco.
+preprocessing_strategies:
+- name: RO-Crate packaging with FAIRSCAPE
+  preprocessing_details: >-
+    The March 2025 release states that CM4AI output data are packaged with
+    provenance graphs and rich metadata as AI-ready datasets in RO-Crate format
+    using the FAIRSCAPE framework. The
+    2024 preprint describes the client-side package, FAIRSCAPE-CLI, as creating
+    an RO-Crate package with the datasets, metadata, and software.
+- name: MuSIC cell map integration pipeline
+  preprocessing_details: >-
+    The 2024 preprint describes integration of the input data streams into cell
+    maps by the multi-scale integrated cell (MuSIC) software pipeline:
+    downloaded PPI networks are processed using the node2vec deep learning
+    model to produce a PPI embedding; IF images are processed using a Human
+    Protein Atlas deep learning model to produce an image embedding; the PPI
+    and image embeddings are integrated into a co-embedding for each protein
+    using contrastive deep learning; and community detection on the all-by-all
+    similarities of pairs of proteins in the co-embedding space yields the
+    hierarchy of protein communities output as the cell map.
+  source_caveats: >-
+    This pipeline produces cell maps; the June 2026 release states that
+    computed cell maps are not included in this release.
+is_deidentified:
+  identifiable_elements_present: false
+  deidentification_details: >-
+    The June 2026 release states "De-identified Samples: Yes". The 2024
+    preprint describes CM4AI data as non-clinical (from tissue cultures) and
+    considered to be de-identified as they cannot be matched, with current
+    knowledge, to a human subject.
+human_subject_research:
+  involves_human_subjects: false
+  description: >-
+    The Data Governance & Ethics block of the June 2026 release states "Human
+    Subjects: No", "De-identified Samples: Yes" and "FDA Regulated: No".
+ethical_reviews:
+- contact_person:
+    id: https://cm4ai.org/#person-vardit-ravitsky
+    name: Vardit Ravitsky
+    email: ravitskyv@thehastingscenter.org
+  source_caveats: >-
+    The June 2026 release names this person under "Ethical Review" without
+    describing a review process or outcome.
+- contact_person:
+    id: https://cm4ai.org/#person-jean-christophe-belisle-pipon
+    name: Jean-Christophe Belisle-Pipon
+    email: jean-christophe_belisle-pipon@sfu.ca
+  source_caveats: >-
+    The June 2026 release names this person under "Ethical Review" without
+    describing a review process or outcome.
+data_governance:
+  committee_name: Data Governance Committee
+  committee_contact:
+    id: https://cm4ai.org/#person-jillian-parker
+    name: Jillian Parker
+    email: jillianparker@health.ucsd.edu
+  description: >-
+    The 2024 preprint stated as a plan that a Data Access Committee will
+    supervise ethical matters related to dataset distribution and potential
+    dual licensing for commercial use.
+license_and_use_terms:
+  license_terms: >-
+    The releases are licensed under CC BY-NC-SA 4.0 (Creative Commons
+    Attribution-NonCommercial-ShareAlike 4.0 International). The March 2025
+    release states that attribution is required to the copyright holders and
+    the authors, and that any publications referencing the data or derived
+    products should cite the Related Publication as well as directly citing the
+    data collection. The 2024 preprint stated that commercial use requires a
+    separate license negotiation with the copyright holder (UCSD, Stanford,
+    and/or UCSF depending upon the specific data package in question).
+  data_use_permission:
+  - no_commercial_use
+ip_restrictions:
+  restrictions:
+  - >-
+    March 2025 release: the data is Copyright (c) 2025 The Regents of the
+    University of California except where otherwise noted.
+  - >-
+    March 2025 release: spatial proteomics raw image data is copyright (c) 2025
+    The Board of Trustees of the Leland Stanford Junior University.
+  source_caveats: >-
+    The 2024 preprint makes the same two statements with the year 2024. The
+    June 2026 release description does not restate them.
+known_limitations:
+- limitation_description: Some datasets are under temporary pre-publication embargo.
+- limitation_description: >-
+    Protein-protein interaction (SEC-MS), protein localization (IF imaging),
+    and CRISPRi perturbSeq data interrogate sets of proteins which incompletely
+    overlap.
+- limitation_description: >-
+    Computed (predicted) cell maps are not included in this release; the
+    release states they will be added in future releases.
+- limitation_description: This is an interim release.
+- limitation_description: >-
+    The current release is most suitable for bioinformatics analysis of the
+    individual datasets.
+- limitation_description: Requires domain expertise for meaningful analysis.
+known_biases:
+- bias_description: >-
+    Data in this release was derived from commercially available de-identified
+    human cell lines.
+- bias_description: >-
+    Does not represent all biological variants which may be seen in the
+    population at large.
+intended_uses:
+- description: AI-ready datasets to support research in functional genomics.
+- description: AI model training.
+- description: Cellular process analysis.
+- description: >-
+    Cell architectural changes and interactions in presence of specific disease
+    processes, treatment conditions, or genetic perturbations.
+prohibited_uses:
+- description: >-
+    These laboratory data are not to be used in clinical decision-making or in
+    any context involving patient care without appropriate regulatory oversight
+    and approval.
+distribution_formats:
+- name: ZIP archive
+  media_type: application/zip
+- name: RO-Crate
+  format: RO-Crate
+  source_caveats: >-
+    Stated by the March 2025 release description and the 2024 preprint; the
+    June 2026 release description does not restate the packaging format.
+distribution_dates:
+- name: March 2025 Data Release (Beta)
+  release_dates:
+  - "2025-03-03"
+- name: June 2025 Data Release (Beta)
+  release_dates:
+  - "2025-07-01"
+- name: October 2025 Data Release (Beta)
+  release_dates:
+  - "2025-10-31"
+- name: June 2026 Data Release (Beta)
+  release_dates:
+  - "2026-06-17"
+  source_caveats: >-
+    The Dataverse record (higher-ranked source) gives Publication Date
+    2026-06-17; the data-releases page shows "Released on: June 17, 2025" for
+    the same release.
+maintainers:
+- name: University of Virginia Dataverse
+  maintainer_details: >-
+    Long term preservation in the University of Virginia Dataverse, supported
+    by committed institutional funds. The releases sit in the collection
+    University of Virginia Dataverse > LibraData: UVa's Scholarly Research >
+    School of Medicine > Cell Maps for Artificial Intelligence.
+updates:
+  frequency: Quarterly
+  update_details: >-
+    The dataset will be regularly updated and augmented through the end of the
+    project in November 2026, with updates on a quarterly basis; the June 2026
+    release states that predicted cell maps will be added in future releases.
+    The Dataverse collection and the project website each carry the notice
+    that they are under review for potential modification in compliance with
+    Administration directives.
+  source_caveats: >-
+    The NIH RePORTER record for award 3OT2OD032742-01S2 lists a project end of
+    2026-08-31, while the release states the end of the project as November
+    2026.
+retention_limit:
+  retention_details: >-
+    Long term preservation in the University of Virginia Dataverse, supported
+    by committed institutional funds.
+version_access:
+  latest_version_doi: doi:10.18130/V3/HIGT4C
+  versions_available:
+  - May 2024 Data Release
+  - March 2025 Data Release
+  - June 2025 Data Release
+  - October 2025 Data Release
+  - June 2026 Data Release (Beta)
+  version_details: >-
+    The data-releases page presents the June 2026 Data Release (Beta) as the
+    latest data release and lists the May 2024, March 2025, June 2025 and
+    October 2025 Data Releases in its archive. The 2024 preprint cites an
+    earlier "Cell Maps for Artificial Intelligence - Data Release" in the
+    University of Virginia Dataverse, https://doi.org/10.18130/V3/DXWOS5, V1.
+  source_caveats: >-
+    The bundle contains Dataverse records for the March 2025, June 2025,
+    October 2025 and June 2026 releases only; it does not state whether DOI
+    10.18130/V3/DXWOS5 is the May 2024 Data Release.
+external_resources:
+- name: >-
+    Cell Maps for Artificial Intelligence: AI-Ready Maps of Human Cell
+    Architecture from Disease-Relevant Cell Lines
+  description: >-
+    Related Publication cited by the June 2026 release (Clark T, Parker J,
+    Schaffer L, Obernier K, et al., 2024).
+  external_resources:
+  - http://doi.org/10.1101/2024.05.21.589311
+- name: A Perturbation Cell Atlas of Human Induced Pluripotent Stem Cells
+  description: >-
+    Related Publication cited by the June 2026 release (Nourreddine S, Doctor
+    Y, Dailamy A, Forget A, et al., bioRxiv, 2024 Nov 4; PMCID PMC11580897).
+  external_resources:
+  - https://doi.org/10.1101/2024.11.03.621734
+- name: Perturb-seq data in KOLF2.1J iPSCs (undifferentiated)
+  description: External Data Link of the June 2026 release.
+  restrictions:
+  - Embargoed
+- name: Perturb-seq data in MDA-MB-468 breast cancer cells (+/- treatment)
+  description: External Data Link of the June 2026 release.
+  restrictions:
+  - Embargoed
+- name: CRISPRi Perturbation Atlas of iPSCs
+  description: External Data Link of the June 2026 release, hosted on Figshare.
+- name: SEC-MS data in KOLF2.1J iPSCs (undifferentiated, NPC, neuron, and cardiomyocyte)
+  description: External Data Link of the June 2026 release, hosted in the MassIVE Repository.
+- name: SEC-MS data in MDA-MB-468 breast cancer cells (+/- treatment)
+  description: External Data Link of the June 2026 release, hosted in the MassIVE Repository.
+- name: AP-MS data in MDA-MB-468 breast cancer cells (treated with paclitaxel)
+  description: External Data Link of the June 2026 release, hosted in the MassIVE Repository.
+- name: AP-MS data in MDA-MB-468 breast cancer cells (treated with vorinostat)
+  description: External Data Link of the June 2026 release, hosted in the MassIVE Repository.
+file_collections:
+- id: https://cm4ai.org/#files-june-2026-data-release
+  name: June 2026 Data Release (Beta) file table
+  description: >-
+    Files listed in the University of Virginia Dataverse file table of the
+    June 2026 Data Release (Beta); all ten are public ZIP archives.
+  file_count: 10
+  resources:
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_apms_MDA-MB-468_paclitaxel
+    name: cm4ai_apms_MDA-MB-468_paclitaxel.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-06-17T00:00:00Z"
+    hash: "md5:8642317c321126213240af4837030a53"
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_apms_MDA-MB-468_vorinostat
+    name: cm4ai_apms_MDA-MB-468_vorinostat.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-06-17T00:00:00Z"
+    hash: "md5:b941f28d6f19c563d1222f7aff0c57b6"
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_ifimages_MDA-MB-468_paclitaxel
+    name: cm4ai_ifimages_MDA-MB-468_paclitaxel.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-07-15T00:00:00Z"
+    hash: "md5:6c1a86520eec2696ec19444eb8a8b428"
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_ifimages_MDA-MB-468_untreated
+    name: cm4ai_ifimages_MDA-MB-468_untreated.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-07-15T00:00:00Z"
+    hash: "md5:6d066e6b9d762284c6aa5d0b44565568"
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_ifimages_MDA-MB-468_vorinostat
+    name: cm4ai_ifimages_MDA-MB-468_vorinostat.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-07-15T00:00:00Z"
+    hash: "md5:df79632753989ef23b0a3df6604d4af1"
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_mass-spec_KOLF2
+    name: cm4ai_mass-spec_KOLF2.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-06-17T00:00:00Z"
+    hash: "md5:f250bf0b04f516f7462d30432441fc0e"
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_mass-spec_MDA-MB-468
+    name: cm4ai_mass-spec_MDA-MB-468.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-06-17T00:00:00Z"
+    hash: "md5:9aed30b6e8a91b151155316aae657ea5"
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_perturb-seq_KOLF2_cell_atlas
+    name: cm4ai_perturb-seq_KOLF2_cell_atlas.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-06-17T00:00:00Z"
+    hash: "md5:291a362842a176a4fcccaf2cdc1dedde"
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_perturb-seq_KOLF2_raw_sra
+    name: cm4ai_perturb-seq_KOLF2_raw_sra.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-06-17T00:00:00Z"
+    hash: "md5:8bb3f365f01fb8bbbd2ac6a535059305"
+  - id: https://cm4ai.org/#file-june-2026-cm4ai_release_metadata
+    name: cm4ai_release_metadata.zip
+    file_type: archive_file
+    format: ZIP
+    media_type: application/zip
+    compression: zip
+    issued: "2026-06-17T00:00:00Z"
+    hash: "md5:318deb7c5edab0d2fa55e26fcb67b440"
+resources:
+- id: doi:10.18130/V3/B35XWX
+  title: Cell Maps for Artificial Intelligence - March 2025 Data Release (Beta)
+  description: >-
+    The March 2025 Data Release (Beta), an earlier release, included
+    perturb-seq data in undifferentiated KOLF2.1J iPSCs; SEC-MS data in
+    undifferentiated KOLF2.1J iPSCs and iPSC-derived NPCs, neurons, and
+    cardiomyocytes; and IF images in MDA-MB-468 breast cancer cells in the
+    presence and absence of chemotherapy (vorinostat and paclitaxel).
+  doi: 10.18130/V3/B35XWX
+  version: "1.4"
+  issued: "2025-03-03T00:00:00Z"
+  created_on: "2025-02-27T00:00:00Z"
+  license: CC BY-NC-SA 4.0
+  citation: >-
+    Clark T; Parker J; Al Manir S; Axelsson U; Ballllosero Navarro F; Chinn B;
+    Churas CP; Dailamy A; Doctor Y; Fall J; Forget A; Gao J; Hansen JN; Hu M;
+    Johannesson A; Khaliq H; Lee YH; Lenkiewicz J; Levinson MA; Marquez C;
+    Metallo C; Muralidharan M; Nourreddine S; Niestroy J; Obernier K; Pan E;
+    Polacco B; Pratt D; Qian G; Schaffer L; Sigaeva A; Thaker S; Zhang Y;
+    Bélisle-Pipon JC; Brandt C; Chen JY; Ding Y; Fodeh S; Krogan N; Lundberg E;
+    Mali P; Payne-Foster P; Ratcliffe S; Ravitsky V; Sali A; Schulz W; Ideker
+    T, 2025, "Cell Maps for Artificial Intelligence - March 2025 Data Release
+    (Beta)", https://doi.org/10.18130/V3/B35XWX, University of Virginia
+    Dataverse, V1
+  total_file_count: 6
+  source_caveats: >-
+    The Dataverse page header reads "Version 1.4" while its citation ends in
+    "V1".
+  file_collections:
+  - id: https://cm4ai.org/#files-march-2025-data-release
+    name: March 2025 Data Release (Beta) file table
+    file_count: 6
+    resources:
+    - id: https://cm4ai.org/#file-march-2025-crispr-perturbation-cell-atlas-ro-crate-metadata
+      name: ro-crate-metadata.json
+      path: CRISPR Perturbation Cell Atlas/
+      description: >-
+        Described in the file table as representing an expressed genome-scale
+        CRISPRi Perturbation Cell Atlas in undifferentiated KOLF2.1J human
+        induced pluripotent stem cells (hiPSCs) mapping transcriptional and
+        fitness phenotypes associated with 11,739 targeted genes.
+      file_type: metadata_file
+      format: JSON
+      media_type: application/json
+      issued: "2025-03-03T00:00:00Z"
+      hash: "md5:cbdb263b1c099396d75e16f00a79a818"
+    - id: https://cm4ai.org/#file-march-2025-crispr-perturbation-raw-sequences-ro-crate-metadata
+      name: ro-crate-metadata.json
+      path: CRISPR Perturbation RNA Sequences - Raw Sequences/
+      description: >-
+        Described in the file table as representing raw sequence data from an
+        expressed genome-scale CRISPRi Perturbation Cell Atlas in KOLF2.1J
+        human induced pluripotent stem cells (hiPSCs) mapping transcriptional
+        and fitness phenotypes associated with 11,739 targeted genes.
+      file_type: metadata_file
+      format: JSON
+      media_type: application/json
+      issued: "2025-03-03T00:00:00Z"
+      hash: "md5:1cafefa32a897998e3e2ba0a29a3ef5c"
+    - id: https://cm4ai.org/#file-march-2025-cm4ai-v0.6-beta-if-images-paclitaxel
+      name: cm4ai-v0.6-beta-if-images-paclitaxel.zip
+      path: Protein Localization Subcellular Images/
+      description: >-
+        Spatial localization of 563 proteins of interest in cells of the breast
+        cancer cell line MDA-MB-468 treated with paclitaxel, as imaged by
+        immunofluorescence-based staining (ICC-IF) and confocal microscopy in
+        the Lundberg Lab at Stanford University.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-03-03T00:00:00Z"
+      hash: "md5:9422486c80bc9e1d35b2fbbc72a5f043"
+    - id: https://cm4ai.org/#file-march-2025-cm4ai-v0.6-beta-if-images-untreated
+      name: cm4ai-v0.6-beta-if-images-untreated.zip
+      path: Protein Localization Subcellular Images/
+      description: >-
+        Spatial localization of 563 proteins of interest in untreated cells of
+        the breast cancer cell line MDA-MB-468, as imaged by
+        immunofluorescence-based staining (ICC-IF) and confocal microscopy in
+        the Lundberg Lab at Stanford University.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-03-03T00:00:00Z"
+      hash: "md5:0b4d129f5fbc3bb7f7ea564cd032cef7"
+    - id: https://cm4ai.org/#file-march-2025-cm4ai-v0.6-beta-if-images-vorinostat
+      name: cm4ai-v0.6-beta-if-images-vorinostat.zip
+      path: Protein Localization Subcellular Images/
+      description: >-
+        Spatial localization of 563 proteins of interest in cells of the breast
+        cancer cell line MDA-MB-468 treated with vorinostat, as imaged by
+        immunofluorescence-based staining (ICC-IF) and confocal microscopy in
+        the Lundberg Lab at Stanford University.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-03-03T00:00:00Z"
+      hash: "md5:ac577109a41a9806978461157b777d52"
+    - id: https://cm4ai.org/#file-march-2025-protein-protein-interaction-sec-ms-ro-crate-metadata
+      name: ro-crate-metadata.json
+      path: Protein-protein Interaction SEC-MS/
+      description: >-
+        Described in the file table as generated by size exclusion
+        chromatography-mass spectroscopy (SEC-MS) on undifferentiated KOLF2.1J
+        human induced pluripotent stem cells (hiPSCs), in the Nevan Krogan
+        laboratory at the University of California San Francisco. The file
+        description stated that the data would be uploaded to Pride when
+        available.
+      file_type: metadata_file
+      format: JSON
+      media_type: application/json
+      issued: "2025-03-03T00:00:00Z"
+      hash: "md5:cb67e7749b15ce87b9042a9feba9d032"
+- id: doi:10.18130/V3/F3TD5R
+  title: Cell Maps for Artificial Intelligence - June 2025 Data Release (Beta)
+  description: >-
+    An earlier release: a revision of the June 2025 Data Release that added
+    RGB immunofluorescent images, corrections to RO-Crate metadata, and changes
+    to naming conventions. It included perturb-seq data in undifferentiated
+    KOLF2.1J iPSCs; SEC-MS data in undifferentiated KOLF2.1J iPSCs,
+    iPSC-derived NPCs, neurons, cardiomyocytes, and treated and untreated
+    MDA-MB468 breast cancer cells; and IF images in MDA-MB-468 breast cancer
+    cells in the presence and absence of chemotherapy (vorinostat and
+    paclitaxel). Its External Data Links named the NCBI BioProject for Sequence
+    Read Archive (SRA) data and the MassIVE Repository for mass spectrometry
+    data.
+  doi: 10.18130/V3/F3TD5R
+  version: "2.1"
+  issued: "2025-07-01T00:00:00Z"
+  created_on: "2025-02-27T00:00:00Z"
+  license: CC BY-NC-SA 4.0
+  citation: >-
+    Clark T; Parker J; Al Manir S; Axelsson U; Ballllosero Navarro F; Chinn B;
+    Churas CP; Dailamy A; Doctor Y; Fall J; Forget A; Gao J; Hansen JN; Hu M;
+    Johannesson A; Khaliq H; Lee YH; Lenkiewicz J; Levinson MA; Marquez C;
+    Metallo C; Muralidharan M; Nourreddine S; Niestroy J; Obernier K; Pan E;
+    Polacco B; Pratt D; Qian G; Schaffer L; Sigaeva A; Thaker S; Zhang Y;
+    Bélisle-Pipon JC; Brandt C; Chen JY; Ding Y; Fodeh S; Krogan N; Lundberg E;
+    Mali P; Payne-Foster P; Ratcliffe S; Ravitsky V; Sali A; Schulz W; Ideker
+    T, 2025, "Cell Maps for Artificial Intelligence - June 2025 Data Release
+    (Beta)", https://doi.org/10.18130/V3/F3TD5R, University of Virginia
+    Dataverse, V2
+  total_file_count: 21
+  source_caveats: >-
+    The Dataverse page reads "Version 2.1" while its citation ends in "V2".
+    The file table in the bundle shows only the first 10 of 21 files; the
+    other 11 are not listed and are not recorded here.
+  file_collections:
+  - id: https://cm4ai.org/#files-june-2025-data-release
+    name: June 2025 Data Release (Beta) file table
+    source_caveats: >-
+      Holds the 10 files shown on the first page of the 21-file table.
+    resources:
+    - id: https://cm4ai.org/#file-june-2025-release-ro-crate-datasheet
+      name: release-ro-crate-datasheet.html
+      description: HTML datasheet summarizing key release information.
+      file_type: documentation_file
+      format: HTML
+      media_type: text/html
+      issued: "2025-07-01T00:00:00Z"
+      hash: "md5:599c9ece9b88b3ce797b82463b4a1eb4"
+    - id: https://cm4ai.org/#file-june-2025-release-ro-crate-metadata
+      name: release-ro-crate-metadata.json
+      description: Release RO-Crate with pointers to sub ro-crates.
+      file_type: metadata_file
+      format: JSON
+      media_type: application/json
+      issued: "2025-07-01T00:00:00Z"
+      hash: "md5:99f9e00053bff3020fd9832a3a518bbb"
+    - id: https://cm4ai.org/#file-june-2025-cm4ai_ifimages_MDA-MB-468_paclitaxel
+      name: cm4ai_ifimages_MDA-MB-468_paclitaxel.zip
+      path: Images/
+      description: >-
+        Spatial localization of 464 proteins of interest in cells of the breast
+        cancer cell line MDA-MB-468 treated with paclitaxel, as imaged by
+        immunofluorescence-based staining (ICC-IF) and confocal microscopy in
+        the Lundberg Lab at Stanford University.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-10-22T00:00:00Z"
+      hash: "md5:0d972b80744344ddeede516a0cf6e3d7"
+    - id: https://cm4ai.org/#file-june-2025-cm4ai_ifimages_MDA-MB-468_untreated
+      name: cm4ai_ifimages_MDA-MB-468_untreated.zip
+      path: Images/
+      description: >-
+        Spatial localization of 464 proteins of interest in cells of the breast
+        cancer cell line MDA-MB-468, as imaged by immunofluorescence-based
+        staining (ICC-IF) and confocal microscopy in the Lundberg Lab at
+        Stanford University.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-10-22T00:00:00Z"
+      hash: "md5:a98affcc05429650c6bb3906cd836d55"
+    - id: https://cm4ai.org/#file-june-2025-cm4ai_ifimages_MDA-MB-468_vorinostat
+      name: cm4ai_ifimages_MDA-MB-468_vorinostat.zip
+      path: Images/
+      description: >-
+        Spatial localization of 464 proteins of interest in cells of the breast
+        cancer cell line MDA-MB-468 treated with vorinostat, as imaged by
+        immunofluorescence-based staining (ICC-IF) and confocal microscopy in
+        the Lundberg Lab at Stanford University.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-10-22T00:00:00Z"
+      hash: "md5:ad4e68ccc14b0f3349dad3321e7b81b2"
+    - id: https://cm4ai.org/#file-june-2025-images-paclitaxel-provenance-graph
+      name: Images-paclitaxel-provenance-graph.html
+      path: Images/paclitaxel/
+      description: >-
+        The .html provenance graph files require download to view properly.
+        They will not display in the Dataverse preview.
+      format: HTML
+      media_type: text/html
+      issued: "2025-07-01T00:00:00Z"
+      hash: "md5:e38e63e4c8dfc5808a5ffa2d7829fc38"
+    - id: https://cm4ai.org/#file-june-2025-images-untreated-provenance-graph
+      name: Images-untreated-provenance-graph.html
+      path: Images/untreated/
+      description: >-
+        The .html provenance graph files require download to view properly.
+        They will not display in the Dataverse preview.
+      format: HTML
+      media_type: text/html
+      issued: "2025-07-01T00:00:00Z"
+      hash: "md5:1a3b510f74d3f8647e07c6559ce64ee8"
+    - id: https://cm4ai.org/#file-june-2025-images-vorinostat-provenance-graph
+      name: Images-vorinostat-provenance-graph.html
+      path: Images/vorinostat/
+      description: >-
+        The .html provenance graph files require download to view properly.
+        They will not display in the Dataverse preview.
+      format: HTML
+      media_type: text/html
+      issued: "2025-07-01T00:00:00Z"
+      hash: "md5:58935fe4e254b31d33fed019f24c7668"
+    - id: https://cm4ai.org/#file-june-2025-mass-spec-cancer-cells-provenance-graph
+      name: mass-spec-cancer-cells-provenance-graph.html
+      path: mass-spec/cancer-cells/
+      description: >-
+        The .html provenance graph files require download to view properly.
+        They will not display in the Dataverse preview.
+      format: HTML
+      media_type: text/html
+      issued: "2025-07-01T00:00:00Z"
+      hash: "md5:931ad9b552562024cb84ebe62d1f1838"
+    - id: https://cm4ai.org/#file-june-2025-mass-spec-cancer-cells-ro-crate-metadata
+      name: mass-spec-cancer-cells-ro-crate-metadata.json
+      path: mass-spec/cancer-cells/
+      file_type: metadata_file
+      format: JSON
+      media_type: application/json
+      issued: "2025-07-01T00:00:00Z"
+      hash: "md5:3a7063bb391ea5e05a32ba5da5f4b2f8"
+- id: doi:10.18130/V3/K7TGEM
+  title: Cell Maps for Artificial Intelligence - October 2025 Data Release (Beta)
+  description: >-
+    The October 2025 Data Release (Beta), an earlier release, included
+    Perturb-seq data for MDA-MB-468 breast cancer cells with and without
+    treatment and undifferentiated (parental) KOLF2.1J iPSCs; SEC-MS data for
+    MDA-MB-468 breast cancer cells with and without treatment, undifferentiated
+    KOLF2.1J iPSCs, and iPSC-derived neuron progenitor cells (NPCs), neurons,
+    and cardiomyocytes; and IF images in MDA-MB-468 breast cancer cells with
+    and without treatment. Its External Data Links listed both Perturb-seq
+    data sets as embargoed and the SEC-MS data in the MassIVE Repository.
+  doi: 10.18130/V3/K7TGEM
+  version: "2.1"
+  issued: "2025-10-31T00:00:00Z"
+  created_on: "2025-02-27T00:00:00Z"
+  license: CC BY-NC-SA 4.0
+  citation: >-
+    Clark, T; Parker, J; Al Manir, S; Axelsson, U; Ballllosero Navarro, F;
+    Chinn, B; Churas, CP; Dailamy, A; Doctor, Y; Fall, J; Forget, A; Gao, J;
+    Hansen, JN; Hu, M; Johannesson, A; Khaliq, H; Lee, YH; Lenkiewicz, J;
+    Levinson, MA; Marquez, C; Metallo, C; Muralidharan, M; Nourreddine, S;
+    Niestroy, J; Obernier, K; Pan, E; Polacco, B; Pratt, D; Qian, G; Schaffer,
+    L; Sigaeva, A; Thaker, S; Zhang, Y; Bélisle-Pipon, JC; Brandt, C; Chen, JY;
+    Ding, Y; Fodeh, S; Krogan, N; Lundberg, E; Mali, P; Payne-Foster, P;
+    Ratcliffe, S; Ravitsky, V; Sali, A; Schulz, W; Ideker, T, 2025, "Cell Maps
+    for Artificial Intelligence - October 2025 Data Release (Beta)",
+    https://doi.org/10.18130/V3/K7TGEM, University of Virginia Dataverse, V2
+  total_file_count: 8
+  source_caveats: >-
+    The Dataverse page header reads "Version 2.1" while its citation ends in
+    "V2".
+  file_collections:
+  - id: https://cm4ai.org/#files-october-2025-data-release
+    name: October 2025 Data Release (Beta) file table
+    file_count: 8
+    resources:
+    - id: https://cm4ai.org/#file-october-2025-cm4ai_mass-spec_KOLF2
+      name: cm4ai_mass-spec_KOLF2.zip
+      description: >-
+        Described in the file table as generated by size exclusion
+        chromatography-mass spectroscopy (SEC-MS) on undifferentiated KOLF2.1J
+        human induced pluripotent stem cells (hiPSCs), in the Nevan Krogan
+        laboratory at the University of California San Francisco.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-10-31T00:00:00Z"
+      hash: "md5:fb04933a21e4395cce56930a014c6b4e"
+    - id: https://cm4ai.org/#file-october-2025-cm4ai_mass-spec_MDA-MB-468
+      name: cm4ai_mass-spec_MDA-MB-468.zip
+      description: >-
+        Described in the file table as generated by size exclusion
+        chromatography-mass spectroscopy (SEC-MS) following the treatment of
+        vorinostat or paclitaxel on MDA-MB468 human breast cancer cells, in the
+        Nevan Krogan laboratory at the University of California San Francisco.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-10-31T00:00:00Z"
+      hash: "md5:662d62ced9d379f7024e5c6d55859fbb"
+    - id: https://cm4ai.org/#file-october-2025-cm4ai_perturb-seq_KOLF2_cell_atlas
+      name: cm4ai_perturb-seq_KOLF2_cell_atlas.zip
+      description: >-
+        Described in the file table as representing an expressed genome-scale
+        CRISPRi Perturbation Cell Atlas in KOLF2.1J human induced pluripotent
+        stem cells (hiPSCs) mapping transcriptional and fitness phenotypes
+        associated with 11,739 targeted genes.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-10-31T00:00:00Z"
+      hash: "md5:15dc59312466dbfac85f59b57d27eee6"
+    - id: https://cm4ai.org/#file-october-2025-cm4ai_perturb-seq_KOLF2_raw_sra
+      name: cm4ai_perturb-seq_KOLF2_raw_sra.zip
+      description: >-
+        Described in the file table as representing raw sequence data from an
+        expressed genome-scale CRISPRi Perturbation Cell Atlas in KOLF2.1J
+        human induced pluripotent stem cells (hiPSCs) mapping transcriptional
+        and fitness phenotypes associated with 11,739 targeted genes.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-12-22T00:00:00Z"
+      hash: "md5:1cfc4e8e2ead7513a035cc7730046ebb"
+    - id: https://cm4ai.org/#file-october-2025-cm4ai_release_metadata
+      name: cm4ai_release_metadata.zip
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-12-22T00:00:00Z"
+      hash: "md5:c14cc7aaaa0e7231a0d3ec296ff58518"
+    - id: https://cm4ai.org/#file-october-2025-cm4ai_ifimages_MDA-MB-468_paclitaxel
+      name: cm4ai_ifimages_MDA-MB-468_paclitaxel.zip
+      path: Images/
+      description: >-
+        Spatial localization of 464 proteins of interest in cells of the breast
+        cancer cell line MDA-MB-468 treated with paclitaxel, as imaged by
+        immunofluorescence-based staining (ICC-IF) and confocal microscopy in
+        the Lundberg Lab at Stanford University.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-10-31T00:00:00Z"
+      hash: "md5:0d972b80744344ddeede516a0cf6e3d7"
+    - id: https://cm4ai.org/#file-october-2025-cm4ai_ifimages_MDA-MB-468_untreated
+      name: cm4ai_ifimages_MDA-MB-468_untreated.zip
+      path: Images/
+      description: >-
+        Spatial localization of 464 proteins of interest in cells of the breast
+        cancer cell line MDA-MB-468, as imaged by immunofluorescence-based
+        staining (ICC-IF) and confocal microscopy in the Lundberg Lab at
+        Stanford University.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-10-31T00:00:00Z"
+      hash: "md5:a98affcc05429650c6bb3906cd836d55"
+    - id: https://cm4ai.org/#file-october-2025-cm4ai_ifimages_MDA-MB-468_vorinostat
+      name: cm4ai_ifimages_MDA-MB-468_vorinostat.zip
+      path: Images/
+      description: >-
+        Spatial localization of 464 proteins of interest in cells of the breast
+        cancer cell line MDA-MB-468 treated with vorinostat, as imaged by
+        immunofluorescence-based staining (ICC-IF) and confocal microscopy in
+        the Lundberg Lab at Stanford University.
+      file_type: archive_file
+      format: ZIP
+      media_type: application/zip
+      compression: zip
+      issued: "2025-10-31T00:00:00Z"
+      hash: "md5:ad4e68ccc14b0f3349dad3321e7b81b2"
+- id: doi:10.18130/V3/HIGT4C
+  title: Cell Maps for Artificial Intelligence - June 2026 Data Release (Beta)
+  description: >-
+    The June 2026 Data Release (Beta), the latest data release. It includes
+    Perturb-seq data for MDA-MB-468 breast cancer cells with and without
+    treatment and undifferentiated (parental) KOLF2.1J iPSCs; SEC-MS data for
+    MDA-MB-468 breast cancer cells with and without treatment, undifferentiated
+    KOLF2.1J iPSCs, and iPSC-derived neuron progenitor cells (NPCs), neurons,
+    and cardiomyocytes; AP-MS data for MDA-MB-468 breast cancer cells with
+    treatment; and IF images in MDA-MB-468 breast cancer cells with and without
+    treatment. Its Point of Contact is Ideker Trey (University of California
+    San Diego).
+  doi: 10.18130/V3/HIGT4C
+  version: "2.0"
+  issued: "2026-06-17T00:00:00Z"
+  created_on: "2025-02-27T00:00:00Z"
+  license: CC BY-NC-SA 4.0
+  citation: >-
+    Clark T; Parker J; Al Manir S; Axelsson U; Ballllosero Navarro F; Chinn B;
+    Churas CP; Dailamy A; Doctor Y; Fall J; Forget A; Gao J; Hansen JN; Hu M;
+    Johannesson A; Khaliq H; Lee YH; Lenkiewicz J; Levinson MA; Marquez C;
+    Metallo C; Muralidharan M; Nourreddine S; Niestroy J; Obernier K; Pan E;
+    Polacco B; Pratt D; Qian G; Schaffer L; Sigaeva A; Thaker S; Zhang Y;
+    Bélisle-Pipon JC; Brandt C; Chen JY; Ding Y; Fodeh S; Krogan N; Lundberg E;
+    Mali P; Payne-Foster P; Ratcliffe S; Ravitsky V; Sali A; Schulz W; Ideker
+    T, 2026, "Cell Maps for Artificial Intelligence - June 2026 Data Release
+    (Beta)", https://doi.org/10.18130/V3/HIGT4C, University of Virginia
+    Dataverse, V2
+  total_file_count: 10
+  source_caveats: >-
+    The Dataverse page header reads "Version 2.0" while its citation ends in
+    "V2". The release description carries the date stamp "(2025-06-30)" and a
+    Data Creation Date of 2025-02-27, both earlier than its 2026-06-17
+    Publication Date. This release's file table is recorded once, in the
+    top-level file_collections, because it is the current release.
+source_caveats: >-
+  The record describes the CM4AI dataset as a series of dated Dataverse
+  releases; top-level values describe the current June 2026 Data Release
+  (Beta) unless a value names another release or source, and the four releases
+  in the bundle are listed under resources. Sources disagree on two points:
+  the data-releases page shows "Released on: June 17, 2025" for the June 2026
+  release, whose Dataverse record (higher-ranked) gives Publication Date
+  2026-06-17; and the data-releases page lists UT Austin among the
+  collaborating institutions while the March 2025 release description does
+  not. Statements taken from the 2024 preprint describe the project as of
+  2024. The figures of the website's Data Insights panel are project-level
+  and are not tied to a release. RO-Crate packaging (conforms_to) is stated by
+  the March 2025 release description and the 2024 preprint; the June 2026
+  release description does not restate it. Affiliation names that differ only in
+  punctuation in the June 2026 author list ("University of California, San
+  Diego"; "KTH - Royal Institute of Technology") are written in one form.
