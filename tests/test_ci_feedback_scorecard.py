@@ -1,4 +1,10 @@
 """Clock attribution for full, report-only, and superseded PR builds."""
+import json
+import subprocess
+
+import pytest
+
+from utils import ci_feedback_scorecard as scorecard
 from utils.ci_feedback_scorecard import FEEDBACK_STEP, REPORT_STEP, medians, sample, summarize
 
 
@@ -65,3 +71,57 @@ def test_passing_preflight_does_not_shorten_latency_of_an_unrelated_failure():
     assert row["first_focused_pass_s"] == 30
     assert row["first_feedback_s"] == row["first_failure_s"] == 1080
     assert medians([row])["full"]["first_failure_s"] == 1080
+
+def _mock_listing(monkeypatch, replies):
+    calls = []
+    pauses = []
+    def call(command, **kwargs):
+        calls.append(command[-1])
+        return replies[len(calls) - 1]
+    monkeypatch.setattr(scorecard.subprocess, "run", call)
+    monkeypatch.setattr(scorecard.time, "sleep", pauses.append)
+    return calls, pauses
+
+
+def _response(*pages, error=""):
+    return subprocess.CompletedProcess([], int(bool(error)), json.dumps(pages), error)
+
+
+def test_retry_discards_partial_pages_and_preserves_the_query(monkeypatch):
+    calls, pauses = _mock_listing(monkeypatch, [
+        _response({"total_count": 2, "jobs": [{"id": 99}]}, error="gh: Bad Gateway (HTTP 502)"),
+        _response({"total_count": 2, "jobs": [{"id": 1}]}, {"total_count": 2, "jobs": [{"id": 2}]}),
+    ])
+    assert scorecard.pages("runs/1/jobs?filter=all", "jobs") == [{"id": 1}, {"id": 2}]
+    assert calls == ["runs/1/jobs?filter=all&per_page=100", "runs/1/jobs?filter=all&per_page=50"]
+    assert pauses == [1]
+
+
+def test_persistent_server_failure_stops_after_bounded_retries(monkeypatch):
+    calls, pauses = _mock_listing(monkeypatch, [
+        _response(error="gh: HTTP 502"), _response(error="gh: HTTP 504"), _response(error="gh: HTTP 503"),
+    ])
+    with pytest.raises(RuntimeError, match="HTTP 503"):
+        scorecard.pages("runs/1/jobs", "jobs")
+    assert calls == [f"runs/1/jobs?per_page={size}" for size in (100, 50, 25)]
+    assert pauses == [1, 2]
+
+
+def test_permission_failure_is_immediate(monkeypatch):
+    calls, pauses = _mock_listing(monkeypatch, [_response(error="gh: Forbidden (HTTP 403)")])
+    with pytest.raises(RuntimeError, match="HTTP 403"):
+        scorecard.pages("runs/1/jobs", "jobs")
+    assert len(calls) == 1 and not pauses
+
+
+@pytest.mark.parametrize("pages", [
+    (),
+    ({"jobs": [{"id": 1}], "total_count": 2},),
+    ({"jobs": [{"id": 1}], "total_count": 2}, {"jobs": [{"id": 1}], "total_count": 2}),
+    ({"jobs": [{"id": 1}], "total_count": 2}, {"jobs": [{"id": 2}], "total_count": 3}),
+])
+def test_successful_but_inconsistent_listing_is_rejected(monkeypatch, pages):
+    calls, pauses = _mock_listing(monkeypatch, [_response(*pages)])
+    with pytest.raises(ValueError, match="listing"):
+        scorecard.pages("runs/1/jobs", "jobs")
+    assert len(calls) == 1 and not pauses

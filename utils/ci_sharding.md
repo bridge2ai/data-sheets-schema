@@ -1,20 +1,5 @@
 # CI test partitioning
 
-## Early feedback on playbook changes
-
-From the repository root, run the playbook command-policy checks before pushing
-changes to the shared playbook or its native command roster.
-
-```sh
-poetry run python -B scripts/adhoc/check_playbook_feedback.py
-```
-
-The offline canary runs the same checks first and retains their JUnit report.
-Its full native controls still run after a passing preflight. Once CI starts,
-`gh pr checks --watch --fail-fast` reports a failed check as soon as GitHub
-records its result. Use `gh pr checks` to see which checks are still pending.
-For the CI feedback timing scorecard, run `python utils/ci_feedback_scorecard.py --help`.
-
 ## Replacement signal controls (6454, 2026-11-29)
 
 Both the 12-shard PR partition and the 8-shard main/manual partition exclude
@@ -50,6 +35,21 @@ state and a controlled receiver-thread interleaving. Its subprocess timeout is
 not a signal alarm. A no-race control and structured signal events distinguish
 a confirmed stale pending snapshot from a platform that does not reproduce the
 interleaving. It never invokes scoring or a model.
+
+## Early feedback on playbook changes
+
+From the repository root, run the playbook command-policy checks before pushing
+changes to the shared playbook or its native command roster.
+
+```sh
+poetry run python -B scripts/adhoc/check_playbook_feedback.py
+```
+
+The offline canary runs the same checks first and retains their JUnit report.
+Its full native controls still run after a passing preflight. Once CI starts,
+`gh pr checks --watch --fail-fast` reports a failed check as soon as GitHub
+records its result. Use `gh pr checks` to see which checks are still pending.
+For the CI feedback timing scorecard, run `python utils/ci_feedback_scorecard.py --help`.
 
 ## Existing shard and case lanes
 

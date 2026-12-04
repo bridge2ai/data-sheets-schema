@@ -10,8 +10,10 @@ import argparse
 from collections import Counter, defaultdict
 from datetime import datetime
 import json
+import re
 from statistics import median
 import subprocess
+import time
 
 
 API = "repos/bridge2ai/data-sheets-schema/actions"
@@ -28,11 +30,27 @@ def elapsed(start, end):
 
 
 def pages(endpoint, key):
-    result = subprocess.check_output(["gh", "api", "--paginate", "--slurp", endpoint], text=True)
-    responses = json.loads(result)
+    separator = "&" if "?" in endpoint else "?"
+    sizes = (100, 50, 25)
+    for attempt, size in enumerate(sizes):
+        url = f"{endpoint}{separator}per_page={size}"
+        result = subprocess.run(["gh", "api", "--paginate", "--slurp", url],
+                                text=True, capture_output=True)
+        if result.returncode == 0:
+            break
+        # A smaller page size changes page boundaries. Discard any partial output
+        # and restart this listing only, keeping prior complete run listings.
+        statuses = re.findall(r"\bHTTP (\d{3})\b", result.stderr)
+        if not statuses or statuses[-1] not in {"502", "503", "504"} or size == sizes[-1]:
+            raise RuntimeError(f"GitHub list request failed: {result.stderr.strip() or result.returncode}")
+        time.sleep(2 ** attempt)
+    responses = json.loads(result.stdout)
+    if not isinstance(responses, list) or not responses:
+        raise ValueError("GitHub returned no listing pages.")
     rows = [row for page in responses for row in page[key]]
-    if len(rows) != responses[0]["total_count"]:
-        raise ValueError("GitHub returned an incomplete or changing listing. Rerun with a narrower interval.")
+    if (any(page["total_count"] != len(rows) for page in responses)
+            or len({row["id"] for row in rows}) != len(rows)):
+        raise ValueError("GitHub returned an incomplete, duplicate or changing listing. Rerun with a narrower interval.")
     return rows
 
 
@@ -139,14 +157,14 @@ def main():
             raise ValueError
     except ValueError:
         parser.error("Use a UTC timestamp ending in Z and a positive sample size.")
-    runs = pages(f"{API}/workflows/main.yaml/runs?event=pull_request&created=%3E%3D{args.since}&per_page=100",
+    runs = pages(f"{API}/workflows/main.yaml/runs?event=pull_request&created=%3E%3D{args.since}",
                  "workflow_runs")
     selected, other, complete = sample(runs, args.count)
     rows = []
     for run in selected:
         jobs = []
         for attempt in range(1, run["run_attempt"] + 1):
-            endpoint = f"{API}/runs/{run['id']}/attempts/{attempt}/jobs?per_page=100"
+            endpoint = f"{API}/runs/{run['id']}/attempts/{attempt}/jobs"
             batch = pages(endpoint, "jobs")
             if any(job["run_attempt"] != attempt for job in batch):
                 raise ValueError("Jobs endpoint returned another attempt.")
