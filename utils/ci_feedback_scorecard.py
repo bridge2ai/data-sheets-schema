@@ -1,0 +1,151 @@
+"""Measure feedback on D4D pull requests using the GitHub Actions run and job clocks.
+
+Run locally after the rollout. Only timestamps, conclusions and run identities
+are reported. Times start at workflow creation. Worker time includes every attempt
+of this build workflow. The separate large-file check is outside this measure.
+The scorecard uses the first qualifying runs created on or after
+--since. Cancellations and pending runs are counted separately.
+"""
+import argparse
+from collections import Counter, defaultdict
+from datetime import datetime
+import json
+from statistics import median
+import subprocess
+
+
+API = "repos/bridge2ai/data-sheets-schema/actions"
+FEEDBACK_STEP = "Check playbook commands against the native policy"
+REPORT_STEP = "Validate prose report"
+
+
+def instant(value):
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def elapsed(start, end):
+    return round((instant(end) - instant(start)).total_seconds())
+
+
+def pages(endpoint, key):
+    result = subprocess.check_output(["gh", "api", "--paginate", "--slurp", endpoint], text=True)
+    responses = json.loads(result)
+    rows = [row for page in responses for row in page[key]]
+    if len(rows) != responses[0]["total_count"]:
+        raise ValueError("GitHub returned an incomplete or changing listing. Rerun with a narrower interval.")
+    return rows
+
+
+def sample(runs, count):
+    ordered = sorted(runs, key=lambda run: (run["created_at"], run["id"]))
+    selected = []
+    other = Counter()
+    for run in ordered:
+        if run["status"] == "completed" and run["conclusion"] in {"success", "failure"}:
+            selected.append(run)
+            if len(selected) == count:
+                break
+        else:
+            other[run.get("conclusion") or "pending"] += 1
+    return selected, dict(other)
+
+
+def summarize(run, jobs):
+    start = run["created_at"]
+    focused = []
+    reports = []
+    failures = []
+    worker_seconds = 0
+    aggregate = None
+    ordinary_started = []
+    final_worker_ends = []
+    for job in jobs:
+        if job["run_id"] != run["id"] or not 1 <= job["run_attempt"] <= run["run_attempt"]:
+            raise ValueError("Jobs belong to a different run or attempt.")
+        if job["status"] != "completed":
+            raise ValueError("The selected run still has unfinished jobs.")
+        if job["conclusion"] == "skipped":
+            continue
+        if job["run_attempt"] == run["run_attempt"]:
+            if job["name"] == "test":
+                aggregate = job
+            elif job.get("runner_id"):
+                final_worker_ends.append(job["completed_at"])
+        if job["name"].startswith("Python ") and job.get("runner_id"):
+            ordinary_started.append(job["started_at"])
+        if job["conclusion"] in {"failure", "timed_out", "action_required"}:
+            failures.append(job["completed_at"])
+        # An unallocated cancelled job can have matching placeholder start and
+        # creation timestamps. Count worker time only for an assigned runner.
+        if job.get("runner_id"):
+            worker_seconds += elapsed(job["started_at"], job["completed_at"])
+        for step in job.get("steps", []):
+            if step["conclusion"] not in {"success", "failure"}:
+                continue
+            if step["name"] == FEEDBACK_STEP:
+                focused.append(step["completed_at"])
+            if step["name"] == REPORT_STEP:
+                reports.append(step["completed_at"])
+    if reports and ordinary_started:
+        raise ValueError("Report-only validation and full workers both ran. Check routing before comparing profiles.")
+    signals = focused + reports + failures + [run["updated_at"]]
+    return {
+        "run_id": run["id"], "attempt": run["run_attempt"], "head": run["head_sha"],
+        "profile": "report-only" if reports else "full" if ordinary_started else "unclassified",
+        "conclusion": run["conclusion"],
+        "first_signal_s": elapsed(start, min(signals)),
+        "first_failure_s": elapsed(start, min(failures)) if failures else None,
+        "verdict_s": elapsed(start, run["updated_at"]),
+        "first_full_worker_s": elapsed(start, min(ordinary_started)) if ordinary_started else None,
+        "worker_hours": round(worker_seconds / 3600, 3),
+        "aggregate_after_workers_s": elapsed(max(final_worker_ends), aggregate["started_at"])
+        if aggregate and aggregate.get("runner_id") and final_worker_ends else None,
+        "aggregate_queue_s": elapsed(aggregate["created_at"], aggregate["started_at"])
+        if aggregate and aggregate.get("runner_id") else None,
+    }
+
+
+def medians(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["profile"]].append(row)
+    keys = ("first_signal_s", "verdict_s", "worker_hours", "aggregate_queue_s", "aggregate_after_workers_s", "first_full_worker_s")
+    result = {}
+    for profile, group in groups.items():
+        result[profile] = {"runs": len(group)}
+        for key in keys:
+            values = [row[key] for row in group if row[key] is not None]
+            result[profile][key] = median(values) if values else None
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--since", required=True, help="UTC rollout timestamp, such as 2026-12-01T12:00:00Z")
+    parser.add_argument("--count", type=int, default=20, help="number of successful or failed builds")
+    args = parser.parse_args()
+    try:
+        when = instant(args.since)
+        if not args.since.endswith("Z") or when.tzinfo is None or args.count < 1:
+            raise ValueError
+    except ValueError:
+        parser.error("Use a UTC timestamp ending in Z and a positive sample size.")
+    runs = pages(f"{API}/workflows/main.yaml/runs?event=pull_request&created=%3E%3D{args.since}&per_page=100",
+                 "workflow_runs")
+    selected, other = sample(runs, args.count)
+    rows = []
+    for run in selected:
+        jobs = []
+        for attempt in range(1, run["run_attempt"] + 1):
+            endpoint = f"{API}/runs/{run['id']}/attempts/{attempt}/jobs?per_page=100"
+            batch = pages(endpoint, "jobs")
+            if any(job["run_attempt"] != attempt for job in batch):
+                raise ValueError("Jobs endpoint returned another attempt.")
+            jobs.extend(batch)
+        rows.append(summarize(run, jobs))
+    print(json.dumps({"since": args.since, "requested": args.count, "sample_complete": len(rows) == args.count,
+                      "other_runs_before_cutoff": other, "medians": medians(rows), "runs": rows}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
