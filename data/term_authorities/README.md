@@ -32,6 +32,7 @@ d4d terms preflight --profile bridge2ai \
 
 ## Limits
 
+- Media types ignore case, but the check does not. Each type is found as registered or in lower case; any other mix of capitals, such as `TEXT/CSV`, reads as unknown.
 - A term is matched only in the identifier forms the schema declares. Another address for the same term, such as a MeSH browser page, is refused.
 - A list is as old as its release. A term published later reads as unknown, so build a new set before a new series of datasheets.
 - MeSH: supplementary records added after 9 January 2026 are missing. The yearly release leaves retired records out, so they read as unknown, not as retired.
