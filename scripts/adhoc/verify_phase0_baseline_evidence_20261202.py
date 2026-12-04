@@ -71,6 +71,13 @@ def git_show_strict(commit: str, rel_path: str, ledger: dict[str, dict[str, Any]
     )
     if proc.returncode != 0:
         err = proc.stderr.decode("utf-8", errors="replace").strip()
+        if commit == PR6528_COMMIT:
+            raise RuntimeError(
+                f"Missing required pinned git object {spec}: {err}. "
+                f"PR6528_COMMIT ({PR6528_COMMIT}) resides on draft PR #6528; run "
+                f"'git fetch origin pull/6528/head' to re-verify from raw PR #6528 blobs "
+                f"(CI tests validate the frozen baseline_evidence.json without fetching PR #6528)."
+            )
         raise RuntimeError(f"Missing required pinned git object {spec}: {err}")
     raw = proc.stdout
     digest = sha256_bytes(raw)

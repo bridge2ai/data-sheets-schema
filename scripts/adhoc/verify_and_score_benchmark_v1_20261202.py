@@ -4,11 +4,12 @@
 Purpose:
   1. Mechanically verify every adjudication YAML in
      notes/v9_recall_benchmark_v1_20261202/ against:
-       - pinned adjudication authorities on disk vs pinned origin/main commit
-         936158f3925b4da5cb896f9d27e2c667e21f093a (schema, source_manifest.yaml,
-         notes/adjudication_rulings_2026-09-01.md),
-       - pinned source bundles & chunk manifests (SHA-256 + MD5 on disk and at
-         pinned origin/main commit),
+       - pinned adjudication authorities at pinned origin/main commit
+         936158f3925b4da5cb896f9d27e2c667e21f093a (schema 3.2.1, source_manifest.yaml,
+         notes/adjudication_rulings_2026-09-01.md) — loaded from immutable Git blobs
+         so frozen Benchmark v1 remains stable as main evolves,
+       - pinned source bundles & chunk manifests at pinned origin/main commit
+         (SHA-256 + MD5 verified against the frozen Git blobs),
        - exact whitespace-normalized verbatim quote presence inside each cited
          chunk_id and 1-based inclusive line span,
        - strict zero line-span overlap between diagnostic and held_out evidence,
@@ -57,6 +58,7 @@ import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +80,11 @@ PINNED_AUTHORITIES = (
     SOURCE_MANIFEST_REL,
     RULINGS_REL,
 )
+PINNED_AUTHORITY_SHA256 = {
+    SCHEMA_REL: "bc560a3cd5d04c49e95fcbf33fa8ac349171df1a877e7e0882827bd526a95214",
+    SOURCE_MANIFEST_REL: "b28c300596cc9be964e93f1a21609f24a8b53d55302abc5fb45a29681e55cea8",
+    RULINGS_REL: "5124a97376f7371b09b7f0c04ba4e0e9103e5186c0b8d90f57ed4181f6e19bdb",
+}
 
 PROJECT_BENCH_FILES = {
     "CHORUS": BENCH_DIR / "chorus_adjudication_v1.yaml",
@@ -117,21 +124,13 @@ VALID_TRAP_KEYS = {
     "forbid_terms_in_nested_key",
     "forbid_route_only_distribution_format",
 }
-SINGLE_RELEASE_ROOT_SLOTS = {
-    "doi",
-    "version",
-    "issued",
-    "created_on",
-    "citation",
-    "total_file_count",
-}
 MULTI_RELEASE_SUMMARY_SLOTS = {
     "version_access",
     "distribution_dates",
     "file_collections",
 }
 NESTED_KEY_RE = re.compile(r"^([a-z0-9_]+)\[\]\.([a-z0-9_]+)$")
-DOI_PREFIX_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
+DOI_PREFIX_RE = re.compile(r"^(?:(?:https?://)?(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
 DOI_CANONICAL_RE = re.compile(r"^10\.\d{4,9}/\S+$", re.IGNORECASE)
 
 BASELINE_ARMS: dict[str, dict[str, list[str]]] = {
@@ -212,29 +211,34 @@ def git_show_strict(commit: str, rel_path: str) -> bytes:
 
 
 def verify_pinned_authorities() -> list[str]:
-    """Verify schema, source_manifest.yaml, and rulings match MAIN_COMMIT byte-for-byte."""
+    """Verify schema (3.2.1), source_manifest.yaml, and rulings at MAIN_COMMIT match frozen digests."""
     errors: list[str] = []
     for rel in PINNED_AUTHORITIES:
-        fpath = ROOT / rel
-        if not fpath.exists():
-            errors.append(f"Pinned authority missing on disk: {rel}")
+        try:
+            pinned = git_show_strict(MAIN_COMMIT, rel)
+        except RuntimeError as exc:
+            errors.append(str(exc))
             continue
-        disk = fpath.read_bytes()
-        pinned = git_show_strict(MAIN_COMMIT, rel)
-        if disk != pinned:
+        actual_sha = sha256_bytes(pinned)
+        expected_sha = PINNED_AUTHORITY_SHA256[rel]
+        if actual_sha != expected_sha:
             errors.append(
-                f"Pinned authority {rel} on disk differs from pinned commit {MAIN_COMMIT} "
-                f"(disk={sha256_bytes(disk)[:12]}, pinned={sha256_bytes(pinned)[:12]})"
+                f"Pinned authority {rel} at {MAIN_COMMIT} SHA-256 mismatch "
+                f"(actual={actual_sha[:12]}, expected={expected_sha[:12]})"
             )
     return errors
 
 
 def load_dataset_slots() -> set[str]:
-    disk = (ROOT / SCHEMA_REL).read_bytes()
     pinned = git_show_strict(MAIN_COMMIT, SCHEMA_REL)
-    if disk != pinned:
-        raise RuntimeError(f"{SCHEMA_REL} on disk differs from pinned commit {MAIN_COMMIT}")
-    sv = SchemaView(disk.decode("utf-8"))
+    actual_sha = sha256_bytes(pinned)
+    expected_sha = PINNED_AUTHORITY_SHA256[SCHEMA_REL]
+    if actual_sha != expected_sha:
+        raise RuntimeError(
+            f"{SCHEMA_REL} at {MAIN_COMMIT} SHA-256 mismatch "
+            f"(actual={actual_sha[:12]}, expected={expected_sha[:12]})"
+        )
+    sv = SchemaView(pinned.decode("utf-8"))
     return {sl.name for sl in sv.class_induced_slots("Dataset")}
 
 
@@ -260,8 +264,36 @@ def flatten_text(obj: Any) -> str:
     if isinstance(obj, list):
         return " ".join(flatten_text(x) for x in obj)
     if isinstance(obj, dict):
-        return " ".join(f"{k} {flatten_text(v)}" for k, v in obj.items())
+        parts = []
+        for k, v in obj.items():
+            if isinstance(v, bool):
+                parts.append(f"{k}: {'true' if v else 'false'}")
+            else:
+                parts.append(f"{k} {flatten_text(v)}")
+        return " ".join(parts)
     return str(obj)
+
+
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+@lru_cache(maxsize=2048)
+def _compile_term_pattern(term_norm: str) -> re.Pattern[str]:
+    esc = re.escape(term_norm)
+    prefix = r"(?<![a-z0-9])" if term_norm and term_norm[0].isalnum() else ""
+    if ISO_DATE_RE.fullmatch(term_norm):
+        suffix = r"(?=(?:t\d{2}:)|[^a-z0-9]|$)"
+    else:
+        suffix = r"(?![a-z0-9])" if term_norm and term_norm[-1].isalnum() else ""
+    return re.compile(f"{prefix}{esc}{suffix}")
+
+
+def term_in_text(term: str, hay: str) -> bool:
+    """Match a normalized term against lowercased normalized text with alphanumeric token boundaries."""
+    tn = norm_ws(term).lower()
+    if not tn or not hay:
+        return False
+    return _compile_term_pattern(tn).search(hay) is not None
 
 
 def matches_groups(text: str, groups: list[list[str]]) -> bool:
@@ -269,7 +301,7 @@ def matches_groups(text: str, groups: list[list[str]]) -> bool:
     if not hay:
         return False
     for grp in groups:
-        if not any(norm_ws(term).lower() in hay for term in grp):
+        if not any(term_in_text(term, hay) for term in grp):
             return False
     return True
 
@@ -334,33 +366,27 @@ def verify_benchmark_file(path: Path, dataset_slots: set[str]) -> tuple[dict[str
     if data.get("pinned_pr6528_commit") != PR6528_COMMIT:
         errors.append(f"{path.name}: pinned_pr6528_commit mismatch")
 
-    # Verify bundle on disk and at MAIN_COMMIT
+    # Verify bundle at pinned MAIN_COMMIT (immutable against future source refreshes on main)
     bmeta = data["bundle"]
     brel = bmeta["path"]
-    bdisk = (ROOT / brel).read_bytes()
     bgit = git_show_strict(MAIN_COMMIT, brel)
-    if bdisk != bgit:
-        errors.append(f"{proj}: bundle on disk differs from pinned commit {MAIN_COMMIT}")
-    if sha256_bytes(bdisk) != bmeta["sha256"]:
-        errors.append(f"{proj}: bundle sha256 mismatch (disk={sha256_bytes(bdisk)}, yaml={bmeta['sha256']})")
-    if md5_bytes(bdisk) != bmeta["md5"]:
-        errors.append(f"{proj}: bundle md5 mismatch (disk={md5_bytes(bdisk)}, yaml={bmeta['md5']})")
-    blines = bdisk.decode("utf-8").splitlines()
+    if sha256_bytes(bgit) != bmeta["sha256"]:
+        errors.append(f"{proj}: bundle sha256 mismatch (git={sha256_bytes(bgit)}, yaml={bmeta['sha256']})")
+    if md5_bytes(bgit) != bmeta["md5"]:
+        errors.append(f"{proj}: bundle md5 mismatch (git={md5_bytes(bgit)}, yaml={bmeta['md5']})")
+    blines = bgit.decode("utf-8").splitlines()
     if len(blines) != bmeta["lines"]:
-        errors.append(f"{proj}: bundle lines mismatch (disk={len(blines)}, yaml={bmeta['lines']})")
-    if len(bdisk) != bmeta["bytes"]:
-        errors.append(f"{proj}: bundle bytes mismatch (disk={len(bdisk)}, yaml={bmeta['bytes']})")
+        errors.append(f"{proj}: bundle lines mismatch (git={len(blines)}, yaml={bmeta['lines']})")
+    if len(bgit) != bmeta["bytes"]:
+        errors.append(f"{proj}: bundle bytes mismatch (git={len(bgit)}, yaml={bmeta['bytes']})")
 
-    # Verify chunk manifest on disk and at MAIN_COMMIT
+    # Verify chunk manifest at pinned MAIN_COMMIT
     cmeta = data["chunk_manifest"]
     crel = cmeta["path"]
-    cdisk = (ROOT / crel).read_bytes()
     cgit = git_show_strict(MAIN_COMMIT, crel)
-    if cdisk != cgit:
-        errors.append(f"{proj}: chunk manifest on disk differs from pinned commit {MAIN_COMMIT}")
-    if sha256_bytes(cdisk) != cmeta["sha256"]:
-        errors.append(f"{proj}: chunk manifest sha256 mismatch (disk={sha256_bytes(cdisk)}, yaml={cmeta['sha256']})")
-    cm_yaml = yaml.safe_load(cdisk.decode("utf-8"))
+    if sha256_bytes(cgit) != cmeta["sha256"]:
+        errors.append(f"{proj}: chunk manifest sha256 mismatch (git={sha256_bytes(cgit)}, yaml={cmeta['sha256']})")
+    cm_yaml = yaml.safe_load(cgit.decode("utf-8"))
     chunks_by_id = {c["id"]: c for c in cm_yaml["chunks"]}
     if len(chunks_by_id) != cmeta["chunk_count"]:
         errors.append(f"{proj}: chunk_count mismatch")
@@ -603,7 +629,7 @@ def eval_trap_item(record: dict[str, Any], item: dict[str, Any]) -> dict[str, An
             slot_val = node.get(sl)
             hay = norm_ws(flatten_text(slot_val)).lower()
             for t in terms:
-                if norm_ws(t).lower() in hay:
+                if term_in_text(t, hay):
                     triggers.append(f"forbidden_term:{prefix}{sl}~={t!r}")
 
         for expr, terms in (ts.get("forbid_terms_in_nested_key") or {}).items():
@@ -617,7 +643,7 @@ def eval_trap_item(record: dict[str, Any], item: dict[str, Any]) -> dict[str, An
                     if isinstance(entry, dict) and sub_k in entry and not is_empty(entry[sub_k]):
                         hay = norm_ws(flatten_text(entry[sub_k])).lower()
                         for t in terms:
-                            if norm_ws(t).lower() in hay:
+                            if term_in_text(t, hay):
                                 triggers.append(f"forbidden_nested_term:{prefix}{root_sl}[{idx}].{sub_k}~={t!r}")
 
         if ts.get("forbid_route_only_distribution_format"):
@@ -647,12 +673,18 @@ def eval_positive_item(record: dict[str, Any], item: dict[str, Any], referent_id
     rec_id = str(record.get("id") or "")
     ref_consistent = rec_id == referent_id
 
-    # 1. Check disallowed_slots across root and nested resources[] first
+    # 1. Check disallowed_slots across root and nested resources[] first.
+    # For supported_conditional_on_status items, any populated disallowed slot triggers
+    # disallowed_slot_hit (preventing unqualified present-tense assertions from escaping
+    # future-tense match_spec qualifiers). For non-conditional items sharing general slots
+    # (e.g., status for compliance banners), require the item's cue match inside the slot.
     matched_disallowed: list[str] = []
     if disallowed:
         for prefix, node in iter_dataset_nodes(record):
             for sl in disallowed:
-                if sl in node and not is_empty(node[sl]) and matches_groups(flatten_text(node[sl]), groups):
+                if sl not in node or is_empty(node[sl]):
+                    continue
+                if disp == "supported_conditional_on_status" or matches_groups(flatten_text(node[sl]), groups):
                     matched_disallowed.append(f"{prefix}{sl}")
 
     if matched_disallowed:
@@ -669,6 +701,7 @@ def eval_positive_item(record: dict[str, Any], item: dict[str, Any], referent_id
             "placed_structured": False,
             "matched_structured_slots": [],
             "matched_prose_slots": [],
+            "matched_other_slots": [],
             "disallowed_slot_hits": matched_disallowed,
         }
 
@@ -679,22 +712,31 @@ def eval_positive_item(record: dict[str, Any], item: dict[str, Any], referent_id
     status = "absent"
     candidate_placement = "none"
 
+    def _collect_other_matches(excluded_slots: set[str]) -> list[str]:
+        found: list[str] = []
+        for prefix, node in iter_dataset_nodes(record):
+            if "resources" in excluded_slots and prefix.startswith("resources["):
+                continue
+            for sl, val in node.items():
+                if (not prefix and sl in excluded_slots) or sl == "resources" or is_empty(val):
+                    continue
+                if matches_groups(flatten_text(val), groups):
+                    found.append(f"{prefix}{sl}")
+        return found
+
     if disp == "supported_nested_resource":
         target_doi = str(item.get("resource_match_doi") or "")
-        res_list = record.get("resources") or []
-        if isinstance(res_list, list):
-            for idx, r in enumerate(res_list):
-                if not isinstance(r, dict):
-                    continue
-                if not record_matches_doi(r, target_doi):
-                    continue
-                if "created_on" in allowed:
-                    if not is_empty(r.get("created_on")) and matches_groups(flatten_text(r.get("created_on")), groups):
-                        matched_nested_resource = True
-                        matched_structured.append(f"resources[{idx}].created_on")
-                elif matches_groups(flatten_text(r), groups):
+        for prefix, r in iter_dataset_nodes(record)[1:]:
+            r_label = prefix.rstrip(".")
+            if not record_matches_doi(r, target_doi):
+                continue
+            if "created_on" in allowed:
+                if not is_empty(r.get("created_on")) and matches_groups(flatten_text(r.get("created_on")), groups):
                     matched_nested_resource = True
-                    matched_structured.append(f"resources[{idx}]")
+                    matched_structured.append(f"{r_label}.created_on")
+            elif matches_groups(flatten_text(r), groups):
+                matched_nested_resource = True
+                matched_structured.append(r_label)
 
         if ref_consistent:
             # Under overarching referent, NEVER credit single-release root slots;
@@ -768,6 +810,7 @@ def eval_positive_item(record: dict[str, Any], item: dict[str, Any], referent_id
             status = "present_prose"
             candidate_placement = "prose"
         elif matches_groups(flatten_text(record), groups):
+            matched_other = _collect_other_matches(set(prose) | set(disallowed)) or ["<cross_slot>"]
             status = "present_other_slot_unverified"
             candidate_placement = "other"
 
@@ -776,11 +819,9 @@ def eval_positive_item(record: dict[str, Any], item: dict[str, Any], referent_id
         # across unrelated fields, and always require human review before certifying.
         for sl in allowed:
             if sl == "resources":
-                res_list = record.get("resources") or []
-                if isinstance(res_list, list):
-                    for idx, r in enumerate(res_list):
-                        if isinstance(r, dict) and matches_groups(flatten_text(r), groups):
-                            matched_structured.append(f"resources[{idx}]")
+                for prefix, r in iter_dataset_nodes(record)[1:]:
+                    if matches_groups(flatten_text(r), groups):
+                        matched_structured.append(prefix.rstrip("."))
             elif sl in record and not is_empty(record[sl]) and matches_groups(flatten_text(record[sl]), groups):
                 matched_structured.append(sl)
 
@@ -795,13 +836,9 @@ def eval_positive_item(record: dict[str, Any], item: dict[str, Any], referent_id
             status = "needs_review_status_scope"
             candidate_placement = "prose"
         else:
-            # Check individual remaining root slots (never whole-record cross-slot stitching)
+            # Check individual remaining slots across root and nested resources[] (never cross-slot stitching)
             excluded = set(allowed) | set(prose) | set(disallowed)
-            for sl, val in record.items():
-                if sl in excluded or is_empty(val):
-                    continue
-                if matches_groups(flatten_text(val), groups):
-                    matched_other.append(sl)
+            matched_other = _collect_other_matches(excluded)
             if matched_other:
                 status = "present_other_slot_unverified"
                 candidate_placement = "other"
@@ -832,6 +869,8 @@ def eval_positive_item(record: dict[str, Any], item: dict[str, Any], referent_id
             status = "present_prose"
             candidate_placement = "prose"
         elif matches_groups(flatten_text(record), groups):
+            excluded = set(allowed) | set(prose) | set(disallowed)
+            matched_other = _collect_other_matches(excluded) or ["<cross_slot>"]
             status = "present_other_slot_unverified"
             candidate_placement = "other"
 
@@ -1009,7 +1048,6 @@ def default_freeze_files(scores_out: Path | None) -> list[Path]:
         ROOT / "scripts" / "adhoc" / "verify_phase0_baseline_evidence_20261202.py",
         ROOT / "scripts" / "adhoc" / "verify_and_score_benchmark_v1_20261202.py",
         ROOT / "tests" / "test_phase0_recall_benchmark_v1.py",
-        *(ROOT / rel for rel in PINNED_AUTHORITIES),
     ]
     if scores_out is not None and scores_out.exists():
         files.append(scores_out)
@@ -1032,9 +1070,23 @@ def write_freeze_manifest(manifest_path: Path, files: list[Path]) -> dict[str, A
         raw = rp.read_bytes()
         entries.append({
             "path": rel,
+            "source": "working_tree",
             "bytes": len(raw),
             "sha256": sha256_bytes(raw),
         })
+    for rel in sorted(PINNED_AUTHORITIES):
+        if rel in seen:
+            continue
+        seen.add(rel)
+        raw = git_show_strict(MAIN_COMMIT, rel)
+        entries.append({
+            "path": rel,
+            "source": "git_commit",
+            "git_commit": MAIN_COMMIT,
+            "bytes": len(raw),
+            "sha256": sha256_bytes(raw),
+        })
+    entries.sort(key=lambda e: e["path"])
     manifest = {
         "benchmark_version": 1,
         "pinned_main_commit": MAIN_COMMIT,

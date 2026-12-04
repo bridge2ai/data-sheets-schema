@@ -197,7 +197,7 @@ items:
     rationale: "InstanceAcquisition.acquisition_details (D4D_Collection.yaml:36-73) describes how data associated with each instance was acquired. Retrospective multi-hospital clinical acquisition is explicitly attested."
     match_spec:
       any_terms_all_groups:
-        - ["retrospective"]
+        - ["retrospective", "retrospectively"]
         - ["14", "hospitals", "hospital"]
 
   - id: CHORUS-008
@@ -276,7 +276,7 @@ items:
     match_spec:
       any_terms_all_groups:
         - ["data managers", "data site managers", "data acquisition centers"]
-        - ["chorus_sop", "sop"]
+        - ["chorus_sop", "sop", "sops"]
 
   - id: CHORUS-011
     split: diagnostic
@@ -498,7 +498,7 @@ items:
     match_spec:
       any_terms_all_groups:
         - ["ohnlp"]
-        - ["tokeniz"]
+        - ["tokenization", "tokenized", "tokenize", "tokens"]
 
   - id: CHORUS-019
     split: diagnostic
@@ -663,7 +663,7 @@ items:
     rationale: "Adjudication ruling 33 establishes that EthicalReview asks for a formal review process with documented outcomes, whereas CHORUS describes ethics research activities (focus groups / community perspectives). Disallowing ethical_reviews prevents an asserted ethics-review entry from receiving recall credit."
     match_spec:
       any_terms_all_groups:
-        - ["focus group", "community perspectives"]
+        - ["focus group", "focus groups", "community perspectives"]
 
   - id: CHORUS-022
     split: diagnostic
@@ -978,7 +978,7 @@ items:
     allowed_structured_slots: [status, updates]
     acceptable_prose_slots: [description, updates]
     required_qualifiers: ["Reject inferred 'partially released'; whether 'Current Released Dataset' warrants populating free-text status vs keeping in description/updates is disputed."]
-    rationale: "Separates rejection of the inferred v8 string from any blanket prohibition on the free-text status slot (quote split to avoid touching held-out CHORUS-H03 lines 1072-1073)."
+    rationale: "Separates rejection of the inferred v8 string from any blanket prohibition on the free-text status slot."
     match_spec:
       any_terms_all_groups:
         - ["current released"]
@@ -1069,4 +1069,4 @@ items:
     rationale: "Adjudication ruling 1 explicitly classified row/column ownership in CHORUS lines 260-376 as unrecoverable due to PDF extraction scrambling."
     match_spec:
       any_terms_all_groups:
-        - ["flattened", "interleaved", "table"]
+        - ["flattened", "interleaved", "table", "tables"]

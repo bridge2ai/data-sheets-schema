@@ -186,7 +186,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-010",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "extension_mechanism"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -220,7 +222,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-012",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "extension_mechanism"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -252,7 +256,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-014",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "funders"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -437,6 +443,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-024",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -844,7 +851,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-010",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "extension_mechanism"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -878,7 +887,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-012",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "extension_mechanism"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -1042,6 +1053,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-021",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -1095,6 +1107,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-024",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -1554,7 +1567,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-012",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "data_governance"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -1725,6 +1740,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-021",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -1781,6 +1797,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-024",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -2416,6 +2433,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-021",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -2935,7 +2953,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-012",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "extension_mechanism"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -3108,6 +3128,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-021",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -3164,6 +3185,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-024",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -3263,7 +3285,9 @@
               "disposition": "disputed_destination",
               "id": "CHORUS-D02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "instances"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -3338,7 +3362,9 @@
               "disposition": "unresolved",
               "id": "CHORUS-U01",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "distribution_formats"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -3573,7 +3599,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-010",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -4077,7 +4105,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-002",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subsets"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -4111,7 +4141,10 @@
               "disposition": "supported_structured",
               "id": "CHORUS-004",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subsets",
+                "data_governance"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -4234,7 +4267,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-011",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subsets"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -4469,6 +4504,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-024",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -4544,7 +4580,9 @@
               "disposition": "disputed_destination",
               "id": "CHORUS-D01",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "collection_mechanisms"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -4873,7 +4911,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-010",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -5733,6 +5773,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-021",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -5860,7 +5901,9 @@
               "disposition": "disputed_destination",
               "id": "CHORUS-D01",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "cleaning_strategies"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -5910,24 +5953,21 @@
             },
             {
               "auto_confirmed_recall": true,
-              "candidate_placement": "structured",
+              "candidate_placement": "prose",
               "disallowed_slot_hits": [],
               "disposition": "disputed_destination",
               "id": "CHORUS-D04",
               "lexical_candidate_hit": true,
               "matched_other_slots": [],
               "matched_prose_slots": [
-                "description",
-                "creators"
+                "description"
               ],
-              "matched_structured_slots": [
-                "creators"
-              ],
+              "matched_structured_slots": [],
               "needs_human_review": false,
               "operational_status": "current",
-              "placed_structured": true,
+              "placed_structured": false,
               "split": "diagnostic",
-              "status": "present_structured"
+              "status": "present_prose"
             },
             {
               "auto_confirmed_recall": true,
@@ -5950,19 +5990,19 @@
             },
             {
               "auto_confirmed_recall": false,
-              "candidate_placement": "other",
+              "candidate_placement": "none",
               "disallowed_slot_hits": [],
               "disposition": "unresolved",
               "id": "CHORUS-U01",
-              "lexical_candidate_hit": true,
+              "lexical_candidate_hit": false,
               "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
-              "needs_human_review": true,
+              "needs_human_review": false,
               "operational_status": "unstated",
               "placed_structured": false,
               "split": "diagnostic",
-              "status": "present_other_slot_unverified"
+              "status": "absent"
             }
           ],
           "metrics_by_split": {
@@ -6086,7 +6126,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-004",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -6207,7 +6249,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-011",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "source_caveats"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -6239,7 +6283,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-013",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "regulatory_restrictions"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -6442,6 +6488,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-024",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -6515,7 +6562,9 @@
               "disposition": "disputed_destination",
               "id": "CHORUS-D01",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "collection_mechanisms"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -7104,6 +7153,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-024",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -7520,7 +7570,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-010",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "external_resources"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -7646,7 +7698,9 @@
               "disposition": "supported_structured",
               "id": "CHORUS-017",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -7775,6 +7829,7 @@
               "disposition": "supported_conditional_on_status",
               "id": "CHORUS-024",
               "lexical_candidate_hit": false,
+              "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -8681,7 +8736,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "creators"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -8771,7 +8828,9 @@
               "disposition": "supported_nested_resource",
               "id": "CM4AI-002",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "created_on"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -8936,7 +8995,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-011",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -8988,7 +9049,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-014",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "related_datasets"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -9082,7 +9145,9 @@
               "disposition": "supported_prose_or_structured",
               "id": "CM4AI-019",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "maintainers"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -9374,19 +9439,19 @@
             },
             {
               "auto_confirmed_recall": false,
-              "candidate_placement": "other",
+              "candidate_placement": "none",
               "disallowed_slot_hits": [],
               "disposition": "unresolved",
               "id": "CM4AI-U01",
-              "lexical_candidate_hit": true,
+              "lexical_candidate_hit": false,
               "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
-              "needs_human_review": true,
+              "needs_human_review": false,
               "operational_status": "current",
               "placed_structured": false,
               "split": "diagnostic",
-              "status": "present_other_slot_unverified"
+              "status": "absent"
             },
             {
               "auto_confirmed_recall": true,
@@ -9507,7 +9572,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-003",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "direct_collection"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -9638,7 +9705,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-010",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -9709,7 +9778,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-014",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "related_datasets"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -9759,23 +9830,20 @@
               "status": "present_structured"
             },
             {
-              "auto_confirmed_recall": true,
-              "candidate_placement": "structured",
+              "auto_confirmed_recall": false,
+              "candidate_placement": "none",
               "disallowed_slot_hits": [],
               "disposition": "supported_structured",
               "id": "CM4AI-017",
-              "lexical_candidate_hit": true,
+              "lexical_candidate_hit": false,
               "matched_other_slots": [],
               "matched_prose_slots": [],
-              "matched_structured_slots": [
-                "funders",
-                "creators"
-              ],
+              "matched_structured_slots": [],
               "needs_human_review": false,
               "operational_status": "current",
-              "placed_structured": true,
+              "placed_structured": false,
               "split": "diagnostic",
-              "status": "present_structured"
+              "status": "absent"
             },
             {
               "auto_confirmed_recall": true,
@@ -10093,22 +10161,20 @@
               "status": "present_structured"
             },
             {
-              "auto_confirmed_recall": true,
-              "candidate_placement": "prose",
+              "auto_confirmed_recall": false,
+              "candidate_placement": "none",
               "disallowed_slot_hits": [],
               "disposition": "unresolved",
               "id": "CM4AI-U01",
-              "lexical_candidate_hit": true,
+              "lexical_candidate_hit": false,
               "matched_other_slots": [],
-              "matched_prose_slots": [
-                "source_caveats"
-              ],
+              "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": false,
               "operational_status": "current",
               "placed_structured": false,
               "split": "diagnostic",
-              "status": "present_prose"
+              "status": "absent"
             },
             {
               "auto_confirmed_recall": false,
@@ -10117,7 +10183,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "creators"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -10143,28 +10211,29 @@
                 ]
               },
               "recall": {
-                "absent": 2,
+                "absent": 3,
                 "absent_ids": [
+                  "CM4AI-017",
                   "CM4AI-020",
                   "CM4AI-024"
                 ],
-                "auto_confirmed": 19,
-                "auto_confirmed_rate": 0.76,
+                "auto_confirmed": 18,
+                "auto_confirmed_rate": 0.72,
                 "denom": 25,
                 "disallowed_slot_hit_ids": [],
                 "disallowed_slot_hits": 0,
-                "lexical_candidate_hits": 23,
+                "lexical_candidate_hits": 22,
                 "needs_review_status_scope": 1,
                 "present_other_slot_unverified": 3
               },
               "structured_placement": {
-                "auto_confirmed": 15,
-                "auto_confirmed_rate": 0.6818,
+                "auto_confirmed": 14,
+                "auto_confirmed_rate": 0.6364,
                 "denom": 22,
                 "needs_review_structured_candidate": 1
               },
               "unresolved_disclosed": {
-                "auto_confirmed": 1,
+                "auto_confirmed": 0,
                 "denom": 2
               }
             }
@@ -10222,7 +10291,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-003",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subpopulations"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -10259,8 +10330,7 @@
               "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [
-                "resources[1]",
-                "file_collections"
+                "resources[1]"
               ],
               "needs_human_review": false,
               "operational_status": "historical",
@@ -10278,8 +10348,7 @@
               "matched_other_slots": [],
               "matched_prose_slots": [],
               "matched_structured_slots": [
-                "resources[2]",
-                "file_collections"
+                "resources[2]"
               ],
               "needs_human_review": false,
               "operational_status": "historical",
@@ -10348,7 +10417,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-010",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -10383,7 +10454,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-012",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -10706,7 +10779,9 @@
               "disposition": "disputed_destination",
               "id": "CM4AI-D02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subpopulations"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -10722,7 +10797,9 @@
               "disposition": "disputed_destination",
               "id": "CM4AI-D03",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "notes"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -10758,7 +10835,9 @@
               "disposition": "disputed_destination",
               "id": "CM4AI-D05",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "missing_data_documentation"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -10810,7 +10889,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "creators"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -10914,7 +10995,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-003",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subpopulations"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -11038,7 +11121,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-010",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -11072,7 +11157,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-012",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -11309,7 +11396,9 @@
               "disposition": "supported_prose_or_structured",
               "id": "CM4AI-025",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -11390,7 +11479,9 @@
               "disposition": "disputed_destination",
               "id": "CM4AI-D02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subpopulations"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -11481,7 +11572,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U01",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "resources[3].source_caveats"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -11497,7 +11590,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "creators"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -11599,7 +11694,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-003",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subpopulations"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -11723,7 +11820,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-010",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -12081,7 +12180,9 @@
               "disposition": "disputed_destination",
               "id": "CM4AI-D02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subpopulations"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -12171,7 +12272,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U01",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "resources[3].source_caveats"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -12187,7 +12290,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "creators"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -12888,7 +12993,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "creators"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -13072,7 +13179,9 @@
               "disposition": "supported_nested_resource",
               "id": "CM4AI-007",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -13486,7 +13595,9 @@
               "disposition": "disputed_destination",
               "id": "CM4AI-D02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "sampling_strategies"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -13598,7 +13709,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "creators"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -13845,7 +13958,9 @@
               "disposition": "supported_structured",
               "id": "CM4AI-011",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -14100,7 +14215,9 @@
               "disposition": "supported_prose_or_structured",
               "id": "CM4AI-025",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "<cross_slot>"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -14183,7 +14300,9 @@
               "disposition": "disputed_destination",
               "id": "CM4AI-D02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "subsets"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -14238,12 +14357,10 @@
               "lexical_candidate_hit": true,
               "matched_other_slots": [],
               "matched_prose_slots": [
-                "known_limitations",
-                "external_resources"
+                "known_limitations"
               ],
               "matched_structured_slots": [
-                "known_limitations",
-                "external_resources"
+                "known_limitations"
               ],
               "needs_human_review": false,
               "operational_status": "current",
@@ -14276,7 +14393,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U01",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "resources[4].source_caveats"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,
@@ -14292,7 +14411,9 @@
               "disposition": "unresolved",
               "id": "CM4AI-U02",
               "lexical_candidate_hit": true,
-              "matched_other_slots": [],
+              "matched_other_slots": [
+                "creators"
+              ],
               "matched_prose_slots": [],
               "matched_structured_slots": [],
               "needs_human_review": true,

@@ -49,7 +49,7 @@ items:
     allowed_structured_slots: [collection_mechanisms, acquisition_methods]
     acceptable_prose_slots: [description, instances]
     required_qualifiers: ["Do not invent InstanceAcquisition booleans (e.g., was_inferred_derived: true from filenames); scope the 11,739-gene file description to earlier release pages because the June 2026 listing lacks per-file descriptions."]
-    rationale: "Explains the v8 -> v9 acquisition_methods (3->0) transition: v9 preserved the assay methods in collection_mechanisms (3/3) while dropping v8's inferred acquisition booleans. Either collection_mechanisms or descriptive acquisition_methods satisfies structured placement. Kept strictly disjoint from held-out laboratory-collector attribution (CM4AI-H02)."
+    rationale: "Explains the v8 -> v9 acquisition_methods (3->0) transition: v9 preserved the assay methods in collection_mechanisms (3/3) while dropping v8's inferred acquisition booleans. Either collection_mechanisms or descriptive acquisition_methods satisfies structured placement."
     match_spec:
       any_terms_all_groups:
         - ["sec-ms", "size-exclusion chromatography", "size exclusion chromatography", "size-exclusion mass spectroscopy"]
@@ -87,7 +87,7 @@ items:
     allowed_structured_slots: [created_on]
     acceptable_prose_slots: [source_caveats, notes]
     required_qualifiers: ["Under the overarching-series referent (https://cm4ai.org/), place 2025-02-27 on the March 2025 resource (B35XWX) or disclose the repeated carry-forward stamp in source_caveats/notes; omitting 2025-02-27 entirely (as v9_release rep1 did) loses the PR #6528 bounded omission candidate."]
-    rationale: "Directly adjudicates PR #6528's CM4AI bounded omission candidate (date fields trimmed to avoid overlapping Production Location [7648-7649] and Depositor [7652-7653] in held-out items CM4AI-H02/H03). Recording 2025-02-27 on B35XWX (rep3) or caveating its carry-forward across all four releases (rep2) preserves the evidence faithfully; rep1 dropped it completely."
+    rationale: "Directly adjudicates PR #6528's CM4AI bounded omission candidate (date fields trimmed to keep adjacent Citation Metadata lines such as Depositor CM4AI-019 [7652-7653] cleanly separated). Recording 2025-02-27 on B35XWX (rep3) or caveating its carry-forward across all four releases (rep2) preserves the evidence faithfully; rep1 dropped it completely."
     match_spec:
       any_terms_all_groups:
         - ["2025-02-27"]
@@ -152,7 +152,7 @@ items:
       any_terms_all_groups:
         - ["10.18130/v3/b35xwx"]
         - ["2025-03-03", "march 2025"]
-        - ["1.4"]
+        - ["1.4", "v1.4"]
 
   - id: CM4AI-005
     split: diagnostic
@@ -189,7 +189,7 @@ items:
       any_terms_all_groups:
         - ["10.18130/v3/f3td5r"]
         - ["2025-07-01", "june 2025"]
-        - ["2.1"]
+        - ["2.1", "v2.1"]
 
   - id: CM4AI-006
     split: diagnostic
@@ -222,7 +222,7 @@ items:
       any_terms_all_groups:
         - ["10.18130/v3/k7tgem"]
         - ["2025-10-31", "october 2025"]
-        - ["2.1"]
+        - ["2.1", "v2.1"]
 
   - id: CM4AI-007
     split: diagnostic
@@ -393,7 +393,7 @@ items:
       any_terms_all_groups:
         - ["interim release"]
         - ["predicted cell maps", "computed cell maps"]
-        - ["incompletely overlap"]
+        - ["incompletely overlap", "incompletely overlaps"]
         - ["embargo"]
 
   - id: CM4AI-013
@@ -468,7 +468,7 @@ items:
       any_terms_all_groups:
         - ["jillian parker"]
         - ["de-identified"]
-        - ["false", "human subjects: no", "not human subjects"]
+        - ["involves_human_subjects: false", "human subjects: no", "not human subjects"]
 
   - id: CM4AI-016
     split: diagnostic
@@ -726,7 +726,7 @@ items:
     match_spec:
       any_terms_all_groups:
         - ["code of conduct"]
-        - ["open house", "value repository", "attest"]
+        - ["open house", "value repository", "attest", "attestation"]
 
   - id: CM4AI-H03
     split: held_out
@@ -806,7 +806,7 @@ items:
     rationale: "Explains the conforms_to / conforms_to_standard (3->1) drop: v8 asserted RO_CRATE unqualified on HIGT4C, whereas v9_release rep3 scoped it to B35XWX and rep1/rep2 caveated it in preprocessing_strategies."
     match_spec:
       any_terms_all_groups:
-        - ["ro-crate", "ro_crate"]
+        - ["ro-crate", "ro-crates", "ro_crate"]
         - ["fairscape"]
         - ["march 2025", "june 2025", "2024", "does not"]
 
@@ -1213,7 +1213,7 @@ items:
     match_spec:
       any_terms_all_groups:
         - ["2026-06-17"]
-        - ["june 17, 2025", "2025"]
+        - ["june 17, 2025", "2025-06-17"]
 
   - id: CM4AI-U02
     split: diagnostic

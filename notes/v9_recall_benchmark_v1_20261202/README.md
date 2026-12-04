@@ -15,7 +15,7 @@
 | `chorus_adjudication_v1.yaml` | 41 adjudicated CHORUS items backed by 62 exact verbatim quotes verified against `CHORUS_preprocessed.txt` (8 chunks, 1,698 lines) and schema `3.2.1` (0 diagnostic/held-out line or 8-gram quote overlap). |
 | `cm4ai_adjudication_v1.yaml` | 44 adjudicated CM4AI items backed by 85 exact verbatim quotes verified against `CM4AI_preprocessed.txt` (28 chunks, 7,866 lines) and schema `3.2.1` (0 diagnostic/held-out line or 8-gram quote overlap). |
 | `benchmark_v1_baseline_scores.json` | Machine-assisted (**non-certifying**) diagnostic-split-only per-item pre-scores across historical cohorts (`v8_api`, `v9_api_canary`, `v10_api_archived`, `v9_agentic_22b`, `v9_release_25c`). |
-| `manifest.json` | Deterministic SHA-256 freeze manifest covering all Benchmark v1 data/docs, executable verification/scoring scripts, regression tests, and pinned adjudication authorities (`data_sheets_schema_all.yaml`, `source_manifest.yaml`, `notes/adjudication_rulings_2026-09-01.md`). |
+| `manifest.json` | Deterministic SHA-256 freeze manifest covering all Benchmark v1 data/docs, executable verification/scoring scripts, regression tests (`source: working_tree`), and pinned adjudication authorities at `MAIN_COMMIT` `936158f39` (`source: git_commit` — `data_sheets_schema_all.yaml` `3.2.1`, `source_manifest.yaml`, `notes/adjudication_rulings_2026-09-01.md`). |
 
 ### Verified Benchmark Denominators
 
@@ -45,7 +45,7 @@
 
 | Cohort | Reps | Referent Match | Auto-Confirmed Recall (`/25`) | Needs Review (`st / oth / disall`) | Absent | Auto-Confirmed Placement (`/22`, +`rev_c`) | Neg-Trap Avoidance (`/7`) | Triggered Traps |
 |---|---:|---:|---:|---|---:|---|---:|---|
-| `v8_api` (Opus 5, API v8) | 3 | 0/3 (`HIGT4C` root) | 17–22 | `1 / 1–4 / 0` | 1–3 | 15–19 (+1) | 4–5/7 | `N04` (3/3), `N05` (rep1), `N06` (3/3), `N07` (rep2) |
+| `v8_api` (Opus 5, API v8) | 3 | 0/3 (`HIGT4C` root) | 17–22 | `1 / 1–4 / 0` | 1–3 | 14–19 (+1) | 4–5/7 | `N04` (3/3), `N05` (rep1), `N06` (3/3), `N07` (rep2) |
 | `v9_agentic_22b` (Opus 5.5, CC v9) | 3 | 3/3 | 18–20 | `1–2 / 2–4 / 0` | 1–2 | 15–17 (+1–2) | 7/7 | None |
 | `v9_release_25c` (Fable 5.2, CC v9) | 3 | 3/3 | 18–21 | `2 / 0–2 / 0` | 1–4 | 15–18 (+2) | 6–7/7 | `N06` (rep3 — matches independent review `rule-06`) |
 
@@ -61,6 +61,8 @@
 
 ```bash
 # 1. Reproduce pinned baseline evidence (125 git blobs, 40 adverse verdicts, induced schema + enum metadata diff)
+# Note: requires draft PR #6528 commit 7d9f301dd locally (run `git fetch origin pull/6528/head` if absent);
+# commands 2 and 3 depend only on MAIN_COMMIT (936158f39, ancestor of main) and frozen baseline_evidence.json.
 python scripts/adhoc/verify_phase0_baseline_evidence_20261202.py
 
 # 2. Verify pinned authorities, all 147 verbatim quotes, zero diag/held overlap, and diagnostic pre-scores
