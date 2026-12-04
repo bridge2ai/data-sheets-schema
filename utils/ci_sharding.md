@@ -2,16 +2,25 @@
 
 ## Pull-request report validation
 
-The `Classify pull request` job compares the PR head with its merge base against
-the actual target branch. The report profile covers an addition or edit to
+When GitHub reports two or more changed files, full CI can start immediately.
+The workflow skips the classifier before allocating a runner. A single changed
+file or an unavailable or unusable count runs `Classify pull request`, which
+compares the PR head with its merge base against the actual target branch.
+The report profile covers an addition or edit to
 `notes/phase3_diagnostic_pilot/README.md` as a regular, non-executable text
 file. It checks the report blob and Git whitespace rules. All other changes
 and uncertain comparisons use full CI. The classifier runs from the target
 revision. Introducing it on a branch whose base lacks it therefore uses full CI.
 
-The report profile runs the classifier and the PR large-file check. Native
-launch admission requires successful full CI, including its aggregate
-`test` result. Main pushes and manual dispatches use the full profile.
+The report profile runs the classifier and the PR large-file check. The full
+`test` aggregate independently verifies the classifier result or its expected
+skip, along with every required worker. Native launch admission uses the full
+check roster, including `test`. The classifier is auxiliary routing evidence.
+For a mixed PR, the successful aggregate records GitHub's event-time file count
+in its step names so the evidence can be verified after the run.
+Main pushes and manual dispatches skip the classifier and run the full profile.
+
+For launch evidence, see [Collect native CI evidence](ci_routed_evidence.md).
 
 ## Replacement signal controls (6454, 2026-11-29)
 
@@ -51,19 +60,19 @@ interleaving. It never invokes scoring or a model.
 
 ## Existing shard and case lanes
 
-Every pull request runs the collected PR suite, including corpus tests,
+Full-profile pull requests run the collected PR suite, including corpus tests,
 on twelve Python 3.12 shards. Main and manual runs use eight Python 3.12 shards
 (D147, which replaced D81's eight and six) and one separate schema/example build. Three additional Python 3.12 jobs run the
 complete offline canary, audit/finalization and evaluation suites alongside the
 shards. Budget and native transport controls run once in the canary job, with
 the same 45-minute job limit and existing test deadlines, rather than sharing
 the time left after a full suite shard (#4466). Four more jobs each run one required long offline API case, with the same
-45-minute limit (#4517). Three run the SG2 root launches; fifty-six run native
-cases (three public-path launches, seventeen failures and thirty-six capacity
-cases), with the same limit.
+45-minute limit (#4517). Three run the SG2 root launches. The shared native
+matrix runs 65 cases (17 failure, 45 capacity and three retention). Main and
+manual runs also execute the three long native public-path cases.
 Ordinary shards run under 90-minute PR and 120-minute main/manual job limits (D75's 45/60 minutes, raised to 60/80 by D159 and to 90/120 for issue 6289).
-There are 78 Python jobs on PRs (12 + 4 + 3 + 56 + 3)
-and 74 on main/manual runs (8 + 4 + 3 + 56 + 3),
+There are 87 Python jobs on full-profile PRs (12 + 4 + 3 + 65 + 3)
+and 86 on main/manual runs (8 + 4 + 3 + 65 + 3 + 3),
 plus the aggregate `test` job. The aggregate
 requires every applicable job to succeed; failure, cancellation or an unexpected
 skip in any offline lane also fails it. Package metadata still permits Python
@@ -302,13 +311,13 @@ new tests; coverage never depends on a timing entry.
 
 ## Required long API, SG2 and native cases
 
-The workflow opts into `--ci-lane=ordinary` for the existing shards and one of
-sixty-three dedicated lanes for long offline API, SG2 and native cases. All jobs collect `tests`.
+The workflow opts into `--ci-lane=ordinary` for the existing shards and a
+dedicated lane for each long offline API, SG2 and native case. These jobs collect `tests`.
 `utils.pytest_shard.API_CASE_LANES` is the single exact node roster for dispatch,
 portable completed capture, regated report, and default-layout completion.
 `DEDICATED_CASE_LANES` combines that roster with `SG2_CASE_LANES` and
-`NATIVE_CASE_LANES` (three public-path, seventeen failure and thirty-six capacity cases).
-`partition_lanes` requires all sixty-three exact nodes once before returning singleton
+`NATIVE_CASE_LANES` (public-path, failure, capacity and retention cases).
+`partition_lanes` requires each exact node once before returning singleton
 case lanes and the complete ordinary complement. A missing, renamed or repeated dedicated
 target fails collection. Ordinary parameter IDs may collide: every occurrence
 is retained, with its original order and one owning shard, and coverage is
@@ -325,14 +334,10 @@ Dedicated jobs preserve checkout history, submodule setup, the Python 3.12 proje
 environment and bytecode prefix. They retain JUnit plus streamed text output in
 separate `tests-py3.12-api-<lane>`, `-sg2-<lane>` and `-native-<lane>` artifacts for 14 days, even when a failed test
 does not complete JUnit. A hard runner cancellation can still prevent upload.
-The aggregate requires the entire API, SG2 and native matrices to succeed on PR, main and
-manual events, as well as the existing jobs. PRs have 78 Python jobs
-(12 ordinary + 4 API + 3 SG2 + 56 native + 3 offline), plus the expected
-schema/example skip. Main/manual have 74 Python jobs
-(8 ordinary + 4 API + 3 SG2 + 56 native + 3 offline), plus the schema/example build.
-Across PR, manual and the separate large-files check this is 78 + 74 + 1 + 1
-= 154 required job successes and one expected skip, excluding aggregate checks
-and unrelated automation.
+The aggregate requires every applicable API, SG2 and native matrix to succeed
+on full-profile PRs, main and manual runs. The schema/example build and long
+native public-path matrix run on main and manual events. See
+[Existing shard and case lanes](#existing-shard-and-case-lanes) for the worker totals.
 
 ## Native cases (#6191, 2026-11-13)
 

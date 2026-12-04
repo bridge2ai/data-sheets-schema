@@ -125,7 +125,7 @@ def required_checks(event):
     pull = event == 'pull_request'
     # D147 (2026-11-13): twelve pull-request shards, eight on main and manual runs.
     return (tuple(f'Python 3.12 / shard {n}' for n in range(1, 13 if pull else 9))
-            + _COMMON_CHECKS + (('large-files', 'Classify pull request') if pull else
+            + _COMMON_CHECKS + (('large-files',) if pull else
                 _LONG_CHECKS + ('schema-examples (3.12)',)))
 
 

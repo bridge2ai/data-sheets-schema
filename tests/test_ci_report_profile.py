@@ -1,5 +1,6 @@
 """Check the small report-only CI exception against real Git trees and workflow steps."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -109,7 +110,6 @@ def test_pr_uses_classifier_from_immutable_base_and_defaults_to_full(history, tm
     workflow = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())
     job = workflow["jobs"]["ci-profile"]
     checkout, classify, validate = job["steps"]
-    assert job["if"] == "github.event_name == 'pull_request'"
     assert job["permissions"] == {"contents": "read"}
     assert job["outputs"]["profile"] == "${{ steps.classify.outputs.profile }}"
     assert checkout["with"]["fetch-depth"] == 0
@@ -137,23 +137,51 @@ def test_pr_uses_classifier_from_immutable_base_and_defaults_to_full(history, tm
     # A changed head classifier must never be executed to decide its own scope.
     helper.write_text("print('report')\n")
     assert check(with_classifier, commit()) == "profile=full"
+    # An absent or symbolic base must never select code from the index or head.
+    for unusable in ("", "HEAD", "f" * 40, git("rev-parse", with_classifier + "^{tree}")):
+        assert check(unusable, head) == "profile=full"
+        assert check(with_classifier, unusable) == "profile=full"
 
 
-@pytest.mark.parametrize("event,result,profile,expected", [
-    ("pull_request", "success", "full", 0),
-    ("pull_request", "success", "", 1),
-    ("pull_request", "success", "report", 1),
-    ("pull_request", "failure", "full", 1),
-    ("pull_request", "skipped", "", 1),
-    ("push", "skipped", "", 0),
-    ("workflow_dispatch", "skipped", "", 0),
+@pytest.mark.parametrize("changed_files", [None, 0, 1, -3, True, False, "2", "10", 1.5, 2.5, [], {}, 2, 12])
+@pytest.mark.parametrize("result,profile", [
+    ("success", "full"), ("success", ""), ("success", "report"),
+    ("skipped", ""), ("skipped", "full"), ("failure", "full"), ("cancelled", ""),
 ])
-def test_full_aggregate_requires_the_correct_profile(event, result, profile, expected):
+def test_pr_aggregate_requires_the_applicable_routing_outcome(changed_files, result, profile):
+    mixed = type(changed_files) is int and changed_files > 1
+    expected = (result, profile) == (("skipped", "") if mixed else ("success", "full"))
+    assert full_aggregate("pull_request", changed_files, result, profile) == expected
+
+
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch", "unexpected"])
+@pytest.mark.parametrize("result,profile", [("skipped", ""), ("skipped", "full"), ("success", "full"),
+                                             ("failure", ""), ("cancelled", "")])
+def test_other_events_require_an_inapplicable_classifier(event, result, profile):
+    expected = event in {"push", "workflow_dispatch"} and (result, profile) == ("skipped", "")
+    assert full_aggregate(event, None, result, profile) == expected
+
+
+def full_aggregate(event, changed_files, result, profile):
     workflow = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())
     aggregate = workflow["jobs"]["test"]["steps"][0]
     env = {key: "success" for key in aggregate["env"]}
     if event == "pull_request":
         env.update(BUILD_RESULT="skipped", LONG_NATIVE_RESULT="skipped")
-    env.update(PROFILE_RESULT=result, PROFILE=profile, EVENT_NAME=event)
+    assert aggregate["env"]["CHANGED_FILES_JSON"] == "${{ toJSON(github.event.pull_request.changed_files) }}"
+    env.update(PROFILE_RESULT=result, PROFILE=profile, EVENT_NAME=event, CHANGED_FILES_JSON=json.dumps(changed_files))
     actual = subprocess.run(["bash", "-e", "-c", aggregate["run"]], env=env)
-    assert (actual.returncode != 0) == bool(expected)
+    return actual.returncode == 0
+
+
+def test_successful_mixed_aggregate_records_its_validated_event_count_in_steps():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())
+    verify, evidence = workflow["jobs"]["test"]["steps"]
+    assert verify["name"] == "Require every applicable job to pass"
+    count = "${{ toJSON(github.event.pull_request.changed_files) }}"
+    assert evidence["name"] == f"Record full CI route for {count} changed files"
+    assert evidence["if"] == "success() && github.event_name == 'pull_request' && needs.ci-profile.result == 'skipped'"
+    assert evidence["env"] == {"CHANGED_FILES_JSON": count}
+    for value in (2, 12, 1, 0, -3, 2.5, "2", None, True):
+        outcome = subprocess.run(["bash", "-e", "-c", evidence["run"]], env={"CHANGED_FILES_JSON": json.dumps(value)})
+        assert (outcome.returncode == 0) == (type(value) is int and value > 1)

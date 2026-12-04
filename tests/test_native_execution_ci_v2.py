@@ -35,7 +35,12 @@ def _workflow(path):
     return yaml.load((ROOT / path).read_text(), Loader=yaml.BaseLoader)
 
 
-def _active(condition, event, *, report=False):
+def _active(condition, event, *, report=False, changed_files=2):
+    count = 'github.event.pull_request.changed_files'
+    if condition == (f"github.event_name == 'pull_request' && !( {count} > 1 && "
+                     f"!startsWith(toJSON({count}), '\"') && "
+                     f"!contains(toJSON({count}), '.') && !contains(toJSON({count}), 'e'))"):
+        return event == 'pull_request' and not (type(changed_files) is int and changed_files > 1)
     if condition in ("${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}",
                      "always() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')"):
         return not report
@@ -57,8 +62,8 @@ def _axis(values, event):
     return json.loads(match[2] if event == match[1] else match[3])
 
 
-def _job_names(job_id, job, event, *, report=False):
-    if not _active(job.get('if'), event, report=report):
+def _job_names(job_id, job, event, *, report=False, changed_files=2):
+    if not _active(job.get('if'), event, report=report, changed_files=changed_files):
         return []
     matrix = job.get('strategy', {}).get('matrix', {})
     assert not {'include', 'exclude'}.intersection(matrix), 'review matrix filtering'
@@ -78,7 +83,7 @@ def _job_names(job_id, job, event, *, report=False):
     return names
 
 
-def _checks_from_workflows(event, *, report=False):
+def _checks_from_workflows(event, *, report=False, changed_files=2):
     names = []
     for path in (WORKFLOW, '.github/workflows/large-files.yaml'):
         workflow = _workflow(path)
@@ -86,7 +91,7 @@ def _checks_from_workflows(event, *, report=False):
         if event not in triggers:
             continue
         for job_id, job in workflow['jobs'].items():
-            names.extend(_job_names(job_id, job, event, report=report))
+            names.extend(_job_names(job_id, job, event, report=report, changed_files=changed_files))
     assert len(names) == len(set(names)), 'workflow names must be unambiguous'
     return tuple(names)
 
@@ -174,10 +179,18 @@ def test_required_checks_match_actual_workflow_jobs_and_event_matrix(event):
     assert set(actual) == set(expected)
 
 
+@pytest.mark.parametrize('changed_files', [None, 0, 1, -2, '2', 1.5, True, [], {}])
+def test_classifier_for_uncertain_or_single_file_pr_is_auxiliary(changed_files):
+    required = set(registration.required_checks('pull_request'))
+    assert 'Classify pull request' not in required
+    active = _checks_from_workflows('pull_request', changed_files=changed_files)
+    assert set(active) == required | {'Classify pull request'}
+
+
 def test_report_profile_cannot_authorize_a_native_launch(ci_evidence):
     raw, value, original, paths, local = ci_evidence
     records = _event_records(original, 'pull_request', local)
-    reports = set(_checks_from_workflows('pull_request', report=True))
+    reports = set(_checks_from_workflows('pull_request', report=True, changed_files=1))
     assert reports == {'Classify pull request', 'large-files'}
     records['ci']['checks'] = {k: v for k, v in records['ci']['checks'].items() if k in reports}
     _write(records, paths)

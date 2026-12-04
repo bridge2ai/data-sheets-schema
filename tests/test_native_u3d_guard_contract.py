@@ -158,7 +158,7 @@ def test_execution_facade_requires_the_current_explicit_ci_event():
     assert manual == push
     assert set(pull) - set(push) == {
         'Python 3.12 / shard 9', 'Python 3.12 / shard 10', 'Python 3.12 / shard 11',
-        'Python 3.12 / shard 12', 'large-files', 'Classify pull request'}
+        'Python 3.12 / shard 12', 'large-files'}
     assert set(push) - set(pull) == {
         'schema-examples (3.12)',
         'Python 3.12 / native case native-public-correction',

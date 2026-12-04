@@ -18,9 +18,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # ci-routing-evidence: 1
   ci-profile:
     name: Classify pull request
-    if: github.event_name == 'pull_request'
+    # GitHub's event count can prove a PR exceeds the one-file exception before
+    # allocating a runner. A missing or non-integer count still requires Git.
+    if: >-
+      github.event_name == 'pull_request' && !(
+      github.event.pull_request.changed_files > 1 &&
+      !startsWith(toJSON(github.event.pull_request.changed_files), '"') &&
+      !contains(toJSON(github.event.pull_request.changed_files), '.') &&
+      !contains(toJSON(github.event.pull_request.changed_files), 'e'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -39,7 +47,11 @@ jobs:
         run: |
           profile=full
           classifier="$RUNNER_TEMP/ci_report_profile.py"
-          if git show "$BASE_SHA:utils/ci_report_profile.py" > "$classifier"; then
+          commit_id='^([0-9a-f]{40}|[0-9a-f]{64})$'
+          if [[ "$BASE_SHA" =~ $commit_id && "$HEAD_SHA" =~ $commit_id ]] &&
+             [[ $(git --no-replace-objects cat-file -t "$BASE_SHA") = commit &&
+                $(git --no-replace-objects cat-file -t "$HEAD_SHA") = commit ]] &&
+             git --no-replace-objects show "$BASE_SHA:utils/ci_report_profile.py" > "$classifier"; then
             profile=$(python3 -I "$classifier" --base "$BASE_SHA" --head "$HEAD_SHA")
           fi
           case "$profile" in full|report) ;; *) exit 1 ;; esac
@@ -531,6 +543,7 @@ jobs:
         env:
           PROFILE_RESULT: ${{ needs.ci-profile.result }}
           PROFILE: ${{ needs.ci-profile.outputs.profile }}
+          CHANGED_FILES_JSON: ${{ toJSON(github.event.pull_request.changed_files) }}
           PYTHON_RESULT: ${{ needs.python-tests.result }}
           API_RESULT: ${{ needs.api-completion.result }}
           SG2_RESULT: ${{ needs.sg2-completion.result }}
@@ -550,12 +563,28 @@ jobs:
           test "$AUDIT_RESULT" = success
           test "$EVALUATION_RESULT" = success
           if [ "$EVENT_NAME" = pull_request ]; then
-            test "$PROFILE_RESULT" = success
-            test "$PROFILE" = full
+            if [[ "$CHANGED_FILES_JSON" =~ ^([2-9]|[1-9][0-9]+)$ ]]; then
+              test "$PROFILE_RESULT" = skipped
+              test -z "$PROFILE"
+            else
+              test "$PROFILE_RESULT" = success
+              test "$PROFILE" = full
+            fi
             test "$BUILD_RESULT" = skipped
             test "$LONG_NATIVE_RESULT" = skipped
           else
+            case "$EVENT_NAME" in push|workflow_dispatch) ;; *) exit 1 ;; esac
             test "$PROFILE_RESULT" = skipped
+            test -z "$PROFILE"
             test "$BUILD_RESULT" = success
             test "$LONG_NATIVE_RESULT" = success
           fi
+
+      # The check collector can read this event-time count from the job's step
+      # metadata even when Git treats a deletion and an addition as a rename.
+      - name: Record full CI route for ${{ toJSON(github.event.pull_request.changed_files) }} changed files
+        if: success() && github.event_name == 'pull_request' && needs.ci-profile.result == 'skipped'
+        env:
+          CHANGED_FILES_JSON: ${{ toJSON(github.event.pull_request.changed_files) }}
+        run: |
+          [[ "$CHANGED_FILES_JSON" =~ ^([2-9]|[1-9][0-9]+)$ ]]

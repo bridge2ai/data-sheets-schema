@@ -230,6 +230,7 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
                 wrong_long.append({**results, "native-public-long": status})
         for results in chain(existing, wrong_long):
             expressions = {"${{ github.event_name }}": event,
+                           "${{ toJSON(github.event.pull_request.changed_files) }}": "1" if event == "pull_request" else "null",
                            "${{ needs.ci-profile.result }}": "success" if event == "pull_request" else "skipped",
                            "${{ needs.ci-profile.outputs.profile }}": "full" if event == "pull_request" else ""}
             expressions.update({f"${{{{ needs.{job}.result }}}}": result
