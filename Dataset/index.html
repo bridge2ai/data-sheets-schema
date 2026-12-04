@@ -265,6 +265,8 @@
 
 
 
+      Dataset : alternative_names
+
       Dataset : annotation_analyses
 
 
@@ -1096,6 +1098,12 @@
 </thead>
 <tbody>
 <tr>
+<td><a href="../alternative_names/">alternative_names</a></td>
+<td>* <br/> <a href="../String/">String</a></td>
+<td>Other names of the dataset or of the project that produced it: an acronym or ...</td>
+<td>direct</td>
+</tr>
+<tr>
 <td><a href="../external_resources/">external_resources</a></td>
 <td>* <br/> <a href="../ExternalResource/">ExternalResource</a></td>
 <td>External resources referenced at the dataset level (e</td>
@@ -1778,6 +1786,7 @@ exact_mappings:
 - schema:DataDownload
 is_a: Information
 slots:
+- alternative_names
 - external_resources
 - resources
 slot_usage:
@@ -3875,6 +3884,29 @@ attributes:
     multivalued: true
     inlined: true
     inlined_as_list: true
+  alternative_names:
+    name: alternative_names
+    annotations:
+      d4d:docExample:
+        tag: d4d:docExample
+        value: ECS, Example Cohort Study
+    description: 'Other names of the dataset or of the project that produced it: an
+      acronym or its expansion, a former name, or the name a program gives the project.
+      List each once, as a source writes it. Leave out the title and name, and the
+      names of releases, parts, related datasets and software.'
+    from_schema: https://w3id.org/bridge2ai/data-sheets-schema
+    close_mappings:
+    - schema:alternateName
+    - dcterms:alternative
+    - skos:altLabel
+    rank: 1000
+    slot_uri: d4d:alternativeNames
+    alias: alternative_names
+    owner: Dataset
+    domain_of:
+    - Dataset
+    range: string
+    multivalued: true
   external_resources:
     name: external_resources
     description: External resources referenced at the dataset level (e.g., related
