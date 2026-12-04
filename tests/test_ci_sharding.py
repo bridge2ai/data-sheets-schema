@@ -195,6 +195,36 @@ def test_invalid_explicit_timing_data_is_a_usage_error_before_tests(tmp_path, pa
     assert "invalid --ci-shard-timings" in result.stderr
 
 
+def test_optional_ci_group_keeps_the_same_non_theme_dev_requirements():
+    try:
+        import tomllib
+    except ModuleNotFoundError:  # Python 3.9 and 3.10
+        import tomli as tomllib
+
+    with (ROOT / "pyproject.toml").open("rb") as stream:
+        groups = tomllib.load(stream)["tool"]["poetry"]["group"]
+    dev = groups["dev"]["dependencies"]
+    pilot = groups["ci-tests"]["dependencies"]
+    assert groups["ci-tests"]["optional"] is True
+    assert dev.keys() - pilot.keys() == {"mkdocs-material", "mkdocs-mermaid2-plugin"}
+    assert pilot.keys() - dev.keys() == {"mkdocs"}
+    assert all(dev[name] == pilot[name] for name in dev.keys() & pilot.keys())
+
+
+def test_ordinary_pr_shard_12_is_the_only_dependency_profile_override():
+    action = yaml.safe_load((ROOT / ".github/actions/setup-project/action.yml").read_text())
+    assert action["inputs"]["dependency-profile"]["default"] == "full"
+    overrides = []
+    for workflow in ("main.yaml", "deploy-docs.yaml", "manual-deploy.yml"):
+        jobs = yaml.safe_load((ROOT / ".github/workflows" / workflow).read_text())["jobs"]
+        for job, config in jobs.items():
+            for step in config.get("steps", []):
+                if step.get("uses") == "./.github/actions/setup-project" and "dependency-profile" in step["with"]:
+                    overrides.append((workflow, job, step["with"]["dependency-profile"]))
+    assert overrides == [("main.yaml", "python-tests",
+                          "${{ github.event_name == 'pull_request' && matrix.shard == 12 && 'without-docs-theme' || 'full' }}")]
+
+
 def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_path):
     workflow = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())
     gate = workflow["jobs"]["test"]

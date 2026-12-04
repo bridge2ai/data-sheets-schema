@@ -41,6 +41,9 @@ jobs:
         uses: ./.github/actions/setup-project
         with:
           python-version: ${{ matrix.python-version }}
+          # Use the smaller environment on every PR shard 12 attempt. The profiler
+          # below separately requires a first attempt and an exact-head marker.
+          dependency-profile: ${{ github.event_name == 'pull_request' && matrix.shard == 12 && 'without-docs-theme' || 'full' }}
 
       # Assignment uses the actual pytest collection, including new test files
       # and both filename conventions. Four separately required API cases are
