@@ -83,7 +83,7 @@ def saved_file_unchanged(path, saved, *, hashed):
     A restored or copied file keeps its bytes but can get a new device, inode and
     modification time. Those may differ where the caller has checked the saved
     sha256 (``hashed``). An added hard link is still refused (#4329). A directory
-    only has to be one: its files are captured separately.
+    only has to be one: files used from it are captured separately.
     """
     try:
         info = Path(path).stat()

@@ -167,7 +167,8 @@ def test_actual_public_correction_three_workers_and_saved_completion(tmp_path, m
     monkeypatch.chdir(authority.ROOT)
     case = make_case(tmp_path / 'native26')
     result = launch_case(case, monkeypatch)
-    assert replace_with_copies(result, case['root'])  # assert_completed_case reads them back
+    # assert_completed_case reads the copies back.
+    assert replace_with_copies(result, case['root']), json.dumps(result, indent=2)
     assert_completed_case(case, result)
 
 
