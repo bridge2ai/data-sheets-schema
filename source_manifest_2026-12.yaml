@@ -1,21 +1,25 @@
 # Source selection for the datasheets of December 2026.
 #
-# Two datasets published new releases after the study's corpus was captured on
+# Three datasets published new releases after the study's corpus was captured on
 # 2026-07-24: AI-READI 4.0.0 (2026-11-30) and Bridge2AI-Voice 4.0.0 with Bridge2AI-Voice
 # Pediatric 2.0.0 (2026-10-19). This manifest selects the documents that describe the
 # releases current on 2026-12-03; the study's manifest (data/preprocessed/source_manifest.yaml)
-# is not changed, because finished runs name its bytes and its bundles by hash.
+# is not changed, because finished runs name its bytes and its bundles by hash. No newer
+# release of the other two datasets was found when this was captured.
 #
 # It is a standalone manifest: its paths resolve from this directory, so it lives at the
 # repository root. Select it with `--manifest source_manifest_2026-12.yaml`. Entries marked "unchanged" are the
-# study's entries word for word. Built by scripts/adhoc/build_release_manifest_20261203.py.
+# study's entries; the comments that explain them stay in the study's manifest. Built by
+# scripts/adhoc/build_release_manifest_20261203.py; data/release_2026-12/captures.tsv says where and
+# when each new file was captured.
 version: 1
 profile: bridge2ai
 generated_at: "2026-12-03"
 selection_policy: >-
   The documents that describe the current release of each dataset, plus the literature,
   protocols and funder records that do not change with a release. Pages of a release that
-  a newer one replaced are left out; their files stay in data/raw.
+  a newer one replaced are left out (their files stay in data/raw), except where the study's
+  selection keeps earlier releases because the record lists them, as it does for one dataset.
 
 scope:
   # As in the study's manifest, with the identifiers of the releases current on 2026-12-03.
@@ -25,8 +29,8 @@ scope:
     referent_note: >-
       fairhub.5 is release 4.0.0. fairhub.1, fairhub.2 and fairhub.3 are earlier releases
       (1.0.0, 2.0.0, 3.0.0) of the same dataset, not separate datasets.
-    # FAIRhub also lists a mini version (fairhub.4) and a substudy (fairhub.6) as datasets
-    # of their own. No document in this corpus describes them, so neither is declared here.
+    # The landing page mentions a smaller version of the dataset, which has a FAIRhub record
+    # of its own. That record was not captured, so it is not declared here.
     related_but_distinct: []
   CHORUS:
     referent: CHoRUS dataset
@@ -50,18 +54,14 @@ scope:
     referent: Bridge2AI-Voice dataset (adult)
     referent_id: https://doi.org/10.13026/37yb-1t42
     referent_note: >-
-      PhysioNet project-level DOI, recorded in the bundle as "DOI (latest
-      version)". Per-version DOIs for the same dataset: 10.13026/hh2a-kn84
-      (4.0.0), 10.13026/8xbn-nq66 (3.1.0), 10.13026/k81f-qr68 (3.0.0),
-      10.13026/249v-w155 (1.1).
+      PhysioNet project-level DOI, which the release page shows as "DOI (latest)".
+      Release 4.0.0 has a DOI of its own, 10.13026/hh2a-kn84; it is the same dataset.
     related_but_distinct:
       - id: https://doi.org/10.13026/mf9s-5r03
         name: Bridge2AI-Voice Pediatric Dataset
         also_known_as:
           - https://doi.org/10.13026/3ymv-t964
-          - https://doi.org/10.13026/h995-bt35
           - https://physionet.org/content/b2ai-voice-pediatric/2.0.0/
-          - https://physionet.org/content/b2ai-voice-pediatric/1.1.0/
         manifest_key: VOICE_PEDIATRIC
         why: >-
           a separate PhysioNet project with its own DOI, protocol and ethics
@@ -73,21 +73,16 @@ scope:
     referent: Bridge2AI-Voice Pediatric Dataset
     referent_id: https://doi.org/10.13026/mf9s-5r03
     referent_note: >-
-      PhysioNet project-level DOI. Release 2.0.0 is 10.13026/3ymv-t964 and release
-      1.1.0 is 10.13026/h995-bt35.
+      PhysioNet project-level DOI, which the release page shows as "DOI (latest)".
+      Release 2.0.0 has a DOI of its own, 10.13026/3ymv-t964; it is the same dataset.
     related_but_distinct:
       - id: https://doi.org/10.13026/37yb-1t42
         name: Bridge2AI-Voice dataset (adult)
-        also_known_as:
-          - https://doi.org/10.13026/hh2a-kn84
-          - https://doi.org/10.13026/8xbn-nq66
-          - https://doi.org/10.13026/k81f-qr68
-          - https://doi.org/10.13026/249v-w155
         manifest_key: VOICE
         why: >-
           the adult cohort is a separate PhysioNet project under its own
-          protocol; the pediatric bundle shares five of its sources with it,
-          so the overlap is in the evidence, not in the referent
+          protocol; the pediatric bundle shares documents with it, so the overlap
+          is in the evidence, not in the referent
         express_as: related_datasets
 
 # Unchanged: source ranking and naming.
@@ -129,9 +124,9 @@ naming:
 
 projects:
   AI_READI:
-    raw_dir: data/raw/AI_READI
-    source_dir: data/preprocessed/release_2026-12/AI_READI
-    bundle: data/preprocessed/release_2026-12/AI_READI_preprocessed.txt
+    raw_dir: data/release_2026-12/raw/AI_READI
+    source_dir: data/release_2026-12/processed/AI_READI
+    bundle: data/release_2026-12/AI_READI_preprocessed.txt
     sources:
       # Captured 2026-12-03: the current release.
       - id: fairhub_dataset_v4_api
@@ -144,7 +139,9 @@ projects:
         curation_note: >-
           Structured metadata of release 4.0.0, served as JSON by the site's API: the
           healthsheet, the study and dataset descriptions and the list of releases. Its
-          structure inventory is bulk and carries little description.
+          structure inventory is bulk and carries little description. Its metadata gives
+          2026-11-28 as the date the data became available; the landing page and the changelog
+          give 2026-11-30.
         minimum_characters: 50000
       - id: fairhub_dataset_v4
         source_type: data resource
@@ -162,6 +159,14 @@ projects:
         raw_file: docs_aireadi_org_docs-4_2026-12-03.html
         processed_file: docs_aireadi_org_docs-4_2026-12-03.txt
         captured_at: "2026-12-03"
+      - id: dataset_citation_v4
+        source_type: documentation
+        url: https://docs.aireadi.org/docs/4/citation
+        raw_file: docs_aireadi_org_docs-4-citation_2026-12-03.html
+        processed_file: docs_aireadi_org_docs-4-citation_2026-12-03.txt
+        captured_at: "2026-12-03"
+        curation_note: >-
+          The two references a user of release 4.0.0 must cite.
       - id: dataset_changelog_v4
         source_type: documentation
         url: https://docs.aireadi.org/docs/4/changelog
@@ -169,7 +174,9 @@ projects:
         processed_file: docs_aireadi_org_docs-4-changelog_2026-12-03.txt
         captured_at: "2026-12-03"
         curation_note: >-
-          Changes between releases, including the date of release 4.0.0.
+          Changes between releases, including the date of release 4.0.0. Its entry for release
+          2.0.0 gives the DOI of 3.0.0 (fairhub.3). The FAIRhub API record lists fairhub.2 for
+          2.0.0 and, as structured metadata, outranks this page.
       # Unchanged.
       - id: bmj_protocol_publication
         source_type: publication
@@ -189,12 +196,6 @@ projects:
         minimum_characters: 1000
       - id: dataset_license
         source_type: license
-        # v2.0, not v1.0 (#539). The bundle carried AI-READI-LICENSE-v1.0 while
-        # the dataset is at release 3.0.0 and both the RO-Crate and the canonical
-        # D4D record state v2.0 — so the designated licence source was the one
-        # thing in the bundle that disagreed. The record got v2.0 right anyway,
-        # from the docs site rather than from the licence, which is a correct
-        # answer by an unreliable route.
         url: https://zenodo.org/records/17555036/files/AI-READI-LICENSE-v2.0.pdf?download=1
         raw_file: AI-READI-LICENSE-v2.0_2026-08-12.pdf
         processed_file: AI-READI-LICENSE-v2.0_2026-08-12.txt
@@ -209,10 +210,10 @@ projects:
         raw_file: gdrive_1rJsa5kySlBRRNhsO_WY7N3bfSKtqDi-Q_row13.docx
         processed_file: gdrive_1rJsa5kySlBRRNhsO_WY7N3bfSKtqDi-Q_row13.txt
 
-  # Unchanged: no new release. The study's sources; only the bundle's header differs,
-  # because it names this manifest.
+  # Unchanged: no newer release was found on 2026-12-03. The study's sources; only
+  # the bundle's header differs, because it names this manifest.
   CHORUS:
-    bundle: data/preprocessed/release_2026-12/CHORUS_preprocessed.txt
+    bundle: data/release_2026-12/CHORUS_preprocessed.txt
     sources:
       - id: nih_reporter_project
         source_type: NIH project page
@@ -249,10 +250,10 @@ projects:
           project website does not preserve its repository, SOP, standards,
           contributor-role, and software-tooling detail.
 
-  # Unchanged: no new release. The study's sources; only the bundle's header differs,
-  # because it names this manifest.
+  # Unchanged: no newer release was found on 2026-12-03. The study's sources; only
+  # the bundle's header differs, because it names this manifest.
   CM4AI:
-    bundle: data/preprocessed/release_2026-12/CM4AI_preprocessed.txt
+    bundle: data/release_2026-12/CM4AI_preprocessed.txt
     sources:
       - id: nature_publication
         source_type: publication
@@ -347,9 +348,9 @@ projects:
         verification_url: https://dataverse.lib.virginia.edu/api/datasets/:persistentId/?persistentId=doi:10.18130/V3/HIGT4C
 
   VOICE:
-    raw_dir: data/raw/VOICE
-    source_dir: data/preprocessed/release_2026-12/VOICE
-    bundle: data/preprocessed/release_2026-12/VOICE_preprocessed.txt
+    raw_dir: data/release_2026-12/raw/VOICE
+    source_dir: data/release_2026-12/processed/VOICE
+    bundle: data/release_2026-12/VOICE_preprocessed.txt
     sources:
       # Captured 2026-12-03: the current release.
       - id: physionet_4_0_0
@@ -378,8 +379,11 @@ projects:
         processed_file: docs_b2ai-voice_org_2026-12-03.txt
         captured_at: "2026-12-03"
         curation_note: >-
-          The address redirects to the project's dataset page, which announces the adult 4.0.0
-          and pediatric 2.0.0 releases.
+          The address redirects to the project's dataset page. Only its banner is new: it
+          announces adult 4.0.0 and pediatric 2.0.0, and the body still describes 2.0.0 to 3.x
+          (833 participants, use not limited to non-commercial purposes). Ranked with the
+          literature for that reason, so the release pages and agreements come first.
+        priority: 3
       - id: physionet_license_4_0_0
         source_type: license
         url: https://physionet.org/content/b2ai-voice/view-license/4.0.0/
@@ -421,9 +425,9 @@ projects:
         processed_file: gdrive_1z4zZ_Z_Jb017IoVZn5btJnSLKdEOHZPA_row14.txt
 
   VOICE_PEDIATRIC:
-    raw_dir: data/raw/VOICE
-    source_dir: data/preprocessed/release_2026-12/VOICE_PEDIATRIC
-    bundle: data/preprocessed/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt
+    raw_dir: data/release_2026-12/raw/VOICE
+    source_dir: data/release_2026-12/processed/VOICE_PEDIATRIC
+    bundle: data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt
     sources:
       # Captured 2026-12-03: the current release.
       - id: physionet_pediatric_2_0_0
@@ -443,8 +447,11 @@ projects:
         processed_file: docs_b2ai-voice_org_2026-12-03.txt
         captured_at: "2026-12-03"
         curation_note: >-
-          The address redirects to the project's dataset page, which announces the adult 4.0.0
-          and pediatric 2.0.0 releases.
+          The address redirects to the project's dataset page. Only its banner is new: it
+          announces adult 4.0.0 and pediatric 2.0.0, and the body still describes 2.0.0 to 3.x
+          (833 participants, use not limited to non-commercial purposes). Ranked with the
+          literature for that reason, so the release pages and agreements come first.
+        priority: 3
       - id: physionet_pediatric_license_2_0_0
         source_type: license
         url: https://physionet.org/content/b2ai-voice-pediatric/view-license/2.0.0/

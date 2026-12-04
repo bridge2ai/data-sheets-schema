@@ -3,8 +3,9 @@
 Purpose: download the documents a staging manifest declares, through the repository's
   own page handlers (`data_sheets_schema.fetch`), under a generic client name: the
   handlers' default names this project in the User-Agent header.
-Inputs: --manifest STAGING.yaml (conventional source-manifest entries with raw_dir),
-  --only ID (repeatable), --dry-run
+Inputs: --manifest FILE (a source manifest whose projects declare raw_dir; the release
+  manifest source_manifest_2026-12.yaml works, and a staging copy of its new entries was
+  used for the capture), --only ID (repeatable), --dry-run
 Outputs: the raw files under the manifest's raw_dir, and one JSON line per HTTP response
   (time, requested and final URL, status, Last-Modified) plus one per saved file (bytes,
   sha256) in --log. Nothing already present is overwritten.
