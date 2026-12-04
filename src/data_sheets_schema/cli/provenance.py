@@ -152,7 +152,7 @@ def _inline_checks(path: Path, *, origin_prior=None) -> None:
 
     from data_sheets_schema import backfill_checks as bc
     try:
-        blocks = bc.compute(path, origin_prior=origin_prior)
+        blocks = bc.compute(path, origin_prior=origin_prior, recognize_no_removals_sentinel=True)
     except _yaml.YAMLError:
         # An artifact that does not parse is a run failure, not a checks
         # failure; hiding it behind a ⚠️ would let a launcher ship it.
