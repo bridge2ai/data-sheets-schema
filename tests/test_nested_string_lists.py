@@ -75,4 +75,6 @@ def test_prior_instrument_is_preserved_but_cannot_resume_as_current(tmp_path, pr
     assert record['schema']['digest_md5']==old
     ledger=yaml.safe_load(schema_digest.INVENTORY_LEDGER.read_text())['digests']
     current=schema_digest.fingerprint(schema_digest.digest_text('Dataset',profile=profile))
-    assert old!=current and ledger[old]==ledger[current]
+    # 3.3.0 added alternative_names; the rest is as the old inventory has it.
+    unchanged={cls:[s for s in slots if s!='alternative_names'] for cls,slots in ledger[current].items()}
+    assert old!=current and ledger[old]==unchanged

@@ -1,0 +1,57 @@
+SOURCE METADATA
+Project: AI_READI
+Source ID: dataset_citation_v4
+Source type: documentation
+Source URL: https://docs.aireadi.org/docs/4/citation
+Raw file: data/release_2026-12/raw/AI_READI/docs_aireadi_org_docs-4-citation_2026-12-03.html
+--------------------------------------------------------------------------------
+Citation | Documentation for the AI-READI Dataset
+Skip to main content
+AI-READI Dataset Docs
+Dataset v4.0.0
+Dataset v4.0.0
+Dataset v3.0.0
+Dataset v2.0.0
+Dataset v1.0.0
+GitHub
+Contact Us
+Search
+About
+Citation
+Preliminary Information
+Dataset Documentation
+Controlled Variables
+AI-readiness
+Additional Resources
+Changelog
+Contact Us
+Citation
+Version: 4.0.0
+Citation
+As per the
+license terms
+, if you use the AI-READI dataset or any subset of it, you must cite the following references:
+AI-READI Consortium. (2024). "AI-READI: rethinking data collection, preparation and
+sharing for propelling AI-based discoveries in diabetes research and beyond."
+Nature metabolism. https://doi.org/10.1038/s42255-024-01165-x
+AI-READI Consortium. (2026). Flagship Dataset of Type 2 Diabetes from the
+AI-READI Project (4.0.0) [Dataset]. FAIRhub.
+https://doi.org/10.60775/fairhub.5
+Edit this page
+Last updated
+on
+Dec 1, 2026
+by
+aydawka
+Previous
+About
+Next
+Data usage license
+Docs
+Changelog
+Community
+Homepage
+More
+GitHub
+Copyright © 2026 AI-READI.
+This repository is under review for potential modification in compliance with Administration directives.

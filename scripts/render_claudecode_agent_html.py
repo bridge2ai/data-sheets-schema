@@ -2,7 +2,7 @@
 """
 Render claudecode_agent concatenated D4D YAML files to HTML
 """
-import os
+import html
 import sys
 from pathlib import Path
 
@@ -52,7 +52,7 @@ def main():
             output_path = output_dir / f"{project_name}_d4d_human_readable.html"
 
             # Generate HTML with external CSS
-            html_content = renderer.render_to_html(data, f"{project_name} Dataset Documentation")
+            html_content = renderer.render_to_html(data, f"{html.escape(project_name, quote=False)} Dataset Documentation")
 
             # Write output
             with open(output_path, 'w', encoding='utf-8') as f:
