@@ -1,5 +1,18 @@
 # CI test partitioning
 
+## Pull-request report validation
+
+The `Classify pull request` job compares the PR head with its merge base against
+the actual target branch. The report profile covers an addition or edit to
+`notes/phase3_diagnostic_pilot/README.md` as a regular, non-executable text
+file. It checks the report blob and Git whitespace rules. All other changes
+and uncertain comparisons use full CI. The classifier runs from the target
+revision. Introducing it on a branch whose base lacks it therefore uses full CI.
+
+The report profile runs the classifier and the PR large-file check. Native
+launch admission requires successful full CI, including its aggregate
+`test` result. Main pushes and manual dispatches use the full profile.
+
 ## Replacement signal controls (6454, 2026-11-29)
 
 Both the 12-shard PR partition and the 8-shard main/manual partition exclude

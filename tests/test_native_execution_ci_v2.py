@@ -35,7 +35,10 @@ def _workflow(path):
     return yaml.load((ROOT / path).read_text(), Loader=yaml.BaseLoader)
 
 
-def _active(condition, event):
+def _active(condition, event, *, report=False):
+    if condition in ("${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}",
+                     "always() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')"):
+        return not report
     if condition in (None, 'always()'):
         return True
     match = re.fullmatch(r"github\.event_name (==|!=) '([^']+)'", condition)
@@ -54,8 +57,8 @@ def _axis(values, event):
     return json.loads(match[2] if event == match[1] else match[3])
 
 
-def _job_names(job_id, job, event):
-    if not _active(job.get('if'), event):
+def _job_names(job_id, job, event, *, report=False):
+    if not _active(job.get('if'), event, report=report):
         return []
     matrix = job.get('strategy', {}).get('matrix', {})
     assert not {'include', 'exclude'}.intersection(matrix), 'review matrix filtering'
@@ -75,7 +78,7 @@ def _job_names(job_id, job, event):
     return names
 
 
-def _checks_from_workflows(event):
+def _checks_from_workflows(event, *, report=False):
     names = []
     for path in (WORKFLOW, '.github/workflows/large-files.yaml'):
         workflow = _workflow(path)
@@ -83,7 +86,7 @@ def _checks_from_workflows(event):
         if event not in triggers:
             continue
         for job_id, job in workflow['jobs'].items():
-            names.extend(_job_names(job_id, job, event))
+            names.extend(_job_names(job_id, job, event, report=report))
     assert len(names) == len(set(names)), 'workflow names must be unambiguous'
     return tuple(names)
 
@@ -169,6 +172,17 @@ def test_required_checks_match_actual_workflow_jobs_and_event_matrix(event):
     assert type(actual) is tuple
     assert len(actual) == len(set(actual))
     assert set(actual) == set(expected)
+
+
+def test_report_profile_cannot_authorize_a_native_launch(ci_evidence):
+    raw, value, original, paths, local = ci_evidence
+    records = _event_records(original, 'pull_request', local)
+    reports = set(_checks_from_workflows('pull_request', report=True))
+    assert reports == {'Classify pull request', 'large-files'}
+    records['ci']['checks'] = {k: v for k, v in records['ci']['checks'].items() if k in reports}
+    _write(records, paths)
+    with pytest.raises(ValueError, match='CI check roster differs'):
+        registration._authorizations(raw, value, **_authorization_kwargs(paths))
 
 
 @pytest.mark.parametrize('event', [None, True, False, 1, 2, [], {}, '', 'schedule',
