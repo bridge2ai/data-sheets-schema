@@ -100,7 +100,11 @@ were already optional there. What changed **after** the label, and so is the
 - **Additive fields since April.** `data_governance`, `conforms_to_standard`,
   `notes`, `source_caveats` (full and core) and `related_datasets` (core)
   are new places for facts the earlier shapes could not carry; their absence
-  is never an error.
+  is never an error. **Update in `3.3.0`:** `alternative_names` (full and
+  core) is another such place. It holds the other names by which a dataset, or
+  the project that produced it, is known: an acronym or its expansion, an
+  earlier title, or the name a program gives the project. It maps to
+  `schema:alternateName`.
 
 **Recorded validation verdicts now read STALE.** A validation block pins
 the merged-schema hashes its verdict was computed against, and `d4d runs
