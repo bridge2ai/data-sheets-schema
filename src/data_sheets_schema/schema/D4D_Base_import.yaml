@@ -352,6 +352,21 @@ slots:
     annotations:
       "d4d:docExample": "Example Cohort Study of Chronic Disease: Data Release 1.0"
 
+  alternative_names:
+    description: >-
+      Other names by which the dataset, or the project that produced it, is
+      known, such as an acronym or its expansion, an earlier title, or the name
+      a program gives the project. Each name is copied as a source writes it;
+      names of related datasets, parts and software are left out.
+    multivalued: true
+    range: string
+    slot_uri: schema:alternateName
+    close_mappings:
+      - dcterms:alternative
+      - skos:altLabel
+    annotations:
+      "d4d:docExample": "ECS, Example Cohort Study"
+
   language:
     description: Language in which the information is expressed.
     slot_uri: dcterms:language

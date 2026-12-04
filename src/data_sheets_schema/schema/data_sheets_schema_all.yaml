@@ -5,7 +5,7 @@ title: data-sheets-schema
 see_also:
 - https://bridge2ai.github.io/data-sheets-schema
 id: https://w3id.org/bridge2ai/data-sheets-schema
-version: 3.2.1
+version: 3.3.0
 license: MIT
 prefixes:
   AIO:
@@ -1526,11 +1526,9 @@ enums:
       documentation_file:
         text: documentation_file
         description: A documentation file (README, guide, etc.).
-        meaning: schema:Documentation
       metadata_file:
         text: metadata_file
         description: A metadata or annotation file.
-        meaning: dcat:CatalogRecord
       configuration_file:
         text: configuration_file
         description: A configuration or settings file.
@@ -1579,11 +1577,9 @@ enums:
       documentation:
         text: documentation
         description: Documentation files (README, codebook, etc.).
-        meaning: schema:Documentation
       metadata:
         text: metadata
         description: Metadata or annotation files.
-        meaning: dcat:CatalogRecord
       code:
         text: code
         description: Code or script files.
@@ -1591,7 +1587,6 @@ enums:
       supplementary:
         text: supplementary
         description: Supplementary materials.
-        meaning: schema:SupplementalMaterial
       other:
         text: other
         description: Other file collection type.
@@ -1638,6 +1633,25 @@ slots:
     - Dataset
     - DataSubset
     - File
+  alternative_names:
+    name: alternative_names
+    annotations:
+      d4d:docExample:
+        tag: d4d:docExample
+        value: ECS, Example Cohort Study
+    description: Other names by which the dataset, or the project that produced it,
+      is known, such as an acronym or its expansion, an earlier title, or the name
+      a program gives the project. Each name is copied as a source writes it; names
+      of related datasets, parts and software are left out.
+    from_schema: https://w3id.org/bridge2ai/data-sheets-schema
+    close_mappings:
+    - dcterms:alternative
+    - skos:altLabel
+    slot_uri: schema:alternateName
+    domain_of:
+    - Dataset
+    range: string
+    multivalued: true
   language:
     name: language
     annotations:
@@ -3107,6 +3121,7 @@ classes:
     - schema:DataDownload
     is_a: Information
     slots:
+    - alternative_names
     - external_resources
     - resources
     slot_usage:
@@ -4153,6 +4168,27 @@ classes:
         multivalued: true
         inlined: true
         inlined_as_list: true
+      alternative_names:
+        name: alternative_names
+        annotations:
+          d4d:docExample:
+            tag: d4d:docExample
+            value: ECS, Example Cohort Study
+        description: Other names by which the dataset, or the project that produced
+          it, is known, such as an acronym or its expansion, an earlier title, or
+          the name a program gives the project. Each name is copied as a source writes
+          it; names of related datasets, parts and software are left out.
+        from_schema: https://w3id.org/bridge2ai/data-sheets-schema
+        close_mappings:
+        - dcterms:alternative
+        - skos:altLabel
+        slot_uri: schema:alternateName
+        alias: alternative_names
+        owner: Dataset
+        domain_of:
+        - Dataset
+        range: string
+        multivalued: true
       external_resources:
         name: external_resources
         description: External resources referenced at the dataset level (e.g., related
@@ -5113,6 +5149,27 @@ classes:
         domain_of:
         - DataSubset
         range: boolean
+      alternative_names:
+        name: alternative_names
+        annotations:
+          d4d:docExample:
+            tag: d4d:docExample
+            value: ECS, Example Cohort Study
+        description: Other names by which the dataset, or the project that produced
+          it, is known, such as an acronym or its expansion, an earlier title, or
+          the name a program gives the project. Each name is copied as a source writes
+          it; names of related datasets, parts and software are left out.
+        from_schema: https://w3id.org/bridge2ai/data-sheets-schema
+        close_mappings:
+        - dcterms:alternative
+        - skos:altLabel
+        slot_uri: schema:alternateName
+        alias: alternative_names
+        owner: DataSubset
+        domain_of:
+        - Dataset
+        range: string
+        multivalued: true
       external_resources:
         name: external_resources
         description: External resources referenced at the dataset level (e.g., related

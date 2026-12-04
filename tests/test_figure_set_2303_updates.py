@@ -89,8 +89,8 @@ def test_fig11_rubric20_semantic_color_avoids_green_collision():
 def test_fig18_keys_by_subject_id_and_handles_regenerated_structural_table():
     """#2983, #3024, #3360: fig18 keys Panel A by subject_id, distinguishes novel_d4d heuristic, and handles #2983 Panel B."""
     comp_rows, _, slot_rows, cols, _, not_in_schema, _ = f18.panel_a()
-    assert len(comp_rows) == 301
-    assert len(slot_rows) == 301
+    assert len(comp_rows) == 302
+    assert len(slot_rows) == 302
     assert not not_in_schema
     assert all(s["subject_id"].startswith("d4d:") for s in slot_rows if s["in_comprehensive_table"])
 

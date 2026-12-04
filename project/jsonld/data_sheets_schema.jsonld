@@ -6,7 +6,7 @@
     "https://bridge2ai.github.io/data-sheets-schema"
   ],
   "id": "https://w3id.org/bridge2ai/data-sheets-schema",
-  "version": "3.2.1",
+  "version": "3.3.0",
   "imports": [
     "linkml:types",
     "D4D_Base_import",
@@ -1862,13 +1862,11 @@
         },
         {
           "text": "documentation_file",
-          "description": "A documentation file (README, guide, etc.).",
-          "meaning": "schema:Documentation"
+          "description": "A documentation file (README, guide, etc.)."
         },
         {
           "text": "metadata_file",
-          "description": "A metadata or annotation file.",
-          "meaning": "dcat:CatalogRecord"
+          "description": "A metadata or annotation file."
         },
         {
           "text": "configuration_file",
@@ -1930,13 +1928,11 @@
         },
         {
           "text": "documentation",
-          "description": "Documentation files (README, codebook, etc.).",
-          "meaning": "schema:Documentation"
+          "description": "Documentation files (README, codebook, etc.)."
         },
         {
           "text": "metadata",
-          "description": "Metadata or annotation files.",
-          "meaning": "dcat:CatalogRecord"
+          "description": "Metadata or annotation files."
         },
         {
           "text": "code",
@@ -1945,8 +1941,7 @@
         },
         {
           "text": "supplementary",
-          "description": "Supplementary materials.",
-          "meaning": "schema:SupplementalMaterial"
+          "description": "Supplementary materials."
         },
         {
           "text": "other",
@@ -2016,6 +2011,34 @@
         "Information"
       ],
       "range": "string",
+      "@type": "SlotDefinition"
+    },
+    {
+      "name": "alternative_names",
+      "definition_uri": "https://w3id.org/bridge2ai/data-sheets-schema/alternative_names",
+      "annotations": [
+        {
+          "tag": "d4d:docExample",
+          "value": "ECS, Example Cohort Study",
+          "@type": "Annotation"
+        }
+      ],
+      "description": "Other names by which the dataset, or the project that produced it, is known, such as an acronym or its expansion, an earlier title, or the name a program gives the project. Each name is copied as a source writes it; names of related datasets, parts and software are left out.",
+      "from_schema": "https://w3id.org/bridge2ai/data-sheets-schema/base",
+      "mappings": [
+        "http://schema.org/alternateName"
+      ],
+      "close_mappings": [
+        "http://purl.org/dc/terms/alternative",
+        "http://www.w3.org/2004/02/skos/core#altLabel"
+      ],
+      "slot_uri": "http://schema.org/alternateName",
+      "owner": "Dataset",
+      "domain_of": [
+        "Dataset"
+      ],
+      "range": "string",
+      "multivalued": true,
       "@type": "SlotDefinition"
     },
     {
@@ -9054,6 +9077,7 @@
         "title",
         "version",
         "was_derived_from",
+        "alternative_names",
         "Dataset_external_resources",
         "Dataset_resources",
         "dataset__file_collections",
@@ -9802,6 +9826,7 @@
         "title",
         "version",
         "was_derived_from",
+        "alternative_names",
         "Dataset_external_resources",
         "Dataset_resources",
         "dataset__file_collections",
@@ -14386,9 +14411,9 @@
   ],
   "metamodel_version": "1.7.0",
   "source_file": "data_sheets_schema.yaml",
-  "source_file_date": "2026-11-10T14:01:59",
-  "source_file_size": 36135,
-  "generation_date": "2026-11-10T14:13:51",
+  "source_file_date": "2026-12-03T13:09:28",
+  "source_file_size": 36448,
+  "generation_date": "2026-12-03T13:11:34",
   "@type": "SchemaDefinition",
   "@context": [
     "project/jsonld/data_sheets_schema.context.jsonld",

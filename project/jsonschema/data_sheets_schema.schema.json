@@ -1287,6 +1287,16 @@
                         "null"
                     ]
                 },
+                "alternative_names": {
+                    "description": "Other names by which the dataset, or the project that produced it, is known, such as an acronym or its expansion, an earlier title, or the name a program gives the project. Each name is copied as a source writes it; names of related datasets, parts and software are left out.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
                 "annotation_analyses": {
                     "description": "One or more analyses of annotation quality and inter-annotator agreement.",
                     "items": {
@@ -2240,6 +2250,16 @@
                     "description": "Research or practical gaps this dataset addresses. List of AddressingGap objects from the Motivation module, each describing a gap in existing datasets or knowledge that this dataset fills.",
                     "items": {
                         "$ref": "#/$defs/AddressingGap"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "alternative_names": {
+                    "description": "Other names by which the dataset, or the project that produced it, is known, such as an acronym or its expansion, an earlier title, or the name a program gives the project. Each name is copied as a source writes it; names of related datasets, parts and software are left out.",
+                    "items": {
+                        "type": "string"
                     },
                     "type": [
                         "array",
@@ -8619,5 +8639,5 @@
     ],
     "title": "data-sheets-schema",
     "type": "object",
-    "version": "3.2.1"
+    "version": "3.3.0"
 }
