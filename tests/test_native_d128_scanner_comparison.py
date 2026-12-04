@@ -47,7 +47,7 @@ PR6510_SUCCESSOR_SHA256 = '609a102f4ae1398759c058c67aa3049c71b3902057fbe8e2ef162
 # STATUS 03:52Z): line-only relocations from schema release 3.3.0 and its five generated rows.
 PR6557_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6557_successor.json')
 # Filled only after independent review of the complete PR6557 successor ledger.
-PR6557_SUCCESSOR_SHA256 = None
+PR6557_SUCCESSOR_SHA256 = '76a000b6f87d3d1162c3fff9a482b3f225ace26da212fca6f27f51d732d841bc'
 
 
 def encoded(value):
