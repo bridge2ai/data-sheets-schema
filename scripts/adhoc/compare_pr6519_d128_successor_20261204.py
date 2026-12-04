@@ -1,7 +1,7 @@
 """PR6519 chained D128 successor evidence, 2026-12-04.
 
 Purpose: PR 6519 (the offline check of term identifiers) moves 47 scanner hits by line number and
-changes one more, whose text quotes a line number of another file that moved. The D128 gate
+changes one more, whose text quotes a line number of its own file that moved. The D128 gate
 (tests/test_native_d128_scanner_comparison.py) refuses both until a reviewed successor ledger is
 pinned. This helper prepares that ledger as a fifth successor, chained after the PR6557 one. It is
 derived from compare_pr6557_d128_successor_20261204.py, which is unchanged, as are the historical
@@ -57,8 +57,8 @@ KINDS = ('relocations', 'changed_fields', 'removed', 'added')
 ASSIGNMENT = ('PR6519 owner assignment 2026-12-03: line-only relocations from the term-identifier check and one row '
               'whose text quotes a line number; historical D128 decision and the four earlier successors unchanged')
 # The only row this assignment may change beyond its line number, by content without line numbers (row_identity).
-QUOTED_SHA256 = '05bdadd380a6aab82ea765e697df39d5bef92def3aa1af729c04ec22bd67d531'
-QUOTED_LINE = re.compile(r'(\.py):\d+')
+QUOTED_SHA256 = '2389adde06cc1bd67d3efc6df41f2930d0aab6f4057425cfca2337af8838d28a'
+QUOTED_LINE = re.compile(r'(\.py):[0-9]+')
 DELTA_LABEL = 'predecessor_main_to_current_candidate'
 ENV = {'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'GIT_NO_LAZY_FETCH': '1',
        'GIT_ALLOW_PROTOCOL': '', 'GIT_CONFIG_GLOBAL': '/dev/null',
@@ -226,10 +226,14 @@ def validate_array(before, after, ledger):
 
 
 def comparable(row):
-    """A row without its line number, and without the line numbers its text quotes."""
+    """A row without its line number, and with the line numbers its text quotes masked.
+
+    The mask is a character no scanned text holds, so a text that merely says something where another
+    row quotes a number is a different row (the first review of this ledger).
+    """
     value = {key: item for key, item in row.items() if key != 'line'}
     if type(value.get('model_text_function')) is str:
-        value['model_text_function'] = QUOTED_LINE.sub(r'\1:N', value['model_text_function'])
+        value['model_text_function'] = QUOTED_LINE.sub(r'\1:' + chr(0), value['model_text_function'])
     return value
 
 
@@ -352,6 +356,8 @@ def require_stop_rule(delta):
                 need(type(row) is dict and type(row.get('before')) is dict and type(row.get('after')) is dict
                      and type(row.get('before_index')) is int and type(row.get('after_index')) is int,
                      name + ': malformed ' + kind)
+                need(all(type(item.get('line')) is int and item['line'] > 0 for item in (row['before'], row['after'])),
+                     name + ': a moved row has no whole line number')
                 need(row.get('differing_fields') == fields(row['before'], row['after']),
                      name + ': a row declares other fields than its objects differ in')
                 pairs.append((row['before_index'], row['after_index']))
@@ -359,8 +365,8 @@ def require_stop_rule(delta):
         changed = ledger['changed_fields']
         if name == 'hits':
             need(len(changed) == 1 and changed[0]['differing_fields'] == ['line', 'model_text_function']
-                 and row_identity(changed[0]['before']) == QUOTED_SHA256
-                 and row_identity(changed[0]['after']) == QUOTED_SHA256,
+                 and all(QUOTED_LINE.search(item.get('model_text_function') or '')
+                         and row_identity(item) == QUOTED_SHA256 for item in (changed[0]['before'], changed[0]['after'])),
                  name + ': the changed row is not the one approved')
         else:
             need(changed == [], name + ': a changed field other than a line stops this assignment')

@@ -44,6 +44,36 @@ def test_the_identity_leaves_out_line_numbers_and_keeps_the_rest():
     assert rule.row_identity(quoting(30, 300)) != rule.row_identity(dict(quoting(30, 300), path='gamma.py'))
 
 
+def test_a_text_that_spells_out_the_mask_is_another_row():
+    assert rule.row_identity(row(30, 'quoted', model_text_function='TEXT (sent at beta.py:N)')) != rule.row_identity(OLD[2])
+    spelled = [dict(item, model_text_function='TEXT (sent at beta.py:N)') if item['match'] == 'quoted' else item for item in NEW]
+    with pytest.raises(ValueError):
+        rule.require_stop_rule(delta(spelled))
+
+
+def test_the_approved_row_still_quotes_a_number():
+    value = delta()
+    silent = dict(OLD[2], model_text_function='TEXT (sent at beta.py)')
+    value['hits']['changed_fields'][0].update(after=silent, differing_fields=['line', 'model_text_function'])
+    value['hits']['changed_fields'][0]['after_index'] = 2
+    with pytest.raises(ValueError):
+        rule.require_stop_rule(value)
+
+
+def test_a_line_that_is_not_a_whole_number_is_refused():
+    for odd in (None, '23', 23.0, True, 0):
+        value = delta()
+        moved = value['hits']['relocations'][0]
+        moved['after'] = dict(moved['after'], line=odd)
+        with pytest.raises(ValueError):
+            rule.require_stop_rule(value)
+
+
+def test_the_quoted_number_is_written_in_ascii_digits():
+    arabic = row(33, 'quoted', model_text_function='TEXT (sent at beta.py:' + chr(0x0663) + chr(0x0660) + ')')
+    assert rule.row_identity(arabic) != rule.row_identity(quoting(33, 30))
+
+
 def test_another_changed_row_is_refused():
     second = [dict(item, match='other') if item['match'] == 'two' else item for item in NEW]
     with pytest.raises(ValueError, match='no counterpart|not the one approved'):
