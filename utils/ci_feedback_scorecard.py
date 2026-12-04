@@ -46,14 +46,15 @@ def sample(runs, count):
             if len(selected) == count:
                 break
         else:
-            other[run.get("conclusion") or "pending"] += 1
-    return selected, dict(other)
+            state = run["conclusion"] if run["status"] == "completed" else "pending"
+            other[state] += 1
+    return selected, dict(other), len(selected) == count and not other["pending"]
 
 
 def summarize(run, jobs):
     start = run["created_at"]
     focused = []
-    reports = []
+    report_checked = False
     failures = []
     worker_seconds = 0
     aggregate = None
@@ -82,18 +83,25 @@ def summarize(run, jobs):
         for step in job.get("steps", []):
             if step["conclusion"] not in {"success", "failure"}:
                 continue
-            if step["name"] == FEEDBACK_STEP:
-                focused.append(step["completed_at"])
             if step["name"] == REPORT_STEP:
-                reports.append(step["completed_at"])
-    if reports and ordinary_started:
+                report_checked = True
+            if step["name"] in (FEEDBACK_STEP, REPORT_STEP) and step["conclusion"] == "success":
+                focused.append(step["completed_at"])
+    if report_checked and ordinary_started:
         raise ValueError("Report-only validation and full workers both ran. Check routing before comparing profiles.")
-    signals = focused + reports + failures + [run["updated_at"]]
+    # A passing narrow check cannot announce a failure in a different job.
+    if failures:
+        feedback_at = min(failures)
+    elif focused and run["conclusion"] == "success":
+        feedback_at = min(focused)
+    else:
+        feedback_at = run["updated_at"]
     return {
         "run_id": run["id"], "attempt": run["run_attempt"], "head": run["head_sha"],
-        "profile": "report-only" if reports else "full" if ordinary_started else "unclassified",
+        "profile": "report-only" if report_checked else "full" if ordinary_started else "unclassified",
         "conclusion": run["conclusion"],
-        "first_signal_s": elapsed(start, min(signals)),
+        "first_feedback_s": elapsed(start, feedback_at),
+        "first_focused_pass_s": elapsed(start, min(focused)) if focused else None,
         "first_failure_s": elapsed(start, min(failures)) if failures else None,
         "verdict_s": elapsed(start, run["updated_at"]),
         "first_full_worker_s": elapsed(start, min(ordinary_started)) if ordinary_started else None,
@@ -109,7 +117,8 @@ def medians(rows):
     groups = defaultdict(list)
     for row in rows:
         groups[row["profile"]].append(row)
-    keys = ("first_signal_s", "verdict_s", "worker_hours", "aggregate_queue_s", "aggregate_after_workers_s", "first_full_worker_s")
+    keys = ("first_feedback_s", "first_focused_pass_s", "first_failure_s", "verdict_s",
+            "worker_hours", "aggregate_queue_s", "aggregate_after_workers_s", "first_full_worker_s")
     result = {}
     for profile, group in groups.items():
         result[profile] = {"runs": len(group)}
@@ -132,7 +141,7 @@ def main():
         parser.error("Use a UTC timestamp ending in Z and a positive sample size.")
     runs = pages(f"{API}/workflows/main.yaml/runs?event=pull_request&created=%3E%3D{args.since}&per_page=100",
                  "workflow_runs")
-    selected, other = sample(runs, args.count)
+    selected, other, complete = sample(runs, args.count)
     rows = []
     for run in selected:
         jobs = []
@@ -143,7 +152,7 @@ def main():
                 raise ValueError("Jobs endpoint returned another attempt.")
             jobs.extend(batch)
         rows.append(summarize(run, jobs))
-    print(json.dumps({"since": args.since, "requested": args.count, "sample_complete": len(rows) == args.count,
+    print(json.dumps({"since": args.since, "requested": args.count, "sample_complete": complete,
                       "other_runs_before_cutoff": other, "medians": medians(rows), "runs": rows}, indent=2))
 
 
