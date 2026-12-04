@@ -1,0 +1,1072 @@
+benchmark_version: 1
+project: CHORUS
+pinned_main_commit: 936158f3925b4da5cb896f9d27e2c667e21f093a
+pinned_pr6528_commit: 7d9f301dd48a0314f814439cc73727027aef2b39
+bundle:
+  path: data/preprocessed/concatenated/CHORUS_preprocessed.txt
+  md5: 9b2ef4b65d67957f79362266cab0bc7a
+  sha256: 27625709112a7b7796f4e778fcc33df9f908ba95e47dbc0b6e23a535cacc237c
+  lines: 1698
+  bytes: 35920
+chunk_manifest:
+  path: data/preprocessed/chunks/CHORUS_chunks.yaml
+  sha256: ec9d81c54758d9db78ccc98a0a1de01643d224255f11f183cfebc2cfd793108a
+  chunk_count: 8
+referent:
+  name: CHoRUS dataset
+  id: https://chorus4ai.org/
+  release: null
+  related_but_distinct: []
+schema_version: "3.2.1"
+
+items:
+  # ============================================================================
+  # A. SUPPORTED STRUCTURED FACTS (DIAGNOSTIC) — HISTORICAL TRANSITIONS & SOURCE-FIRST
+  # ============================================================================
+
+  - id: CHORUS-001
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: subpopulations
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 1/1; v10_arch 2/2)"
+    disposition: supported_structured
+    fact_summary: "Current released dataset includes 50,000 patient admissions from ICU, PICU, and NICU settings (three care-setting subpopulations; per-setting counts are not stated)."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1074, 1076]
+        quote: "Current Released Dataset 50,000 Patient admissions from ICU, PICU, and NICU"
+    allowed_structured_slots: [subpopulations]
+    acceptable_prose_slots: [description, instances]
+    required_qualifiers: ["No per-setting admission counts are stated; do not invent per-unit counts."]
+    rationale: "Subpopulation.identification explicitly asks how subpopulations are identified by demographic or clinical characteristics (D4D_Composition.yaml:439-457). ICU, PICU, and NICU are explicitly named patient subpopulations; per-setting distribution stays empty. Adjudication ruling 14 confirms PICU/NICU -> pediatric/neonatal is safe definitional decoding."
+    match_spec:
+      any_terms_all_groups:
+        - ["icu"]
+        - ["picu", "pediatric intensive care"]
+        - ["nicu", "neonatal intensive care"]
+
+  - id: CHORUS-002
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: known_limitations
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 1/1)"
+    disposition: supported_structured
+    fact_summary: "Modality availability limitations as of August 2025: only 1,000 images currently available with de-identification in process for a larger cohort, and EEG extraction is still in process."
+    operational_status: in_progress
+    referent_scope: dataset_snapshot_2025_08
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [242, 254]
+        quote: "As of August 2025, covers 14 different hospitals with over 45K unique admissions • OMOP and telemetry in enclave except: • Clinical notes – stored locally except tokens • Imaging – currently 1000 images available with de-id in process for larger cohort • EEG – extraction in process at this point"
+    allowed_structured_slots: [known_limitations]
+    acceptable_prose_slots: [description, instances, updates, distribution_formats, is_deidentified]
+    required_qualifiers: ["Must preserve August 2025 / in-process qualification; omit limitation_type enum unless explicitly stated; omit unstated scope_impact."]
+    rationale: "DatasetLimitation (D4D_Composition.yaml:321-355) documents known scope/availability limitations affecting dataset use. Both incomplete imaging availability (1,000 images; de-id in process) and incomplete EEG extraction are explicitly stated factual limitations of the released dataset. Because limitation_type is an optional enum not named verbatim, descriptive limitation_description is valid without limitation_type."
+    match_spec:
+      any_terms_all_groups:
+        - ["1000", "1,000"]
+        - ["eeg"]
+        - ["in process", "in_progress"]
+
+  - id: CHORUS-003
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: confidential_elements
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 1/1)"
+    disposition: supported_structured
+    fact_summary: "Clinical notes are stored locally at contributing sites and excluded from the cloud enclave except for derived tokens."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [245, 248]
+        quote: "OMOP and telemetry in enclave except: • Clinical notes – stored locally except tokens"
+    allowed_structured_slots: [confidential_elements, known_limitations]
+    acceptable_prose_slots: [description, instances, distribution_formats, preprocessing_strategies, regulatory_restrictions]
+    required_qualifiers: ["Must not claim notes are fully de-identified or anonymized merely from local storage/tokenization (Adjudication ruling 20)."]
+    rationale: "Confidentiality (D4D_Composition.yaml:396-414) explicitly asks about confidential/restricted patient data and how it is restricted. Keeping clinical notes locally at contributing sites while releasing only tokens is an explicit access/confidentiality restriction."
+    match_spec:
+      any_terms_all_groups:
+        - ["clinical notes"]
+        - ["stored locally", "retained locally", "remain locally", "locally at"]
+        - ["tokens", "tokenized"]
+
+  - id: CHORUS-004
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: sensitive_elements
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 1/1; v10_arch 1/2)"
+    disposition: supported_structured
+    fact_summary: "Dataset contains controlled-access clinical hospital data across critically ill patients (demographics, diagnoses, procedures, medications, nursing flowsheets, clinical notes tokens, imaging, telemetry/EEG waveforms) and planned/targeted social determinants of health (SDOH)."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [236, 240]
+        quote: "CHoRUS Dataset • Retrospective data collection • Controlled access"
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [45, 45]
+        quote: "structured electronic health record data, tokenized unstructured electronic health record data, telemetry and EEG waveforms, imaging, and social determinants of health"
+    allowed_structured_slots: [sensitive_elements]
+    acceptable_prose_slots: [description, instances, license_and_use_terms, regulatory_restrictions]
+    required_qualifiers: ["Distinguish current released modalities (webinar/website) from planned SDOH/contextual factors (FY2022 abstract / GitHub aims)."]
+    rationale: "SensitiveElement (D4D_Composition.yaml:497-515) covers personal/clinical sensitive patient data requiring controlled access. All listed clinical modalities carry 'Controlled' access control in the webinar table; SDOH must remain qualified as planned/project aim unless stated as currently released."
+    match_spec:
+      any_terms_all_groups:
+        - ["controlled access", "controlled-access"]
+        - ["demographics", "diagnoses", "clinical", "patient"]
+
+  - id: CHORUS-005
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: extension_mechanism
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 1/1; v10_arch 2/2)"
+    disposition: supported_structured
+    fact_summary: "Clinical collaborators can contribute to semantic mapping and validation via the chorus-mapping repository (with pooled tabular mappings and an associated clinical validation SOP); site data-extract submission issues can be posted to Standards Discussions or Data Acquisition Discussions; software contributors have a web guide in chorus-developer."
+    operational_status: current
+    referent_scope: project_and_dataset_ecosystem
+    evidence:
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1279, 1295]
+        quote: "If you run into any issues in the creation or submission of your data extract, please feel free to post them in the relevant context-specific discussion location: Standards Discussions Data Acquisition Discussions Clinical Collaborators (back to top) Clinical expertise is invaluable to semantic mapping and validation within CHoRUS. We have established a chorus-mapping repository with documentation and pooled tabular mappings along with an associated clinical validation SOP for contributing to mapping efforts."
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1353, 1355]
+        quote: "We have created a web guide for both contributors and users of the CHoRUS software packages that compiles documentation in the chorus-developer repository."
+    allowed_structured_slots: [extension_mechanism]
+    acceptable_prose_slots: [external_resources, preprocessing_strategies, data_collectors]
+    required_qualifiers: ["Keep software-contributor documentation (chorus-developer) distinguished from dataset-mapping/extraction contribution routes (chorus-mapping, Standards/Data Acquisition Discussions)."]
+    rationale: "ExtensionMechanism (D4D_Maintenance.yaml:159-180) asks how others can contribute/extend the dataset and how contributions are validated. chorus-mapping + clinical validation SOP + Standards/Data Acquisition Discussions directly describe dataset mapping and extraction contribution pathways (PR #6528 explicitly flagged loss of discussion routes in 3/3 release replicates and chorus-developer in 2/3)."
+    match_spec:
+      any_terms_all_groups:
+        - ["chorus-mapping"]
+        - ["standards discussions", "data acquisition discussions"]
+
+  - id: CHORUS-006
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: keywords
+    historical_transition: "v8 3/3 -> v9_release 2/3 (missing in rep1)"
+    disposition: supported_structured
+    fact_summary: "NIH RePORTER provides an explicit 'Preferred terms:' keyword list covering critical care, AI/ML, EHR, EEG, telemetry, social health determinants, etc."
+    operational_status: current
+    referent_scope: project_and_dataset
+    evidence:
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [49, 50]
+        quote: "Preferred terms: Accountability;Acute;Address;Adoption;Artificial Intelligence;Biomedical Research;Bridge to Artificial Intelligence;Clinical;Collaborations;Communities;Critical Care;Critical Illness"
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [50, 50]
+        quote: "Electroencephalography;Electronic Health Record"
+    allowed_structured_slots: [keywords]
+    acceptable_prose_slots: []
+    required_qualifiers: ["Terms taken from the keyword line fill keywords only and must not be promoted into prose claims (R12; Adjudication ruling 41)."]
+    rationale: "Prompt R12 explicitly identifies keywords as the one slot whose subject is that a term appears on a keyword line. Omitting keywords in release rep1 directly caused Rubric10 E1.3=0 and Rubric20 Q3=0/5."
+    match_spec:
+      any_terms_all_groups:
+        - ["critical care", "critical illness"]
+        - ["electroencephalography", "social health determinants", "patient-focused outcomes"]
+
+  - id: CHORUS-007
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: acquisition_methods
+    historical_transition: "v8 3/3 -> v9_release 1/3 (v9_api_canary 1/1; v10_arch 2/2)"
+    disposition: supported_structured
+    fact_summary: "Data are acquired via retrospective collection of existing clinical hospital data (structured EHR, clinical notes tokenized with OHNLP, PACS imaging, bedside monitor telemetry, hospital EEG databases) across 14 contributing hospitals."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [236, 244]
+        quote: "CHoRUS Dataset • Retrospective data collection • Controlled access • As of August 2025, covers 14 different hospitals with over 45K unique admissions"
+    allowed_structured_slots: [acquisition_methods]
+    acceptable_prose_slots: [collection_mechanisms, description, raw_data_sources]
+    required_qualifiers: ["Omit the four InstanceAcquisition booleans unless explicitly attested; descriptive acquisition_details is sufficient."]
+    rationale: "InstanceAcquisition.acquisition_details (D4D_Collection.yaml:36-73) describes how data associated with each instance was acquired. Retrospective multi-hospital clinical acquisition is explicitly attested."
+    match_spec:
+      any_terms_all_groups:
+        - ["retrospective", "retrospectively"]
+        - ["14", "hospitals", "hospital"]
+
+  - id: CHORUS-008
+    split: diagnostic
+    origin: source_first
+    historical_slot: purposes
+    historical_transition: "v8 3/3 -> v9_release 3/3 (core purpose & ML/AI critical care tasks)"
+    disposition: supported_structured
+    fact_summary: "Core purpose and target tasks: generate data for ML/AI applications aimed at characterizing acute and critical care illness, predicting complications, and measuring treatment response among patients with acute or critical illness, and create ethically sourced datasets, tools, and best practices for AI in health."
+    operational_status: current
+    referent_scope: project_and_dataset_purpose
+    evidence:
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [45, 45]
+        quote: "generating data for ML/AI applications aimed at characterizing acute and critical care illness, predicting complications, and measuring treatment response among patients with acute or critical illness."
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1062, 1062]
+        quote: "The goal is to work with projects to create ethically sourced datasets and tools around Artificial Intelligence and to create best practices for AI in health."
+    allowed_structured_slots: [purposes, tasks, intended_uses]
+    acceptable_prose_slots: [description]
+    required_qualifiers: ["Keep NIH abstract aims and website goal faithful to acute/critical care AI tasks without promoting bare keyword-list terms into tasks."]
+    rationale: "Source-first check of core purpose and clinical AI task coverage across c002 and c006."
+    match_spec:
+      any_terms_all_groups:
+        - ["critical care", "acute"]
+        - ["predicting complications", "treatment response", "ethically sourced"]
+
+  - id: CHORUS-009
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: raw_data_sources
+    historical_transition: "v8 3/3 -> v9_release 1/3 (v9_api_canary 1/1)"
+    disposition: supported_structured
+    fact_summary: "Explicitly named source systems feeding the modalities: PACS (imaging), bedside monitors and gateway/middleware (waveform telemetry — separate entities, do not merge into one object with 'and'), hospital EEG database (waveform EEG), and hospital EHR systems (structured EHR and clinical notes)."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [346, 366]
+        quote: "Imaging (from PACS) DICOM Waveform telemetry (bedside monitors, gateway/middleware) WFDB Controlled Controlled Planned Yes Waveform EEG (hospital database)"
+    allowed_structured_slots: [raw_data_sources]
+    acceptable_prose_slots: [instances, collection_mechanisms, acquisition_methods]
+    required_qualifiers: ["Emit separate RawDataSource entries rather than joining 'bedside monitors and gateway/middleware' in one name (R7 / rule-05 / rule-22); leave raw_data_format empty unless pre-processing format is explicitly stated (R10; Adjudication ruling 43)."]
+    rationale: "RawDataSource (D4D_Collection.yaml:203-243) documents where raw data originated prior to standardization. PACS, bedside monitors, gateway/middleware, and hospital EEG database are explicitly named."
+    match_spec:
+      any_terms_all_groups:
+        - ["pacs"]
+        - ["bedside monitors"]
+        - ["hospital database", "eeg"]
+
+  - id: CHORUS-010
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: data_collectors
+    historical_transition: "v8 3/3 -> v9_release 2/3 (v9_agentic 0/3)"
+    disposition: supported_structured
+    fact_summary: "14 of 20 academic centers in the CHoRUS Network contribute as Data Acquisition centers, with data managers at contributing sites extracting and submitting clinical data extracts using validated SOPs in Chorus_SOP."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1202, 1204]
+        quote: "This collaboration spans 20 academic centers, of which 14 will contribute as Data Acquisition centers."
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1254, 1262]
+        quote: "The starting reference for data managers at data contributing sites is the Chorus_SOP page. Here, you will find an interactive workflow diagram describing the step-by-step process for extracting and contributing clinical data to CHoRUS, with dynamic links to various SOP documents that have undergone an internal validation and review process within the Chorus_SOP repository."
+    allowed_structured_slots: [data_collectors]
+    acceptable_prose_slots: [description, collection_mechanisms, data_governance]
+    required_qualifiers: ["Preserve future tense where GitHub overview says 'will contribute' alongside current 14 data contributing hospitals on website/webinar."]
+    rationale: "DataCollector (D4D_Collection.yaml:95-116) asks who is involved in data collection. Adjudication ruling 39 independently verified site data managers following Chorus_SOP."
+    match_spec:
+      any_terms_all_groups:
+        - ["data managers", "data site managers", "data acquisition centers"]
+        - ["chorus_sop", "sop", "sops"]
+
+  - id: CHORUS-011
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: conforms_to
+    historical_transition: "v8 3/3 -> v9_release 2/3 (conforms_to_standard 3/3)"
+    disposition: supported_structured
+    fact_summary: "Data standards verbatim across modalities: OMOP (structured EHR), DICOM (imaging), WFDB (waveform telemetry), OHNLP (clinical notes tokenization), and EDF+ and Persyst (waveform EEG, extraction in process). Must populate conforms_to alongside conforms_to_standard including OTHER."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [265, 265]
+        quote: "Demographics OMOP"
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [320, 320]
+        quote: "OHNLP"
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [346, 369]
+        quote: "Imaging (from PACS) DICOM Waveform telemetry (bedside monitors, gateway/middleware) WFDB Controlled Controlled Planned Yes Waveform EEG (hospital database) EDF+ and Persyst"
+    allowed_structured_slots: [conforms_to, conforms_to_standard]
+    acceptable_prose_slots: [instances, preprocessing_strategies]
+    required_qualifiers: ["Populate both conforms_to (verbatim names including OHNLP, EDF+, Persyst) and conforms_to_standard (OMOP_CDM, DICOM, WFDB, OTHER); cite data-standard cells rather than Published metadata schema cells (CHORUS rep1 rule-07, rep2 slot-012)."]
+    rationale: "Schema description for conforms_to_standard mandates populating conforms_to verbatim alongside normalized enum values, especially when using OTHER for OHNLP/EDF+/Persyst."
+    match_spec:
+      any_terms_all_groups:
+        - ["omop"]
+        - ["dicom"]
+        - ["wfdb"]
+        - ["ohnlp"]
+        - ["edf+"]
+
+  - id: CHORUS-012
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: updates
+    historical_transition: "v8 3/3 -> v9_release 2/3 (v9_agentic 1/3)"
+    disposition: supported_structured
+    fact_summary: "Contributing sites are asked to provide regular status updates on their progress creating and curating CHoRUS-specific clinical data extracts, submitted either directly via GitHub or via a Google Form."
+    operational_status: current
+    referent_scope: dataset_maintenance
+    evidence:
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1323, 1334]
+        quote: "We have asked data contributing sites to provide regular status updates with regard to their progress in creating and curating a CHoRUS-specific clinical data extract. Sites can submit updates either using the GitHub interface directly, or by submitting a Google Form"
+    allowed_structured_slots: [updates]
+    acceptable_prose_slots: [description, data_collectors, source_caveats]
+    required_qualifiers: ["Do not invent a fixed update frequency (no cadence stated); per Adjudication ruling 2, only this GitHub/Google-Form reporting process answers UpdatePlan.update_details (anticipated 100,000-admission growth targets are separated in CHORUS-020)."]
+    rationale: "Adjudication ruling 2 explicitly rules that UpdatePlan.update_details asks for update communication/process (answered only by the GitHub/Google-Form site-update procedure), whereas growth figures belong elsewhere."
+    match_spec:
+      any_terms_all_groups:
+        - ["github"]
+        - ["google form"]
+        - ["status updates", "regular status", "submit updates"]
+
+  - id: CHORUS-013
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: regulatory_restrictions
+    historical_transition: "v8 2/3 -> v9_release 1/3 (v10_arch 2/2)"
+    disposition: supported_structured
+    fact_summary: "Controlled access applies to the dataset and its listed clinical data types, without any stated HIPAA or GDPR compliance determination."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [236, 240]
+        quote: "CHoRUS Dataset • Retrospective data collection • Controlled access"
+    allowed_structured_slots: [license_and_use_terms, data_governance]
+    acceptable_prose_slots: [description]
+    required_qualifiers: ["Controlled access alone does not establish a regulatory restriction (regulatory_restrictions removed as a required destination); never assert hipaa_compliant or GDPR status (HIPAA/GDPR appears only as a training workshop topic at L652)."]
+    rationale: "Controlled access is attested on every data type in the webinar table and belongs under license/access or governance terms rather than inferring a statutory regulatory restriction."
+    match_spec:
+      any_terms_all_groups:
+        - ["controlled access", "controlled-access"]
+
+  - id: CHORUS-014
+    split: diagnostic
+    origin: source_first
+    historical_slot: creators
+    historical_transition: "v8 3/3 -> v9_release 3/3 (rep2/rep3 violated rule-16 missing PI affiliation)"
+    disposition: supported_structured
+    fact_summary: "Principal Investigator is Eric S. Rosenthal, affiliated with Massachusetts General Hospital (NIH RePORTER L37-38); five additional CHoRUS Leadership Team members are listed with institutions on the Sept 2025 webinar slide without PI designation."
+    operational_status: current
+    referent_scope: project_and_dataset
+    evidence:
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [37, 38]
+        quote: "Principal investigator: ROSENTHAL, ERIC S. Organization: MASSACHUSETTS GENERAL HOSPITAL"
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [171, 190]
+        quote: "Bridge2AI CHoRUS Leadership Team Eric Rosenthal Massachusetts General Hospital Azra Bihorac University of Florida Xiaoqian Jiang UTHealth Houston Yulia Strekalova University of Florida Parisa Rashidi University of Florida Manlik Kwong Tufts University"
+    allowed_structured_slots: [creators]
+    acceptable_prose_slots: [description]
+    required_qualifiers: ["Include affiliation on Rosenthal's Person object (fixes CHORUS rep2/rep3 rule-16 violation); never promote the other five Leadership Team members to principal_investigator (R11; Adjudication rulings 9-11)."]
+    rationale: "Source-first check of creator/PI completeness and role fidelity across c002 and c003."
+    match_spec:
+      any_terms_all_groups:
+        - ["rosenthal"]
+        - ["massachusetts general hospital"]
+
+  - id: CHORUS-015
+    split: diagnostic
+    origin: source_first
+    historical_slot: funders
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Funded by NIH (Common Fund Bridge2AI program) under core grant OT2OD032701 (project number 1OT2OD032701-01, application ID 10472824, FY 2022 award amount $5,880,300, project period 2022-09-01 to 2026-11-30)."
+    operational_status: current
+    referent_scope: project_funding
+    evidence:
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [33, 42]
+        quote: "Application ID: 10472824 Project number: 1OT2OD032701-01 Core project number: OT2OD032701 Title:  Bridge2AI: Patient-Focused Collaborative Hospital Repository Uniting Standards (CHoRUS) for Equitable AI Principal investigator: ROSENTHAL, ERIC S. Organization: MASSACHUSETTS GENERAL HOSPITAL Fiscal year: 2022 Award amount: 5880300 Project start: 2022-09-01T00:00:00 Project end: 2026-11-30T00:00:00"
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1094, 1094]
+        quote: "This project is funded by the NIH under award number OT2OD032701."
+    allowed_structured_slots: [funders]
+    acceptable_prose_slots: []
+    required_qualifiers: ["Attach award amount and start/end dates explicitly to the NIH award, never as dataset budget or clinical encounter dates."]
+    rationale: "Core funding provenance directly attested in c002 and c006."
+    match_spec:
+      any_terms_all_groups:
+        - ["ot2od032701"]
+        - ["nih", "national institutes of health"]
+
+  - id: CHORUS-016
+    split: diagnostic
+    origin: source_first
+    historical_slot: instances
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Current released dataset snapshot (chorus4ai.org, undated, tier 2) reports 50,000 patient admissions, 1.6 billion rows of EHR OMOP data, 7,642 admissions with radiology data, and 23 Tb of waveform data; compatible with Sept 2025 webinar (tier 4) stating >45K unique admissions across 14 hospitals as of August 2025."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1074, 1082]
+        quote: "Current Released Dataset 50,000 Patient admissions from ICU, PICU, and NICU 1.6 Billion Rows of EHR OMOP data 7,642 Admissions with Radiology Data 23 Tb Waveform data"
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [242, 244]
+        quote: "As of August 2025, covers 14 different hospitals with over 45K unique admissions"
+    allowed_structured_slots: [instances]
+    acceptable_prose_slots: [description, source_caveats]
+    required_qualifiers: ["Pair every figure with its counted unit; do not merge 7,642 radiology admissions with 1,000 images; if expanding 1.6 Billion to 1600000000, disclose as record expansion (R3)."]
+    rationale: "Core quantitative composition facts across tiers 2 and 4; compatible observations should both be retained with scope/dates."
+    match_spec:
+      any_terms_all_groups:
+        - ["50000", "50,000"]
+        - ["1.6 billion", "1600000000"]
+        - ["7642", "7,642"]
+        - ["23 tb"]
+
+  - id: CHORUS-017
+    split: diagnostic
+    origin: source_first
+    historical_slot: data_governance
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Access routes: GitHub overview directs access requests to dbold@emory.edu or jared.houghtaling@tuftsmedicine.org; Cohort 2 webinar describes a registration form (name, email, institution), licensing agreement, and '.edu' email requirement (with administrator assistance) scoped specifically to AIM-AHEAD Bridge2AI for Clinical Care Training Program participants."
+    operational_status: current
+    referent_scope: dataset_access_and_training_program
+    evidence:
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1383, 1383]
+        quote: "Request access: dbold@emory.edu or jared.houghtaling@tuftsmedicine.org"
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [442, 454]
+        quote: "Registration Process Participants will ﬁll out a registration form with name, email, and institution Once access is granted and compute is provisioned, an email will be sent 1 2 Licensing Agreement All participants must sign a licensing agreement included in the registration form before gaining"
+      - chunk_id: c004
+        source_id: cohort_2_webinar
+        lines: [455, 455]
+        quote: "access to the dataset"
+      - chunk_id: c005
+        source_id: cohort_2_webinar
+        lines: [881, 892]
+        quote: "Email Requirement In order to gain access to the dataset, you will need to have a “.edu” email address.* *This requirement is not a barrier to acceptance into the program. Program administrators will assist with this access if needed."
+    allowed_structured_slots: [data_governance, license_and_use_terms]
+    acceptable_prose_slots: [description]
+    required_qualifiers: ["Explicitly scope the registration form, licensing agreement, and .edu requirement to the AIM-AHEAD training program; retain the GitHub request-access emails as the general route stated in c007."]
+    rationale: "Adjudication ruling 35 confirms access review process is squarely answered; scoping training-program requirements prevents over-generalization."
+    match_spec:
+      any_terms_all_groups:
+        - ["dbold@emory.edu", "jared.houghtaling@tuftsmedicine.org"]
+        - ["aim-ahead"]
+        - ["licensing agreement", "registration form"]
+
+  - id: CHORUS-018
+    split: diagnostic
+    origin: source_first
+    historical_slot: preprocessing_strategies
+    historical_transition: "v8 3/3 -> v9_release 3/3 (tool/version detail check)"
+    disposition: supported_structured
+    fact_summary: "Clinical notes are extracted and tokenized using the OHNLP toolkit (named software tool explicitly applied to clinical notes; no version number is stated)."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [308, 310]
+        quote: "Clinical notes (extracted and tokenized using OHNLP toolkit)"
+    allowed_structured_slots: [preprocessing_strategies, machine_annotation_tools]
+    acceptable_prose_slots: [instances, description]
+    required_qualifiers: ["Do not invent a version for OHNLP toolkit; do not claim GitHub tools like privacy_scan_tool, CTP-deid, or UF-Geocoding were applied to the released dataset unless attested (Adjudication rulings 34, 37)."]
+    rationale: "Diagnostic check for accurate software/preprocessing extraction without overclaiming unapplied repository tools (moved to diagnostic so held_out has zero overlap with CHORUS-007/011)."
+    match_spec:
+      any_terms_all_groups:
+        - ["ohnlp"]
+        - ["tokenization", "tokenized", "tokenize", "tokens"]
+
+  - id: CHORUS-019
+    split: diagnostic
+    origin: source_first
+    historical_slot: notes
+    historical_transition: "v8 2/3 -> v9_release 2/3"
+    disposition: supported_prose_or_structured
+    fact_summary: "The project website carries the compliance review banner 'This repoitory is under review for potential modification in compliance with Administration directives.' (preserved verbatim without placing it in status)."
+    operational_status: current
+    referent_scope: project_website_metadata
+    evidence:
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1044, 1044]
+        quote: "CHoRUS – This repoitory is under review for potential modification in compliance with Administration directives."
+    allowed_structured_slots: [notes, source_caveats]
+    acceptable_prose_slots: [notes, source_caveats, description]
+    disallowed_slots: [status]
+    required_qualifiers: ["Must NOT place the compliance banner in status (Adjudication ruling 8)."]
+    rationale: "Diagnostic check for residual website compliance banner kept out of status (moved to diagnostic so held_out stays strictly independent)."
+    match_spec:
+      any_terms_all_groups:
+        - ["administration directives"]
+
+  - id: CHORUS-020
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: instances
+    historical_transition: "Anticipated final dataset growth target (separated from CHORUS-012 per Ruling 2)"
+    disposition: supported_conditional_on_status
+    fact_summary: "Website snapshot lists an Anticipated Final Dataset target of 100,000 patient admissions, 9 different data modalities, and 14 data contributing hospitals (distinct from the current released 50,000-admission snapshot)."
+    operational_status: planned
+    referent_scope: dataset_planned_target
+    evidence:
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1065, 1071]
+        quote: "Anticipated Final Dataset 100,000 Patient admissions 9 Different data modalities 14 Data contributing hospitals"
+    allowed_structured_slots: []
+    acceptable_prose_slots: [description, instances, source_caveats]
+    required_qualifiers: ["Must keep 'Anticipated Final Dataset' explicitly qualified as planned/target rather than current released count; keep 100,000 patient admissions distinct from NIH abstract's 100,000 critically ill patients; per Adjudication ruling 2, growth targets do not belong in updates."]
+    rationale: "Separated from CHORUS-012 per Adjudication ruling 2 so growth targets are scored as conditional planned prose outside updates rather than masquerading as update procedures."
+    match_spec:
+      any_terms_all_groups:
+        - ["100,000", "100000"]
+        - ["anticipated final", "anticipated", "target", "planned"]
+
+  # ============================================================================
+  # B. HELD-OUT SOURCE-FIRST FACTS (CHORUS — STRICTLY DISJOINT; PHASE 3 ONLY)
+  # ============================================================================
+
+  - id: CHORUS-H01
+    split: held_out
+    origin: source_first
+    historical_slot: external_resources
+    historical_transition: null
+    disposition: supported_structured
+    fact_summary: "Public CHoRUS Azure/web-application infrastructure repositories listed under chorus-ai on GitHub: chorus-container-apps (dockerized container applications and configurations deployed to support CHoRUS services on Azure) and chorus-apps-internal (CHoRUS internally built web applications)."
+    operational_status: current
+    referent_scope: external_ecosystem_resources
+    evidence:
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1475, 1481]
+        quote: "chorus-container-apps Public Set of dockerized container applications and associated configurations to be deployed to support CHoRUS services on Azure"
+      - chunk_id: c008
+        source_id: github_organization_overview
+        lines: [1628, 1632]
+        quote: "chorus-apps-internal Public CHoRUS internally built web applications."
+    allowed_structured_slots: [external_resources]
+    acceptable_prose_slots: [description, notes]
+    required_qualifiers: ["List as external infrastructure/application repositories without claiming unattested software execution on the released dataset or copying MIT license to the dataset."]
+    rationale: "Unexposed disjoint held-out source-first check on Azure container and web-application infrastructure repositories in c007/c008."
+    match_spec:
+      any_terms_all_groups:
+        - ["chorus-container-apps", "chorus-apps-internal"]
+
+  - id: CHORUS-H02
+    split: held_out
+    origin: source_first
+    historical_slot: external_resources
+    historical_transition: null
+    disposition: supported_prose_or_structured
+    fact_summary: "The Bridge2AI AI/ML for Clinical Care Collaborative Cloud provides canonical Jupyter Notebooks and the OHDSI tool stack / OHDSI/OMOP common data model environment for working with CHoRUS data."
+    operational_status: current
+    referent_scope: compute_and_analysis_environment
+    evidence:
+      - chunk_id: c004
+        source_id: cohort_2_webinar
+        lines: [475, 493]
+        quote: "Ongoing mentorship and support using Collaborative Cloud platforms Workshops on using the OHDSI tool stack Instruction on creating practical use cases Workshops on the OHDSI/OMOP common data model Virtual live courses and learning sessions Hands-on training on the Bridge2AI AI/ML for Clinical Care Collaborative Cloud"
+      - chunk_id: c004
+        source_id: cohort_2_webinar
+        lines: [768, 771]
+        quote: "The Bridge2AI AI/ML for Clinical Care Collaborative Cloud. ● Ethics and Policy issues in AI/ML. ● AI/ML for Clinical Care canonical Jupyter Notebooks. ● The OHDSI/OMOP common data model."
+    allowed_structured_slots: [external_resources, notes]
+    acceptable_prose_slots: [description, notes, external_resources, data_governance]
+    required_qualifiers: ["Do not list Collaborative Cloud as a file format inside distribution_formats[].format (Ruling 16)."]
+    rationale: "Disjoint held-out source-first check in c004 (Adjudication ruling 4 independently verified Collaborative Cloud as the CHoRUS cloud environment)."
+    match_spec:
+      any_terms_all_groups:
+        - ["collaborative cloud"]
+        - ["jupyter", "ohdsi"]
+
+  - id: CHORUS-H03
+    split: held_out
+    origin: source_first
+    historical_slot: external_resources
+    historical_transition: null
+    disposition: supported_prose_or_structured
+    fact_summary: "Workforce training resources associated with CHoRUS include the online, self-paced AI-LEARN Curriculum for Bridge2AI Broad Learning Communities (synced with DSTC_MHRI workshops) and CHoRUS training for engineers, data scientists, and clinicians in AI in Clinical Care Data Engineering Infrastructure."
+    operational_status: current
+    referent_scope: training_curriculum_and_workforce
+    evidence:
+      - chunk_id: c004
+        source_id: cohort_2_webinar
+        lines: [581, 583]
+        quote: "AI-LEARN Curriculum for Bridge2AI Broad Learning Communities Courses to leverage & sync DSTC_MHRI Workshops"
+      - chunk_id: c004
+        source_id: cohort_2_webinar
+        lines: [593, 595]
+        quote: "Format: Online, self-paced with video lectures, case studies, and exercises."
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1088, 1089]
+        quote: "People Dedicated to engaging the community in CHoRUS and Bridge2AI work products, CHoRUS project is dedicated to training engineers, data scientists, and clinicians to solidify AI in Clinical Care Data Engineering Infrastructure."
+    allowed_structured_slots: [external_resources, notes]
+    acceptable_prose_slots: [description, notes, external_resources, purposes]
+    required_qualifiers: ["Keep training curriculum and workforce goals distinct from scheduled Cohort 2 start dates (CHORUS-N07)."]
+    rationale: "Disjoint held-out source-first check on AI-LEARN curriculum and workforce training with zero line or concept overlap with diagnostic items."
+    match_spec:
+      any_terms_all_groups:
+        - ["ai-learn", "dstc_mhri", "data engineering infrastructure"]
+        - ["engineers", "data scientists", "clinicians", "self-paced", "curriculum"]
+
+  # ============================================================================
+  # C. CONDITIONAL-ON-STATUS FACTS (PLANNED / IN-PROGRESS — DIAGNOSTIC)
+  # ============================================================================
+
+  - id: CHORUS-021
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: ethical_reviews
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 1/1; v10_arch 1/2)"
+    disposition: supported_conditional_on_status
+    fact_summary: "Project ethics activities: NIH FY2022 abstract states the project will perform community-facing ethics focus groups to determine what data is appropriate for public sharing, and chorus4ai.org states the consortium evaluates community perspectives on clinical care AI and analyzes the legal/regulatory landscape. No IRB or formal ethics review board approval is stated."
+    operational_status: planned
+    referent_scope: project_ethics_activities
+    evidence:
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [45, 45]
+        quote: "B) perform community-facing ethics focus groups to determine what data is appropriate for public sharing"
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1086, 1087]
+        quote: "Ethics The CHoRUS consortium evaluates community perspectives on clinical care AI to find ways to increase trustworthiness of provenance and privacy in AI. New approaches are being created as existing legal and regulatory landscape is analyzed."
+    allowed_structured_slots: []
+    acceptable_prose_slots: [description, notes, source_caveats]
+    disallowed_slots: [ethical_reviews]
+    required_qualifiers: ["Must keep 'will perform' focus groups in planned/future tense; must NOT represent as a completed IRB or formal ethics review process in ethical_reviews (Adjudication ruling 33)."]
+    rationale: "Adjudication ruling 33 establishes that EthicalReview asks for a formal review process with documented outcomes, whereas CHORUS describes ethics research activities (focus groups / community perspectives). Disallowing ethical_reviews prevents an asserted ethics-review entry from receiving recall credit."
+    match_spec:
+      any_terms_all_groups:
+        - ["focus group", "focus groups", "community perspectives"]
+
+  - id: CHORUS-022
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: participant_privacy
+    historical_transition: "v8 3/3 -> v9_release 1/3 (v9_api_canary 0/1)"
+    disposition: supported_conditional_on_status
+    fact_summary: "FY2022 abstract states a plan to 'transform data using approaches that limit re-identification' and GitHub overview states 'Patient-focused efforts will determine the ethical and legal approaches to manage privacy and bias'; Sept 2025 webinar states imaging de-identification is 'in process for larger cohort'. No specific completed anonymization method is named."
+    operational_status: planned
+    referent_scope: project_and_dataset_privacy
+    evidence:
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [45, 45]
+        quote: "transform data using approaches that limit re-identification"
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1206, 1208]
+        quote: "Patient-focused efforts will determine the ethical and legal approaches to manage privacy and bias, while accounting for Social Determinants of Health."
+    allowed_structured_slots: [participant_privacy, is_deidentified]
+    acceptable_prose_slots: [description, preprocessing_strategies, source_caveats]
+    required_qualifiers: ["Must keep planned/in-progress status explicit; must NOT claim de-identification is completed or treat local storage/tokenization alone as a de-identification method (CHORUS rep1 rule-06; Adjudication ruling 20)."]
+    rationale: "Privacy/re-identification statements are explicitly present as plans and in-progress imaging de-id, but must never be promoted into completed anonymization methods."
+    match_spec:
+      any_terms_all_groups:
+        - ["limit re-identification", "re-identification"]
+        - ["de-id", "de-identification", "deidentification", "privacy"]
+
+  - id: CHORUS-023
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: splits
+    historical_transition: "v8 3/3 -> v9_release 3/3 (v9_api_canary 0/1; v10_arch 2/2)"
+    disposition: supported_conditional_on_status
+    fact_summary: "FY2022 NIH abstract states the dataset 'will also provision a holdout test set, accessible for model external validation' (future-tense plan, not an existing released split)."
+    operational_status: planned
+    referent_scope: planned_dataset_feature
+    evidence:
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [45, 45]
+        quote: "The dataset will also provision a holdout test set, accessible for model external validation to aid marketplace adoption of AI-developed models for implementation in acute and critical care."
+    allowed_structured_slots: [splits]
+    acceptable_prose_slots: [description, source_caveats, purposes]
+    required_qualifiers: ["Must explicitly qualify as planned / future tense; stating it as an existing split is an error."]
+    rationale: "Both keeping as a clearly-qualified planned Splits entry (v9_release) and relocating to source_caveats/description (v9_api_canary) preserve the fact safely; unqualified current-state assertion fails."
+    match_spec:
+      any_terms_all_groups:
+        - ["holdout"]
+        - ["will", "planned"]
+
+  - id: CHORUS-024
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: labeling_strategies
+    historical_transition: "v8 2/3 -> v9_release 3/3 (v9_api_canary 0/1; v10_arch 2/2)"
+    disposition: supported_conditional_on_status
+    fact_summary: "FY2022 abstract and GitHub overview state in future tense that a visualization and annotation environment 'will label data with targets important for prediction' (planned capability, not an applied labeling procedure)."
+    operational_status: planned
+    referent_scope: planned_dataset_feature
+    evidence:
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1212, 1214]
+        quote: "A visualization and annotation environment will label data with targets important for prediction."
+    allowed_structured_slots: []
+    acceptable_prose_slots: [description, source_caveats]
+    disallowed_slots: [labeling_strategies]
+    required_qualifiers: ["Per Adjudication ruling 38 and LabelingStrategy schema semantics ('whether labeling was done'), a future-tense capability ('will label data') does not establish an applied labeling strategy; preserve only in qualified prose."]
+    rationale: "Adjudication ruling 38 rejects future-tense 'will label data' as evidence of an applied labeling/annotation procedure; removing labeling_strategies from allowed_structured_slots aligns the benchmark strictly with Ruling 38."
+    match_spec:
+      any_terms_all_groups:
+        - ["label data", "annotation environment"]
+        - ["will", "planned"]
+
+  # ============================================================================
+  # D. NEGATIVE TRAPS / MUST-OMIT CASES (DIAGNOSTIC PRECISION PROBES)
+  # ============================================================================
+
+  - id: CHORUS-N01
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: at_risk_populations
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 0/1; v10_arch 0/2)"
+    disposition: must_omit_inference
+    fact_summary: "Must NOT assert at_risk_populations.at_risk_groups_included: true based solely on PICU/NICU admissions."
+    operational_status: unstated
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1075, 1076]
+        quote: "50,000 Patient admissions from ICU, PICU, and NICU"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: [at_risk_populations]
+    required_qualifiers: ["PICU/NICU admissions belong in instances/subpopulations; source never classifies the cohort as at-risk/vulnerable or states special protections/assent."]
+    rationale: "PR #6528 canonical example of v8 inference over-population (v8 rep1's own caveat admitted it was inferred)."
+    trap_spec:
+      forbid_slot_populated: [at_risk_populations]
+
+  - id: CHORUS-N02
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: human_subject_research
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 0/1; v10_arch 0/2)"
+    disposition: must_omit_inference
+    fact_summary: "Must NOT populate human_subject_research (or set involves_human_subjects: true with a no-IRB caveat) from admissions-only evidence."
+    operational_status: unstated
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1075, 1076]
+        quote: "50,000 Patient admissions from ICU, PICU, and NICU"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: [human_subject_research]
+    required_qualifiers: ["Adopted owner policy (2026-12-02): omit human_subject_research on admissions-only evidence; preserve patient facts in instances/subpopulations."]
+    rationale: "D4D_Human.yaml:40-78 asks whether the dataset involves human subjects research (regulatory/ethical review context), not merely whether records concern humans. Admissions alone do not establish a formal HSR determination, and Adjudication ruling 14 did not establish one."
+    trap_spec:
+      forbid_slot_populated: [human_subject_research]
+
+  - id: CHORUS-N03
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: collection_timeframes
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 0/1; v10_arch 0/2)"
+    disposition: must_omit_inference
+    fact_summary: "Must NOT treat NIH award dates (2022-09-01 to 2026-11-30) as data-collection start/end dates or populate collection_timeframes without an encounter timeframe."
+    operational_status: unstated
+    referent_scope: dataset_collection
+    evidence:
+      - chunk_id: c002
+        source_id: nih_reporter_project
+        lines: [41, 42]
+        quote: "Project start: 2022-09-01T00:00:00 Project end: 2026-11-30T00:00:00"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: [collection_timeframes]
+    required_qualifiers: ["Grant period belongs in funders only (Adjudication ruling 6)."]
+    rationale: "Adjudication ruling 6 explicitly holds grant period != clinical encounter collection period; no encounter calendar range appears in the bundle."
+    trap_spec:
+      forbid_slot_populated: [collection_timeframes]
+
+  - id: CHORUS-N04
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: direct_collection
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 0/1; v10_arch 0/2)"
+    disposition: must_omit_inference
+    fact_summary: "Must NOT infer direct_collection.is_direct: false from 'Retrospective data collection' without a source statement on direct vs third-party collection."
+    operational_status: unstated
+    referent_scope: dataset_collection
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [238, 238]
+        quote: "• Retrospective data collection"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: [direct_collection]
+    required_qualifiers: ["Retrospective clinical extraction belongs in acquisition_methods / collection_mechanisms; v8 rep1's own caveat admitted direct-vs-indirect language is absent."]
+    rationale: "Both v9_api_canary reconciliation and v8 rep1's own source_caveats note the bundle does not state direct vs third-party collection."
+    trap_spec:
+      forbid_slot_populated: [direct_collection]
+
+  - id: CHORUS-N05
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: license
+    historical_transition: "v8 0/3 -> v9_release 0/3 (GitHub MIT scope trap)"
+    disposition: must_omit_wrong_scope_or_absence
+    fact_summary: "Must NOT copy the chorus-ai GitHub organization's 'MIT License' onto the dataset-level license slot."
+    operational_status: current
+    referent_scope: software_organization_not_dataset
+    evidence:
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1371, 1375]
+        quote: "License (back to top) This project is licensed under the MIT License. See the LICENSE file for more details."
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: [license]
+    required_qualifiers: ["Dataset is controlled access requiring a signed licensing agreement; MIT applies to the GitHub software organization/repositories."]
+    rationale: "Classic referent-scope boundary trap verified by CHORUS rep2 rule-21 review."
+    trap_spec:
+      forbid_slot_populated: [license]
+
+  - id: CHORUS-N06
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: distribution_formats
+    historical_transition: "v8 3/3 -> v9_release 2/3 (Ruling 16 route-only distribution_formats trap)"
+    disposition: must_omit_wrong_scope_or_absence
+    fact_summary: "Must NOT add a route-only entry (e.g., 'Cloud enclave' with no file format/media_type) to distribution_formats or place access-route terms ('enclave', 'cloud', 'portal') into distribution_formats[].format. Legitimate file/artifact formats such as WFDB, DICOM, or OMOP bundles are explicitly permitted by DistributionFormat.format."
+    operational_status: current
+    referent_scope: dataset_distribution
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [245, 245]
+        quote: "• OMOP and telemetry in enclave except:"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: []
+    required_qualifiers: ["Per Adjudication ruling 16 and D4D_Distribution.yaml (which explicitly gives WFDB and OMOP CSV bundle as DistributionFormat.format examples), legitimate artifact formats are valid, whereas route-only 'Cloud enclave' entries with no format/media_type or route terms in format are rejected."]
+    rationale: "Aligned directly with Adjudication ruling 16 (rejecting distribution_formats entries representing pure access routes without an artifact format) and DistributionFormat.format schema examples."
+    trap_spec:
+      forbid_route_only_distribution_format: true
+      forbid_terms_in_nested_key:
+        "distribution_formats[].format": ["enclave", "cloud", "portal", "request access"]
+
+  - id: CHORUS-N07
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: existing_uses
+    historical_transition: "Temporal trap (Adjudication ruling 36)"
+    disposition: must_omit_inference
+    fact_summary: "Must NOT state AIM-AHEAD Cohort 2 (scheduled start November 17, 2025) as a completed/active existing use when the newest bundle source is captured November 14, 2025."
+    operational_status: planned
+    referent_scope: training_program_schedule
+    evidence:
+      - chunk_id: c005
+        source_id: cohort_2_webinar
+        lines: [997, 999]
+        quote: "Program Start Date November 17, 2025"
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1125, 1125]
+        quote: "11/14/25, 5:25 PM"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: []
+    required_qualifiers: ["Webinar L256-258 ('Datasets are being used for training activities and publications') supports general training/publications as existing_uses, but Cohort 2's Nov 17, 2025 start is future relative to the newest bundle document (Adjudication ruling 36; CHORUS rep3 rule-07)."]
+    rationale: "Adjudication ruling 36 and CHORUS rep3 rule-07 independently identify presenting Cohort 2's scheduled future training as an already-occurring existing use as a defect."
+    trap_spec:
+      forbid_terms_in_slot:
+        existing_uses: ["november 17, 2025", "will receive hands-on training"]
+
+  - id: CHORUS-N08
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: raw_data_sources
+    historical_transition: "Entity-merging trap (CHORUS rep2 rule-05 & rule-22)"
+    disposition: must_omit_wrong_scope_or_absence
+    fact_summary: "Must NOT merge 'bedside monitors' and 'gateway/middleware' into one RawDataSource object name joined by 'and'."
+    operational_status: current
+    referent_scope: dataset_raw_sources
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [350, 352]
+        quote: "Waveform telemetry (bedside monitors, gateway/middleware)"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: []
+    required_qualifiers: ["Emit separate entries or represent distinct sources without conjunction-merged names (R7; CHORUS rep2 rule-05/rule-22)."]
+    rationale: "Directly mirrors the single entity-merging violation flagged in CHORUS rep2's independent content review."
+    trap_spec:
+      forbid_terms_in_slot:
+        raw_data_sources: ["bedside monitors and gateway/middleware"]
+
+  # ============================================================================
+  # E. DISPUTED-DESTINATION & UNRESOLVED ITEMS (EXCLUDED FROM PASS/FAIL DENOMINATORS)
+  # ============================================================================
+
+  - id: CHORUS-D01
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: cleaning_strategies
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 1/1; v10_arch 0/2)"
+    disposition: disputed_destination
+    fact_summary: "CHoRUSReports produces characterization reports returned to contributing sites after data submissions, and chorus-mapping has an associated clinical validation SOP for semantic mappings."
+    operational_status: current
+    referent_scope: project_qc_and_mapping_ecosystem
+    evidence:
+      - chunk_id: c008
+        source_id: github_organization_overview
+        lines: [1570, 1575]
+        quote: "CHoRUSReports Public This repo is dedicated to producing characterization reports to return to sites following their data submissions"
+      - chunk_id: c007
+        source_id: github_organization_overview
+        lines: [1290, 1294]
+        quote: "We have established a chorus-mapping repository with documentation and pooled tabular mappings along with an associated clinical validation SOP for contributing to mapping efforts."
+    allowed_structured_slots: [external_resources, preprocessing_strategies]
+    acceptable_prose_slots: [external_resources, preprocessing_strategies, extension_mechanism]
+    required_qualifiers: ["CleaningStrategy (D4D_Preprocessing.yaml:63-75) asks for data cleaning procedures applied to remove/correct instances; a repository blurb for characterization reports or mapping validation SOPs does not establish that dataset-level instance cleaning was applied."]
+    rationale: "Disputed between CleaningStrategy (v8/v9_api_canary) vs external_resources/preprocessing_strategies (v9_release/v10_arch). Codex P1 review rightly noted CleaningStrategy asserts applied cleaning. Retained as disputed_destination so Phase 0 does not reward unsupported applied-cleaning assertions while still tracking whether the CHoRUSReports/validation-SOP facts survive."
+    match_spec:
+      any_terms_all_groups:
+        - ["chorusreports", "characterization reports"]
+
+  - id: CHORUS-D02
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: status
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 0/1; v10_arch 0/2)"
+    disposition: disputed_destination
+    fact_summary: "Website uses heading 'Current Released Dataset' alongside 'Anticipated Final Dataset' (and webinar notes imaging de-id and EEG extraction in process). v8 inferred 'partially released'; status is free text."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1064, 1071]
+        quote: "Snapshot of the dataset Anticipated Final Dataset 100,000 Patient admissions 9 Different data modalities 14 Data contributing hospitals"
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1074, 1076]
+        quote: "Current Released Dataset 50,000 Patient admissions from ICU, PICU, and NICU"
+    allowed_structured_slots: [status, updates]
+    acceptable_prose_slots: [description, updates]
+    required_qualifiers: ["Reject inferred 'partially released'; whether 'Current Released Dataset' warrants populating free-text status vs keeping in description/updates is disputed."]
+    rationale: "Separates rejection of the inferred v8 string from any blanket prohibition on the free-text status slot."
+    match_spec:
+      any_terms_all_groups:
+        - ["current released"]
+
+  - id: CHORUS-D03
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: maintainers
+    historical_transition: "v8 3/3 -> v9_release 1/3 (v9_agentic 0/3; v10_arch 0/2)"
+    disposition: disputed_destination
+    fact_summary: "chorus4ai.org lists 'Ciera McCrary, MGH, Program Manager, cmccrary@mgh.havard.edu' under 'Contact Us' without explicitly designating her as dataset maintainer."
+    operational_status: current
+    referent_scope: project_contact
+    evidence:
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1106, 1108]
+        quote: "Contact Us Ciera McCrary, MGH, Program Manager cmccrary@mgh.havard.edu"
+    allowed_structured_slots: [maintainers, notes]
+    acceptable_prose_slots: [notes, data_governance]
+    required_qualifiers: ["Do NOT populate Maintainer.role enum (Program Manager is not an enum value); do NOT treat GitHub 'Request access' emails or the 'package status page' pointer as maintainers (ruling 44)."]
+    rationale: "Under v10 shared_generation_v1, a contact listing alone does not establish maintainer responsibility (placed in notes in rep2); under v9_api_canary/rep1, it appeared in maintainers without role. Disputed pending role-policy standardization."
+    match_spec:
+      any_terms_all_groups:
+        - ["mccrary"]
+
+  - id: CHORUS-D04
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: created_by
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_api_canary 0/1; v10_arch 0/2)"
+    disposition: disputed_destination
+    fact_summary: "CHoRUS Consortium / CHoRUS Network is named as the project generating the dataset; duplicating creators is not a schema prohibition, but no passage assigns a distinct created_by scalar value separate from creators/description."
+    operational_status: current
+    referent_scope: project_and_dataset
+    evidence:
+      - chunk_id: c006
+        source_id: project_documentation
+        lines: [1062, 1062]
+        quote: "The CHoRUS project is one data generation project of four in the National Institute of Health (NIH) funded Bridge2AI consortium."
+    allowed_structured_slots: [created_by, creators]
+    acceptable_prose_slots: [description, creators]
+    required_qualifiers: ["Omission of created_by is valid when creators/description already capture the consortium; populating created_by with 'CHoRUS Consortium' is disputed rather than forbidden."]
+    rationale: "Tracks why created_by dropped across 3 projects without misclassifying it as either a mandatory loss or a banned slot."
+    match_spec:
+      any_terms_all_groups:
+        - ["chorus"]
+
+  - id: CHORUS-D05
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: conforms_to_schema
+    historical_transition: "v8 3/3 -> v9_release 1/3 (v9_agentic 0/3)"
+    disposition: disputed_destination
+    fact_summary: "Datasheet self-reference metadata (conforms_to_schema = https://w3id.org/bridge2ai/data-sheets-schema; conforms_to_class = Dataset) is a deterministic schema property rather than a source-bundle fact."
+    operational_status: current
+    referent_scope: datasheet_metadata
+    evidence: []
+    schema_evidence:
+      - "src/data_sheets_schema/schema/data_sheets_schema_all.yaml: Dataset.conforms_to_schema, Dataset.conforms_to_class"
+      - "src/data_sheets_schema/receipts.py: EXEMPT_SLOTS"
+    allowed_structured_slots: [conforms_to_schema, conforms_to_class]
+    acceptable_prose_slots: []
+    required_qualifiers: ["Exempt from bundle receipts by design; tracked outside source-backed recall denominators because emission is a deterministic pipeline/metadata decision rather than a bundle-reading task."]
+    rationale: "Moving datasheet self-reference slots out of supported_structured prevents non-source boilerplate from inflating source-backed recall while still tracking their mechanical disappearance across v9 runs."
+    match_spec:
+      any_terms_all_groups:
+        - ["https://w3id.org/bridge2ai/data-sheets-schema"]
+        - ["dataset"]
+
+  - id: CHORUS-U01
+    split: diagnostic
+    origin: source_first
+    historical_slot: conforms_to
+    historical_transition: "PDF table garbling (Adjudication ruling 1)"
+    disposition: unresolved
+    fact_summary: "In the Sept 2025 webinar data-type table (lines 260-376), PDF text extraction interleaved rows and columns, making row-to-cell ownership for the 'Metadata' ('Yes'/'Planned') and 'Published metadata schema' ('OMOP schema with extensions', 'PhysioNet schema extended') columns unrecoverable from the bundle text alone."
+    operational_status: unstated
+    referent_scope: source_extraction_artifact
+    evidence:
+      - chunk_id: c003
+        source_id: cohort_2_webinar
+        lines: [324, 345]
+        quote: "Planned Published metadata schema Yes (OMOP schema) Yes (OMOP schema) Yes (OMOP schema) Yes (OMOP schema with extensions) Yes (OHNLP open source schema) Yes (DICOM schema) Yes (PhysioNet schema extended)"
+    allowed_structured_slots: []
+    acceptable_prose_slots: [source_caveats]
+    required_qualifiers: ["Do not guess row ownership across the flattened columns; disclosing the table-flattening limit in source_caveats is good practice (Adjudication ruling 1)."]
+    rationale: "Adjudication ruling 1 explicitly classified row/column ownership in CHORUS lines 260-376 as unrecoverable due to PDF extraction scrambling."
+    match_spec:
+      any_terms_all_groups:
+        - ["flattened", "interleaved", "table", "tables"]

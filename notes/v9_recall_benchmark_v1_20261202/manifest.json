@@ -1,0 +1,83 @@
+{
+  "benchmark_version": 1,
+  "files": [
+    {
+      "bytes": 40869,
+      "git_commit": "936158f3925b4da5cb896f9d27e2c667e21f093a",
+      "path": "data/preprocessed/source_manifest.yaml",
+      "sha256": "b28c300596cc9be964e93f1a21609f24a8b53d55302abc5fb45a29681e55cea8",
+      "source": "git_commit"
+    },
+    {
+      "bytes": 14445,
+      "git_commit": "936158f3925b4da5cb896f9d27e2c667e21f093a",
+      "path": "notes/adjudication_rulings_2026-09-01.md",
+      "sha256": "5124a97376f7371b09b7f0c04ba4e0e9103e5186c0b8d90f57ed4181f6e19bdb",
+      "source": "git_commit"
+    },
+    {
+      "bytes": 13042,
+      "path": "notes/v9_recall_benchmark_v1_20261202/BENCHMARK_SPEC.md",
+      "sha256": "7dd00036d5d654d9edd05beec7d812050412356c1c0c9929a753725a6d3b6fd1",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 9438,
+      "path": "notes/v9_recall_benchmark_v1_20261202/README.md",
+      "sha256": "30ebee234d1ba860b2c4953be750327e1686dcf0d592247cb45356453de03de9",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 95275,
+      "path": "notes/v9_recall_benchmark_v1_20261202/baseline_evidence.json",
+      "sha256": "5f0d9de25fd12825097a5a991175eb421f4d93db6b2b227f206926297db04f5c",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 540231,
+      "path": "notes/v9_recall_benchmark_v1_20261202/benchmark_v1_baseline_scores.json",
+      "sha256": "9f3dbbe56591180e863a4f294a17eef67a1fb9d5002769680a809e6332968bb0",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 66771,
+      "path": "notes/v9_recall_benchmark_v1_20261202/chorus_adjudication_v1.yaml",
+      "sha256": "7bb30069c3db194742a92c0cdea85a02fdc459092d26df339d662c91782143cf",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 83855,
+      "path": "notes/v9_recall_benchmark_v1_20261202/cm4ai_adjudication_v1.yaml",
+      "sha256": "5f9f5152184c3e0b6d58d94ca2b655d95246c238cef09e61c9fba533924f1e39",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 54662,
+      "path": "scripts/adhoc/verify_and_score_benchmark_v1_20261202.py",
+      "sha256": "f0e7082c747068ef6bd87bd0a17b4b82c078e62ed54e73daf47260efc2bb50c4",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 21106,
+      "path": "scripts/adhoc/verify_phase0_baseline_evidence_20261202.py",
+      "sha256": "a7600f6d082354e9a2dea66890ff47e323025d05ed135d71a604ebec9e20b805",
+      "source": "working_tree"
+    },
+    {
+      "bytes": 1445211,
+      "git_commit": "936158f3925b4da5cb896f9d27e2c667e21f093a",
+      "path": "src/data_sheets_schema/schema/data_sheets_schema_all.yaml",
+      "sha256": "bc560a3cd5d04c49e95fcbf33fa8ac349171df1a877e7e0882827bd526a95214",
+      "source": "git_commit"
+    },
+    {
+      "bytes": 23985,
+      "path": "tests/test_phase0_recall_benchmark_v1.py",
+      "sha256": "25ceee276ca31e55d815e33d96657bbd7e6bffb2825fd3e92e1bfd9c513159a3",
+      "source": "working_tree"
+    }
+  ],
+  "pinned_main_commit": "936158f3925b4da5cb896f9d27e2c667e21f093a",
+  "pinned_pr6528_commit": "7d9f301dd48a0314f814439cc73727027aef2b39",
+  "schema_version": "3.2.1"
+}

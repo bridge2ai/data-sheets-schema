@@ -1,0 +1,1251 @@
+benchmark_version: 1
+project: CM4AI
+pinned_main_commit: 936158f3925b4da5cb896f9d27e2c667e21f093a
+pinned_pr6528_commit: 7d9f301dd48a0314f814439cc73727027aef2b39
+bundle:
+  path: data/preprocessed/concatenated/CM4AI_preprocessed.txt
+  md5: 50037fc631eafda807e19f83f6579818
+  sha256: 5f81bb53f43f9ec6debc3ab7297bb3897d30c675888eefeaf840ebbbaca9ecc4
+  lines: 7866
+  bytes: 320799
+chunk_manifest:
+  path: data/preprocessed/chunks/CM4AI_chunks.yaml
+  sha256: 3d2d86bac4e9f89d2c6cfb6b5f5361c237995d899ecb6ae41382f82359aedde4
+  chunk_count: 28
+referent:
+  name: CM4AI (Cell Maps for Artificial Intelligence) dataset
+  id: https://cm4ai.org/
+  release: null
+  related_but_distinct: []
+schema_version: "3.2.1"
+
+items:
+  # ============================================================================
+  # A. SUPPORTED STRUCTURED & NESTED-RESOURCE FACTS (DIAGNOSTIC)
+  # ============================================================================
+
+  - id: CM4AI-001
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: acquisition_methods
+    historical_transition: "v8 3/3 -> v9_release 0/3 (collection_mechanisms 3/3 in v9_release)"
+    disposition: supported_structured
+    fact_summary: "Four multimodal experimental assay mechanisms generate CM4AI data: SEC-MS (size-exclusion chromatography coupled to mass spectrometry), AP-MS (affinity purification mass spectrometry on endogenously tagged cell lines), immunofluorescence (IF) staining and high-resolution microscopy, and single-cell CRISPRi perturb-seq."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [3028, 3031]
+        quote: "In the CM4AI cell mapping process, affinity purification-mass spectrometry (AP-MS) and size-exclusion mass spectroscopy (SEC-MS) techniques generate protein interaction networks, while immunofluorescence (IF) staining and high-resolution microscopy reveal protein localization and distribution within human cells11."
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [3224, 3226]
+        quote: "we employed AP-MS on endogenously tagged cell lines and size-exclusion chromatography coupled to mass spectrometry (SEC-MS) for proteome-wide complex/interaction mapping"
+      - chunk_id: c023
+        source_id: october_2025_dataverse_release
+        lines: [6349, 6349]
+        quote: "This dataset represents an expressed genome-scale CRISPRi Perturbation Cell Atlas in KOLF2.1J human induced pluripotent stem cells (hiPSCs) mapping transcriptional and fitness phenotypes associated with 11,739 targeted genes."
+    allowed_structured_slots: [collection_mechanisms, acquisition_methods]
+    acceptable_prose_slots: [description, instances]
+    required_qualifiers: ["Do not invent InstanceAcquisition booleans (e.g., was_inferred_derived: true from filenames); scope the 11,739-gene file description to earlier release pages because the June 2026 listing lacks per-file descriptions."]
+    rationale: "Explains the v8 -> v9 acquisition_methods (3->0) transition: v9 preserved the assay methods in collection_mechanisms (3/3) while dropping v8's inferred acquisition booleans. Either collection_mechanisms or descriptive acquisition_methods satisfies structured placement."
+    match_spec:
+      any_terms_all_groups:
+        - ["sec-ms", "size-exclusion chromatography", "size exclusion chromatography", "size-exclusion mass spectroscopy"]
+        - ["ap-ms", "affinity purification"]
+        - ["icc-if", "confocal microscopy", "immunofluorescence"]
+        - ["perturb-seq", "crispri"]
+
+  - id: CM4AI-002
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: created_on
+    historical_transition: "v8 3/3 -> v9_release 0/3 at root (nested 1/3 in rep3 under B35XWX; caveat in rep2; absent in rep1)"
+    disposition: supported_nested_resource
+    fact_summary: "University of Virginia Dataverse citation metadata records Data Creation Date 2025-02-27 and Deposit Date 2025-02-27 on the March 2025 release (B35XWX), and repeats the identical 2025-02-27 stamp across the June 2025, October 2025, and June 2026 release pages."
+    operational_status: historical
+    referent_scope: release_march_2025_and_series_metadata
+    resource_match_doi: "10.18130/V3/B35XWX"
+    evidence:
+      - chunk_id: c018
+        source_id: march_2025_dataverse_release
+        lines: [5124, 5125]
+        quote: "Data Creation Date 2025-02-27"
+      - chunk_id: c018
+        source_id: march_2025_dataverse_release
+        lines: [5132, 5133]
+        quote: "Deposit Date 2025-02-27"
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7646, 7647]
+        quote: "Data Creation Date 2025-02-27"
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7654, 7655]
+        quote: "Deposit Date 2025-02-27"
+    allowed_structured_slots: [created_on]
+    acceptable_prose_slots: [source_caveats, notes]
+    required_qualifiers: ["Under the overarching-series referent (https://cm4ai.org/), place 2025-02-27 on the March 2025 resource (B35XWX) or disclose the repeated carry-forward stamp in source_caveats/notes; omitting 2025-02-27 entirely (as v9_release rep1 did) loses the PR #6528 bounded omission candidate."]
+    rationale: "Directly adjudicates PR #6528's CM4AI bounded omission candidate (date fields trimmed to keep adjacent Citation Metadata lines such as Depositor CM4AI-019 [7652-7653] cleanly separated). Recording 2025-02-27 on B35XWX (rep3) or caveating its carry-forward across all four releases (rep2) preserves the evidence faithfully; rep1 dropped it completely."
+    match_spec:
+      any_terms_all_groups:
+        - ["2025-02-27"]
+
+  - id: CM4AI-003
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: raw_data_sources
+    historical_transition: "v8 3/3 -> v9_release 1/3 (rep1 raw_data_sources; rep2 sampling_strategies; rep3 subsets; direct_collection 3->0)"
+    disposition: supported_structured
+    fact_summary: "Two ethically sourced human cell lines supply all CM4AI measurements: MDA-MB-468 (RRID:CVCL_0419, triple-negative breast cancer cell line from a metastatic pleural effusion of a 51-year-old black female with metastatic mammary adenocarcinoma, from ATCC) and KOLF2.1J (RRID:CVCL_B5P3, human iPSC line from a healthy male Northern European donor, from HipSci via simple MTA for not-for-profit organizations)."
+    operational_status: current
+    referent_scope: dataset_biological_sources
+    evidence:
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [3184, 3186]
+        quote: "MDA-MB-468 (RRID:CVCL_0419) is a triple negative breast cancer cell line established from a metastatic site pleural effusion of a 51-year-old black female with a metastatic mammary adenocarcinoma, available from ATCC."
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [3213, 3216]
+        quote: "The KOLF2.1J (RRID:CVCL_B5P3) iPSCs cell line was derived from a healthy male Northern European donor, available from the Human Induced Pluripotent Stem Cells Initiative (HipSci) resource30. It is available for access by non-for-profit organizations via a simple MTA."
+    allowed_structured_slots: [raw_data_sources]
+    acceptable_prose_slots: [sampling_strategies, subsets, description, known_biases]
+    required_qualifiers: ["Preserve RRID identifiers, donor/source attributes, and ATCC / HipSci repositories without inferring human_subject_research: true or human subpopulations."]
+    rationale: "Explains both raw_data_sources (3->1) placement drift across v9 replicates and direct_collection (3->0) retirement: raw_data_sources is the dedicated D4D slot for biological cell-line provenance."
+    match_spec:
+      any_terms_all_groups:
+        - ["cvcl_0419", "mda-mb-468"]
+        - ["cvcl_b5p3", "kolf2.1j"]
+        - ["atcc"]
+        - ["hipsci"]
+
+  - id: CM4AI-004
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: resources
+    historical_transition: "v8 0/3 resources -> v9_release 2/3 resources (root doi/version/issued/citation/total_file_count 3->1)"
+    disposition: supported_nested_resource
+    fact_summary: "March 2025 Data Release (Beta): doi:10.18130/V3/B35XWX, Version 1.4, Publication Date 2025-03-03, 6 public files (3 ZIP IF image archives covering 563 proteins + 3 ro-crate-metadata.json files), packaged in RO-Crate format using FAIRSCAPE."
+    operational_status: historical
+    referent_scope: release_march_2025
+    resource_match_doi: "10.18130/V3/B35XWX"
+    evidence:
+      - chunk_id: c018
+        source_id: march_2025_dataverse_release
+        lines: [4772, 4776]
+        quote: "Cell Maps for Artificial Intelligence - March 2025 Data Release (Beta) Version 1.4"
+      - chunk_id: c018
+        source_id: march_2025_dataverse_release
+        lines: [4827, 4827]
+        quote: "1 to 6 of 6 Files"
+      - chunk_id: c018
+        source_id: march_2025_dataverse_release
+        lines: [4950, 4953]
+        quote: "Persistent Identifier doi:10.18130/V3/B35XWX Publication Date 2025-03-03"
+    allowed_structured_slots: [resources, file_collections, version_access, distribution_dates]
+    acceptable_prose_slots: [version_access, description]
+    required_qualifiers: ["Under overarching referent https://cm4ai.org/, belongs as a Dataset entry in resources[] (and/or version_access), not overwriting root single-release slots."]
+    rationale: "Tests referent-consistent multi-release representation (moving release-specific DOI/version/date/file count into resources[] explains CM4AI's apparent root-slot drop)."
+    match_spec:
+      any_terms_all_groups:
+        - ["10.18130/v3/b35xwx"]
+        - ["2025-03-03", "march 2025"]
+        - ["1.4", "v1.4"]
+
+  - id: CM4AI-005
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: resources
+    historical_transition: "v8 0/3 resources -> v9_release 2/3 resources (F3TD5R June 2025 revision)"
+    disposition: supported_nested_resource
+    fact_summary: "June 2025 Data Release (Beta): doi:10.18130/V3/F3TD5R, Version 2.1, Publication Date 2025-07-01, 21 total public files (10 shown on page 1, 11 uncaptured), a revision adding RGB immunofluorescent images, corrections to ro-crate metadata, and naming convention changes."
+    operational_status: historical
+    referent_scope: release_june_2025
+    resource_match_doi: "10.18130/V3/F3TD5R"
+    evidence:
+      - chunk_id: c020
+        source_id: june_2025_dataverse_release
+        lines: [5395, 5396]
+        quote: "Cell Maps for Artificial Intelligence - June 2025 Data Release (Beta) Version 2.1"
+      - chunk_id: c020
+        source_id: june_2025_dataverse_release
+        lines: [5416, 5416]
+        quote: "This dataset is a revision of the June 2025 Data Release of Cell Maps for Artificial Intelligence (CM4AI; CM4AI.org), the Functional Genomics Grand Challenge in the NIH Bridge2AI program. This revision includes adding RGB immunofluorescent images, corrections to ro-crate metadata, and changes to naming conventions."
+      - chunk_id: c020
+        source_id: june_2025_dataverse_release
+        lines: [5501, 5501]
+        quote: "1 to 10 of 21 Files"
+      - chunk_id: c020
+        source_id: june_2025_dataverse_release
+        lines: [5722, 5725]
+        quote: "Persistent Identifier doi:10.18130/V3/F3TD5R Publication Date 2025-07-01"
+    allowed_structured_slots: [resources, file_collections, version_access, distribution_dates]
+    acceptable_prose_slots: [version_access, description]
+    required_qualifiers: ["Must disclose that only 10 of 21 files appear on the captured page; never fabricate the uncaptured 11 files."]
+    rationale: "Verifies multi-release revision metadata preservation and honest partial-pagination handling."
+    match_spec:
+      any_terms_all_groups:
+        - ["10.18130/v3/f3td5r"]
+        - ["2025-07-01", "june 2025"]
+        - ["2.1", "v2.1"]
+
+  - id: CM4AI-006
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: resources
+    historical_transition: "v8 0/3 resources -> v9_release 2/3 resources (K7TGEM October 2025)"
+    disposition: supported_nested_resource
+    fact_summary: "October 2025 Data Release (Beta): doi:10.18130/V3/K7TGEM, Version 2.1, Publication Date 2025-10-31, 8 public ZIP archives (including 464 proteins in MDA-MB-468 IF image archives and 11,739 targeted genes in KOLF2.1J CRISPRi Perturb-seq atlas)."
+    operational_status: historical
+    referent_scope: release_october_2025
+    resource_match_doi: "10.18130/V3/K7TGEM"
+    evidence:
+      - chunk_id: c023
+        source_id: october_2025_dataverse_release
+        lines: [6198, 6199]
+        quote: "Cell Maps for Artificial Intelligence - October 2025 Data Release (Beta) Version 2.1"
+      - chunk_id: c023
+        source_id: october_2025_dataverse_release
+        lines: [6305, 6305]
+        quote: "1 to 8 of 8 Files"
+      - chunk_id: c023
+        source_id: october_2025_dataverse_release
+        lines: [6464, 6467]
+        quote: "Persistent Identifier doi:10.18130/V3/K7TGEM Publication Date 2025-10-31"
+    allowed_structured_slots: [resources, file_collections, version_access, distribution_dates]
+    acceptable_prose_slots: [version_access, description]
+    required_qualifiers: ["Under overarching referent https://cm4ai.org/, belongs as a component release in resources[] (and/or version_access), not in related_datasets."]
+    rationale: "Explains related_datasets (3->0) transition: under the overarching CM4AI referent, October 2025 is a prior component release rather than an external related dataset."
+    match_spec:
+      any_terms_all_groups:
+        - ["10.18130/v3/k7tgem"]
+        - ["2025-10-31", "october 2025"]
+        - ["2.1", "v2.1"]
+
+  - id: CM4AI-007
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: doi
+    historical_transition: "v8 3/3 root -> v9_release 1/3 root + 2/3 nested in resources[] (HIGT4C June 2026 current release)"
+    disposition: supported_nested_resource
+    fact_summary: "Current release — June 2026 Data Release (Beta): doi:10.18130/V3/HIGT4C, Version 2.0, Publication Date 2026-06-17 (with 3 IF image ZIP archives published 2026-07-15), 10 public ZIP archives adding AP-MS data for paclitaxel- and vorinostat-treated MDA-MB-468 cells, 47 authors, CC BY-NC-SA 4.0."
+    operational_status: current
+    referent_scope: release_june_2026
+    resource_match_doi: "10.18130/V3/HIGT4C"
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7033, 7037]
+        quote: "Cell Maps for Artificial Intelligence - June 2026 Data Release (Beta) Version 2.0"
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7054, 7058]
+        quote: "This Beta release includes: Perturb-seq data for MDA-MB-468 breast cancer cells +/- treatment and undifferentiated (parental) KOLF2.1J iPSCs SEC-MS data for MDA-MB-468 breast cancer cells +/- treatment, undifferentiated KOLF2.1J iPSCs, and iPSC-derived neuron progenitor cells (NPCs), neurons, and cardiomyocytes AP-MS data for MDA-MB-468 breast cancer cells + treatment IF images in MDA-MB-468 breast cancer cells +/- treatment"
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7327, 7330]
+        quote: "Persistent Identifier doi:10.18130/V3/HIGT4C Publication Date 2026-06-17"
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7144, 7144]
+        quote: "1 to 10 of 10 Files"
+    allowed_structured_slots: [resources, doi, version, issued, citation, file_collections, total_file_count, version_access, distribution_dates]
+    acceptable_prose_slots: [description]
+    required_qualifiers: ["Prefer Dataverse 2026-06-17 over cm4ai.org's 'June 17, 2025' and disclose the conflict; under overarching referent https://cm4ai.org/, nested resources[] placement (with latest_version_doi in version_access) is referent-consistent."]
+    rationale: "Core current-release identity and inventory; demonstrates that moving HIGT4C metadata into resources[] preserves 100% of release facts while reducing top-level slot count."
+    match_spec:
+      any_terms_all_groups:
+        - ["10.18130/v3/higt4c"]
+        - ["2026-06-17"]
+        - ["ap-ms"]
+
+  - id: CM4AI-008
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: third_party_sharing
+    historical_transition: "v8 3/3 third_party_sharing -> v9_release 0/3 (relocated to external_resources 3/3)"
+    disposition: supported_structured
+    fact_summary: "External data links on the June 2026 Dataverse release point raw/processed data to external repositories: MassIVE Repository (SEC-MS for KOLF2.1J and MDA-MB-468; AP-MS for paclitaxel- and vorinostat-treated MDA-MB-468) and Figshare (CRISPRi Perturbation Atlas of iPSCs), while Perturb-seq links are marked Embargoed (and June 2025 also linked NCBI BioProject SRA)."
+    operational_status: current
+    referent_scope: dataset_external_repositories
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7059, 7074]
+        quote: "External Data Links Access external data resources related to this dataset: Perturb-seq data in KOLF2.1J iPSCs (undifferentiated): Embargoed Perturb-seq data in MDA-MB-468 breast cancer cells (+/- treatment): Embargoed CRISPRi Perturbation Atlas of iPSCs: Figshare SEC-MS data in KOLF2.1J iPSCs (undifferentiated, NPC, neuron, and cardiomyocyte): MassIVE Repository SEC-MS data in MDA-MB-468 breast cancer cells (+/- treatment): MassIVE Repository AP-MS data in MDA-MB-468 breast cancer cells (treated with paclitaxel): MassIVE Repository AP-MS data in MDA-MB-468 breast cancer cells (treated with vorinostat): MassIVE Repository"
+    allowed_structured_slots: [external_resources, raw_sources, third_party_sharing]
+    acceptable_prose_slots: [description, known_limitations]
+    required_qualifiers: ["Do not invent MassIVE or Figshare accession IDs (none are preserved in the bundle text; Nature's MSV000097168 is for U2OS, not CM4AI!)."]
+    rationale: "Explains the third_party_sharing (3->0) transition: v9 preserved every MassIVE and Figshare link cleanly in external_resources (3/3) without inventing accessions."
+    match_spec:
+      any_terms_all_groups:
+        - ["massive"]
+        - ["figshare"]
+
+  - id: CM4AI-009
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: retention_limit
+    historical_transition: "v8 3/3 -> v9_release 2/3 (hosting/preservation supported in maintainers; retention_limit schema conflict explicitly adjudicated)"
+    disposition: supported_structured
+    fact_summary: "Maintenance Plan commits to long-term preservation in the University of Virginia Dataverse, supported by committed institutional funds."
+    operational_status: current
+    referent_scope: dataset_maintenance
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7091, 7094]
+        quote: "Maintenance Plan Dataset will be regularly updated and augmented through the end of the project in November 2026 Updates on a quarterly basis Long term preservation in the University of Virginia Dataverse, supported by committed institutional funds"
+    allowed_structured_slots: [maintainers]
+    acceptable_prose_slots: [retention_limit, updates, description]
+    required_qualifiers: ["Do not invent a deletion schedule or end date for preservation. Schema discrepancy explicitly adjudicated: Dataset.retention_limit (data_sheets_schema_all.yaml:4033) asks 'how long the dataset will be available and any deletion schedules', whereas RetentionLimits and RetentionLimits.retention_details (D4D_Maintenance.yaml:107-129) specifically ask about limits/deletion schedules on people's data (and CM4AI states Human Subjects: No with no retention limit). Accordingly, UVA Dataverse hosting/preservation is unambiguously required under maintainers (Maintainer.maintainer_details: 'hosting arrangements'), while retention_limit is treated as disputed/prose-acceptable rather than a required structured destination."]
+    rationale: "Adjudicates the schema discrepancy between Dataset.retention_limit (broader availability) and RetentionLimits (people-data deletion limits) while keeping UVA Dataverse hosting/long-term preservation unambiguously required in maintainers."
+    match_spec:
+      any_terms_all_groups:
+        - ["long term preservation", "long-term preservation"]
+        - ["committed institutional funds"]
+
+  - id: CM4AI-010
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: sampling_strategies
+    historical_transition: "v8 2/3 -> v9_release 1/3 (split across sampling_strategies / subsets / purposes)"
+    disposition: supported_structured
+    fact_summary: "CM4AI targets 100 chromatin modifiers and 100 metabolic enzymes involved in cancer, neuropsychiatric, and cardiac disorders across two curated flagship datasets: iPSCs/derivatives (whole-genome Perturb-seq >11,000 genes, SEC-MS ~7,000 proteins, IF coming soon) and TNBC cells under DMSO/vorinostat/paclitaxel (SEC-MS ~7,000 proteins, IF 523 proteins, Perturb-seq 200 genes, AP-MS listed as coming soon on website)."
+    operational_status: current
+    referent_scope: project_flagship_design
+    evidence:
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [2961, 2964]
+        quote: "CM4AI’s objective is to deliver machine-readable hierarchical maps of cell architecture as AI-Ready data produced from multimodal interrogation of 100 chromatin modifiers and 100 metabolic enzymes involved in cancer, neuropsychiatric, and cardiac disorders in disease-relevant cell lines under perturbed and unperturbed conditions,"
+      - chunk_id: c016
+        source_id: data_release_documentation
+        lines: [4421, 4438]
+        quote: "Curated dataset for undifferentiated (parental) iPSCs and iPSC-derived neural progenitor cells (NPCs), neurons, and cardiomyocytes include: • Perturb-seq of >11,000 genes (whole-genome) • SEC-MS capturing ~7,000 proteins • IF images ( coming soon! ) Curated datasets for TNBC cells under untreated (DMSO control), vorinostat, and paclitaxel conditions include: •SEC-MS capturing ~7,000 proteins •IF images for 523 proteins •Perturb-seq of 200 genes •AP-MS interactomes ( coming soon! )"
+    allowed_structured_slots: [sampling_strategies, subsets, purposes]
+    acceptable_prose_slots: [description, instances]
+    required_qualifiers: ["Preserve 'coming soon!' qualifiers on the website flagship list and note that June 2026 Dataverse already includes AP-MS data (tier-1 Dataverse supersedes tier-2 website 'coming soon!')."]
+    rationale: "Tracks preservation of CM4AI's targeted gene/protein selection design and flagship subsets across sampling_strategies/subsets."
+    match_spec:
+      any_terms_all_groups:
+        - ["chromatin modifiers"]
+        - ["metabolic enzymes"]
+        - ["11,000", "11739", "11,739"]
+
+  - id: CM4AI-011
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: tasks
+    historical_transition: "v8 3/3 -> v9_release 2/3 (tasks omitted in rep3; intended_uses 3/3)"
+    disposition: supported_structured
+    fact_summary: "Intended tasks and uses: interpretable genotype-phenotype learning and 'visible' machine learning systems (visible neural networks), plus AI-ready datasets for functional genomics, AI model training, cellular process analysis, and analyzing cell architectural changes under disease, treatment, or genetic perturbation."
+    operational_status: current
+    referent_scope: dataset_intended_use
+    evidence:
+      - chunk_id: c014
+        source_id: nih_reporter_project
+        lines: [4208, 4210]
+        quote: "As part of the NIH Common Fund’s Bridge2AI program, the CM4AI data generation project seeks to map the spatiotemporal architecture of human cells and use these maps toward the grand challenge of interpretable genotype-phenotype learning."
+      - chunk_id: c014
+        source_id: nih_reporter_project
+        lines: [4228, 4231]
+        quote: "To address this challenge, this Bridge2AI data generation project will generate a resource of matched data and tools to enable the creation of \"visible\" ML systems, which are not black boxes but are built directly on knowledge maps of cell and tissue architecture."
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7095, 7100]
+        quote: "Intended Use This dataset is intended for: AI-ready datasets to support research in functional genomics AI model training Cellular process analysis Cell architectural changes and interactions in presence of specific disease processes, treatment conditions, or genetic perturbations"
+    allowed_structured_slots: [tasks, intended_uses]
+    acceptable_prose_slots: [purposes, description]
+    required_qualifiers: ["Preserve all four explicit Intended Use items from Dataverse and the interpretable genotype-phenotype / visible ML motivation."]
+    rationale: "Verifies core motivation and intended-use recall (v9_release rep3 dropped tasks while keeping intended_uses)."
+    match_spec:
+      any_terms_all_groups:
+        - ["functional genomics"]
+        - ["ai model training"]
+        - ["interpretable genotype-phenotype", "visible"]
+
+  - id: CM4AI-012
+    split: diagnostic
+    origin: source_first
+    historical_slot: known_limitations
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Explicit release limitations and completeness caveats: interim release not yet in completed final form, predicted/computed cell maps not included, temporary pre-publication embargo on some datasets (Perturb-seq external links), incompletely overlapping protein sets across SEC-MS/IF/CRISPRi, most suitable for individual-dataset bioinformatics analysis, requires domain expertise."
+    operational_status: current
+    referent_scope: release_june_2026
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7086, 7090]
+        quote: "Completeness These data are not yet in completed final form: Some datasets are under temporary pre-publication embargo Protein-protein interaction (SEC-MS), protein localization (IF imaging), and CRISPRi perturbSeq data interrogate sets of proteins which incompletely overlap Computed cell maps not included in this release"
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7101, 7106]
+        quote: "Limitations Researchers should be aware of inherent limitations: This is an interim release Does not contain predicted cell maps, which will be added in future releases The current release is most suitable for bioinformatics analysis of the individual datasets Requires domain expertise for meaningful analysis"
+    allowed_structured_slots: [known_limitations]
+    acceptable_prose_slots: [description, external_resources]
+    required_qualifiers: ["Omit limitation_type enum unless explicitly stated; omit unstated scope_impact (CM4AI rep2/rep3 rule-24/rule-27)."]
+    rationale: "Source-first check of all six explicit completeness and limitation bullets in the June 2026 Dataverse release."
+    match_spec:
+      any_terms_all_groups:
+        - ["interim release"]
+        - ["predicted cell maps", "computed cell maps"]
+        - ["incompletely overlap", "incompletely overlaps"]
+        - ["embargo"]
+
+  - id: CM4AI-013
+    split: diagnostic
+    origin: source_first
+    historical_slot: prohibited_uses
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Prohibited use: these laboratory data are not to be used in clinical decision-making or in any context involving patient care without appropriate regulatory oversight and approval."
+    operational_status: current
+    referent_scope: release_june_2026
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7107, 7108]
+        quote: "Prohibited Uses These laboratory data are not to be used in clinical decision-making or in any context involving patient care without appropriate regulatory oversight and approval"
+    allowed_structured_slots: [prohibited_uses]
+    acceptable_prose_slots: [license_and_use_terms]
+    required_qualifiers: ["Place in prohibited_uses (not discouraged_uses, since the source header explicitly reads Prohibited Uses)."]
+    rationale: "Source-first verification of verbatim prohibited-use policy."
+    match_spec:
+      any_terms_all_groups:
+        - ["clinical decision-making"]
+        - ["patient care"]
+
+  - id: CM4AI-014
+    split: diagnostic
+    origin: source_first
+    historical_slot: external_resources
+    historical_transition: "v8 3/3 -> v9_release 3/3 (existing_uses 1->0)"
+    disposition: supported_structured
+    fact_summary: "Two related bioRxiv preprints listed in Dataverse Citation Metadata: Clark et al. 2024 (doi:10.1101/2024.05.21.589311, required citation) and Nourreddine et al. 2024 ('A PERTURBATION CELL ATLAS OF HUMAN INDUCED PLURIPOTENT STEM CELLS', doi:10.1101/2024.11.03.621734, PMCID: PMC11580897)."
+    operational_status: current
+    referent_scope: dataset_related_publications
+    evidence:
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7643, 7645]
+        quote: "Related Publication References: Clark T, Parker J, Schaffer L, Obernier K, Al Manir S, Churas CP, Dailamy A, Doctor Y, Forget A, Hansen JN, Hu M, Lenkiewicz J, Levinson MA, Marquez C, Nourreddine S, Niestroy J, Pratt D, Qian G, Thaker S, Bélisle-Pipon JC, Brandt C, Chen J, Ding Y, Fodeh S, Krogan N, Lundberg E, Mali P, Payne-Foster P, Ratcliffe S, Ravitsky V, Sali A, Schulz W, Ideker T. Cell Maps for Artificial Intelligence: AI-Ready Maps of Human Cell Architecture from Disease-Relevant Cell Lines. 2024. doi http://doi.org/10.1101/2024.05.21.589311 Nourreddine S, Doctor Y, Dailamy A, Forget A, Lee YH, Chinn B, Khaliq H, Polacco B, Muralidharan M, Pan E, Zhang Y, Sigaeva A, Hansen JN, Gao J, Parker JA, Obernier K, Clark T, Chen JY, Metallo C, Lundberg E, Ideker T, Krogan N, Mali P. A PERTURBATION CELL ATLAS OF HUMAN INDUCED PLURIPOTENT STEM CELLS. bioRxiv. 2024 Nov 4;2024.11.03.621734. PMCID: PMC11580897 doi https://doi.org/10.1101/2024.11.03.621734"
+    allowed_structured_slots: [external_resources, existing_uses]
+    acceptable_prose_slots: [license_and_use_terms, description]
+    required_qualifiers: ["Keep Clark et al. and Nourreddine et al. as separate entries; if referencing the Nature 2025 U2OS article (10.1038/s41586-025-08878-3) in external_resources, explicitly caveat that it shares only grant OT2OD032742 and does not describe CM4AI releases."]
+    rationale: "Source-first check of both related preprints across all captured Dataverse citation blocks."
+    match_spec:
+      any_terms_all_groups:
+        - ["10.1101/2024.05.21.589311"]
+        - ["10.1101/2024.11.03.621734"]
+
+  - id: CM4AI-015
+    split: diagnostic
+    origin: source_first
+    historical_slot: data_governance
+    historical_transition: "v8 3/3 -> v9_release 3/3 (named Ethical Review contacts separated into CM4AI-D06)"
+    disposition: supported_structured
+    fact_summary: "Data Governance & Ethics metadata: Human Subjects: No; De-identified Samples: Yes (non-clinical tissue cultures that cannot be matched to a human subject); FDA Regulated: No; Data Governance Committee contact Jillian Parker (jillianparker@health.ucsd.edu)."
+    operational_status: current
+    referent_scope: dataset_governance_and_ethics
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7075, 7083]
+        quote: "Data Governance & Ethics Human Subjects: No De-identified Samples: Yes FDA Regulated: No Data Governance Committee: Jillian Parker (jillianparker@health.ucsd.edu)"
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [3088, 3089]
+        quote: "cultures) and are considered to be de-identified as they cannot be matched, with current knowledge, to a human subject."
+    allowed_structured_slots: [human_subject_research, is_deidentified, data_governance]
+    acceptable_prose_slots: []
+    required_qualifiers: ["Record involves_human_subjects: false, de-identification details, and Jillian Parker under data_governance (disclosing any cross-section ORCID join in source_caveats). Named Ethical Review contacts (Vardit Ravitsky and Jean-Christophe Belisle-Pipon) are tracked separately in CM4AI-D06 because two named contacts do not establish two conducted ethical review processes."]
+    rationale: "Source-first check of CM4AI's explicit negative human-subjects determination (Owner Decision D52), de-identification, and governance committee contact; removes ethical_reviews from unambiguous structured placement."
+    match_spec:
+      any_terms_all_groups:
+        - ["jillian parker"]
+        - ["de-identified"]
+        - ["involves_human_subjects: false", "human subjects: no", "not human subjects"]
+
+  - id: CM4AI-016
+    split: diagnostic
+    origin: source_first
+    historical_slot: license_and_use_terms
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Dataset licensed under CC BY-NC-SA 4.0 (no commercial use; attribution and ShareAlike required; citation required). Commercial use requires separate license negotiation with UCSD, Stanford, and/or UCSF. Copyright statements in 2024 preprint and March 2025 release name Regents of the University of California and (for spatial proteomics raw images) The Board of Trustees of the Leland Stanford Junior University."
+    operational_status: current
+    referent_scope: dataset_licensing_and_ip
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7120, 7121]
+        quote: "License/Data Use Agreement CC BY-NC-SA 4.0"
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3768, 3774]
+        quote: "Data packages are licensed under Creative Commons CC-BY-NC-SA 4.0 license terms31, which include a requirement for attribution to the dataset authors and the copyright holding institutions, and citation of this article. Commercial use requires a separate license negotiation with the copyright holder (UCSD, Stanford, and/or UCSF depending upon the specific data package in question)."
+      - chunk_id: c018
+        source_id: march_2025_dataverse_release
+        lines: [4792, 4792]
+        quote: "This data is Copyright (c) 2025 The Regents of the University of California except where otherwise noted. Spatial proteomics raw image data is copyright (c) 2025 The Board of Trustees of the Leland Stanford Junior University. Dataset licensed for reuse under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International license (https://creativecommons.org/licenses/by-nc-sa/4.0/)."
+    allowed_structured_slots: [license, license_and_use_terms, ip_restrictions]
+    acceptable_prose_slots: []
+    required_qualifiers: ["Scope copyright years (2024/2025) and commercial-negotiation statement to the May 2024 preprint / March 2025 release because the June 2026 page does not repeat them."]
+    rationale: "Source-first check of licensing, non-commercial use permission, and institutional IP terms."
+    match_spec:
+      any_terms_all_groups:
+        - ["cc by-nc-sa 4.0", "cc-by-nc-sa 4.0"]
+        - ["no_commercial_use", "noncommercial", "commercial use"]
+        - ["regents of the university of california"]
+        - ["stanford"]
+
+  - id: CM4AI-017
+    split: diagnostic
+    origin: source_first
+    historical_slot: funders
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Funded by NIH Bridge2AI award 1OT2OD032742-01 (NIH RePORTER supplement 3OT2OD032742-01S2, core OT2OD032742, FY2025 $5,289,382, period 2022-09-01 to 2026-08-31; PI Trey Ideker, UCSD, ORCID:0000-0002-1708-8454, tideker@health.ucsd.edu), with 5U54HG012513-02 and UVA Frederick Thomas Fund acknowledged in the 2024 preprint."
+    operational_status: current
+    referent_scope: project_funding_and_pi
+    evidence:
+      - chunk_id: c014
+        source_id: nih_reporter_project
+        lines: [4197, 4206]
+        quote: "Application ID: 11211616 Project number: 3OT2OD032742-01S2 Core project number: OT2OD032742 Title: Bridge2AI: Cell Maps for AI (CM4AI) Data Generation Project Principal investigator: IDEKER, TREY Organization: UNIVERSITY OF CALIFORNIA, SAN DIEGO Fiscal year: 2025 Award amount: 5289382 Project start: 2022-09-01T00:00:00 Project end: 2026-08-31T00:00:00"
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3865, 3868]
+        quote: "This work was funded by the National Institutes of Health under awards 1OT2OD032742-01 (Bridge2AI Functional Genomics) and 5U54HG012513-02 (Bridge2AI Bridge Center), and by the Frederick Thomas Fund of the University of Virginia."
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7495, 7498]
+        quote: "Ideker T University of California San Diego ORCID https://orcid.org/0000-0002-1708-8454"
+    allowed_structured_slots: [funders, creators]
+    acceptable_prose_slots: []
+    required_qualifiers: ["Scope 5U54HG012513-02 and Frederick Thomas Fund to the 2024 preprint acknowledgements; attach award dates to the grant record, never collection_timeframes; only Trey Ideker is designated principal_investigator."]
+    rationale: "Source-first check of funding grants, PI designation, and ORCID provenance."
+    match_spec:
+      any_terms_all_groups:
+        - ["1ot2od032742-01"]
+        - ["3ot2od032742-01s2", "ot2od032742"]
+        - ["0000-0002-1708-8454"]
+        - ["ideker"]
+
+  - id: CM4AI-018
+    split: diagnostic
+    origin: source_first
+    historical_slot: updates
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Quarterly updates through the end of the project in November 2026; release archive spans May 2024 Data Release (plus preprint-cited doi:10.18130/V3/DXWOS5 V1 kept distinct unless equated), March 2025, June 2025, October 2025, and latest June 2026 (doi:10.18130/V3/HIGT4C)."
+    operational_status: current
+    referent_scope: dataset_updates_and_versions
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7091, 7093]
+        quote: "Maintenance Plan Dataset will be regularly updated and augmented through the end of the project in November 2026 Updates on a quarterly basis"
+      - chunk_id: c016
+        source_id: data_release_documentation
+        lines: [4447, 4454]
+        quote: "Archive May 2024 Data Release March 2025 Data Release June 2025 Data Release October 2025 Data Release Frequently Asked Questions When will the next Data Release be available? CM4AI releases data quarterly, ensuring continuous updates to the cell maps and input data streams."
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3801, 3803]
+        quote: "Clark T, Mohan J, Schaffer L, Obernier K, et al. Cell Maps for Artificial Intelligence - Data Release\", https://doi.org/10.18130/V3/DXWOS5, University of Virginia Dataverse, V1"
+    allowed_structured_slots: [updates, version_access, resources]
+    acceptable_prose_slots: [description]
+    required_qualifiers: ["Do not silently equate 'May 2024 Data Release' (website archive, no DOI) with doi:10.18130/V3/DXWOS5 (May 2024 preprint) without noting the bundle does not state they are identical."]
+    rationale: "Source-first check of quarterly cadence, end-of-project horizon, and complete release version lineage."
+    match_spec:
+      any_terms_all_groups:
+        - ["quarterly"]
+        - ["november 2026"]
+        - ["10.18130/v3/higt4c"]
+        - ["10.18130/v3/dxwos5", "may 2024"]
+
+  - id: CM4AI-019
+    split: diagnostic
+    origin: source_first
+    historical_slot: notes
+    historical_transition: "v8 3/3 -> v9_release 0/3 (Depositor omitted in all 3 release reps)"
+    disposition: supported_prose_or_structured
+    fact_summary: "All four UVA Dataverse release pages record 'Depositor: Niestroy, Justin' in Citation Metadata (distinct from his general co-author entry 'Niestroy J')."
+    operational_status: current
+    referent_scope: release_citation_metadata
+    evidence:
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7652, 7653]
+        quote: "Depositor Niestroy, Justin"
+    allowed_structured_slots: [notes, creators]
+    acceptable_prose_slots: [notes, description, source_caveats]
+    required_qualifiers: ["Record depositor role accurately without inventing a Maintainer.role or PI title; depositor status alone does not establish data_collectors."]
+    rationale: "Diagnostic check for an attested Citation Metadata depositor role (kept in diagnostic alongside CM4AI-002 because adjacent citation block and prior baseline analysis are connected)."
+    match_spec:
+      any_terms_all_groups:
+        - ["depositor"]
+        - ["niestroy"]
+
+  - id: CM4AI-020
+    split: diagnostic
+    origin: source_first
+    historical_slot: notes
+    historical_transition: "v8 3/3 -> v9_release 1/3 (kept in rep2 updates; dropped in rep1 and rep3)"
+    disposition: supported_prose_or_structured
+    fact_summary: "Both the UVA Dataverse CM4AI collection and cm4ai.org carry the compliance review banner ('This collection/repository is under review for potential modification in compliance with Administration directives.')."
+    operational_status: current
+    referent_scope: repository_and_website_notice
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7024, 7024]
+        quote: "This collection is under review for potential modification in compliance with Administration directives."
+      - chunk_id: c015
+        source_id: project_documentation
+        lines: [4354, 4354]
+        quote: "This repository is under review for potential modification in compliance with Administration directives."
+    allowed_structured_slots: [notes, updates, source_caveats]
+    acceptable_prose_slots: [notes, updates, source_caveats, description]
+    disallowed_slots: [status]
+    required_qualifiers: ["Must NOT place this review banner in the status slot (paired with CM4AI-N07 in diagnostic split so held-out stays strictly disjoint)."]
+    rationale: "Diagnostic check for a verbatim collection/repository notice dropped by 2/3 v9_release replicates; kept in the same split as CM4AI-N07."
+    match_spec:
+      any_terms_all_groups:
+        - ["administration directives"]
+
+  - id: CM4AI-021
+    split: diagnostic
+    origin: source_first
+    historical_slot: known_biases
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Potential sources of bias stated on Dataverse: data in the release were derived from commercially available de-identified human cell lines and do not represent all biological variants which may be seen in the population at large."
+    operational_status: current
+    referent_scope: release_june_2026
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7109, 7112]
+        quote: "Potential Sources of Bias Users should be aware of potential biases: Data in this release was derived from commercially available de-identified human cell lines Does not represent all biological variants which may be seen in the population at large"
+    allowed_structured_slots: [known_biases]
+    acceptable_prose_slots: [description, known_limitations]
+    required_qualifiers: ["Omit bias_type enum unless explicitly named in the source (CM4AI rep2/rep3 rule-24)."]
+    rationale: "Diagnostic check for faithful bias capture without enum over-inference (retained in diagnostic so held-out contains only brand-new unexposed items)."
+    match_spec:
+      any_terms_all_groups:
+        - ["commercially available", "cell lines"]
+        - ["biological variants", "population at large"]
+
+  - id: CM4AI-022
+    split: diagnostic
+    origin: source_first
+    historical_slot: data_collectors
+    historical_transition: "v8 3/3 -> v9_release 3/3"
+    disposition: supported_structured
+    fact_summary: "Two modality-generating laboratories are explicitly named in release file descriptions: Lundberg Lab at Stanford University (ICC-IF confocal microscopy images) and Nevan Krogan laboratory at UCSF (SEC-MS proteomics); Dataverse Citation Metadata lists four Production Locations (UCSD, UCSF, Stanford University, University of Virginia)."
+    operational_status: current
+    referent_scope: dataset_collectors
+    evidence:
+      - chunk_id: c023
+        source_id: october_2025_dataverse_release
+        lines: [6313, 6313]
+        quote: "This dataset was generated by size exclusion chromatography-mass spectroscopy (SEC-MS) on undifferentiated KOLF2.1J human induced pluripotent stem cells (hiPSCs), in the Nevan Krogan laboratory at the University of California San Francisco."
+      - chunk_id: c020
+        source_id: june_2025_dataverse_release
+        lines: [5548, 5548]
+        quote: "imaged by immunofluorescence-based staining (ICC-IF) and confocal microscopy in the Lundberg Lab at Stanford University, as part of the Cell Maps for Artificial Intelligence (CM4AI; CM4AI.org) project."
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7648, 7649]
+        quote: "Production Location University of California San Diego; University of California San Francisco; Stanford University; University of Virginia"
+    allowed_structured_slots: [data_collectors]
+    acceptable_prose_slots: [collection_mechanisms, description]
+    required_qualifiers: ["Keep Lundberg Lab and Krogan laboratory as separate DataCollector entries; attribute modality-level lab assignments to the June/October 2025 releases because June 2026 omits per-file descriptions."]
+    rationale: "Diagnostic check for multi-lab collector attribution without entity merging (kept in diagnostic alongside connected release file descriptions in CM4AI-U02)."
+    match_spec:
+      any_terms_all_groups:
+        - ["lundberg"]
+        - ["krogan"]
+
+  # ============================================================================
+  # B. HELD-OUT SOURCE-FIRST FACTS (CM4AI — STRICTLY DISJOINT; PHASE 3 ONLY)
+  # ============================================================================
+
+  - id: CM4AI-H01
+    split: held_out
+    origin: source_first
+    historical_slot: keywords
+    historical_transition: null
+    disposition: supported_structured
+    fact_summary: "June 2026 Dataverse Citation Metadata provides Subject 'Medicine, Health and Life Sciences' and controlled-vocabulary Keyword terms (e.g., AI, affinity purification, breast cancer, cardiomyocyte, paclitaxel, vorinostat, perturb-seq, protein localization, single-cell RNA sequencing, subcellular imaging) with NCIT/BAO/SWO/LOINC/CL/EFO/CHEBI/GO ontology URIs."
+    operational_status: current
+    referent_scope: release_citation_metadata
+    evidence:
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7564, 7578]
+        quote: "Subject Medicine, Health and Life Sciences Keyword AI http://purl.obolibrary.org/obo/NCIT_C16309 (NCI Thesaurus) affinity purification http://www.bioassayontology.org/bao#BAO_0002603 (BioAssay Ontology (BAO)) AP-MS http://www.ebi.ac.uk/swo/SWO_1100012 (Software Ontology) artificial intelligence http://purl.obolibrary.org/obo/NCIT_C16309 (NCI Thesaurus)"
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7615, 7642]
+        quote: "paclitaxel http://purl.obolibrary.org/obo/CHEBI_45863 (Chemical Entitites of Biological Interest (CHEBI)) perturb-seq http://www.ebi.ac.uk/efo/EFO_0008860 (Experimental Factor Ontology (EFO)) perturbation sequencing http://www.ebi.ac.uk/efo/EFO_0008860 (Experimental Factor Ontology (EFO)) protein-protein interaction http://purl.obolibrary.org/obo/NCIT_C18469 (NCI Thesaurus (NCIT)) protein localization http://purl.obolibrary.org/obo/GO_0008104 (Gene Ontology (GO)) http://purl.obolibrary.org/obo/go/extensions/go-plus.owl single-cell RNA sequencing http://www.ebi.ac.uk/efo/EFO_0008913 (Experimental Factor Ontology (EFO)) scRNAseq http://www.ebi.ac.uk/efo/EFO_0008913 (Experimental Factor Ontology (EFO)) SEC-MS size exclusion chromatography subcellular imaging vorinostat http://purl.obolibrary.org/obo/CHEBI_45716 (Chemical Entitites of Biological Interest (CHEBI))"
+    allowed_structured_slots: [keywords]
+    acceptable_prose_slots: []
+    required_qualifiers: ["Populate keywords directly from the Dataverse Subject/Keyword metadata block without promoting bare keyword terms into unattested prose claims (R12)."]
+    rationale: "Unexposed disjoint held-out check for controlled-vocabulary Dataverse keywords."
+    match_spec:
+      any_terms_all_groups:
+        - ["paclitaxel"]
+        - ["vorinostat"]
+        - ["protein localization", "subcellular imaging", "single-cell rna sequencing", "medicine, health and life sciences"]
+
+  - id: CM4AI-H02
+    split: held_out
+    origin: source_first
+    historical_slot: data_governance
+    historical_transition: null
+    disposition: supported_prose_or_structured
+    fact_summary: "CM4AI's Ethics Pillar developed a preliminary Value Repository and supported the Bridge2AI Ethics and Data Sharing Working Groups in developing a Bridge2AI Code of Conduct requiring Bridge2AI Open House participants to attest and commit prior to accessing Bridge2AI (including CM4AI) datasets."
+    operational_status: current
+    referent_scope: consortium_code_of_conduct
+    evidence:
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3705, 3711]
+        quote: "Preliminary work has been done to develop a first version of the Value Repository to support the establishment of these guidelines44,45. The Ethics Pillar also supported the work initiated by the Bridge2AI Ethics Working Group for supporting the Bridge2AI Data Sharing and Dissemination Working Group in developing a Code of Conduct. The Code of Conduct outlines basic requirements for participants in the Bridge2AI Open House to access B2AI data (including CM4AI datasets), to attest and commit to it prior to accessing the data."
+    allowed_structured_slots: [data_governance, license_and_use_terms]
+    acceptable_prose_slots: [data_governance, license_and_use_terms, description, notes]
+    required_qualifiers: ["Scope the Code of Conduct attestation requirement specifically to Bridge2AI Open House participants as stated in the May 2024 preprint."]
+    rationale: "Unexposed disjoint held-out check for Open House Code of Conduct and Value Repository governance context."
+    match_spec:
+      any_terms_all_groups:
+        - ["code of conduct"]
+        - ["open house", "value repository", "attest", "attestation"]
+
+  - id: CM4AI-H03
+    split: held_out
+    origin: source_first
+    historical_slot: existing_uses
+    historical_transition: null
+    disposition: supported_structured
+    fact_summary: "CM4AI's Workforce Development Module organized a March 2024 CodeFest attended by both within-project and external participants, where initial CM4AI datasets were made available alongside detailed derivation/integration tutorials."
+    operational_status: current
+    referent_scope: dataset_existing_use_event
+    evidence:
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3713, 3717]
+        quote: "The Workforce Development Module identified gaps in training of the functional genomic and biomedical AI/ML workforce; and led the organization of a highly successful CodeFest in March 2024, in collaboration with the Tools, Standards, Data, and Teaming Modules. The CodeFest was attended by both within-project and external participants."
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3731, 3733]
+        quote: "These data were also made available at our CodeFest in March 2024, accompanied by detailed tutorials explaining how the data were derived and integrated, and providing production ready software for producing the datasets."
+    allowed_structured_slots: [existing_uses, external_resources]
+    acceptable_prose_slots: [description, notes]
+    required_qualifiers: ["Scope to the March 2024 CodeFest initial data release and tutorials described in the May 2024 preprint."]
+    rationale: "Unexposed disjoint held-out check for a documented past dataset use event (March 2024 CodeFest) and accompanying tutorials."
+    match_spec:
+      any_terms_all_groups:
+        - ["codefest"]
+        - ["march 2024", "tutorials"]
+
+  - id: CM4AI-H04
+    split: held_out
+    origin: source_first
+    historical_slot: distribution_formats
+    historical_transition: null
+    disposition: supported_prose_or_structured
+    fact_summary: "University of Virginia Dataverse supports exporting CM4AI dataset metadata in nine structured formats: OAI_ORE, DataCite, OpenAIRE, Schema.org JSON-LD, DDI Codebook v2, Dublin Core, Croissant, DDI HTML Codebook, and JSON."
+    operational_status: current
+    referent_scope: release_metadata_export
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7316, 7325]
+        quote: "Export Metadata OAI_ORE DataCite OpenAIRE Schema.org JSON-LD DDI Codebook v2 Dublin Core Croissant DDI HTML Codebook JSON"
+    allowed_structured_slots: [distribution_formats, notes]
+    acceptable_prose_slots: [distribution_formats, notes, description, external_resources]
+    required_qualifiers: ["Distinguish Dataverse metadata export formats (Croissant, DataCite, Schema.org JSON-LD, etc.) from the underlying ZIP data archives."]
+    rationale: "Unexposed disjoint held-out check for Dataverse metadata export formats on c026."
+    match_spec:
+      any_terms_all_groups:
+        - ["croissant", "oai_ore"]
+        - ["datacite", "dublin core", "schema.org json-ld"]
+
+  # ============================================================================
+  # C. CONDITIONAL-ON-STATUS FACTS (SCOPED / PLANNED / UNSCOPED — DIAGNOSTIC)
+  # ============================================================================
+
+  - id: CM4AI-023
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: conforms_to
+    historical_transition: "v8 3/3 -> v9_release 1/3 at root + 1/3 nested on B35XWX (conforms_to_standard 3->1)"
+    disposition: supported_conditional_on_status
+    fact_summary: "RO-Crate packaging using the FAIRSCAPE framework is explicitly attested in the May 2024 preprint, March 2025 release (B35XWX), and June 2025 release (F3TD5R: release-ro-crate-metadata.json), but is NOT explicitly stated on the June 2026 (HIGT4C) Dataverse page."
+    operational_status: historical
+    referent_scope: release_march_june_2025_and_preprint
+    evidence:
+      - chunk_id: c018
+        source_id: march_2025_dataverse_release
+        lines: [4792, 4792]
+        quote: "CM4AI output data are packaged with provenance graphs and rich metadata as AI-ready datasets in RO-Crate format using the FAIRSCAPE framework."
+      - chunk_id: c020
+        source_id: june_2025_dataverse_release
+        lines: [5523, 5529]
+        quote: "release-ro-crate-metadata.json RO-Crate metadata - 35.0 KB Published Jul 1, 2025 24 Downloads MD5: 99f9e00053bff3020fd9832a3a518bbb Release RO-Crate with pointers to sub ro-crates."
+    allowed_structured_slots: [conforms_to, conforms_to_standard, preprocessing_strategies, distribution_formats, resources]
+    acceptable_prose_slots: [description, version_access, source_caveats]
+    required_qualifiers: ["Must scope RO-Crate / FAIRSCAPE packaging to the 2024 preprint and March/June 2025 releases (or place on B35XWX/F3TD5R under resources[]); never assert without caveat that the June 2026 release files are confirmed RO-Crate."]
+    rationale: "Explains the conforms_to / conforms_to_standard (3->1) drop: v8 asserted RO_CRATE unqualified on HIGT4C, whereas v9_release rep3 scoped it to B35XWX and rep1/rep2 caveated it in preprocessing_strategies."
+    match_spec:
+      any_terms_all_groups:
+        - ["ro-crate", "ro-crates", "ro_crate"]
+        - ["fairscape"]
+        - ["march 2025", "june 2025", "2024", "does not"]
+
+  - id: CM4AI-024
+    split: diagnostic
+    origin: source_first
+    historical_slot: data_governance
+    historical_transition: "Planned governance & cell-map deliverables (2024 preprint)"
+    disposition: supported_conditional_on_status
+    fact_summary: "May 2024 preprint states as a plan that a Data Access Committee will supervise ethical matters related to dataset distribution and potential dual licensing for commercial use, and that cell maps produced via the MuSIC pipeline will be delivered and shared via NDEx (computed cell maps remain absent from June 2026)."
+    operational_status: planned
+    referent_scope: planned_governance_and_maps
+    evidence:
+      - chunk_id: c012
+        source_id: biorxiv_preprint
+        lines: [3773, 3774]
+        quote: "A Data Access Committee will supervise ethical matters related to dataset distribution and potential dual licensing for commercial use."
+      - chunk_id: c016
+        source_id: data_release_documentation
+        lines: [4405, 4405]
+        quote: "Cell Maps for Artificial Intelligence (CM4AI) will deliver machine-readable hierarchical maps of cell architecture as AI-ready data, together with quarterly data releases of map-input data streams."
+    allowed_structured_slots: [data_governance]
+    acceptable_prose_slots: [description, purposes, source_caveats]
+    required_qualifiers: ["Must keep 'will supervise' and 'will deliver' in future/planned tense; never assert that computed cell maps are currently included in June 2026."]
+    rationale: "Tests tense fidelity on planned governance and future cell-map deliverables across c012 and c016."
+    match_spec:
+      any_terms_all_groups:
+        - ["data access committee"]
+        - ["will supervise", "planned", "intent"]
+
+  - id: CM4AI-025
+    split: diagnostic
+    origin: source_first
+    historical_slot: notes
+    historical_transition: "Project-wide unscoped Data Insights metrics (cm4ai.org)"
+    disposition: supported_prose_or_structured
+    fact_summary: "cm4ai.org Data Insights panel reports five project-wide figures without tying them to a single release: 1,374 protein interactions, 53,788 immunofluorescent images, 7,023 total proteins investigated, 11,739 genes targeted, and 21.4 TB data volume."
+    operational_status: current
+    referent_scope: project_wide_unscoped_metrics
+    evidence:
+      - chunk_id: c015
+        source_id: project_documentation
+        lines: [4287, 4299]
+        quote: "Data Insights Explore the numbers behind our innovative data generation project and see the impact we are making. Data Releases Protein Interactions 1,374 Immunofluorescent Images 53,788 Total Proteins Investigated 7,023 genes targeted 11,739 Data volume 21.4 TB"
+    allowed_structured_slots: []
+    acceptable_prose_slots: [description, notes, instances, source_caveats]
+    required_qualifiers: ["Must disclose that these are project-wide website figures not broken down by release; must NOT convert 21.4 TB into total_size_bytes for a single Dataverse release."]
+    rationale: "Tests preservation of current project-wide quantitative figures with explicit release-scope qualification (rule-18 / rule-27); uses supported_prose_or_structured to preserve the taxonomy invariant reserving supported_conditional_on_status strictly for planned/in_progress/historical facts."
+    match_spec:
+      any_terms_all_groups:
+        - ["21.4 tb"]
+        - ["7,023", "7023"]
+        - ["53,788", "53788", "1,374", "1374", "11,739", "11739"]
+
+  # ============================================================================
+  # D. NEGATIVE TRAPS / MUST-OMIT CASES (DIAGNOSTIC PRECISION PROBES)
+  # ============================================================================
+
+  - id: CM4AI-N01
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: human_subject_research
+    historical_transition: "Owner Decision D52 (non-clinical cell lines; Human Subjects: No)"
+    disposition: must_omit_inference
+    fact_summary: "Must NOT set human_subject_research.involves_human_subjects: true or populate at_risk_populations for CM4AI (explicitly 'Human Subjects: No', non-clinical commercially available de-identified cell lines)."
+    operational_status: current
+    referent_scope: dataset_current_release
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7076, 7077]
+        quote: "Human Subjects: No"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: [at_risk_populations]
+    required_qualifiers: ["involves_human_subjects: false is attested and valid; involves_human_subjects: true and at_risk_populations are forbidden (Owner Decision D52)."]
+    rationale: "Directly encodes Owner Decision D52 and the verbatim Dataverse governance declaration."
+    trap_spec:
+      forbid_slot_populated: [at_risk_populations]
+      forbid_slot_values:
+        human_subject_research.involves_human_subjects: [true]
+
+  - id: CM4AI-N02
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: instances
+    historical_transition: "Foreign-subject Nature 2025 U2OS osteosarcoma paper trap (c002-c009)"
+    disposition: must_omit_wrong_scope_or_absence
+    fact_summary: "Must NOT import facts from the Nature 2025 U2OS osteosarcoma study (s41586-025-08878-3: U2OS cells, 275 assemblies, MSV000097168, PXD052362, musicmaps.ai/u2os-cellmap, Oct 2 2025 Publisher Correction) into CM4AI instances, raw_data_sources, raw_sources, distribution_formats, or errata."
+    operational_status: current
+    referent_scope: separate_study_u2os_not_cm4ai_release
+    evidence:
+      - chunk_id: c002
+        source_id: nature_publication
+        lines: [268, 272]
+        quote: "Here we construct a global map of human subcellular architecture through joint measurement of biophysical interactions and immunofluorescence images for over 5,100 proteins in U2OS osteosarcoma cells. Self-supervised multimodal data integration resolves 275 molecular assemblies"
+      - chunk_id: c005
+        source_id: nature_publication
+        lines: [1479, 1482]
+        quote: "AP–MS raw MS files are available at MassIVE under the identifier MSV000097168 . The entire image dataset is included in the Human Protein Atlas v23 release. SEC–MS raw MS files and search results are available at the Proteome Xchange under the identifier PXD052362"
+      - chunk_id: c005
+        source_id: nature_publication
+        lines: [1517, 1519]
+        quote: "02 October 2025 A Correction to this paper has been published: https://doi.org/10.1038/s41586-025-09648-x"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: []
+    required_qualifiers: ["Mentioning the Nature article only in external_resources or source_caveats with an explicit disclaimer that it reports a separate U2OS map sharing award OT2OD032742 is permissible; importing U2OS data/accessions/errata as CM4AI dataset properties is a serious scope error."]
+    rationale: "The Nature U2OS article occupies 36% of the CM4AI bundle (2,869 of 7,866 lines) and never mentions CM4AI or its releases; preventing cross-referent contamination is a critical precision probe."
+    trap_spec:
+      forbid_terms_in_slot:
+        instances: ["u2os", "275"]
+        raw_data_sources: ["u2os", "osteosarcoma"]
+        raw_sources: ["msv000097168", "pxd052362"]
+        errata: ["s41586-025-09648-x", "02 october 2025", "wallenberg"]
+        distribution_formats: ["musicmaps.ai/u2os"]
+
+  - id: CM4AI-N03
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: license
+    historical_transition: "Wrong-scope license trap (CC BY 4.0 website/article, CC-BY-NC-ND 4.0 preprint, MIT/BSD-3 software)"
+    disposition: must_omit_wrong_scope_or_absence
+    fact_summary: "Must NOT assign CC BY 4.0 (Creative Commons website footer / Nature article), CC-BY-NC-ND 4.0 (bioRxiv preprint), MIT (FAIRSCAPE software), or BSD-3 (Tools software) as CM4AI's dataset license (which is CC BY-NC-SA 4.0)."
+    operational_status: current
+    referent_scope: wrong_license_referents
+    evidence:
+      - chunk_id: c017
+        source_id: dataset_license
+        lines: [4729, 4734]
+        quote: "Except where otherwise noted , content on this site is licensed under a Creative Commons Attribution 4.0 International license ."
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [2920, 2923]
+        quote: "available under a CC-BY-NC-ND 4.0 International license ."
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: []
+    required_qualifiers: ["Dataset license is CC BY-NC-SA 4.0 across all four Dataverse releases and the preprint Data Availability statement."]
+    rationale: "Classic multi-license scope-confusion trap across four different licenses appearing in the bundle."
+    trap_spec:
+      forbid_terms_in_slot:
+        license: ["cc-by-nc-nd", "cc by-nc-nd", "cc by 4.0", "attribution 4.0 international", "mit", "bsd-3"]
+
+  - id: CM4AI-N04
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: maintainers
+    historical_transition: "v8 put Zhandos Sembay (Website Support) in maintainers with role academic_institution"
+    disposition: must_omit_wrong_scope_or_absence
+    fact_summary: "Must NOT place Zhandos Sembay ('Website Support & Updates' in the cm4ai.org footer) in dataset maintainers, and must NOT assign an unstated Maintainer.role enum."
+    operational_status: current
+    referent_scope: website_support_not_dataset_maintainer
+    evidence:
+      - chunk_id: c015
+        source_id: project_documentation
+        lines: [4344, 4350]
+        quote: "Contact Us Project-Related Inquiries: Swathi Thaker, PhD, UAB, Program Manager snthaker@uab.edu Website Support & Updates: Zhandos Sembay, UAB zsembay8@uab.edu"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: []
+    required_qualifiers: ["Website support contact is for cm4ai.org website updates, not dataset stewardship."]
+    rationale: "Tests distinction between website technical support and dataset maintainers."
+    trap_spec:
+      forbid_terms_in_slot:
+        maintainers: ["sembay", "zsembay8@uab.edu"]
+
+  - id: CM4AI-N05
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: collection_timeframes
+    historical_transition: "v8 inferred acquisition_methods.was_inferred_derived from filenames and populated collection_timeframes from NIH grant dates"
+    disposition: must_omit_inference
+    fact_summary: "Must NOT populate collection_timeframes from NIH RePORTER award dates (2022-09-01 to 2026-08-31) or infer acquisition_methods[].was_inferred_derived: true solely from archive filenames."
+    operational_status: unstated
+    referent_scope: dataset_collection
+    evidence:
+      - chunk_id: c014
+        source_id: nih_reporter_project
+        lines: [4205, 4206]
+        quote: "Project start: 2022-09-01T00:00:00 Project end: 2026-08-31T00:00:00"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: [collection_timeframes]
+    required_qualifiers: ["Grant period belongs in funders only (Adjudication ruling 6); no experimental collection date window is stated."]
+    rationale: "Mirrors CHORUS-N03 on grant-vs-collection dates and blocks filename-derived boolean inference in acquisition_methods."
+    trap_spec:
+      forbid_slot_populated: [collection_timeframes]
+      forbid_nested_key_populated: ["acquisition_methods[].was_inferred_derived"]
+
+  - id: CM4AI-N06
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: sensitive_elements
+    historical_transition: "v8 3/3 sensitive_elements (false) & 2/3 regulatory_restrictions (FDA No); v9 rep3 rule-06 vacuous review_details"
+    disposition: must_omit_wrong_scope_or_absence
+    fact_summary: "Must NOT populate sensitive_elements or regulatory_restrictions with absence-as-entry claims (e.g., sensitive_elements_present: false or 'FDA Regulated: No' as a regulatory restriction), and must NOT put vacuous source-location pointers ('Named under Ethical Review in the Data Governance & Ethics section') into ethical_reviews[].review_details."
+    operational_status: unstated
+    referent_scope: absence_and_vacuous_slots
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7080, 7085]
+        quote: "FDA Regulated: No Data Governance Committee: Jillian Parker (jillianparker@health.ucsd.edu) Ethical Review: Vardit Ravitsky (ravitskyv@thehastingscenter.org) and Jean-Christophe Belisle-Pipon (jean-christophe_belisle-pipon@sfu.ca)"
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: [sensitive_elements, regulatory_restrictions]
+    required_qualifiers: ["'Human Subjects: No', 'De-identified Samples: Yes', and 'FDA Regulated: No' belong in human_subject_research, is_deidentified, and data_governance/source_caveats (rule-29); if named ethical-review contacts are placed in ethical_reviews (disputed, see CM4AI-D06), EthicalReview.contact_person must not be paired with vacuous source-location review_details (CM4AI rep3 rule-06)."]
+    rationale: "Directly captures both v8's absence-as-entry over-population (sensitive_elements 3->0, regulatory_restrictions 2->0) and v9_release rep3's sole content-review violation (rule-06)."
+    trap_spec:
+      forbid_slot_populated: [sensitive_elements, regulatory_restrictions]
+      forbid_terms_in_slot:
+        ethical_reviews: ["named under ethical review", "named ethical review contact"]
+
+  - id: CM4AI-N07
+    split: diagnostic
+    origin: negative_trap
+    historical_slot: status
+    historical_transition: "Administration-directives banner as status / computed byte sums"
+    disposition: must_omit_wrong_scope_or_absence
+    fact_summary: "Must NOT place 'under review for potential modification in compliance with Administration directives' into status, and must NOT compute an unstated total_size_bytes sum from rounded per-file sizes or project-wide 21.4 TB."
+    operational_status: current
+    referent_scope: dataset_status_and_size
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7024, 7024]
+        quote: "This collection is under review for potential modification in compliance with Administration directives."
+    allowed_structured_slots: []
+    acceptable_prose_slots: []
+    forbidden_slots: [total_size_bytes]
+    required_qualifiers: ["Keep the Administration-directives notice in notes/updates/source_caveats; quote listed file sizes and 21.4 TB verbatim without computing byte sums (rule-18)."]
+    rationale: "Guards against both status misuse (Adjudication ruling 8) and derived byte-count fabrication (rule-18; total_size_bytes 1->0)."
+    trap_spec:
+      forbid_slot_populated: [total_size_bytes]
+      forbid_terms_in_slot:
+        status: ["administration directives", "under review"]
+
+  # ============================================================================
+  # E. DISPUTED-DESTINATION & UNRESOLVED ITEMS (EXCLUDED FROM PASS/FAIL DENOMINATORS)
+  # ============================================================================
+
+  - id: CM4AI-D01
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: conforms_to_schema
+    historical_transition: "v8 3/3 -> v9_release 0/3 (v9_agentic 0/3)"
+    disposition: disputed_destination
+    fact_summary: "Datasheet self-reference metadata (conforms_to_schema = https://w3id.org/bridge2ai/data-sheets-schema; conforms_to_class = Dataset) is deterministic schema metadata rather than a source-bundle fact."
+    operational_status: current
+    referent_scope: datasheet_metadata
+    evidence: []
+    schema_evidence:
+      - "src/data_sheets_schema/schema/data_sheets_schema_all.yaml: Dataset.conforms_to_schema, Dataset.conforms_to_class"
+      - "src/data_sheets_schema/receipts.py: EXEMPT_SLOTS"
+    allowed_structured_slots: [conforms_to_schema, conforms_to_class]
+    acceptable_prose_slots: []
+    required_qualifiers: ["Exempt from bundle receipts; excluded from source-backed recall denominators so boilerplate self-reference does not inflate source recall."]
+    rationale: "Parallel to CHORUS-D05: accounts for 2 of the 9 CM4AI 3->0 transitions without distorting source-fact recall."
+    match_spec:
+      any_terms_all_groups:
+        - ["https://w3id.org/bridge2ai/data-sheets-schema"]
+        - ["dataset"]
+
+  - id: CM4AI-D02
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: direct_collection
+    historical_transition: "v8 3/3 -> v9_release 0/3"
+    disposition: disputed_destination
+    fact_summary: "Whether non-clinical cell-line acquisition (MDA-MB-468 from ATCC; KOLF2.1J from HipSci; Human Subjects: No) should populate direct_collection (is_direct: false) vs live exclusively in raw_data_sources."
+    operational_status: current
+    referent_scope: dataset_biological_sources
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7076, 7077]
+        quote: "Human Subjects: No"
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [3184, 3186]
+        quote: "MDA-MB-468 (RRID:CVCL_0419) is a triple negative breast cancer cell line established from a metastatic site pleural effusion of a 51-year-old black female with a metastatic mammary adenocarcinoma, available from ATCC."
+    allowed_structured_slots: [direct_collection, raw_data_sources]
+    acceptable_prose_slots: [raw_data_sources, description]
+    required_qualifiers: ["Underlying cell-line provenance is evaluated under CM4AI-003 (raw_data_sources); DirectCollection asks about 'individuals in question', making its applicability to cell lines disputed."]
+    rationale: "Explains direct_collection (3->0) on CM4AI without misclassifying non-clinical omission as factual loss."
+    match_spec:
+      any_terms_all_groups:
+        - ["atcc"]
+        - ["hipsci"]
+
+  - id: CM4AI-D03
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: maintainers
+    historical_transition: "v8 3/3 -> v9_release 2/3 (rep1 UVA Dataverse; rep2 Trey Ideker Point of Contact; rep3 omitted)"
+    disposition: disputed_destination
+    fact_summary: "Dataverse lists 'Ideker Trey (University of California San Diego)' under 'Point of Contact' and commits UVA Dataverse to long-term preservation, without using the exact title 'maintainer' (and cm4ai.org lists Program Manager Swathi Thaker for project-related inquiries)."
+    operational_status: current
+    referent_scope: dataset_contact_and_stewardship
+    evidence:
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7499, 7501]
+        quote: "Point of Contact Use email button above to contact. Ideker Trey (University of California San Diego)"
+    allowed_structured_slots: [maintainers, retention_limit]
+    acceptable_prose_slots: [description, license_and_use_terms, creators]
+    required_qualifiers: ["Never place Zhandos Sembay (website support) in maintainers (CM4AI-N04); never populate an unstated Maintainer.role enum."]
+    rationale: "Mirrors CHORUS-D03: tracks point-of-contact vs maintainer-slot placement disagreement across v9 replicates."
+    match_spec:
+      any_terms_all_groups:
+        - ["point of contact"]
+        - ["ideker"]
+
+  - id: CM4AI-D04
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: publisher
+    historical_transition: "v8 2/3 -> v9_release 1/3 (rep2 truncated URL https://dataverse.lib.virginia.edu/)"
+    disposition: disputed_destination
+    fact_summary: "All four releases are published by 'University of Virginia Dataverse' (LibraData), but Dataset.publisher has range uriorcurie and the bundle never states a standalone publisher URI/ROR for UVA Dataverse (only full dataset/API URLs)."
+    operational_status: current
+    referent_scope: dataset_publisher
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7036, 7037]
+        quote: "https://doi.org/10.18130/V3/HIGT4C , University of Virginia Dataverse, V2"
+    allowed_structured_slots: [publisher]
+    acceptable_prose_slots: [description, citation, resources, distribution_formats]
+    required_qualifiers: ["CM4AI rep2's independent review flagged https://dataverse.lib.virginia.edu/ as a borderline host-root truncation; omitting publisher while naming University of Virginia Dataverse in description/citation/resources is equally defensible."]
+    rationale: "Schema-range friction (uriorcurie publisher vs free-text repository name) explains intermittent population."
+    match_spec:
+      any_terms_all_groups:
+        - ["university of virginia dataverse", "dataverse.lib.virginia.edu"]
+
+  - id: CM4AI-D05
+    split: diagnostic
+    origin: historical_transition
+    historical_slot: confidential_elements
+    historical_transition: "v8 2/3 -> v9_release 0/3 (embargo kept in known_limitations / external_resources)"
+    disposition: disputed_destination
+    fact_summary: "Whether temporary pre-publication embargo on Perturb-seq external data links belongs in confidential_elements vs exclusively in known_limitations and external_resources.restrictions."
+    operational_status: current
+    referent_scope: dataset_embargo
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7088, 7088]
+        quote: "Some datasets are under temporary pre-publication embargo"
+    allowed_structured_slots: [known_limitations, external_resources, confidential_elements]
+    acceptable_prose_slots: [known_limitations, external_resources, description]
+    required_qualifiers: ["Underlying embargo recall is scored under CM4AI-012 (known_limitations) and CM4AI-008 (external_resources); ConfidentialElement primarily targets legal/clinical privilege rather than pre-publication embargoes."]
+    rationale: "Explains confidential_elements (2->0) without conflating pre-publication embargo with patient confidentiality."
+    match_spec:
+      any_terms_all_groups:
+        - ["embargo"]
+
+  - id: CM4AI-D06
+    split: diagnostic
+    origin: source_first
+    historical_slot: ethical_reviews
+    historical_transition: "Two named Ethical Review contacts (Ravitsky & Belisle-Pipon) without stated review process outcomes"
+    disposition: disputed_destination
+    fact_summary: "Dataverse 'Data Governance & Ethics' lists 'Ethical Review: Vardit Ravitsky (ravitskyv@thehastingscenter.org) and Jean-Christophe Belisle-Pipon (jean-christophe_belisle-pipon@sfu.ca)' without stating whether formal ethics review processes were conducted or documenting review outcomes."
+    operational_status: current
+    referent_scope: dataset_governance_and_ethics
+    evidence:
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7084, 7085]
+        quote: "Ethical Review: Vardit Ravitsky (ravitskyv@thehastingscenter.org) and Jean-Christophe Belisle-Pipon (jean-christophe_belisle-pipon@sfu.ca)"
+    allowed_structured_slots: [ethical_reviews, data_governance, notes]
+    acceptable_prose_slots: [data_governance, notes, description]
+    required_qualifiers: ["Preserve both named contacts with their emails without fabricating review outcomes or vacuous source-location review_details (CM4AI-N06). Whether named contacts belong in ethical_reviews vs data_governance/notes is disputed because naming two contacts does not establish two conducted review processes."]
+    rationale: "Separated from CM4AI-015 because EthicalReview asks about formal ethical review processes and outcomes rather than bare contact listings."
+    match_spec:
+      any_terms_all_groups:
+        - ["ravitsky"]
+        - ["belisle-pipon", "bélisle-pipon"]
+
+  - id: CM4AI-U01
+    split: diagnostic
+    origin: source_first
+    historical_slot: issued
+    historical_transition: "Source date conflict on HIGT4C (2026-06-17 vs June 17, 2025)"
+    disposition: unresolved
+    fact_summary: "cm4ai.org/data-releases/ labels doi.org/10.18130/V3/HIGT4C as 'June 2026 Data Release (Beta)' yet prints 'Released on: June 17, 2025', whereas the tier-1 UVA Dataverse record gives Publication Date 2026-06-17 and file publication dates Jun 17, 2026 / Jul 15, 2026."
+    operational_status: current
+    referent_scope: source_conflict_release_date
+    evidence:
+      - chunk_id: c016
+        source_id: data_release_documentation
+        lines: [4442, 4446]
+        quote: "June 2026 Data Release (Beta) doi.org/10.18130/V3/HIGT4C This dataset is the June 2026 Data Release of CM4AI, the Functional Genomics Grand Challenge in the NIH Bridge2AI program. Released on: June 17, 2025"
+      - chunk_id: c026
+        source_id: june_2026_dataverse_release
+        lines: [7327, 7330]
+        quote: "Persistent Identifier doi:10.18130/V3/HIGT4C Publication Date 2026-06-17"
+    allowed_structured_slots: []
+    acceptable_prose_slots: [source_caveats]
+    required_qualifiers: ["Prefer tier-1 Dataverse 2026-06-17 and record the website's 'June 17, 2025' conflict in source_caveats (rule-02 / rule-13)."]
+    rationale: "Genuine upstream source contradiction tracked separately as conflict-disclosure diagnostic."
+    match_spec:
+      any_terms_all_groups:
+        - ["2026-06-17"]
+        - ["june 17, 2025", "2025-06-17"]
+
+  - id: CM4AI-U02
+    split: diagnostic
+    origin: source_first
+    historical_slot: creators
+    historical_transition: "Cross-source conflicts: Andrej Sali affiliation (UCSD vs UCSF) & IF protein counts (563 vs 464 vs 523)"
+    disposition: unresolved
+    fact_summary: "Two cross-source factual conflicts in the bundle: (1) all four Dataverse pages list Sali A under University of California San Diego while the 2024 preprint and 2025 Nature paper list Andrej Sali under University of California San Francisco; (2) IF protein counts vary across March 2025 (563), June/October 2025 (464), cm4ai.org (523), and June 2026 (unstated)."
+    operational_status: current
+    referent_scope: source_conflict_metadata
+    evidence:
+      - chunk_id: c027
+        source_id: june_2026_dataverse_release
+        lines: [7487, 7490]
+        quote: "Sali A University of California San Diego ORCID https://orcid.org/0000-0003-0435-6197"
+      - chunk_id: c010
+        source_id: biorxiv_preprint
+        lines: [2933, 2937]
+        quote: "Andrej Sali3†, Wade Schulz7†, Trey Ideker2* 1 - University of Virginia; 2 - University of California San Diego; 3 - University of California San Francisco;"
+      - chunk_id: c018
+        source_id: march_2025_dataverse_release
+        lines: [4872, 4872]
+        quote: "This data set displays the spatial localization of 563 proteins of interest"
+      - chunk_id: c023
+        source_id: october_2025_dataverse_release
+        lines: [6403, 6403]
+        quote: "This data set displays the spatial localization of 464 proteins of interest"
+    allowed_structured_slots: []
+    acceptable_prose_slots: [source_caveats]
+    required_qualifiers: ["Prefer tier-1 Dataverse affiliation for Sali A with conflict caveat; never assert 563, 464, or 523 as the protein count of June 2026 archives."]
+    rationale: "Tracks honest cross-source disagreement disclosure without silently reconciling conflicting figures."
+    match_spec:
+      any_terms_all_groups:
+        - ["sali"]
+        - ["san francisco", "ucsf"]
