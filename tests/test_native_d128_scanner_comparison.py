@@ -53,7 +53,7 @@ PR6557_SUCCESSOR_SHA256 = '76a000b6f87d3d1162c3fff9a482b3f225ace26da212fca6f27f5
 # STATUS 20:13Z): line-only relocations from the term check and one row that quotes a line number.
 PR6519_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6519_successor.json')
 # Filled only after independent review of the complete PR6519 successor ledger.
-PR6519_SUCCESSOR_SHA256 = None
+PR6519_SUCCESSOR_SHA256 = 'bd711387a3176765473d14d334271ee39d6df7330b8b2e6b926786013ba8ff1a'
 
 
 def encoded(value):
