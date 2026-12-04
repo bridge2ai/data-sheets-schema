@@ -29,6 +29,8 @@ TERMS = [
     ("data_substrate", "EDAM:data_0007", "invalid"),
     ("data_substrate", "EDAM:format_3752", "valid"),
     ("data_substrate", "mediatypes:text/csv", "valid"),
+    ("data_substrate", "mediatypes:application/A2L", "valid"),
+    ("data_substrate", "mediatypes:application/a2l", "valid"),
     ("data_substrate", "mediatypes:application/javascript", "invalid"),
 ]
 

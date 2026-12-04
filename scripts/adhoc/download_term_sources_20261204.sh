@@ -13,16 +13,19 @@ LOG="$OUT/logs/downloads.tsv"
 FAILED=0
 
 fetch() {
-  local name=$1 url=$2 file=$3 started code final size sha modified
+  local name=$1 url=$2 file=$3 started status code final size sha modified
   [ -s "$OUT/raw/$file" ] && { echo "$name: already present"; return; }
   started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   curl -sSL --retry 3 --retry-delay 10 --connect-timeout 30 --max-time 3600 \
     -A "Mozilla/5.0 (compatible; document-fetch)" \
     -D "$OUT/logs/$name.headers" -o "$OUT/raw/$file.part" \
-    -w '%{http_code} %{url_effective} %{size_download}\n' "$url" > "$OUT/logs/$name.meta" || true
+    -w '%{http_code} %{url_effective} %{size_download}\n' "$url" > "$OUT/logs/$name.meta"
+  status=$?
   read -r code final size < "$OUT/logs/$name.meta"
   final=${final%%\?*}   # a redirect can end at a signed, short-lived link: keep no query string
-  if [ "$code" != 200 ]; then echo "$name: FAILED (HTTP $code)"; FAILED=1; return; fi
+  if [ "$status" != 0 ] || [ "$code" != 200 ]; then
+    echo "$name: FAILED (curl $status, HTTP $code)"; FAILED=1; return
+  fi
   mv "$OUT/raw/$file.part" "$OUT/raw/$file"
   sha=$(shasum -a 256 "$OUT/raw/$file" | cut -d' ' -f1)
   modified=$(grep -i '^last-modified:' "$OUT/logs/$name.headers" | tail -n 1 | cut -d' ' -f2- | tr -d '\r')

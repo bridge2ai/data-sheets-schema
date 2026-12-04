@@ -18,20 +18,21 @@ Each dated folder is one frozen set:
 | NCI Thesaurus | 26.11e | 213,992 | 5,646 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | EDAM Data | 1.25-20260626T1230Z | 1,496 | 546 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | EDAM Format | 1.25-20260626T1230Z | 751 | 118 | as EDAM Data |
-| IANA media types | 2026-12-02 | 2,394 | 32 | [CC0 1.0](https://www.iana.org/help/licensing-terms) |
+| IANA media types | 2026-12-02 | 2,394 (2,617 spellings) | 32 | [CC0 1.0](https://www.iana.org/help/licensing-terms) |
 
-Only identifiers are kept; no names or definitions. The MeSH data come from the U.S. National Library of Medicine (MeSH 2026), which has not endorsed this project.
+Only identifiers are kept; no names or definitions. Media types ignore case, so each is listed as registered and in lower case. The MeSH data come from the U.S. National Library of Medicine (MeSH 2026), which has not endorsed this project.
 
 Check that a set still covers the schema before a run selects it:
 
 ```bash
 d4d terms preflight --profile bridge2ai \
   --policy data/term_authorities/2026-12-04/policy-bridge2ai.json \
-  --policy-sha256 0382fdc0b079ecf8940f4b52641e6bd36b115a9b0b9fb664128fa4e90192ce1f
+  --policy-sha256 c4228bc0964112d44c5d3f711388aa8476a1ab58b55af376a5bc0d902b82aa4b
 ```
 
 ## Limits
 
+- A term is matched only in the identifier forms the schema declares. Another address for the same term, such as a MeSH browser page, is refused.
 - A list is as old as its release. A term published later reads as unknown, so build a new set before a new series of datasheets.
 - MeSH: supplementary records added after 9 January 2026 are missing. The yearly release leaves retired records out, so they read as unknown, not as retired.
 - NCI Thesaurus: concepts the publisher marks obsolete but not retired (3,179) stay valid.

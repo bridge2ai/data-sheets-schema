@@ -102,10 +102,10 @@
     },
     "iana-media-types": {
       "file": "media-types.xml",
-      "identifiers": 2394,
-      "index_sha256": "dee419f04f14d4339315161e7f6a4f0255893be5c9b59f981fcfd476303e525a",
+      "identifiers": 2617,
+      "index_sha256": "6fd9e414a43a1c4510d1159eebeda5dbdd3c3a817c8cd6638ba0f53b99d1b479",
       "obsolete": 32,
-      "rule": "Every registered media type, as its registry and registered name; obsolete when the registry says so beside the name.",
+      "rule": "Every registered media type, as its registry and registered name, and again in lower case, because media types ignore case. Obsolete when the registry says so beside the name.",
       "version": "2026-12-02"
     },
     "mesh": {
@@ -134,8 +134,8 @@
   },
   "kind": "d4d_term_authority_receipt",
   "policy_sha256": {
-    "bridge2ai": "0382fdc0b079ecf8940f4b52641e6bd36b115a9b0b9fb664128fa4e90192ce1f",
-    "neutral": "9dcbc39fb1fec8bc8323aa0bc61ba6f883fad34cd0eb61a0730dca25cc5eac0b"
+    "bridge2ai": "c4228bc0964112d44c5d3f711388aa8476a1ab58b55af376a5bc0d902b82aa4b",
+    "neutral": "2f3aea5c0b9a6f1a5bb06721f0273c85d90b31d96c7d5c4fb921984b673a9fe9"
   },
   "version": 1
 }

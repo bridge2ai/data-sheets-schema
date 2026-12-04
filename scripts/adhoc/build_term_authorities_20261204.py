@@ -50,8 +50,8 @@ OWL_RULE = ("Every class declared at the top level of the release in the source'
 MESH_RULE = ("Every descriptor, qualifier and supplementary concept record. Concepts, terms, tree "
              "numbers and descriptor-qualifier pairs are parts of a record and are left out. The "
              "yearly release leaves retired records out, so none is marked obsolete.")
-IANA_RULE = ("Every registered media type, as its registry and registered name; obsolete when the "
-             "registry says so beside the name.")
+IANA_RULE = ("Every registered media type, as its registry and registered name, and again in lower "
+             "case, because media types ignore case. Obsolete when the registry says so beside the name.")
 # entry kinds of the MeSH release that are parts of a record, not records
 MESH_PARTS = {"Term", "Concept", "TreeNumber", "AllowedDescriptorQualifierPair",
               "DisallowedDescriptorQualifierPair"}
@@ -81,7 +81,7 @@ def open_release(path):
 
 def owl_release(path, ontology, namespace, form):
     """Return (version, version IRI, {identifier: obsolete}) of one ontology release."""
-    identities, versions, version_iris, classes = [], set(), set(), {}
+    identities, versions, version_iris, declared, retired = [], set(), set(), set(), set()
     with open_release(path) as stream:
         depth, root = 0, None
         for event, element in ET.iterparse(stream, events=("start", "end")):
@@ -97,21 +97,22 @@ def owl_release(path, ontology, namespace, form):
                 identities.append(about)
                 versions.update((child.text or "").strip() for child in element.findall(OWL + "versionInfo"))
                 version_iris.update(child.get(RDF + "resource") for child in element.findall(OWL + "versionIRI"))
-            kinds = {child.get(RDF + "resource") for child in element.findall(RDF + "type")}
-            if (element.tag == OWL + "Class" or OWL.strip("{}") + "Class" in kinds) and about \
-                    and about.startswith(namespace):
-                retired = any((child.text or "").strip().lower() in ("true", "1")
-                              for child in element.findall(OWL + "deprecated"))
-                local = about[len(namespace):]
-                classes[local] = classes.get(local, False) or retired
+            if about and about.startswith(namespace):
+                kinds = {child.get(RDF + "resource") for child in element.findall(RDF + "type")}
+                if element.tag == OWL + "Class" or OWL.strip("{}") + "Class" in kinds:
+                    declared.add(about[len(namespace):])
+                if any((child.text or "").strip().lower() in ("true", "1")
+                       for child in element.findall(OWL + "deprecated")):
+                    retired.add(about[len(namespace):])
             root.clear()
     if identities != [ontology]:
         refuse(f"{path.name} is not {ontology}: {identities}")
     if len(versions) != 1 or not all(versions):
         refuse(f"{path.name} does not state exactly one version: {sorted(versions)}")
-    odd = sorted(local for local in classes if not re.fullmatch(form, local))
+    odd = sorted(local for local in declared if not re.fullmatch(form, local))
     if odd:
         refuse(f"{path.name} has identifiers of another form: {odd[:10]}")
+    classes = {local: local in retired for local in declared}
     return versions.pop(), (version_iris.pop() if len(version_iris) == 1 else None), classes
 
 
@@ -157,16 +158,17 @@ def iana_release(path):
     root = ET.parse(path).getroot()
     if root.tag != IANA + "registry" or root.get("id") != "media-types":
         refuse(path.name + " is not the media type registry")
-    types = {}
+    types, seen = {}, set()
     for registry in root.findall(IANA + "registry"):
         for record in registry.findall(IANA + "record"):
             name, _, note = (record.findtext(IANA + "name") or "").strip().partition(" ")
             if not name or (note and not re.search("obsolete|deprecated", note, re.IGNORECASE)):
                 refuse(f"unexpected name in the {registry.get('id')} registry: {name} {note}")
             identifier = registry.get("id") + "/" + name
-            if identifier in types:
+            if identifier.lower() in seen:
                 refuse("media type registered twice: " + identifier)
-            types[identifier] = bool(note)
+            seen.add(identifier.lower())
+            types[identifier] = types[identifier.lower()] = bool(note)
     return (root.findtext(IANA + "updated") or "").strip(), types
 
 
