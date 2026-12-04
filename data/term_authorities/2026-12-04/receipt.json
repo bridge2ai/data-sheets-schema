@@ -1,0 +1,141 @@
+{
+  "files": [
+    {
+      "bytes": "622058",
+      "file": "media-types.xml",
+      "final_url": "https://www.iana.org/assignments/media-types/media-types.xml",
+      "http_status": "200",
+      "last_modified": "Wed, 02 Dec 2026 19:36:32 GMT",
+      "name": "iana-media-types",
+      "requested_url": "https://www.iana.org/assignments/media-types/media-types.xml",
+      "retrieved_at": "2026-12-04T20:49:08Z",
+      "sha256": "0ffbac08ad0a1658728c4d53c0824deef0252c5d2fb58c8c0f8fa1ef25dbef9a"
+    },
+    {
+      "bytes": "3413870",
+      "file": "EDAM.owl",
+      "final_url": "http://edamontology.org/EDAM.owl",
+      "http_status": "200",
+      "last_modified": "Tue, 07 Jul 2026 14:39:47 GMT",
+      "name": "edam",
+      "requested_url": "http://edamontology.org/EDAM.owl",
+      "retrieved_at": "2026-12-04T20:49:10Z",
+      "sha256": "a3ebbd7df78f845854c285389f5e788bb6a4852bb50cc6f7a991843dbc538158"
+    },
+    {
+      "bytes": "129926009",
+      "file": "go.owl",
+      "final_url": "https://current.geneontology.org/ontology/go.owl",
+      "http_status": "200",
+      "last_modified": "Sat, 08 Aug 2026 22:26:56 GMT",
+      "name": "go",
+      "requested_url": "http://purl.obolibrary.org/obo/go.owl",
+      "retrieved_at": "2026-12-04T20:49:25Z",
+      "sha256": "653ce47cd7b02304e67eb67c54d3be02ec5b0ba5e00eb7384dfa0da00f9682ec"
+    },
+    {
+      "bytes": "376112876",
+      "file": "efo.owl",
+      "final_url": "https://release-assets.githubusercontent.com/github-production-release-asset/93400523/ce4ea020-a920-429f-a2cd-4218499a386b",
+      "http_status": "200",
+      "last_modified": "Wed, 11 Nov 2026 16:38:08 GMT",
+      "name": "efo",
+      "requested_url": "http://www.ebi.ac.uk/efo/efo.owl",
+      "retrieved_at": "2026-12-04T20:49:52Z",
+      "sha256": "076f8a5dc8e6c76edfdca817e60320f7c148d5feb9eeb22362dcf4af58724c35"
+    },
+    {
+      "bytes": "120696702",
+      "file": "mesh2026.nt.gz",
+      "final_url": "https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/2026/mesh2026.nt.gz",
+      "http_status": "200",
+      "last_modified": "Fri, 09 Jan 2026 19:21:22 GMT",
+      "name": "mesh",
+      "requested_url": "https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/2026/mesh2026.nt.gz",
+      "retrieved_at": "2026-12-04T20:55:14Z",
+      "sha256": "6997c24530cfbc698690e3d85ba5436e5ee56708f7f77073cbf8f502f3de7c5e"
+    },
+    {
+      "bytes": "46012379",
+      "file": "Thesaurus_26.11e.OWL.zip",
+      "final_url": "https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/Thesaurus_26.11e.OWL.zip",
+      "http_status": "200",
+      "last_modified": "Wed, 02 Dec 2026 16:11:08 GMT",
+      "name": "ncit",
+      "requested_url": "https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/Thesaurus_26.11e.OWL.zip",
+      "retrieved_at": "2026-12-04T21:03:08Z",
+      "sha256": "65275553f4b060312519d02346ed5c1e2b2ab224cd0a6c414cbc9e4c696e544b"
+    }
+  ],
+  "indices": {
+    "edam-data": {
+      "file": "EDAM.owl",
+      "identifiers": 1496,
+      "index_sha256": "6ce1b481451ed2bb8f749f63129098d725fefb192a5d766726ad456f893220df",
+      "obsolete": 546,
+      "rule": "Every class declared at the top level of the release in the source's namespace; obsolete when the release marks the class owl:deprecated.",
+      "version": "1.25-20260626T1230Z"
+    },
+    "edam-format": {
+      "file": "EDAM.owl",
+      "identifiers": 751,
+      "index_sha256": "39512879bcb2cfd71f11fa4f0dfc03c207fe9881fa31a3141cec82b75edaad66",
+      "obsolete": 118,
+      "rule": "Every class declared at the top level of the release in the source's namespace; obsolete when the release marks the class owl:deprecated.",
+      "version": "1.25-20260626T1230Z"
+    },
+    "efo": {
+      "file": "efo.owl",
+      "identifiers": 18473,
+      "index_sha256": "e9257389c250d20566aef890e3d24582b08b8f05d82127d45b753839de260e08",
+      "obsolete": 4935,
+      "rule": "Every class declared at the top level of the release in the source's namespace; obsolete when the release marks the class owl:deprecated.",
+      "version": "3.96.0"
+    },
+    "go": {
+      "file": "go.owl",
+      "identifiers": 51986,
+      "index_sha256": "b1b16c708db342a7948641d21a470e86a5fcb9021e78002c84c6d1d6e0f347ca",
+      "obsolete": 13894,
+      "rule": "Every class declared at the top level of the release in the source's namespace; obsolete when the release marks the class owl:deprecated.",
+      "version": "2026-07-26"
+    },
+    "iana-media-types": {
+      "file": "media-types.xml",
+      "identifiers": 2394,
+      "index_sha256": "dee419f04f14d4339315161e7f6a4f0255893be5c9b59f981fcfd476303e525a",
+      "obsolete": 32,
+      "rule": "Every registered media type, as its registry and registered name; obsolete when the registry says so beside the name.",
+      "version": "2026-12-02"
+    },
+    "mesh": {
+      "file": "mesh2026.nt.gz",
+      "identifiers": 355256,
+      "index_sha256": "439615407e8f7e2ec263cb83b9578acebea795b0a6e229f6a9b42c72ec3139c2",
+      "left_out": {
+        "AllowedDescriptorQualifierPair": 633885,
+        "Concept": 463667,
+        "DisallowedDescriptorQualifierPair": 1000,
+        "Term": 862034,
+        "TreeNumber": 65446
+      },
+      "obsolete": 0,
+      "rule": "Every descriptor, qualifier and supplementary concept record. Concepts, terms, tree numbers and descriptor-qualifier pairs are parts of a record and are left out. The yearly release leaves retired records out, so none is marked obsolete.",
+      "version": "2026"
+    },
+    "ncit": {
+      "file": "Thesaurus_26.11e.OWL.zip",
+      "identifiers": 213992,
+      "index_sha256": "7d18c3908a5a63382d6abc9c0f9e1e0d165058b1c5f9f420e91a6fa51a33c07e",
+      "obsolete": 5646,
+      "rule": "Every class declared at the top level of the release in the source's namespace; obsolete when the release marks the class owl:deprecated.",
+      "version": "26.11e"
+    }
+  },
+  "kind": "d4d_term_authority_receipt",
+  "policy_sha256": {
+    "bridge2ai": "0382fdc0b079ecf8940f4b52641e6bd36b115a9b0b9fb664128fa4e90192ce1f",
+    "neutral": "9dcbc39fb1fec8bc8323aa0bc61ba6f883fad34cd0eb61a0730dca25cc5eac0b"
+  },
+  "version": 1
+}
