@@ -358,12 +358,12 @@ a mark a validator counts (#708, `notes/receipts_pattern_2026-08-27.md`):
    unreceipted. **Every manifest chunk gets an entry, including the last
    ones**: a chunk you read but never receipted is a chunk the validator
    counts as unreviewed, and the run fails on it.
-4. Only then extract into the record. Search (`grep`) is for re-finding a
-   passage you have already receipted, never a substitute for a chunk entry.
-   Do not build your own schema digest with ad-hoc scripts or write scratch
-   files outside the run's directories: the schema files named under
-   Inputs and `d4d prompt render` are the instrument, and a scratch script
-   is a denied call that buys nothing.
+4. Before extracting, where the active command policy allows `schema digest`
+   (release/interactive sessions), run `poetry run d4d schema digest --class Dataset`
+   (with `--manifest` when selected) to inspect all declared top-level slots,
+   nested classes, keys, and enums, consulting the full schema YAML directly
+   (and under strict native-controller rosters, read the schema directly); only
+   then extract. Never build ad-hoc schema-digest scripts outside run directories.
 5. **Before Phase 2 — not optional, and not deferred to the end of the
    run** — run `poetry run d4d receipts check --label {VERSION}
    --project {PROJECT} --strict` (under a launch instruction, run the
@@ -565,7 +565,56 @@ allowed to prefer a value merely because the full record already states it.
      or affiliation value — and any slot-filling violation: structured
      slots left empty while their content sits in prose, narrative in
      `notes` that belongs in `description`, sibling values restated in
-     `notes`, or evidence commentary outside `source_caveats`.
+     `notes`, or evidence commentary outside `source_caveats`;
+   - **bidirectional omission and structured-placement sweep (do not make
+     Phase 3 purely subtractive):** walk each chunk receipted as `extracted`
+     and each top-level narrative (`description`, `instances`,
+     `collection_mechanisms`, `source_caveats`) against the depth-2 `Dataset`
+     slot inventory from `d4d schema digest --class Dataset`. Identify any
+     explicitly attested fact that was omitted or left solely in prose while
+     a dedicated declared structured slot asks for it (such as
+     `subpopulations`, `known_limitations`, `confidential_elements`,
+     `sensitive_elements`, `raw_data_sources`, `data_collectors`,
+     `extension_mechanism`, `regulatory_restrictions`, `updates`, or
+     per-release `resources` entries for multi-release collections), and
+     back-port it into that structured slot in step 4 with its exact chunk
+     receipt;
+   - **omit the unstated sub-slot, not the supported parent slot:** when a
+     passage attests a descriptive fact for a structured class (such as an
+     aggregate site count or organizational collection scope, named source
+     systems, modality-specific availability caveats, local-storage or
+     access restrictions, or contributor extension workflows) without stating
+     an optional sub-slot (such as individual person or site names, dates, or
+     totals), populate the supported sub-slots (for example, `description` or
+     `name`) and leave only the unstated sub-slot empty. Never infer
+     unsupported booleans, enums, or classifications: care-setting or subject
+     admissions alone belong in `instances` and `subpopulations`, not in
+     `human_subject_research` without a stated ethics review or formal
+     human-subjects determination, and not in `at_risk_populations` without
+     an explicit vulnerability statement;
+   - **planned-only workflows vs executed procedures:** where a slot's schema
+     description asks for executed procedures, guidelines, or completed
+     reviews (such as `labeling_strategies` or `ethical_reviews`), a
+     future-tense statement of planned capability (`"will label"`, `"will
+     conduct"`) does not attest a completed procedure — record future-tense
+     plans in `updates` or `description` with explicit planned framing rather
+     than populating procedural workflow slots with plans. Likewise, a
+     repository or software listing establishes capability, not that the tool
+     processed this dataset, unless a passage attests its application to this
+     dataset;
+   - **format vs access route, temporal status of uses, and atomic source
+     entries:** populate `distribution_formats` only when a source attests a
+     concrete data, file, or package format or media type — never add a
+     route-only entry describing an access environment, hosting platform, or
+     portal with no format (put access routes in `data_governance`,
+     `license_and_use_terms`, or distribution notes instead). Populate
+     `existing_uses` only for uses attested as already performed or underway as
+     of the source capture; move scheduled, future-tense, or planned programs
+     and training activities to `intended_uses` or `updates`. In multivalued
+     source or entity lists (such as `raw_data_sources`, `data_collectors`, or
+     `external_resources`), emit one atomic entry per distinct named source or
+     entity rather than merging multiple distinct sources with `"and"` into a
+     single item.
 4. Back-port every source-supported omission into the full record in the
    correct full-schema slot, and correct the full record wherever the audit
    changes a fact, including every occurrence of the same unsupported
@@ -598,7 +647,13 @@ allowed to prefer a value merely because the full record already states it.
    add the `{slot, snippet}` pair, the snippet double-quoted as in Phase 1,
    to the *existing* entry of the chunk the passage sits in (edit that entry
    in place — a second entry for the same chunk is a finding), and re-run
-   `d4d receipts check`. A value you cannot
+   `d4d receipts check --strict`. Inspect the `slots X/Y with a receipt` ratio
+   printed by `receipts check --strict` — not just exit `0` — and add receipts
+   for any unreceipted populated slot (including nested file-table leaves such
+   as `format`, `media_type`, `file_type`, `compression`, `issued`, and
+   `description` under `file_collections[].resources[]` and
+   `resources[].file_collections[]`) so every receiptable slot carries a
+   verified source snippet before leaving Phase 3. A value you cannot
    receipt from a chunk is not source-supported.
 5. Re-validate the full record after every correction and record the
    source and provenance findings for the reconciliation report. Nothing is
@@ -615,10 +670,10 @@ What remains for judgment is the semantic review the checker asks for and
 the repair of what the checkers find.
 
 1. **Re-derive the core from the corrected full record** (Phase 2's command
-   again, now with `--phase4-complete`, which writes the
-   `# Phase 4 reconciliation: completed` header line the condition text
-   mandates) after every Phase 3 correction to the full — the core is a
-   function of the full and is never edited on its own. `--sync-core` is
+   again, **without** `--phase4-complete` yet — wait until step 3, once the
+   pair, grounding, and validation checks pass, before writing the completion
+   header line, #6535, #6537) after every Phase 3 correction to the full — the
+   core is a function of the full and is never edited on its own. `--sync-core` is
    superseded by derivation and should not be needed; if it changes
    anything, the derivation is wrong and that is a bug to report, not a
    record to fix. Then run the pair checker as the independent proof:
@@ -673,6 +728,9 @@ the repair of what the checkers find.
    out = check_report(Path('<report_file>'), full, core, declared_slots())
    [print(f) for f in out['findings']]"
    ```
+   (Live `d4d provenance record` automatically passes `recognize_no_removals_sentinel=True`
+   so a clean `No slots were removed.` declaration under `## Claims` is counted
+   and verified under #684.)
    Findings are printed once per identifier, not once per slot that repeats
    it: one record had 19 ungrounded identifiers across 78 occurrences, and the
    number to act on is 19.
@@ -681,7 +739,17 @@ the repair of what the checkers find.
    still there; `false_schema_claim` means the report says a slot is not
    declared and it is. Both are decidable, and in the 2026-08-13 API arm every
    record that emitted a `distributions` block claimed to have removed it (#546).
-3. Re-run schema and term validation for both records.
+3. Re-run schema and term validation for both records. If steps 1–3 found any
+   issue requiring a change to the full record, fix the full record and its
+   receipt, re-run `d4d receipts check --strict`, and repeat steps 1–3 until
+   clean. **Once steps 1–3 pass cleanly**, stamp Phase 4 completion on the core
+   header by re-running Phase 2's `derive core` command **with
+   `--phase4-complete`** — which writes the
+   `# Phase 4 reconciliation: completed` header line the condition text mandates
+   without changing projected data — and re-run schema and term validation on
+   the core record before writing `{PROJECT}_reconciliation.md` in step 4 (and
+   before starting `draft` preflight or `final_evidence` under native
+   controlled runs, #6535, #6537).
 4. Write `{PROJECT}_reconciliation.md` with separate Phase 3 and Phase 4
    sections: source/provenance findings, the derivation facts the Phase 2
    command printed, corrections, related-content review, files changed, all
@@ -717,10 +785,11 @@ the repair of what the checkers find.
      in backticks; the checker tests the assertion against the schema
      (`false_schema_claim` when the slot *is* declared) — note this scan
      does not add to `claims_checked`. If you removed nothing, write the
-     single line `No slots were removed.` — **the checker does not yet read
-     that sentinel** (#684 tracks it), so such a report still shows
-     `claims_checked: 0`; write it anyway so the count is measured the day
-     the checker learns it.
+     single line `No slots were removed.` — `check_report(...,
+     recognize_no_removals_sentinel=True)` measures that sentinel
+     (`claims_checked: 1`, `no_removals_sentinel: true`, #684), while default
+     historical replay leaves `recognize_no_removals_sentinel=False` so prior
+     corpus records stay unchanged.
    - `## Semantic review` — one line per `semantic-review-required` warning
      the pair checker emitted (today only `file_collections` ↔
      `distributions`), **plus one line each for the unprompted reviews step 1
@@ -735,25 +804,47 @@ the repair of what the checkers find.
 
 5. **Repair, then re-report — the API pipeline's closing loop, which this path
    previously lacked.** If step 2's checkers (grounding, report claims) or the
-   final pair-consistency run reported findings that require a change: fix
-   the **full record** (`repair`, recorded as its own phase with
+   final pair-consistency run reported findings that require a change: for a
+   report-only finding, fix `{PROJECT}_reconciliation.md` and re-run
+   `report_claims` without rewriting the core; for a finding that requires
+   changing the **full record** (`repair`, recorded as its own phase with
    `iterations` counting the fix-validate loops) — never the core, which
    step 1 re-derives — give every repaired value its receipt as Phase 3 step
    4 prescribes and re-run `d4d receipts check --strict`, re-run every
-   validation from steps 1–3, and **rewrite the reconciliation report** so it describes
-   the bytes that exist (`report_after_repair`). The API pipeline regenerates
-   its report for the same reason (#604): a report describing bytes that no
-   longer exist is the artifact a reviewer reads instead of the diff. If no
-   finding required a change, there is no repair phase — do not record an
-   empty one.
+   validation from steps 1–3 (including re-stamping the core with
+   `--phase4-complete` at the end of step 3 once checks pass), and **rewrite
+   the reconciliation report** so it describes the bytes that exist
+   (`report_after_repair`), then re-run `report_claims`. (Under renderers 16–23
+   with active `draft` preflight, full-record and core edits are prohibited
+   once `draft` checking begins.) The API pipeline regenerates its report for
+   the same reason (#604): a report describing bytes that no longer exist is
+   the artifact a reviewer reads instead of the diff. If no finding required a
+   change, there is no repair phase — do not record an empty one.
 
 In independent mode, the orchestrator may perform Phases 3 and 4 without another
 model invocation, but it must perform the same source review, re-derivation,
-deterministic checks, semantic related-content review, and reporting.
+deterministic checks, completion-header stamp, semantic related-content review,
+and reporting.
 
 ## Provenance record (required, per project)
 
-After Phase 4 validates, emit a machine-readable provenance record.
+After Phase 4 validates, emit a machine-readable provenance record and stamp
+its validation verdict.
+
+**Required closing sequence (non-controller release and interactive runs):**
+after running `provenance record` and `receipts check --write`, always run
+`<python> -m data_sheets_schema.cli [--manifest {MANIFEST}] runs validate --method {METHOD} --project {PROJECT} --label {VERSION}`
+(note `--manifest` is a root CLI option placed *before* `runs validate` /
+`runs check`) to write the `validation:` block into
+`{PROJECT}_provenance.yaml`, then confirm
+`<python> -m data_sheets_schema.cli [--manifest {MANIFEST}] runs check --strict --method {METHOD} --project {PROJECT} --label {VERSION}`
+exits `0`. A provenance record that omits `runs validate` has no `validation:`
+block and fails `runs check --strict` even when standalone schema validation
+passed. *(Exception: under controlled native renderers 16–23 with active
+`draft`/`final_evidence`/`post_final_recorder` governance or native-shared
+controllers, `provenance record` is strictly the terminal tool call — do not
+run `runs validate` or `runs check` after it; the controller handles
+post-recorder verification.)*
 
 **A registered recorder line is run exactly as written.** Where the launch
 instruction's `provenance record` line carries `--render-spec-json`, run that
@@ -817,11 +908,12 @@ belongs only on a phase that actually loops — writing `1` on a phase that
 cannot iterate implies the number was measured. `report` attests the
 reconciliation report Phase 4 step 4 always writes. The `repair` and
 `report_after_repair` phases exist only when Phase 4 step 5 actually ran a
-repair; a run with no findings records neither. The phase named `reconcile`
-is Phase 4 steps 1–3 — re-derivation, the checkers and the semantic review —
-not a manual reconciliation; the name is kept because the recorder's phase
-vocabulary and every earlier agentic record use it, and `iterations` counts
-its fix-full/re-derive/re-check loops.
+repair; a run with no findings records neither. The phase named `reconcile` is Phase 4 steps 1–3 — re-derivation, the checkers,
+the semantic review, and step 3's closing `--phase4-complete` header stamp (do
+not invent a separate `--phase` entry for the stamp, #6537) — not a manual
+reconciliation; the name is kept because the recorder's phase vocabulary and
+every earlier agentic record use it, and `iterations` counts its
+fix-full/re-derive/re-check loops.
 
 **Token accounting has two different speakers, and only one may speak.** The
 phase agent itself has no access to its own accounting (#400) and must not

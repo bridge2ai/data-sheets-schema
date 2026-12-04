@@ -14,7 +14,8 @@ the link script, which no case changes); and page_label_matches_copy_directory.
 The files are put back after an error, an interrupt, SIGTERM or SIGHUP. A run that is
 killed outright leaves its change in place: restore the page and the record with git, and
 rename CANONICAL_SELECTION.md.away-6503 back if it exists.
-Inputs: --base, passed to the verify script. Run from the repository root.
+Inputs: --base, passed to the verify script; --rendered-after-base, passed on too, after
+which no case expects without_note_equals_base. Run from the repository root.
 Outputs: JSON on stdout; exit 0 when the unbroken tree passes and every case fails with
 the checks it is expected to turn false, 1 otherwise, 2 on a usage error (not run from the
 root, or a file that differs from HEAD).
@@ -59,9 +60,12 @@ def terminated(signum, frame):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', required=True)
+    parser.add_argument('--rendered-after-base', action='store_true',
+                        help='passed to the verify script; no case then expects without_note_equals_base')
     args = parser.parse_args()
     if Path.cwd().resolve() != ROOT:
         parser.error('run from the repository root')
+    extra = ['--rendered-after-base'] if args.rendered_after_base else []
     signal.signal(signal.SIGTERM, terminated)
     signal.signal(signal.SIGHUP, terminated)
     mark = load(LINK, 'mark6499')
@@ -121,7 +125,7 @@ def main():
         ('record absent from the working tree', record, None,
          {'record_exists_in_working_tree', 'selection_table_names_every_project_once'}),
     ]
-    code, false = run_verify(args.base)
+    code, false = run_verify(args.base, *extra)
     results = {'unbroken': {'exit': code, 'false_checks': false}, 'cases': {}}
     ok = code == 0 and not false
     for name, path, change, expected in cases:
@@ -135,12 +139,14 @@ def main():
                 if changed == original:
                     raise RuntimeError(f'{name}: the change did not alter {path.name}')
                 path.write_bytes(changed)
-            code, false = run_verify(args.base, '--allow-uncommitted')
+            code, false = run_verify(args.base, '--allow-uncommitted', *extra)
         finally:
             if away.exists():
                 away.rename(path)
             if path.read_bytes() != original:
                 path.write_bytes(original)
+        if args.rendered_after_base:
+            expected = expected - {key('without_note_equals_base')}
         as_expected = code == 1 and expected <= set(false)
         results['cases'][name] = {'exit': code, 'false_checks': false,
                                   'expected_false': sorted(expected), 'as_expected': as_expected}

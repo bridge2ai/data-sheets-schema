@@ -1,0 +1,76 @@
+diff --git a/notes/matched_cborg_2026-09-13/native_controls/test_native_launch.py b/notes/matched_cborg_2026-09-13/native_controls/test_native_launch.py
+index eb815b6d4..ccec6b410 100644
+--- a/notes/matched_cborg_2026-09-13/native_controls/test_native_launch.py
++++ b/notes/matched_cborg_2026-09-13/native_controls/test_native_launch.py
+@@ -1016,20 +1016,69 @@ def prescribed_playbook_commands(text):
+     return found
+ 
+ 
++def shared_native_playbook_commands(text):
++    """#6547: honor only the explicit release/interactive digest exception.
++
++    The later inventory reference uses that same conditional preparation step.
++    Match both passages literally so changed guidance or another invocation is
++    still checked against the shared native roster, rather than exempting the
++    command everywhere.
++    """
++    conditional_digest = (
++        "4. Before extracting, where the active command policy allows `schema digest`\n"
++        "   (release/interactive sessions), run `poetry run d4d schema digest --class Dataset`\n"
++        "   (with `--manifest` when selected) to inspect all declared top-level slots,\n"
++        "   nested classes, keys, and enums, consulting the full schema YAML directly\n"
++        "   (and under strict native-controller rosters, read the schema directly); only\n"
++        "   then extract. Never build ad-hoc schema-digest scripts outside run directories."
++    )
++    inventory_reference = (
++        "     slot inventory from `d4d schema digest --class Dataset`. Identify any"
++    )
++    if text.count(conditional_digest) == 1 and text.count(inventory_reference) == 1:
++        text = text.replace(conditional_digest, "", 1).replace(inventory_reference, "", 1)
++    return prescribed_playbook_commands(text)
++
++
+ def test_every_command_the_playbook_prescribes_is_allowed():
+     """#1916/#1927: the v10q run lacked `prompt render`, which the playbook
+     prescribes; the roster must cover every command the whole playbook names
+     (inline text too, since the receipts-check gate is inline), except the
+-    ones the playbook mentions only to forbid."""
++    ones the playbook mentions only to forbid or explicitly scopes to another
++    command policy with a strict-native fallback."""
+     from prepare_overlay_roster import PLAYBOOK_COMMANDS, MENTIONED_NOT_PRESCRIBED
+     playbook = Path(__file__).resolve().parents[3] / '.claude/commands/d4d-full-core.md'
+-    prescribed = prescribed_playbook_commands(playbook.read_text(encoding='utf-8'))
++    prescribed = shared_native_playbook_commands(playbook.read_text(encoding='utf-8'))
+     for expected in ('receipts check', 'bundle chunk', 'runs validate', 'download list-projects',
+                      'api prompts check', 'prompt render', 'provenance record', 'derive core'):
+         assert expected in prescribed, f'extraction lost {expected}'
+     missing = sorted(p for p in prescribed - set(MENTIONED_NOT_PRESCRIBED) if p not in PLAYBOOK_COMMANDS)
+     assert missing == [], f'playbook commands the overlay does not allow: {missing}'
+     assert 'provenance backfill' not in PLAYBOOK_COMMANDS
++    assert 'schema digest' not in PLAYBOOK_COMMANDS
++
++
++def test_release_digest_exception_does_not_hide_unsupported_prescriptions():
++    from prepare_overlay_roster import PLAYBOOK_COMMANDS
++    playbook = Path(__file__).resolve().parents[3] / '.claude/commands/d4d-full-core.md'
++    text = playbook.read_text(encoding='utf-8')
++    assert 'schema digest' in prescribed_playbook_commands(text)
++    assert 'schema digest' not in shared_native_playbook_commands(text)
++    changed = text + '\nRun `d4d schema digest --class Dataset` and `d4d schema unsupported` now.\n'
++    missing = shared_native_playbook_commands(changed) - set(PLAYBOOK_COMMANDS)
++    assert {'schema digest', 'schema unsupported'} <= missing
++
++
++def test_release_digest_exception_requires_its_scope_and_native_fallback():
++    playbook = Path(__file__).resolve().parents[3] / '.claude/commands/d4d-full-core.md'
++    text = playbook.read_text(encoding='utf-8')
++    for required in (
++        'where the active command policy allows `schema digest`',
++        '(release/interactive sessions)',
++        '(and under strict native-controller rosters, read the schema directly)',
++    ):
++        assert required in text
++        assert 'schema digest' in shared_native_playbook_commands(text.replace(required, ''))
+ 
+ 
+ def test_the_extractor_reads_inline_fenced_and_nested_forms():

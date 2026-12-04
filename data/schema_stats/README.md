@@ -1,9 +1,9 @@
 # D4D Schema Statistics Export
 
-Basic and extended statistics regenerated for schema **3.2.0** on 2026-11-08
+Basic and extended statistics regenerated for schema **3.3.0** on 2026-12-04
 from `src/data_sheets_schema/schema/data_sheets_schema_all.yaml`.
 
-The current schema has 79 classes, 301 slots, 18 enums, 242 permissible values,
+The current schema has 79 classes, 302 slots, 18 enums, 242 permissible values,
 19 types and 39 namespace prefixes. Counts use the repository's schema-statistics
 implementation; quality metrics are structural heuristics, not validation verdicts.
 
@@ -45,7 +45,7 @@ that nine classes lack a source module.
 
 `rai_*.tsv` and `d4d_properties*.txt` are historical, selected mapping/property
 lists with editorial descriptions. They are preserved unchanged, are not outputs
-of the repository statistics command, and are **not a complete 3.2.0 inventory**.
+of the repository statistics command, and are **not a complete inventory of the current schema**.
 Use `extended_slot_details.tsv` and `extended_class_details.tsv` for the current
 complete inventory. Their regeneration requires a separately defined selection
 and editorial contract.

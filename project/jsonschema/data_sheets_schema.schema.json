@@ -1287,6 +1287,16 @@
                         "null"
                     ]
                 },
+                "alternative_names": {
+                    "description": "Other names of the dataset or of the project that produced it: an acronym or its expansion, a former name, or the name a program gives the project. List each once, as a source writes it. Leave out the title and name, and the names of releases, parts, related datasets and software.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
                 "annotation_analyses": {
                     "description": "One or more analyses of annotation quality and inter-annotator agreement.",
                     "items": {
@@ -2240,6 +2250,16 @@
                     "description": "Research or practical gaps this dataset addresses. List of AddressingGap objects from the Motivation module, each describing a gap in existing datasets or knowledge that this dataset fills.",
                     "items": {
                         "$ref": "#/$defs/AddressingGap"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "alternative_names": {
+                    "description": "Other names of the dataset or of the project that produced it: an acronym or its expansion, a former name, or the name a program gives the project. List each once, as a source writes it. Leave out the title and name, and the names of releases, parts, related datasets and software.",
+                    "items": {
+                        "type": "string"
                     },
                     "type": [
                         "array",
@@ -8619,5 +8639,5 @@
     ],
     "title": "data-sheets-schema",
     "type": "object",
-    "version": "3.2.1"
+    "version": "3.3.0"
 }

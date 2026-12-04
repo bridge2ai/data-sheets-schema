@@ -24,8 +24,8 @@ STUDY_MANIFEST = ROOT / "data/preprocessed/source_manifest.yaml"
 # 2026-11-08, PR5531 D99 fix A: nested multivalued enums now render [many].
 # Deliberate model-facing change, matching test_schema_sync.py; historical
 # inventory/receipt digests retain their original identities.
-CURRENT_STUDY = "c807b62f37e927c5d49addf273957a34"
-CURRENT_NEUTRAL = "94fb1b7b3e8ea42ac151bbe52b5f5f72"
+CURRENT_STUDY = "d8d832abf8843f110b23c25987c29d1b"      # 3.3.0 lists alternative_names
+CURRENT_NEUTRAL = "ca3bf04f1ea626ababa07aea2bb9abd1"
 
 
 class _Clean(unittest.TestCase):
