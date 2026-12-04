@@ -11,7 +11,6 @@ from . import native_pre_dispatch_timing as pre_timing
 from contextlib import contextmanager, ExitStack
 from dataclasses import dataclass
 from pathlib import Path
-import stat
 import threading
 from types import ModuleType
 from typing import Callable
@@ -22,6 +21,7 @@ from data_sheets_schema import native_execution_registration_v2 as admission
 from data_sheets_schema import native_shared_contract as c
 
 from .native_execution_engine import GATES, UNASSESSED
+from .native_path_identity import saved_file_unchanged
 
 
 @dataclass(frozen=True)
@@ -1161,14 +1161,8 @@ def read_final(registration_raw, *, contract: ExecutionContract,
         if (str(Path(alias).resolve()) != target
                 or result.get('captured_alias_metadata', {}).get(alias) != {'symlink': Path(alias).is_symlink()}):
             raise ValueError('saved evidence alias identity changed')
-    for path, expected_meta in metadata.items():
-        try:
-            info = Path(path).stat()
-            actual = {'exists': True, 'regular': stat.S_ISREG(info.st_mode), 'links': info.st_nlink,
-                'device': info.st_dev, 'inode': info.st_ino, 'size': info.st_size, 'mtime_ns': info.st_mtime_ns}
-        except FileNotFoundError:
-            actual = {'exists': False, 'regular': False}
-        if actual != expected_meta:
+    for path, saved in metadata.items():
+        if not saved_file_unchanged(path, saved, hashed=path in files):
             raise ValueError('saved evidence file metadata changed')
     if 'receipt_origin_reporting' in value:
         from .native_receipt_origin import check_saved

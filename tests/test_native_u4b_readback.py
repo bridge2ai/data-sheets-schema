@@ -23,6 +23,7 @@ from data_sheets_schema import native_shared_registration_orchestration as regis
 from data_sheets_schema import native_subscription_capture as capture
 from data_sheets_schema import native_subscription_guard as legacy_guard
 from data_sheets_schema import native_subscription_guard_v2 as guard
+from tests.test_native_saved_file_unchanged import replace_with_copies
 from tests.test_native_subscription_capture import component, read_arguments
 from tests.test_native_subscription_guard import build as build_legacy, case as legacy_case
 from tests.utils.native_review_v3_fixtures import current_bundle_for as bundle_for
@@ -157,6 +158,8 @@ def publication(tmp_path, monkeypatch, mode='buffered'):
 @pytest.mark.parametrize('mode', ['buffered', 'malformed', 'absent'])
 def test_failed_public_readback_preserves_unverified_diagnostic(tmp_path, monkeypatch, mode):
     raw, result, attempt, publish = publication(tmp_path, monkeypatch, mode)
+    assert native.read_final(raw) == result
+    assert replace_with_copies(result, attempt) == (mode != 'absent')
     actual = native.read_final(raw)
     assert actual == result and actual['state'] == 'failed'
     observed = actual['subscription_observation_verification']

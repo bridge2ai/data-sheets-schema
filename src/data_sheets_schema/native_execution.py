@@ -11,7 +11,6 @@ from datetime import datetime, timezone
 import os
 from pathlib import Path
 import signal
-import stat
 import subprocess
 import sys
 import threading
@@ -26,6 +25,7 @@ from data_sheets_schema import native_execution_gates as gates
 from data_sheets_schema import native_receipt_origin as receipt_origin
 from data_sheets_schema import native_supervisor_gates as shared
 from data_sheets_schema.native_attempt_supervisor import _file, durable_new, _sync_directory
+from data_sheets_schema.native_path_identity import saved_file_unchanged
 
 KIND = 'd4d_native_attribution_attempt'
 VERSION = 1
@@ -455,14 +455,8 @@ def read_final(registration_raw):
         if (str(Path(alias).resolve()) != target
                 or result.get('captured_alias_metadata', {}).get(alias) != {'symlink': Path(alias).is_symlink()}):
             raise ValueError('saved evidence alias identity changed')
-    for path, expected_meta in metadata.items():
-        try:
-            info = Path(path).stat()
-            actual = {'exists': True, 'regular': stat.S_ISREG(info.st_mode), 'links': info.st_nlink,
-                'device': info.st_dev, 'inode': info.st_ino, 'size': info.st_size, 'mtime_ns': info.st_mtime_ns}
-        except FileNotFoundError:
-            actual = {'exists': False, 'regular': False}
-        if actual != expected_meta:
+    for path, saved in metadata.items():
+        if not saved_file_unchanged(path, saved, hashed=path in files):
             raise ValueError('saved evidence file metadata changed')
     receipt_origin.check_saved(value, checks['receipts'], raw=origin_raw,
         aliases=aliases, metadata=metadata)
