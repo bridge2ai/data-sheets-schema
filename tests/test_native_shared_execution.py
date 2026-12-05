@@ -13,6 +13,7 @@ import sys
 import pytest
 
 from tests.native_shared_fixture import build_native_fixture
+from tests.test_native_saved_file_unchanged import replace_with_copies
 from data_sheets_schema import native_shared_contract as c
 from data_sheets_schema import native_shared_controller_orchestration as composition
 from data_sheets_schema import native_shared_registration_orchestration as registration
@@ -166,6 +167,8 @@ def test_actual_public_correction_three_workers_and_saved_completion(tmp_path, m
     monkeypatch.chdir(authority.ROOT)
     case = make_case(tmp_path / 'native26')
     result = launch_case(case, monkeypatch)
+    # assert_completed_case reads the copies back.
+    assert replace_with_copies(result, case['root']), json.dumps(result, indent=2)
     assert_completed_case(case, result)
 
 

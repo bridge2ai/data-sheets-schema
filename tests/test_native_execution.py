@@ -20,6 +20,7 @@ from data_sheets_schema import native_execution_registration as registration
 from data_sheets_schema import native_execution_authority as authority
 from tests.test_native_attempt_supervisor import make_case
 from tests.test_native_execution_permissions import fabricated_manifest
+from tests.test_native_saved_file_unchanged import replace_with_copies
 
 
 def make_native_case(root, mode='correction', awake=False):
@@ -112,6 +113,13 @@ def test_actual_closed_consumer_real_helpers_complete(case,monkeypatch,mode):
     assert result['gates']['live_attribution']['result']['checks']==(2 if mode=='correction' else 1)
     assert not any(result['gates']['receipts']['floors'].values())
     assert execute.read_final(case['raw'])==result
+    assert replace_with_copies(result,case['root'])
+    assert execute.read_final(case['raw'])==result
+    alias=case['root']/'added-hard-link'
+    os.link(case['spec']._agentic_artifact_paths['full'],alias)
+    with pytest.raises(ValueError,match='metadata changed'):
+        execute.read_final(case['raw'])
+    alias.unlink()
     assert result['scientific_acceptance']=='not_assessed'
     with pytest.raises(ValueError,match='new|resume'):
         execute.launch(case['raw'],**case['kwargs'])

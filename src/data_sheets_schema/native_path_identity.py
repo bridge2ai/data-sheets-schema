@@ -75,3 +75,25 @@ def overlaps(first, second):
     """Return physical equality or containment in either direction."""
     first, second = _location(first), _location(second)
     return _contains(first, second) or _contains(second, first)
+
+
+def saved_file_unchanged(path, saved, *, hashed):
+    """Whether a path still holds the file a saved native result describes (#6559).
+
+    A restored or copied file keeps its bytes but can get a new device, inode and
+    modification time. Those may differ where the caller has checked the saved
+    sha256 (``hashed``). An added hard link is still refused (#4329), and so is a
+    symlink anywhere in the path. A directory only has to be one: files used from
+    it are captured separately.
+    """
+    try:
+        info = Path(path).stat()
+    except FileNotFoundError:
+        return saved == {'exists': False, 'regular': False} and Path(path).resolve() == Path(path)
+    now = {'exists': True, 'regular': stat.S_ISREG(info.st_mode), 'links': info.st_nlink,
+           'device': info.st_dev, 'inode': info.st_ino, 'size': info.st_size, 'mtime_ns': info.st_mtime_ns}
+    may_differ = ('device', 'inode', 'mtime_ns') if hashed else ()
+    if stat.S_ISDIR(info.st_mode):
+        may_differ = now.keys() - {'exists', 'regular'}
+    return (type(saved) is dict and Path(path).resolve() == Path(path)
+            and {**saved, **{key: now[key] for key in may_differ if key in saved}} == now)
