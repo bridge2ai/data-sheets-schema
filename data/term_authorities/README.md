@@ -51,4 +51,4 @@ poetry run python scripts/adhoc/build_term_authorities_20261204.py --downloads D
 
 The builder needs Python 3.10 or later. The build stops when a release does not look as expected, and the same files always give the same lists.
 
-The GO, EFO, EDAM and IANA addresses fetch the current release, so running the download again makes a new set, not this one. The SHA-256 in the receipt, not the address, pins the files a set came from; those files are not kept in the repository. For a new set, copy both scripts to new dated names and change the MeSH and NCI Thesaurus addresses, which name their release, in the copies, so each set keeps the scripts that made it.
+The GO, EFO, EDAM and IANA addresses name no release, so a fresh download may fetch newer files: the SHA-256 in the receipt, not the address, pins the files a set came from, and those files are not kept in the repository. The download script skips files already in its directory, so fetch into a new directory. For a new set, copy both scripts to new dated names and change the MeSH and NCI Thesaurus addresses, which name their release, in the copies, so each set keeps the scripts that made it.
