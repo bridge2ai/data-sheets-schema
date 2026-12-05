@@ -38,6 +38,14 @@ LONG_LANES = ("native-public-correction", "native-public-variant", "native-publi
 HISTORICAL_MAX_SECONDS = 4994
 CASE_JOBS = ("api-completion", "sg2-completion",
              "native-public-completion", "native-public-long")
+FULL_ROUTE = "(needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')"
+WORKER_RESULTS = {
+    "PYTHON_RESULT": "python-tests", "API_RESULT": "api-completion",
+    "SG2_RESULT": "sg2-completion", "NATIVE_RESULT": "native-public-completion",
+    "CANARY_RESULT": "offline-canary", "AUDIT_RESULT": "offline-audit",
+    "EVALUATION_RESULT": "offline-evaluation",
+}
+MAIN_RESULTS = {"BUILD_RESULT": "schema-examples", "LONG_NATIVE_RESULT": "native-public-long"}
 
 
 def write_json(path, value):
@@ -131,20 +139,74 @@ def collect(output, timeout):
     return nodes
 
 
+def verify_full_route(workflow):
+    """Prove each original worker runs on full CI and contributes to its required verdict."""
+    require(set(workflow["on"]) == {"push", "pull_request", "workflow_dispatch"}
+            and workflow["on"]["push"]["branches"] == ["main"], "unexpected workflow event scope")
+    jobs = workflow["jobs"]
+    from tests.test_native_execution_ci_v2 import _active
+    router = jobs.get("ci-profile", {})
+    require(router.get("name") == "Classify pull request"
+            and router.get("outputs") == {"profile": "${{ steps.classify.outputs.profile }}"}
+            and _active(router.get("if"), "pull_request", changed_files=1)
+            and not any(_active(router.get("if"), event, changed_files=2)
+                        for event in ("pull_request", "push", "workflow_dispatch")),
+            "full worker dependency must name the applicable PR classifier")
+    for job_id in WORKER_RESULTS.values():
+        job = jobs[job_id]
+        require(job.get("if") == "${{ !cancelled() && " + FULL_ROUTE + " }}"
+                and job.get("needs") == "ci-profile" and "continue-on-error" not in job,
+                f"full worker routing or dependency changed: {job_id}")
+    for job_id in MAIN_RESULTS.values():
+        job = jobs[job_id]
+        require(job.get("if") == "github.event_name != 'pull_request'"
+                and "needs" not in job and "continue-on-error" not in job,
+                f"main/manual worker routing changed: {job_id}")
+    gate = jobs["test"]
+    workers = WORKER_RESULTS | MAIN_RESULTS
+    require(gate.get("if") == "always() && " + FULL_ROUTE
+            and Counter(gate["needs"]) == Counter(["ci-profile", *workers.values()])
+            and "continue-on-error" not in gate,
+            "aggregate must depend on the classifier and every full worker")
+    step = gate["steps"][0]
+    require(step.get("name") == "Require every applicable job to pass"
+            and set(step) == {"name", "env", "run"},
+            "aggregate verification step must run unconditionally")
+    bindings = {key: "${{ needs." + job_id + ".result }}" for key, job_id in workers.items()}
+    bindings.update(PROFILE_RESULT="${{ needs.ci-profile.result }}",
+                    PROFILE="${{ needs.ci-profile.outputs.profile }}",
+                    CHANGED_FILES_JSON="${{ toJSON(github.event.pull_request.changed_files) }}",
+                    EVENT_NAME="${{ github.event_name }}")
+    require(step["env"] == bindings, "aggregate bindings must name each worker and the actual event")
+    # Compare the verification step independently of other evidence-only steps.
+    # No shell command from the inspected workflow is executed by these audits.
+    expected = [f'test "${key}" = success' for key in WORKER_RESULTS]
+    expected.extend([
+        'if [ "$EVENT_NAME" = pull_request ]; then',
+        'if [[ "$CHANGED_FILES_JSON" =~ ^([2-9]|[1-9][0-9]+)$ ]]; then',
+        'test "$PROFILE_RESULT" = skipped', 'test -z "$PROFILE"',
+        'else', 'test "$PROFILE_RESULT" = success', 'test "$PROFILE" = full', 'fi',
+    ])
+    expected.extend(f'test "${key}" = skipped' for key in MAIN_RESULTS)
+    expected.extend([
+        'else', 'case "$EVENT_NAME" in push|workflow_dispatch) ;; *) exit 1 ;; esac',
+        'test "$PROFILE_RESULT" = skipped', 'test -z "$PROFILE"',
+    ])
+    expected.extend(f'test "${key}" = success' for key in MAIN_RESULTS)
+    expected.append("fi")
+    require([line.strip() for line in step["run"].splitlines()] == expected,
+            "aggregate must verify each routed worker result for its event")
+
+
 def workflow_roster(workflow, dedicated, signal_lane, signal_file):
     jobs = workflow["jobs"]
+    verify_full_route(workflow)
     lane_jobs = {name for name, job in jobs.items()
                  if any("--ci-lane=" in step.get("run", "") for step in job.get("steps", []))}
     require(lane_jobs == {"python-tests", *CASE_JOBS}, "unexpected workflow lane job ownership")
-    require(set(workflow["on"]) == {"push", "pull_request", "workflow_dispatch"}
-            and workflow["on"]["push"]["branches"] == ["main"], "unexpected workflow event scope")
     rosters = {}
     for name in CASE_JOBS:
         job = jobs[name]
-        condition = job.get("if")
-        require(condition == ("github.event_name != 'pull_request'"
-                              if name == "native-public-long" else None),
-                f"unsupported conditional for {name}: {condition!r}")
         matrix = job["strategy"]["matrix"]
         require(set(matrix) == {"case"} and isinstance(matrix["case"], list)
                 and matrix["case"], f"unsupported case matrix: {name}")
@@ -163,7 +225,6 @@ def workflow_roster(workflow, dedicated, signal_lane, signal_file):
             "long matrix must retain only its original three cases")
 
     ordinary = jobs["python-tests"]
-    require("if" not in ordinary, "ordinary shards unexpectedly conditional")
     matrix = ordinary["strategy"]["matrix"]
     require(set(matrix) == {"python-version", "shard"}
             and len(matrix["python-version"]) == 1, "unsupported ordinary matrix")
@@ -198,22 +259,6 @@ def workflow_roster(workflow, dedicated, signal_lane, signal_file):
             and ordinary["steps"].index(signal_step) > ordinary["steps"].index(ordinary_steps[0]),
             "isolated signal owner must follow the shard with its guard and step limit")
 
-    gate = jobs["test"]
-    require(gate.get("if") == "always()" and len(gate["steps"]) == 1
-            and {"python-tests", *CASE_JOBS}.issubset(gate["needs"]),
-            "required aggregate must depend on ordinary and every dedicated matrix")
-    step = gate["steps"][0]
-    require("if" not in step
-            and step["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
-            and step["env"]["EVENT_NAME"] == "${{ github.event_name }}",
-            "aggregate long-job/event environment binding changed")
-    branches = step["run"].split('if [ "$EVENT_NAME" = pull_request ]; then\n')
-    require(len(branches) == 2, "aggregate event branch changed")
-    pr, main = branches[1].split("\nelse\n")
-    main = main.split("\nfi", 1)[0]
-    require([line.strip() for line in pr.splitlines()].count('test "$LONG_NATIVE_RESULT" = skipped') == 1
-            and [line.strip() for line in main.splitlines()].count('test "$LONG_NATIVE_RESULT" = success') == 1,
-            "aggregate must require long-job skip for PR and success for main/manual")
     return rosters, {"pull_request": pr_shards, "push": main_shards,
                      "workflow_dispatch": main_shards}
 
@@ -323,6 +368,7 @@ def audit(nodes):
                 "runtime_guarantee": False,
             }
         events[event] = {
+            "profile": "full",
             "ordinary_shard_counts": {index: len(shard) for index, shard in shards.items()},
             "ordinary_file_assignments": assignments, "active_case_jobs": active_jobs,
             "active_dedicated_lanes": active_lanes, "omitted_nodeids": omitted,

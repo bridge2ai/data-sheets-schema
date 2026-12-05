@@ -40,3 +40,6 @@ jobs:
           python scripts/check_large_files.py \
             --base "origin/${{ github.base_ref }}" \
             --head "${{ github.event.pull_request.head.sha }}"
+
+      - name: Record tested revision ${{ github.ref }} ${{ github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
