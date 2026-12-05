@@ -53,7 +53,7 @@ The **D4D-Core schema** is the curated, interop-focused subset of D4D — the re
 | HTML examples | [Bridge2AI generating-center datasheets](#bridge2ai-generating-center-datasheets) (above) | ChatGPT-chat arm HTML renderings (AI_READI, CM4AI, VOICE) and d4d-core rendering (CHORUS) |
 | Validate / build | `make validate-core`, `make gen-core-schema`, `make lint-core` | Core-schema-only Make targets |
 
-**Scope:** ~95 fields across `CoreDataset`, `CoreDatasetCollection`, `CoreDistribution` and supporting classes (`Person`, `Organization`, `Creator`, `Grant`, `FundingMechanism`). The full schema (`data_sheets_schema.yaml`, ~284 attributes) remains the extended reservoir.
+**Scope:** ~95 fields across `CoreDataset`, `CoreDatasetCollection`, `CoreDistribution` and supporting classes (`Person`, `Organization`, `Creator`, `Grant`, `FundingMechanism`). The full schema (`data_sheets_schema.yaml`, ~300 slots) remains the extended reservoir.
 
 ## Semantic Exchange Layer (D4D ↔ RO-Crate / FAIRSCAPE)
 

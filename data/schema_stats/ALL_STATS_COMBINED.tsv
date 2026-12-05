@@ -1,6 +1,6 @@
 SECTION	Metric	Value	Details
 Level 1	Total Classes	79
-Level 1	Total Slots	301
+Level 1	Total Slots	302
 Level 1	Total Enums	18
 Level 1	Total Subsets	9
 Level 1	Total Prefixes	39
@@ -9,11 +9,11 @@ Level 2	Concrete Classes	79
 Level 2 Modules	Main	70
 Level 2 Modules	Unknown	9
 Level 2 Slots	Required Slots	4
-Level 2 Slots	Optional Slots	297
-Level 2 Slots	Multivalued Slots	36
+Level 2 Slots	Optional Slots	298
+Level 2 Slots	Multivalued Slots	37
 Level 2 Slots	Single-valued Slots	265
 Level 2 Slots	Identifier Slots	0
-Level 2 Ranges	string	226
+Level 2 Ranges	string	227
 Level 2 Ranges	boolean	24
 Level 2 Ranges	uri	7
 Level 2 Ranges	uriorcurie	6

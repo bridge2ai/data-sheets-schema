@@ -364,6 +364,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Check playbook commands against the native policy
+        run: >-
+          poetry run python -B scripts/adhoc/check_playbook_feedback.py
+          --junitxml=test-results/playbook-policy.xml
+
       # These independent offline controls run once, outside the tests/ collection.
       # They run without writing bytecode beside the pinned tools (#3865). Not
       # a cache prefix: transport_probe.verify_bytecode refuses to run under one.

@@ -156,7 +156,7 @@ def test_the_v7_and_v8_production_arms_reproduce_the_issue_figures():
     in all three, 285 of them lists; 165 differ in count, 75 by max/min >= 2."""
     m = _arm_comparison()
     slots = dataset_slots()
-    assert len(slots) == 97
+    assert len(slots) == 98                           # alternative_names since 3.3.0
     per_group, tot = {}, Counter()
     differ, held = Counter(), Counter()
     for arm in ("v7prod", "v8prod"):

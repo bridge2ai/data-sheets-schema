@@ -28,7 +28,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "src" / "data_sheets_schema" / "schema"
 CHECKER_SCRIPT = ROOT / "scripts" / "adhoc" / "check_citation_metadata_20261110.py"
-RELEASE = "3.2.1"
+RELEASE = "3.3.0"
 
 METADATA_FILES = (
     "CITATION.cff",
@@ -418,7 +418,8 @@ class TestCitationMetadataValidation(unittest.TestCase):
             fx_float = _copy_metadata_fixture(base / "version_float")
             cff_text = (fx_float / "CITATION.cff").read_text(encoding="utf-8")
             (fx_float / "CITATION.cff").write_text(
-                re.sub(r"^version:\s*3\.2\.1\b", "version: 3.20", cff_text, count=1, flags=re.MULTILINE),
+                re.sub(rf"^version:\s*{re.escape(RELEASE)}\b", "version: 3.20", cff_text, count=1,
+                       flags=re.MULTILINE),
                 encoding="utf-8",
             )
             code, stdout, _, exc = _invoke_checker(fx_float)
@@ -439,9 +440,10 @@ class TestCitationMetadataValidation(unittest.TestCase):
                 p = fx / rel_schema
                 text = p.read_text(encoding="utf-8")
                 if rel_schema.endswith("release_history.yaml"):
-                    text = text.replace("  - version: 3.2.1", "  - version: 3.1.9", 1)
+                    text = text.replace(f"  - version: {RELEASE}", "  - version: 3.1.9", 1)
                 else:
-                    text = re.sub(r"^version:\s*3\.2\.1\b", "version: 3.1.9", text, count=1, flags=re.MULTILINE)
+                    text = re.sub(rf"^version:\s*{re.escape(RELEASE)}\b", "version: 3.1.9", text, count=1,
+                                  flags=re.MULTILINE)
                 p.write_text(text, encoding="utf-8")
                 code, stdout, _, exc = _invoke_checker(fx)
                 self.assertIsNone(exc)

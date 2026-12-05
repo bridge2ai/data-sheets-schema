@@ -353,6 +353,14 @@ def test_offline_canary_retains_complete_commands_and_independent_job_budget():
     assert setup["uses"] == "./.github/actions/setup-project"
     assert setup["with"] == {"python-version": "3.12"}
 
+    feedback = _workflow_step(job, "Check playbook commands against the native policy")
+    assert steps[3] == feedback
+    assert set(feedback) == {"name", "run"}
+    assert shlex.split(feedback["run"]) == [
+        "poetry", "run", "python", "-B", "scripts/adhoc/check_playbook_feedback.py",
+        "--junitxml=test-results/playbook-policy.xml",
+    ]
+
     notes = "notes/matched_cborg_2026-09-13/"
     budget_files = [notes + name + ".py" for name in (
         "test_budgeted_cborg", "test_budget_amendment", "test_second_budget_amendment",

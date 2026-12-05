@@ -28,7 +28,12 @@ title: data-sheets-schema
 # 3.2.1 (#2975): aligns FileCollection.collection_type description with its
 # scalar FileCollectionTypeEnum declaration (one classification per
 # FileCollection; separate file groups use separate FileCollection entries).
-version: 3.2.1
+#
+# 3.3.0: adds alternative_names to Dataset and CoreDataset, for the other names
+# a dataset or its project is known by. Five file-type values lose their
+# `meaning` (#6521): the terms do not exist or are defined as something else.
+# A record valid under 3.2.1 stays valid under 3.3.0.
+version: 3.3.0
 description: |-
   A LinkML schema for Datasheets for Datasets.
 license: MIT
@@ -150,6 +155,7 @@ classes:
       read, manipulated, transformed, and otherwise interpreted.
     is_a: Information
     slots:
+      - alternative_names
       - external_resources
       - resources
     slot_usage:

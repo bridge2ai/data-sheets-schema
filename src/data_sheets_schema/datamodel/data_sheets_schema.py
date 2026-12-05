@@ -1,5 +1,5 @@
 # Auto generated from data_sheets_schema.yaml by pythongen.py version: 0.0.1
-# Generation date: 2026-11-10T14:13:53
+# Generation date: 2026-12-03T19:11:11
 # Schema: data-sheets-schema
 #
 # id: https://w3id.org/bridge2ai/data-sheets-schema
@@ -60,7 +60,7 @@ from linkml_runtime.linkml_model.types import Boolean, Date, Datetime, Float, In
 from linkml_runtime.utils.metamodelcore import Bool, URI, URIorCURIE, XSDDate, XSDDateTime
 
 metamodel_version = "1.7.0"
-version = "3.2.1"
+version = "3.3.0"
 
 # Namespaces
 AIO = CurieNamespace('AIO', 'https://w3id.org/aio/')
@@ -479,6 +479,7 @@ class Dataset(Information):
     class_model_uri: ClassVar[URIRef] = DATA_SHEETS_SCHEMA.Dataset
 
     id: Union[str, DatasetId] = None
+    alternative_names: Optional[Union[str, list[str]]] = empty_list()
     external_resources: Optional[Union[Union[dict, "ExternalResource"], list[Union[dict, "ExternalResource"]]]] = empty_list()
     resources: Optional[Union[dict[Union[str, DatasetId], Union[dict, "Dataset"]], list[Union[dict, "Dataset"]]]] = empty_dict()
     file_collections: Optional[Union[dict[Union[str, FileCollectionId], Union[dict, "FileCollection"]], list[Union[dict, "FileCollection"]]]] = empty_dict()
@@ -557,6 +558,10 @@ class Dataset(Information):
             self.MissingRequiredField("id")
         if not isinstance(self.id, DatasetId):
             self.id = DatasetId(self.id)
+
+        if not isinstance(self.alternative_names, list):
+            self.alternative_names = [self.alternative_names] if self.alternative_names is not None else []
+        self.alternative_names = [v if isinstance(v, str) else str(v) for v in self.alternative_names]
 
         if not isinstance(self.external_resources, list):
             self.external_resources = [self.external_resources] if self.external_resources is not None else []
@@ -4012,12 +4017,10 @@ class FileTypeEnum(EnumDefinitionImpl):
         meaning=SCHEMA["SoftwareSourceCode"])
     documentation_file = PermissibleValue(
         text="documentation_file",
-        description="A documentation file (README, guide, etc.).",
-        meaning=SCHEMA["Documentation"])
+        description="A documentation file (README, guide, etc.).")
     metadata_file = PermissibleValue(
         text="metadata_file",
-        description="A metadata or annotation file.",
-        meaning=DCAT["CatalogRecord"])
+        description="A metadata or annotation file.")
     configuration_file = PermissibleValue(
         text="configuration_file",
         description="A configuration or settings file.",
@@ -4070,20 +4073,17 @@ class FileCollectionTypeEnum(EnumDefinitionImpl):
         meaning=D4D["ValidationSplit"])
     documentation = PermissibleValue(
         text="documentation",
-        description="Documentation files (README, codebook, etc.).",
-        meaning=SCHEMA["Documentation"])
+        description="Documentation files (README, codebook, etc.).")
     metadata = PermissibleValue(
         text="metadata",
-        description="Metadata or annotation files.",
-        meaning=DCAT["CatalogRecord"])
+        description="Metadata or annotation files.")
     code = PermissibleValue(
         text="code",
         description="Code or script files.",
         meaning=SCHEMA["SoftwareSourceCode"])
     supplementary = PermissibleValue(
         text="supplementary",
-        description="Supplementary materials.",
-        meaning=SCHEMA["SupplementalMaterial"])
+        description="Supplementary materials.")
     other = PermissibleValue(
         text="other",
         description="Other file collection type.",
@@ -4106,6 +4106,9 @@ slots.themes = Slot(uri=DCAT.theme, name="themes", curie=DCAT.curie('theme'),
 
 slots.title = Slot(uri=DCTERMS.title, name="title", curie=DCTERMS.curie('title'),
                    model_uri=DATA_SHEETS_SCHEMA.title, domain=None, range=Optional[str])
+
+slots.alternative_names = Slot(uri=D4D.alternativeNames, name="alternative_names", curie=D4D.curie('alternativeNames'),
+                   model_uri=DATA_SHEETS_SCHEMA.alternative_names, domain=None, range=Optional[Union[str, list[str]]])
 
 slots.language = Slot(uri=DCTERMS.language, name="language", curie=DCTERMS.curie('language'),
                    model_uri=DATA_SHEETS_SCHEMA.language, domain=None, range=Optional[str])

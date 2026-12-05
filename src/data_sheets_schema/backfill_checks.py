@@ -106,7 +106,7 @@ def compute(provenance: Path, declared: dict[str, set[str]] | None = None,
             only: set[str] | None = None,
             ranges: dict[str, dict[str, str | None]] | None = None, *,
             report_claims_version: int = 8, schema_policy: str = "recorded",
-            origin_prior: dict[str, Any] | None = None) -> dict[str, Any]:
+            origin_prior: dict[str, Any] | None = None, recognize_no_removals_sentinel: bool | None = None) -> dict[str, Any]:
     """The check blocks for one record, or reasons they cannot be computed.
     `only` restricts the computation to the named blocks (`--blocks`): the
     receipts and grounding checks read the bundle and every chunk, which
@@ -223,7 +223,7 @@ def compute(provenance: Path, declared: dict[str, set[str]] | None = None,
                 # overrides retain their API, and are separately pinned below.
                 ranges=ranges if ranges is not None else declared_ranges_of(selected.core),
                 dispositions_expected=bool((record.get("inputs") or {}).get("dispositions_expected")
-                                           or (record.get("report_claims") or {}).get("dispositions_expected")))
+                                           or (record.get("report_claims") or {}).get("dispositions_expected")), recognize_no_removals_sentinel=(("no_removals_sentinel" in (record.get("report_claims") or {})) if recognize_no_removals_sentinel is None else recognize_no_removals_sentinel))
             # The report, and the two records it makes claims about, and the
             # schema those claims are resolved against (#1085). The runner writes
             # all four; this wrote only the report, so recomputing a block for an
