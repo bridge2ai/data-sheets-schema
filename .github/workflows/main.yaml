@@ -18,7 +18,56 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # ci-routing-evidence: 1
+  ci-profile:
+    name: Classify pull request
+    # GitHub's event count can prove a PR exceeds the one-file exception before
+    # allocating a runner. A missing or non-integer count still requires Git.
+    if: >-
+      github.event_name == 'pull_request' && !(
+      github.event.pull_request.changed_files > 1 &&
+      !startsWith(toJSON(github.event.pull_request.changed_files), '"') &&
+      !contains(toJSON(github.event.pull_request.changed_files), '.') &&
+      !contains(toJSON(github.event.pull_request.changed_files), 'e'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      profile: ${{ steps.classify.outputs.profile }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Inspect the PR diff using the base revision's classifier
+        id: classify
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          profile=full
+          classifier="$RUNNER_TEMP/ci_report_profile.py"
+          commit_id='^([0-9a-f]{40}|[0-9a-f]{64})$'
+          if [[ "$BASE_SHA" =~ $commit_id && "$HEAD_SHA" =~ $commit_id ]] &&
+             [[ $(git --no-replace-objects cat-file -t "$BASE_SHA") = commit &&
+                $(git --no-replace-objects cat-file -t "$HEAD_SHA") = commit ]] &&
+             git --no-replace-objects show "$BASE_SHA:utils/ci_report_profile.py" > "$classifier"; then
+            profile=$(python3 -I "$classifier" --base "$BASE_SHA" --head "$HEAD_SHA")
+          fi
+          case "$profile" in full|report) ;; *) exit 1 ;; esac
+          echo "profile=$profile" >> "$GITHUB_OUTPUT"
+      - name: Validate prose report
+        if: steps.classify.outputs.profile == 'report'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --no-ext-diff --check "$BASE_SHA...$HEAD_SHA" --
+          echo 'Report-only validation passed. Full CI was not run.' >> "$GITHUB_STEP_SUMMARY"
+
   python-tests:
+    needs: ci-profile
+    if: ${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}
     name: Python ${{ matrix.python-version }} / shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 90 || 120 }}
@@ -101,6 +150,8 @@ jobs:
   # Each long offline API case gets its own unchanged job budget (#4517).
   # The shared collection partition keeps every other test in ordinary shards.
   api-completion:
+    needs: ci-profile
+    if: ${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}
     name: Python 3.12 / API case ${{ matrix.case }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -144,6 +195,8 @@ jobs:
 
   # SG2 root launches need independent budgets, like the API cases.
   sg2-completion:
+    needs: ci-profile
+    if: ${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}
     name: Python 3.12 / SG2 case ${{ matrix.case }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -189,6 +242,8 @@ jobs:
   # (#6191): beside xdist workers they miss the capture-to-reservation window
   # and starve their shard.
   native-public-completion:
+    needs: ci-profile
+    if: ${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}
     name: Python 3.12 / native case ${{ matrix.case }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -289,6 +344,8 @@ jobs:
   # Run these controls once with their own existing 45-minute job budget.
   # They must not share the remainder of a full shard's budget (#4466).
   offline-canary:
+    needs: ci-profile
+    if: ${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}
     name: Python 3.12 / offline canary controls
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -373,6 +430,8 @@ jobs:
 
   # These complete offline suites run alongside core shards, once per run (#2237).
   offline-audit:
+    needs: ci-profile
+    if: ${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}
     name: Python 3.12 / offline audit and finalization
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -412,6 +471,8 @@ jobs:
           retention-days: 14
 
   offline-evaluation:
+    needs: ci-profile
+    if: ${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}
     name: Python 3.12 / offline evaluation
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -478,13 +539,16 @@ jobs:
   # Preserve the stable merge check. Failure, cancellation or an unexpected
   # skip in any required test lane must make this aggregate fail (#1812, #2237).
   test:
-    if: always()
-    needs: [python-tests, api-completion, sg2-completion, native-public-completion, native-public-long, offline-canary, offline-audit, offline-evaluation, schema-examples]
+    if: always() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')
+    needs: [ci-profile, python-tests, api-completion, sg2-completion, native-public-completion, native-public-long, offline-canary, offline-audit, offline-evaluation, schema-examples]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require every applicable job to pass
         env:
+          PROFILE_RESULT: ${{ needs.ci-profile.result }}
+          PROFILE: ${{ needs.ci-profile.outputs.profile }}
+          CHANGED_FILES_JSON: ${{ toJSON(github.event.pull_request.changed_files) }}
           PYTHON_RESULT: ${{ needs.python-tests.result }}
           API_RESULT: ${{ needs.api-completion.result }}
           SG2_RESULT: ${{ needs.sg2-completion.result }}
@@ -504,9 +568,31 @@ jobs:
           test "$AUDIT_RESULT" = success
           test "$EVALUATION_RESULT" = success
           if [ "$EVENT_NAME" = pull_request ]; then
+            if [[ "$CHANGED_FILES_JSON" =~ ^([2-9]|[1-9][0-9]+)$ ]]; then
+              test "$PROFILE_RESULT" = skipped
+              test -z "$PROFILE"
+            else
+              test "$PROFILE_RESULT" = success
+              test "$PROFILE" = full
+            fi
             test "$BUILD_RESULT" = skipped
             test "$LONG_NATIVE_RESULT" = skipped
           else
+            case "$EVENT_NAME" in push|workflow_dispatch) ;; *) exit 1 ;; esac
+            test "$PROFILE_RESULT" = skipped
+            test -z "$PROFILE"
             test "$BUILD_RESULT" = success
             test "$LONG_NATIVE_RESULT" = success
           fi
+
+      # The check collector can read this event-time count from the job's step
+      # metadata even when Git treats a deletion and an addition as a rename.
+      - name: Record full CI route for ${{ toJSON(github.event.pull_request.changed_files) }} changed files
+        if: success() && github.event_name == 'pull_request' && needs.ci-profile.result == 'skipped'
+        env:
+          CHANGED_FILES_JSON: ${{ toJSON(github.event.pull_request.changed_files) }}
+        run: |
+          [[ "$CHANGED_FILES_JSON" =~ ^([2-9]|[1-9][0-9]+)$ ]]
+
+      - name: Record tested revision ${{ github.ref }} ${{ github.sha }}
+        run: test -n "$GITHUB_REF" && test -n "$GITHUB_SHA"
