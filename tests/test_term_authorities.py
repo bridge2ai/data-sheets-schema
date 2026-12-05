@@ -4,34 +4,37 @@ from pathlib import Path
 
 import pytest
 import yaml
+from click.testing import CliRunner
 
 from data_sheets_schema import term_conformance
+from data_sheets_schema.cli.terms import terms
 from data_sheets_schema.constants import SCHEMA_DIR
-from data_sheets_schema.profiles import profile_named
 from data_sheets_schema.schema_snapshot import capture_schema
 
 AUTHORITIES = Path(__file__).resolve().parents[1] / "data" / "term_authorities" / "2026-12-04"
 RECEIPT = json.loads((AUTHORITIES / "receipt.json").read_text(encoding="utf-8"))
 
-# one current, one retired and one unknown identifier, by slot; the retired ones are marked by their publishers
+# current, retired and unknown identifiers, by slot; the retired ones are marked by their publishers.
+# A retired term must read as retired, not as unknown: a list that lost it would only say "not in the list".
+CURRENT, RETIRED, UNKNOWN = ("valid", "member"), ("invalid", "obsolete_identifier"), ("invalid", "not_in_snapshot")
 TERMS = [
-    ("data_topic", "GO:0008150", "valid"),
-    ("data_topic", "GO:0000005", "invalid"),
-    ("data_topic", "GO:9999999", "invalid"),
-    ("data_topic", "MESH:D012119", "valid"),
-    ("data_topic", "MESH:D999999999", "invalid"),
-    ("data_topic", "EFO:0001444", "valid"),
-    ("data_topic", "EFO:000910", "invalid"),
-    ("data_topic", "NCIT:C25464", "valid"),
-    ("data_topic", "http://purl.obolibrary.org/obo/NCIT_C25464", "valid"),
-    ("data_topic", "NCIT:C100067", "invalid"),
-    ("data_substrate", "EDAM:data_2526", "valid"),
-    ("data_substrate", "EDAM:data_0007", "invalid"),
-    ("data_substrate", "EDAM:format_3752", "valid"),
-    ("data_substrate", "mediatypes:text/csv", "valid"),
-    ("data_substrate", "mediatypes:application/A2L", "valid"),
-    ("data_substrate", "mediatypes:application/a2l", "valid"),
-    ("data_substrate", "mediatypes:application/javascript", "invalid"),
+    ("data_topic", "GO:0008150", CURRENT),
+    ("data_topic", "GO:0000005", RETIRED),
+    ("data_topic", "GO:9999999", UNKNOWN),
+    ("data_topic", "MESH:D012119", CURRENT),
+    ("data_topic", "MESH:D999999999", UNKNOWN),
+    ("data_topic", "EFO:0001444", CURRENT),
+    ("data_topic", "EFO:000910", RETIRED),
+    ("data_topic", "NCIT:C25464", CURRENT),
+    ("data_topic", "http://purl.obolibrary.org/obo/NCIT_C25464", CURRENT),
+    ("data_topic", "NCIT:C100067", RETIRED),
+    ("data_substrate", "EDAM:data_2526", CURRENT),
+    ("data_substrate", "EDAM:data_0007", RETIRED),
+    ("data_substrate", "EDAM:format_3752", CURRENT),
+    ("data_substrate", "mediatypes:text/csv", CURRENT),
+    ("data_substrate", "mediatypes:application/A2L", CURRENT),
+    ("data_substrate", "mediatypes:application/a2l", CURRENT),
+    ("data_substrate", "mediatypes:application/javascript", RETIRED),
 ]
 
 
@@ -56,12 +59,14 @@ def test_every_list_is_complete_and_unchanged(profile):
             stated["identifiers"], stated["obsolete"])
 
 
-def test_the_lists_cover_every_source_the_schema_declares(core_schema):
-    profile = "bridge2ai"
-    term_conformance.preflight_policy(
-        policy_capture=captured(profile), profile_name=profile,
-        vocabulary_raw=profile_named(profile).pin_path.read_bytes(),
-        schemas=((core_schema, "CoreDataset"),))
+@pytest.mark.parametrize("profile", sorted(RECEIPT["policy_sha256"]))
+def test_the_lists_cover_every_source_the_schema_declares(profile):
+    """The README's preflight command, for each profile, over the full and the core schema."""
+    result = CliRunner().invoke(terms, [
+        "preflight", "--profile", profile, "--policy", str(AUTHORITIES / f"policy-{profile}.json"),
+        "--policy-sha256", RECEIPT["policy_sha256"][profile]])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output)["ready"] is True
 
 
 def test_current_retired_and_unknown_terms_are_told_apart(core_schema):
@@ -70,5 +75,6 @@ def test_current_retired_and_unknown_terms_are_told_apart(core_schema):
     report = term_conformance.check_record(
         yaml.safe_dump(record).encode("utf-8"), schema_snapshot=core_schema, target_class="CoreDataset",
         profile_name="neutral", vocabulary_raw=None, policy_capture=captured("neutral"))
-    found = {row["value"]: row["status"] for row in report["findings"] if row["status"] != "not_applicable"}
-    assert found == {value: status for _, value, status in TERMS}
+    found = {row["value"]: (row["status"], row["reason"])
+             for row in report["findings"] if row["status"] != "not_applicable"}
+    assert found == {value: outcome for _, value, outcome in TERMS}
