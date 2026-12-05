@@ -2371,6 +2371,11 @@
          <changefreq>daily</changefreq>
     </url>
     <url>
+         <loc>https://bridge2ai.github.io/data-sheets-schema/term-conformance-v1/</loc>
+         <lastmod>2026-12-05</lastmod>
+         <changefreq>daily</changefreq>
+    </url>
+    <url>
          <loc>https://bridge2ai.github.io/data-sheets-schema/themes/</loc>
          <lastmod>2026-12-05</lastmod>
          <changefreq>daily</changefreq>

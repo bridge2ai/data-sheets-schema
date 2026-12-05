@@ -1,0 +1,588 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://bridge2ai.github.io/data-sheets-schema/term-conformance-v1/">
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.5.3, mkdocs-material-8.5.10">
+    
+    
+      
+        <title>Offline term conformance for final generation - data-sheets-schema</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.975780f9.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.2505c338.min.css">
+        
+      
+      
+
+    
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="None" data-md-color-accent="None">
+  
+    
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#offline-term-conformance-for-final-generation" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="data-sheets-schema" class="md-header__button md-logo" aria-label="data-sheets-schema" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            data-sheets-schema
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Offline term conformance for final generation
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/bridge2ai/data-sheets-schema" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="data-sheets-schema" class="md-nav__button md-logo" aria-label="data-sheets-schema" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    data-sheets-schema
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/bridge2ai/data-sheets-schema" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+      
+
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../home/" class="md-nav__link">
+        Home
+      </a>
+    </li>
+  
+
+    
+      
+      
+      
+
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../d4d_core/" class="md-nav__link">
+        D4D-Core
+      </a>
+    </li>
+  
+
+    
+      
+      
+      
+
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semantic_exchange/" class="md-nav__link">
+        Semantic Exchange
+      </a>
+    </li>
+  
+
+    
+      
+      
+      
+
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        Schema Documentation
+      </a>
+    </li>
+  
+
+    
+      
+      
+      
+
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        CLI Reference
+      </a>
+    </li>
+  
+
+    
+      
+      
+      
+
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/" class="md-nav__link">
+        About
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#selection-and-retained-evidence" class="md-nav__link">
+    Selection and retained evidence
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#offline-commands" class="md-nav__link">
+    Offline commands
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#completion-and-release-boundary" class="md-nav__link">
+    Completion and release boundary
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  <a href="https://github.com/bridge2ai/data-sheets-schema/edit/master/docs/term-conformance-v1.md" title="Edit this page" class="md-content__button md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20.71 7.04c.39-.39.39-1.04 0-1.41l-2.34-2.34c-.37-.39-1.02-.39-1.41 0l-1.84 1.83 3.75 3.75M3 17.25V21h3.75L17.81 9.93l-3.75-3.75L3 17.25Z"/></svg>
+  </a>
+
+
+<h1 id="offline-term-conformance-for-final-generation">Offline term conformance for final generation</h1>
+<p>Issue <a href="https://github.com/bridge2ai/data-sheets-schema/issues/6512">6512</a>
+documents that <code>linkml-term-validator validate-data</code> does not check D4D record
+terms: the schema has no dynamic enums or bindings for that command. A zero
+exit code from it is not evidence that the identifiers in a record exist.</p>
+<p>The opt-in <code>term_conformance_version=1</code> adds an offline identity check to the
+existing structural validation. It reads the selected schema's <code>values_from</code>,
+<code>d4d:termSources</code>, and <code>d4d:termSourceIdentifierForms</code> declarations, follows
+inline objects using their owning classes, and checks both final full and core
+records. It accepts only membership in the selected profile vocabulary or a
+declared external source. Prefix syntax alone does not establish membership.</p>
+<p>This check does not establish scientific appropriateness, source-document
+support, or completeness of the generated description. LinkML structural and
+enum validation, evidence checks, reconciliation, and scientific review remain
+separate requirements. Schema enum <code>meaning</code> mappings also require their own
+release audit; this record checker does not validate those mappings.</p>
+<h2 id="selection-and-retained-evidence">Selection and retained evidence</h2>
+<p>Version 0 remains the historical default and adds no term report. New runs
+must explicitly select version 1 and a manifest path plus its SHA-256:</p>
+<pre><code class="language-text">--term-conformance-version 1
+--term-conformance-policy path/to/term-policy.json
+--term-conformance-policy-sha256 &lt;sha256-of-manifest-bytes&gt;
+</code></pre>
+<p>These options are available on API planning/execution and prompt rendering.
+The run specification records the compact policy path/hash, selected profile
+vocabulary bytes/hash, full/core schema member hashes, and exact final artifact
+paths. Replay checks those saved paths even for custom output directories.
+Index bytes are
+captured before admission and held for that execution. They are not embedded
+in the render-spec environment variable. Checking a saved selection requires the
+retained policy and index files with their exact hashes and the schema it selected;
+it never substitutes an ambient cache or downloads a replacement. Restoring a
+saved specification opens none of these files, so a record can still be re-rendered
+after a schema release, or where the retained files are not at hand.</p>
+<p>The policy manifest has this exact structure (hashes below are placeholders):</p>
+<pre><code class="language-json">{
+  &quot;kind&quot;: &quot;d4d_term_policy&quot;,
+  &quot;version&quot;: 1,
+  &quot;profile&quot;: &quot;neutral&quot;,
+  &quot;sources&quot;: [
+    {&quot;source_id&quot;: &quot;go&quot;, &quot;path&quot;: &quot;indices/go.json&quot;, &quot;sha256&quot;: &quot;&lt;64 lowercase hex digits&gt;&quot;}
+  ]
+}
+</code></pre>
+<p>Each referenced index contains:</p>
+<pre><code class="language-json">{
+  &quot;kind&quot;: &quot;d4d_term_index&quot;,
+  &quot;version&quot;: 1,
+  &quot;source_id&quot;: &quot;go&quot;,
+  &quot;source&quot;: {
+    &quot;uri&quot;: &quot;&lt;source artifact or version IRI&gt;&quot;,
+    &quot;version&quot;: &quot;&lt;selected source version&gt;&quot;,
+    &quot;sha256&quot;: &quot;&lt;sha256 of the source artifact&gt;&quot;
+  },
+  &quot;complete&quot;: true,
+  &quot;identifiers&quot;: [&quot;0008150&quot;],
+  &quot;obsolete_identifiers&quot;: []
+}
+</code></pre>
+<p>This is an illustrative one-identifier index, not a usable release authority.
+Identifiers are local suffixes after the schema-declared CURIE/IRI form, so
+<code>GO:0008150</code> becomes <code>0008150</code>, while <code>EDAM:data_0006</code> becomes <code>0006</code> in the
+separate <code>edam-data</code> index. No cross-ontology fallback or term replacement is
+performed. Manifest member paths must stay within its directory. Duplicate
+keys, duplicate identities, missing files, changed hashes, unsupported versions,
+and profile mismatches are refused.</p>
+<p><code>complete</code> asserts a census of the declared source's eligible identifiers at
+that snapshot. It is not inferred from a successful download or from the terms
+that happen to occur in D4D records. An index's bytes and source provenance need
+review before the index can be selected for final generation. Synthetic test
+indices must never be used as release authorities.</p>
+<h2 id="offline-commands">Offline commands</h2>
+<pre><code class="language-bash">d4d terms preflight --profile PROFILE --policy POLICY --policy-sha256 SHA \
+  --output fresh-preflight.json
+d4d terms check --profile PROFILE --policy POLICY --policy-sha256 SHA \
+  --full full.yaml --core core.yaml --output fresh-report.json
+d4d terms check-spec --render-spec saved.render_spec.json \
+  --project PROJECT --method METHOD --label LABEL --output fresh-report.json
+</code></pre>
+<p>Preflight requires complete lookup coverage for the selected schema before
+generation. Diagnostic <code>check</code> can report unavailable/incomplete sources;
+invalid or unverified populated terms return nonzero. <code>check-spec</code> uses only
+the saved v1 authority and bound artifact paths, refuses a v0 specification,
+and requires exact restoration of the saved specification. Report output paths
+must be fresh. The commands make no provider or ontology-network calls.</p>
+<p>A registry-only slot requires every referenced namespace in the selected
+vocabulary. A slot with external identifier forms can use those complete
+authorities when the selected profile intentionally has no registry vocabulary.
+This keeps the neutral profile independent of study-specific pins. A selected
+profile's missing vocabulary file is an error at the selection boundary.</p>
+<p>Each record report binds the exact record, schema members, profile vocabulary,
+policy, and term-index hashes. Findings include the JSON pointer, owning class,
+slot, identifier, source, outcome, and reason. Aggregate counts reconcile the
+full/core results:</p>
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Meaning</th>
+<th>Final-generation result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>valid</td>
+<td>Identifier is a member of the selected profile vocabulary, or of a complete index of an allowed source that does not mark it obsolete</td>
+<td>Term occurrence passes</td>
+</tr>
+<tr>
+<td>invalid</td>
+<td>Malformed identifier, wrong source, absent from a complete snapshot, or marked obsolete</td>
+<td>Fail</td>
+</tr>
+<tr>
+<td>unverified</td>
+<td>Required vocabulary/source data or machine-readable source forms are unavailable, or the index of the source is incomplete (whether or not it lists the identifier)</td>
+<td>Fail</td>
+</tr>
+<tr>
+<td>not_applicable</td>
+<td>Controlled slot is absent, null, or an empty list (an empty string is an invalid identifier)</td>
+<td>No term claim; populated/valid counts stay zero</td>
+</tr>
+</tbody>
+</table>
+<p>Reports also reject unreadable/ambiguous YAML and inline structures whose
+terms cannot be traversed reliably. These traversal checks do not replace
+LinkML validation. An empty record cannot satisfy structural or publication
+gates merely because it contains no terms.</p>
+<h2 id="completion-and-release-boundary">Completion and release boundary</h2>
+<p>API completion runs this check after structural repair, records it under
+<code>validation.term_conformance</code>, and includes a failure in <code>validation_problems</code>.
+It does not launch an extra paid repair call for term failures. Completed-run
+resume recomputes the check and compares the saved term evidence. Registered
+agentic provenance recording writes rejected-attempt evidence and exits
+nonzero on invalid/unverified terms. The native arm does not carry this axis:
+a run specification that selects native shared generation together with
+version 1 is refused when it is constructed, and native runs stay on
+version 0 (issue 6534).</p>
+<p>A run that selected version 1 counts as valid only with a term result that was
+checked, passed and was reached on the full and core files as they are now.
+Comparing runs, selecting a canonical run and planning an evaluation apply that rule.
+(<code>d4d runs check --strict</code> asks for an attested verdict, not for a passing one.)
+<code>d4d runs validate</code>, <code>d4d provenance recheck-validation</code> and <code>d4d review disposition</code>
+re-run the structural check and keep the term result while the files are unchanged.
+When they have changed, the terms are checked again with the authority the saved
+specification names; where that is not at hand, or the schema it selected has changed,
+the terms are unverified, which does not pass. A run that selected version 1 cannot be
+recorded again without its specification: the bare recorder line is refused, because it
+would drop the selection and its result.</p>
+<p>A verdict rests on what the record says. A run whose first record is written without its
+specification (a bare recorder line, or <code>d4d provenance backfill</code>) says nothing about the
+term check, so no reader can know it was selected; the release launcher's gates and
+<code>d4d runs check --strict</code> fail such a run.</p>
+<p>An agentic run takes version 1 only with the complete recorder line. The bare line
+cannot carry the selection to the recorder, so the check would not run; it is refused
+when the specification is built. A runtime the code does not know is refused the same way.</p>
+<p>The result in the record is the durable evidence; it names the schema members it was
+reached against, and a later schema release does not repeat the check. The check itself can
+be repeated only while the selected schema and the authority files exist unchanged, so
+freeze the schema before the final series, and commit the policy and its indices to the
+repository. The release launcher binds each run to the copy it keeps under
+<code>.temp/launch/term-authority/</code>, which nothing preserves: restore that copy from the
+committed files to repeat a check later.</p>
+<p>The dated term-aware release successors require explicit authority selection,
+preflight, retained policy resources, and a fresh saved-spec report before a
+release gate can pass. Copy the retained authority and render specifications
+with the generated artifacts when assembling a series; a detached record and
+an old PASS log do not establish v1 conformance.</p>
+<p>Before final generation, the release owner must freeze complete authorities for
+all sources declared by the selected schemas (currently GO, MeSH, EFO, NCIT,
+EDAM Data, EDAM Format, and IANA media types), together with the selected
+profile vocabulary and full/core schema releases. The helper
+<code>scripts/adhoc/build_term_indices_6512_20261202.py</code> can export one local OAK
+Semantic SQL source at a time and records its derivative/source limitations.
+It does not certify freshness or supply missing authorities. A missing or
+incomplete authority blocks v1 admission rather than weakening the check.</p>
+<p>Release sequence: review implementation and authority provenance; resolve the
+separate schema-mapping audit; obtain the owner's merge decision; run one
+authorized generation through the actual final launcher; inspect persisted
+full/core reports and failure behavior; only then admit a batch. Keep failed
+attempts and historical v0 evidence unchanged.</p>
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var tab,labels=set.querySelector(".tabbed-labels");for(tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["content.tabs.link"], "search": "../assets/javascripts/workers/search.16e2a7d4.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.config.lang": "en", "search.config.pipeline": "trimmer, stopWordFilter", "search.config.separator": "[\\s\\-]+", "search.placeholder": "Search", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version.title": "Select version"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.5a2dcb6a.min.js"></script>
+      
+    
+    
+  </body>
+</html>
