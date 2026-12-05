@@ -1,4 +1,4 @@
-"""Run two playbook policy tests from the checkout and optionally emit JUnit (issue 6547, 2026-12-04)."""
+"""Run the checkout's playbook policy and release digest tests and optionally emit JUnit (#6547, #6589)."""
 
 import argparse
 from collections import Counter
@@ -14,6 +14,8 @@ TEST_FILE = (CONTROLS / "test_native_launch.py").as_posix()
 NODES = (
     TEST_FILE + "::test_every_command_the_playbook_prescribes_is_allowed",
     TEST_FILE + "::test_the_extractor_reads_inline_fenced_and_nested_forms",
+    TEST_FILE + "::test_release_digest_exception_does_not_hide_unsupported_prescriptions",
+    TEST_FILE + "::test_release_digest_exception_requires_its_scope_and_native_fallback",
 )
 
 
@@ -50,7 +52,7 @@ def main():
         return status
     expected = Counter((node, phase) for node in NODES for phase in ("setup", "call", "teardown"))
     if observed.passed != expected:
-        print("Playbook preflight requires both named tests to execute and pass.", file=sys.stderr)
+        print(f"Playbook preflight requires all {len(NODES)} named tests to execute and pass.", file=sys.stderr)
         return pytest.ExitCode.TESTS_FAILED
     return pytest.ExitCode.OK
 

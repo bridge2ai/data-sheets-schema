@@ -45,11 +45,18 @@ changes to the shared playbook or its native command roster.
 poetry run python -B scripts/adhoc/check_playbook_feedback.py
 ```
 
-The offline canary runs the same checks first and retains their JUnit report.
+The offline canary runs the same four tests first and retains their JUnit report.
+They check prescribed commands against the native policy, exercise the command
+extractor, and verify that the release digest exception stays within its stated
+scope, preserves the native fallback, and exposes unsupported prescriptions.
 Its full native controls still run after a passing preflight. Once CI starts,
 `gh pr checks --watch --fail-fast` reports a failed check as soon as GitHub
 records its result. Use `gh pr checks` to see which checks are still pending.
-For the CI feedback timing scorecard, run `python utils/ci_feedback_scorecard.py --help`.
+For timing, run `python utils/ci_feedback_scorecard.py --since <UTC> --count 20`.
+For an older sample, add `--until <UTC>` to bound the search by build creation
+time. Both endpoints are inclusive. The scorecard records each attempt's route
+and counts runner time from every attempt, including a failed classifier
+followed by full CI or a retry that took a different route.
 
 ## Existing shard and case lanes
 

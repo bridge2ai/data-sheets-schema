@@ -1,6 +1,8 @@
 """Clock attribution for full, report-only, and superseded PR builds."""
 import json
 import subprocess
+import sys
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -55,12 +57,81 @@ def test_rerun_includes_earlier_failed_work_and_uses_last_aggregate():
     assert row["aggregate_after_workers_s"] == 720
 
 
+@pytest.mark.parametrize("step_conclusion", ["failure", "success", "skipped"])
+def test_failed_classifier_then_full_workers_is_a_measurable_fallback(step_conclusion):
+    classifier = job("Classify pull request", "00:10", "00:40", conclusion="failure", steps=[
+        dict(name=REPORT_STEP, conclusion=step_conclusion, completed_at=clock("00:35"))])
+    worker = job("Python 3.12 / shard 1", "01:00", "04:00")
+    row = summarize(run(conclusion="failure"), [worker, classifier])
+    assert row["profile"] == "full-fallback"
+    assert row["attempt_profiles"] == {1: "full-fallback"}
+    assert row["first_failure_s"] == 40
+    assert row["worker_hours"] == round(210 / 3600, 3)
+    assert medians([row])["full-fallback"]["runs"] == 1
+
+
+@pytest.mark.parametrize("report_attempt", [1, 2])
+def test_different_routes_across_attempts_preserve_all_work(report_attempt):
+    full_attempt = 3 - report_attempt
+    report = job("Classify pull request", "00:10", "00:40", attempt=report_attempt, steps=[
+        dict(name=REPORT_STEP, conclusion="success", completed_at=clock("00:35"))])
+    worker = job("Python 3.12 / shard 1", "01:00", "04:00", attempt=full_attempt)
+    row = summarize(run(attempt=2), [worker, report])
+    assert row["profile"] == "mixed-attempts"
+    assert row["attempt_profiles"] == {report_attempt: "report-only", full_attempt: "full"}
+    assert row["worker_hours"] == round(210 / 3600, 3)
+    assert row["first_full_worker_s"] == 60
+
+
+def test_successful_report_and_full_workers_in_one_attempt_still_fail():
+    report = job("Classify pull request", "00:10", "00:40", steps=[
+        dict(name=REPORT_STEP, conclusion="success", completed_at=clock("00:35"))])
+    worker = job("Python 3.12 / shard 1", "01:00", "04:00")
+    with pytest.raises(ValueError, match="same attempt"):
+        summarize(run(), [report, worker])
+
+
 def test_chronological_sample_reports_cancellations_and_pending_separately():
     completed = run(3)
     runs = [run(4), completed, run(2, status="queued", conclusion=None), run(1, conclusion="cancelled")]
     assert sample(runs, 1) == ([completed], {"cancelled": 1, "pending": 1}, False)
     assert sample([run(1, conclusion="cancelled"), completed, run(4, status="queued", conclusion=None)], 1) == (
         [completed], {"cancelled": 1}, True)
+
+
+@pytest.mark.parametrize("upper", [None, clock("00:00"), clock("20:00")])
+def test_cli_search_preserves_lower_cutoff_and_provisional_order(monkeypatch, capsys, upper):
+    lower = clock("00:00")
+    search = []
+
+    def listing(endpoint, key):
+        if key == "workflow_runs":
+            search.append(parse_qs(urlsplit(endpoint).query))
+            return [run(3), run(1, status="queued", conclusion=None), run(2)]
+        assert "/runs/2/attempts/1/jobs" in endpoint
+        return []
+
+    argv = ["scorecard", "--since", lower, "--count", "1"]
+    if upper is not None:
+        argv.extend(["--until", upper])
+    monkeypatch.setattr(sys, "argv", argv)
+    monkeypatch.setattr(scorecard, "pages", listing)
+    scorecard.main()
+    result = json.loads(capsys.readouterr().out)
+    assert search == [{"event": ["pull_request"], "created": [f"{lower}..{upper}" if upper else f">={lower}"]}]
+    assert result["until"] == upper
+    assert [row["run_id"] for row in result["runs"]] == [2]
+    assert result["other_runs_before_cutoff"] == {"pending": 1}
+    assert result["sample_complete"] is False
+
+
+@pytest.mark.parametrize("upper", ["2026-11-30T00:00:00Z", "invalidZ", "2026-12-02T00:00:00"])
+def test_cli_rejects_invalid_upper_bound_before_listing(monkeypatch, upper):
+    monkeypatch.setattr(sys, "argv", ["scorecard", "--since", clock("00:00"), "--until", upper])
+    monkeypatch.setattr(scorecard, "pages", lambda *_: pytest.fail("invalid time range reached GitHub"))
+    with pytest.raises(SystemExit) as exc:
+        scorecard.main()
+    assert exc.value.code == 2
 
 
 def test_passing_preflight_does_not_shorten_latency_of_an_unrelated_failure():

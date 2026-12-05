@@ -3,8 +3,8 @@
 Run locally after the rollout. Only timestamps, conclusions and run identities
 are reported. Times start at workflow creation. Worker time includes every attempt
 of this build workflow. The separate large-file check is outside this measure.
-The scorecard uses the first qualifying runs created on or after
---since. Cancellations and pending runs are counted separately.
+The scorecard uses the first qualifying runs created from --since through
+the optional inclusive --until. Cancellations and pending runs are counted separately.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -14,9 +14,11 @@ import re
 from statistics import median
 import subprocess
 import time
+from urllib.parse import urlencode
 
 
 API = "repos/bridge2ai/data-sheets-schema/actions"
+CLASSIFIER_JOB = "Classify pull request"
 FEEDBACK_STEP = "Check playbook commands against the native policy"
 REPORT_STEP = "Validate prose report"
 
@@ -69,14 +71,29 @@ def sample(runs, count):
     return selected, dict(other), len(selected) == count and not other["pending"]
 
 
+def attempt_profile(classifier, ran_full):
+    """Describe this attempt, including full workers scheduled after a classifier failure."""
+    report_result = None
+    if classifier:
+        report_result = next((step["conclusion"] for step in classifier.get("steps", [])
+                              if step["name"] == REPORT_STEP), None)
+    if ran_full:
+        if classifier and classifier["conclusion"] not in {"success", "skipped"}:
+            return "full-fallback"
+        if report_result == "success":
+            raise ValueError("Successful report-only validation and full workers ran in the same attempt.")
+        return "full"
+    return "report-only" if report_result in {"success", "failure"} else "unclassified"
+
+
 def summarize(run, jobs):
     start = run["created_at"]
     focused = []
-    report_checked = False
+    classifiers = {}
     failures = []
     worker_seconds = 0
     aggregate = None
-    ordinary_started = []
+    ordinary_starts = defaultdict(list)
     final_worker_ends = []
     for job in jobs:
         if job["run_id"] != run["id"] or not 1 <= job["run_attempt"] <= run["run_attempt"]:
@@ -90,8 +107,10 @@ def summarize(run, jobs):
                 aggregate = job
             elif job.get("runner_id"):
                 final_worker_ends.append(job["completed_at"])
+        if job["name"] == CLASSIFIER_JOB:
+            classifiers[job["run_attempt"]] = job
         if job["name"].startswith("Python ") and job.get("runner_id"):
-            ordinary_started.append(job["started_at"])
+            ordinary_starts[job["run_attempt"]].append(job["started_at"])
         if job["conclusion"] in {"failure", "timed_out", "action_required"}:
             failures.append(job["completed_at"])
         # An unallocated cancelled job can have matching placeholder start and
@@ -101,12 +120,13 @@ def summarize(run, jobs):
         for step in job.get("steps", []):
             if step["conclusion"] not in {"success", "failure"}:
                 continue
-            if step["name"] == REPORT_STEP:
-                report_checked = True
             if step["name"] in (FEEDBACK_STEP, REPORT_STEP) and step["conclusion"] == "success":
                 focused.append(step["completed_at"])
-    if report_checked and ordinary_started:
-        raise ValueError("Report-only validation and full workers both ran. Check routing before comparing profiles.")
+    attempt_profiles = {attempt: attempt_profile(classifiers.get(attempt), attempt in ordinary_starts)
+                        for attempt in range(1, run["run_attempt"] + 1)}
+    observed = set(attempt_profiles.values()) - {"unclassified"}
+    profile = "mixed-attempts" if len(observed) > 1 else next(iter(observed), "unclassified")
+    first_worker = min((min(starts) for starts in ordinary_starts.values()), default=None)
     # A passing narrow check cannot announce a failure in a different job.
     if failures:
         feedback_at = min(failures)
@@ -116,13 +136,13 @@ def summarize(run, jobs):
         feedback_at = run["updated_at"]
     return {
         "run_id": run["id"], "attempt": run["run_attempt"], "head": run["head_sha"],
-        "profile": "report-only" if report_checked else "full" if ordinary_started else "unclassified",
+        "profile": profile, "attempt_profiles": attempt_profiles,
         "conclusion": run["conclusion"],
         "first_feedback_s": elapsed(start, feedback_at),
         "first_focused_pass_s": elapsed(start, min(focused)) if focused else None,
         "first_failure_s": elapsed(start, min(failures)) if failures else None,
         "verdict_s": elapsed(start, run["updated_at"]),
-        "first_full_worker_s": elapsed(start, min(ordinary_started)) if ordinary_started else None,
+        "first_full_worker_s": elapsed(start, first_worker) if first_worker else None,
         "worker_hours": round(worker_seconds / 3600, 3),
         "aggregate_after_workers_s": elapsed(max(final_worker_ends), aggregate["started_at"])
         if aggregate and aggregate.get("runner_id") and final_worker_ends else None,
@@ -149,16 +169,20 @@ def medians(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--since", required=True, help="UTC rollout timestamp, such as 2026-12-01T12:00:00Z")
+    parser.add_argument("--until", help="inclusive UTC upper bound for run creation to limit a historical search")
     parser.add_argument("--count", type=int, default=20, help="number of successful or failed builds")
     args = parser.parse_args()
     try:
         when = instant(args.since)
         if not args.since.endswith("Z") or when.tzinfo is None or args.count < 1:
             raise ValueError
-    except ValueError:
-        parser.error("Use a UTC timestamp ending in Z and a positive sample size.")
-    runs = pages(f"{API}/workflows/main.yaml/runs?event=pull_request&created=%3E%3D{args.since}",
-                 "workflow_runs")
+        if args.until is not None and (not args.until.endswith("Z") or instant(args.until) < when):
+            raise ValueError
+    except (ValueError, TypeError):
+        parser.error("Use UTC timestamps ending in Z, an upper bound at or after --since, and a positive sample size.")
+    created = f"{args.since}..{args.until}" if args.until else f">={args.since}"
+    query = urlencode({"event": "pull_request", "created": created})
+    runs = pages(f"{API}/workflows/main.yaml/runs?{query}", "workflow_runs")
     selected, other, complete = sample(runs, args.count)
     rows = []
     for run in selected:
@@ -170,7 +194,7 @@ def main():
                 raise ValueError("Jobs endpoint returned another attempt.")
             jobs.extend(batch)
         rows.append(summarize(run, jobs))
-    print(json.dumps({"since": args.since, "requested": args.count, "sample_complete": complete,
+    print(json.dumps({"since": args.since, "until": args.until, "requested": args.count, "sample_complete": complete,
                       "other_runs_before_cutoff": other, "medians": medians(rows), "runs": rows}, indent=2))
 
 
