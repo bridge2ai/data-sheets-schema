@@ -16,6 +16,7 @@ import pytest
 from data_sheets_schema import native_execution_orchestration as engine
 from data_sheets_schema import native_execution_registration_v2 as admission
 from data_sheets_schema import native_launch_review as review
+from data_sheets_schema.native_attribution_results import Capture
 from data_sheets_schema.native_runtime_profiles import profile_name
 from data_sheets_schema import native_shared_evidence as evidence
 from data_sheets_schema import native_shared_execution_orchestration as native
@@ -175,6 +176,19 @@ def test_failed_public_readback_preserves_unverified_diagnostic(tmp_path, monkey
         assert diagnostic['first_stop'] == 'five_hour subscription window is exhausted'
         # Buffered events were never delivered to this synthetic observer.
         assert result['subscription_guard']['observed_rate_limit_events'] == 0
+
+
+def test_copy_of_a_file_without_a_saved_sha256_is_refused(tmp_path, monkeypatch):
+    raw, result, attempt, publish = publication(tmp_path, monkeypatch)
+    path = attempt / 'seen-but-never-read.txt'
+    path.write_text('x')
+    snapshot = Capture(tmp_path)
+    result['captured_metadata'][str(path)] = snapshot.metadata[str(snapshot.path(path))]
+    publish()
+    assert native.read_final(raw) == result
+    replace_with_copies({'captured_files': {str(path): {}}}, attempt)
+    with pytest.raises(ValueError, match='metadata changed'):
+        native.read_final(raw)
 
 
 @pytest.mark.parametrize('mutation', ['bytes', 'digest', 'size', 'missing_pin', 'diagnostic'])

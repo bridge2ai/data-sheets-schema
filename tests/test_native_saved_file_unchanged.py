@@ -47,6 +47,31 @@ def test_added_link_size_or_missing_file_is_refused(saved, tmp_path):
     path.unlink()
     assert not saved_file_unchanged(path, metadata, hashed=True)
     assert saved_file_unchanged(path, {'exists': False, 'regular': False}, hashed=False)
+    path.symlink_to(tmp_path / 'nowhere')
+    assert not saved_file_unchanged(path, {'exists': False, 'regular': False}, hashed=False)
+
+
+@pytest.mark.parametrize('hashed', [False, True])
+def test_symlink_or_directory_in_its_place_is_refused(saved, tmp_path, hashed):
+    path, metadata = saved
+    path.rename(tmp_path / 'moved.yaml')
+    path.symlink_to(tmp_path / 'moved.yaml')
+    assert not saved_file_unchanged(path, metadata, hashed=hashed)
+    path.unlink()
+    path.mkdir()
+    assert not saved_file_unchanged(path, metadata, hashed=hashed)
+
+
+def test_symlink_in_the_path_is_refused(tmp_path):
+    folder = tmp_path / 'run'
+    folder.mkdir()
+    path = folder / 'record.yaml'
+    path.write_text('id: x\n')
+    snapshot = Capture(tmp_path)
+    metadata = snapshot.metadata[str(snapshot.path(path))]
+    folder.rename(tmp_path / 'moved')
+    folder.symlink_to(tmp_path / 'moved')
+    assert not saved_file_unchanged(path, metadata, hashed=True)
 
 
 def test_directory_only_has_to_be_one(tmp_path):
