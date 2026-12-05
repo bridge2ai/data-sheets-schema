@@ -1,0 +1,2685 @@
+{
+  "cross_arm_trajectory": {
+    "v10_api_arch_20a": {
+      "CHORUS": [
+        {
+          "path": "data/ATTIC/d4d_concatenated_archived/claudecode_api/2026-10-20a_claude-opus-5-api-generic-v10_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 152,
+          "rep": 1,
+          "top_slots_excl_caveats": 31
+        }
+      ]
+    },
+    "v10_api_arch_22a": {
+      "CHORUS": [
+        {
+          "path": "data/ATTIC/d4d_concatenated_archived/claudecode_api/2026-10-22a_claude-opus-5-api-generic-v10_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 110,
+          "rep": 1,
+          "top_slots_excl_caveats": 35
+        }
+      ]
+    },
+    "v4_api": {
+      "AI_READI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep1/AI_READI_d4d.yaml",
+          "raw_leaves": 793,
+          "rep": 1,
+          "top_slots_excl_caveats": 82
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep2/AI_READI_d4d.yaml",
+          "raw_leaves": 603,
+          "rep": 2,
+          "top_slots_excl_caveats": 80
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep3/AI_READI_d4d.yaml",
+          "raw_leaves": 653,
+          "rep": 3,
+          "top_slots_excl_caveats": 80
+        }
+      ],
+      "CHORUS": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 371,
+          "rep": 1,
+          "top_slots_excl_caveats": 57
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep2/CHORUS_d4d.yaml",
+          "raw_leaves": 233,
+          "rep": 2,
+          "top_slots_excl_caveats": 57
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep3/CHORUS_d4d.yaml",
+          "raw_leaves": 259,
+          "rep": 3,
+          "top_slots_excl_caveats": 56
+        }
+      ],
+      "CM4AI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep1/CM4AI_d4d.yaml",
+          "raw_leaves": 478,
+          "rep": 1,
+          "top_slots_excl_caveats": 77
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep2/CM4AI_d4d.yaml",
+          "raw_leaves": 730,
+          "rep": 2,
+          "top_slots_excl_caveats": 76
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep3/CM4AI_d4d.yaml",
+          "raw_leaves": 623,
+          "rep": 3,
+          "top_slots_excl_caveats": 76
+        }
+      ],
+      "VOICE": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep1/VOICE_d4d.yaml",
+          "raw_leaves": 644,
+          "rep": 1,
+          "top_slots_excl_caveats": 86
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep2/VOICE_d4d.yaml",
+          "raw_leaves": 643,
+          "rep": 2,
+          "top_slots_excl_caveats": 82
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep3/VOICE_d4d.yaml",
+          "raw_leaves": 605,
+          "rep": 3,
+          "top_slots_excl_caveats": 84
+        }
+      ]
+    },
+    "v5_agentic": {
+      "AI_READI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep1/AI_READI_d4d.yaml",
+          "raw_leaves": 698,
+          "rep": 1,
+          "top_slots_excl_caveats": 73
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep2/AI_READI_d4d.yaml",
+          "raw_leaves": 726,
+          "rep": 2,
+          "top_slots_excl_caveats": 79
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep3/AI_READI_d4d.yaml",
+          "raw_leaves": 643,
+          "rep": 3,
+          "top_slots_excl_caveats": 78
+        }
+      ],
+      "CHORUS": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 319,
+          "rep": 1,
+          "top_slots_excl_caveats": 48
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep2/CHORUS_d4d.yaml",
+          "raw_leaves": 267,
+          "rep": 2,
+          "top_slots_excl_caveats": 45
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep3/CHORUS_d4d.yaml",
+          "raw_leaves": 339,
+          "rep": 3,
+          "top_slots_excl_caveats": 42
+        }
+      ],
+      "CM4AI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep1/CM4AI_d4d.yaml",
+          "raw_leaves": 882,
+          "rep": 1,
+          "top_slots_excl_caveats": 53
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep2/CM4AI_d4d.yaml",
+          "raw_leaves": 1048,
+          "rep": 2,
+          "top_slots_excl_caveats": 55
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep3/CM4AI_d4d.yaml",
+          "raw_leaves": 998,
+          "rep": 3,
+          "top_slots_excl_caveats": 55
+        }
+      ],
+      "VOICE": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep1/VOICE_d4d.yaml",
+          "raw_leaves": 592,
+          "rep": 1,
+          "top_slots_excl_caveats": 79
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep2/VOICE_d4d.yaml",
+          "raw_leaves": 484,
+          "rep": 2,
+          "top_slots_excl_caveats": 77
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep3/VOICE_d4d.yaml",
+          "raw_leaves": 682,
+          "rep": 3,
+          "top_slots_excl_caveats": 78
+        }
+      ]
+    },
+    "v5_api": {
+      "AI_READI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep1/AI_READI_d4d.yaml",
+          "raw_leaves": 658,
+          "rep": 1,
+          "top_slots_excl_caveats": 74
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep2/AI_READI_d4d.yaml",
+          "raw_leaves": 869,
+          "rep": 2,
+          "top_slots_excl_caveats": 84
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep3/AI_READI_d4d.yaml",
+          "raw_leaves": 649,
+          "rep": 3,
+          "top_slots_excl_caveats": 80
+        }
+      ],
+      "CHORUS": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 234,
+          "rep": 1,
+          "top_slots_excl_caveats": 54
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep2/CHORUS_d4d.yaml",
+          "raw_leaves": 222,
+          "rep": 2,
+          "top_slots_excl_caveats": 47
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep3/CHORUS_d4d.yaml",
+          "raw_leaves": 311,
+          "rep": 3,
+          "top_slots_excl_caveats": 57
+        }
+      ],
+      "CM4AI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep1/CM4AI_d4d.yaml",
+          "raw_leaves": 522,
+          "rep": 1,
+          "top_slots_excl_caveats": 73
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep2/CM4AI_d4d.yaml",
+          "raw_leaves": 494,
+          "rep": 2,
+          "top_slots_excl_caveats": 68
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep3/CM4AI_d4d.yaml",
+          "raw_leaves": 437,
+          "rep": 3,
+          "top_slots_excl_caveats": 72
+        }
+      ],
+      "VOICE": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep1/VOICE_d4d.yaml",
+          "raw_leaves": 456,
+          "rep": 1,
+          "top_slots_excl_caveats": 84
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep2/VOICE_d4d.yaml",
+          "raw_leaves": 579,
+          "rep": 2,
+          "top_slots_excl_caveats": 87
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep3/VOICE_d4d.yaml",
+          "raw_leaves": 458,
+          "rep": 3,
+          "top_slots_excl_caveats": 82
+        }
+      ]
+    },
+    "v6_agentic": {
+      "AI_READI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep1/AI_READI_d4d.yaml",
+          "raw_leaves": 714,
+          "rep": 1,
+          "top_slots_excl_caveats": 81
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep2/AI_READI_d4d.yaml",
+          "raw_leaves": 610,
+          "rep": 2,
+          "top_slots_excl_caveats": 78
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep3/AI_READI_d4d.yaml",
+          "raw_leaves": 629,
+          "rep": 3,
+          "top_slots_excl_caveats": 79
+        }
+      ],
+      "CHORUS": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 223,
+          "rep": 1,
+          "top_slots_excl_caveats": 46
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep2/CHORUS_d4d.yaml",
+          "raw_leaves": 306,
+          "rep": 2,
+          "top_slots_excl_caveats": 42
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep3/CHORUS_d4d.yaml",
+          "raw_leaves": 220,
+          "rep": 3,
+          "top_slots_excl_caveats": 49
+        }
+      ],
+      "CM4AI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep1/CM4AI_d4d.yaml",
+          "raw_leaves": 821,
+          "rep": 1,
+          "top_slots_excl_caveats": 52
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep2/CM4AI_d4d.yaml",
+          "raw_leaves": 549,
+          "rep": 2,
+          "top_slots_excl_caveats": 56
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep3/CM4AI_d4d.yaml",
+          "raw_leaves": 913,
+          "rep": 3,
+          "top_slots_excl_caveats": 58
+        }
+      ],
+      "VOICE": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep1/VOICE_d4d.yaml",
+          "raw_leaves": 698,
+          "rep": 1,
+          "top_slots_excl_caveats": 77
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep2/VOICE_d4d.yaml",
+          "raw_leaves": 491,
+          "rep": 2,
+          "top_slots_excl_caveats": 75
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep3/VOICE_d4d.yaml",
+          "raw_leaves": 587,
+          "rep": 3,
+          "top_slots_excl_caveats": 78
+        }
+      ]
+    },
+    "v7_api": {
+      "AI_READI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep1/AI_READI_d4d.yaml",
+          "raw_leaves": 596,
+          "rep": 1,
+          "top_slots_excl_caveats": 78
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep2/AI_READI_d4d.yaml",
+          "raw_leaves": 501,
+          "rep": 2,
+          "top_slots_excl_caveats": 80
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep3/AI_READI_d4d.yaml",
+          "raw_leaves": 471,
+          "rep": 3,
+          "top_slots_excl_caveats": 78
+        }
+      ],
+      "CHORUS": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 221,
+          "rep": 1,
+          "top_slots_excl_caveats": 52
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep2/CHORUS_d4d.yaml",
+          "raw_leaves": 184,
+          "rep": 2,
+          "top_slots_excl_caveats": 47
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep3/CHORUS_d4d.yaml",
+          "raw_leaves": 228,
+          "rep": 3,
+          "top_slots_excl_caveats": 52
+        }
+      ],
+      "CM4AI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep1/CM4AI_d4d.yaml",
+          "raw_leaves": 486,
+          "rep": 1,
+          "top_slots_excl_caveats": 69
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep2/CM4AI_d4d.yaml",
+          "raw_leaves": 508,
+          "rep": 2,
+          "top_slots_excl_caveats": 72
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep3/CM4AI_d4d.yaml",
+          "raw_leaves": 409,
+          "rep": 3,
+          "top_slots_excl_caveats": 61
+        }
+      ],
+      "VOICE": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep1/VOICE_d4d.yaml",
+          "raw_leaves": 309,
+          "rep": 1,
+          "top_slots_excl_caveats": 76
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep2/VOICE_d4d.yaml",
+          "raw_leaves": 379,
+          "rep": 2,
+          "top_slots_excl_caveats": 81
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep3/VOICE_d4d.yaml",
+          "raw_leaves": 504,
+          "rep": 3,
+          "top_slots_excl_caveats": 80
+        }
+      ]
+    },
+    "v8_api": {
+      "AI_READI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep1/AI_READI_d4d.yaml",
+          "raw_leaves": 546,
+          "rep": 1,
+          "top_slots_excl_caveats": 78
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep2/AI_READI_d4d.yaml",
+          "raw_leaves": 563,
+          "rep": 2,
+          "top_slots_excl_caveats": 79
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep3/AI_READI_d4d.yaml",
+          "raw_leaves": 472,
+          "rep": 3,
+          "top_slots_excl_caveats": 78
+        }
+      ],
+      "CHORUS": [
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 254,
+          "rep": 1,
+          "top_slots_excl_caveats": 51
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep2/CHORUS_d4d.yaml",
+          "raw_leaves": 295,
+          "rep": 2,
+          "top_slots_excl_caveats": 54
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep3/CHORUS_d4d.yaml",
+          "raw_leaves": 268,
+          "rep": 3,
+          "top_slots_excl_caveats": 54
+        }
+      ],
+      "CM4AI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep1/CM4AI_d4d.yaml",
+          "raw_leaves": 457,
+          "rep": 1,
+          "top_slots_excl_caveats": 58
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep2/CM4AI_d4d.yaml",
+          "raw_leaves": 501,
+          "rep": 2,
+          "top_slots_excl_caveats": 61
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep3/CM4AI_d4d.yaml",
+          "raw_leaves": 507,
+          "rep": 3,
+          "top_slots_excl_caveats": 58
+        }
+      ],
+      "VOICE": [
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep1/VOICE_d4d.yaml",
+          "raw_leaves": 418,
+          "rep": 1,
+          "top_slots_excl_caveats": 79
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep2/VOICE_d4d.yaml",
+          "raw_leaves": 328,
+          "rep": 2,
+          "top_slots_excl_caveats": 77
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep3/VOICE_d4d.yaml",
+          "raw_leaves": 460,
+          "rep": 3,
+          "top_slots_excl_caveats": 79
+        }
+      ]
+    },
+    "v9_agentic_22b": {
+      "AI_READI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/AI_READI_d4d.yaml",
+          "raw_leaves": 670,
+          "rep": 1,
+          "top_slots_excl_caveats": 63
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/AI_READI_d4d.yaml",
+          "raw_leaves": 619,
+          "rep": 2,
+          "top_slots_excl_caveats": 64
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/AI_READI_d4d.yaml",
+          "raw_leaves": 634,
+          "rep": 3,
+          "top_slots_excl_caveats": 61
+        }
+      ],
+      "CHORUS": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 89,
+          "rep": 1,
+          "top_slots_excl_caveats": 22
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CHORUS_d4d.yaml",
+          "raw_leaves": 113,
+          "rep": 2,
+          "top_slots_excl_caveats": 27
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CHORUS_d4d.yaml",
+          "raw_leaves": 96,
+          "rep": 3,
+          "top_slots_excl_caveats": 23
+        }
+      ],
+      "CM4AI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CM4AI_d4d.yaml",
+          "raw_leaves": 639,
+          "rep": 1,
+          "top_slots_excl_caveats": 40
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CM4AI_d4d.yaml",
+          "raw_leaves": 613,
+          "rep": 2,
+          "top_slots_excl_caveats": 36
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CM4AI_d4d.yaml",
+          "raw_leaves": 577,
+          "rep": 3,
+          "top_slots_excl_caveats": 34
+        }
+      ],
+      "VOICE": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_d4d.yaml",
+          "raw_leaves": 401,
+          "rep": 1,
+          "top_slots_excl_caveats": 60
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_d4d.yaml",
+          "raw_leaves": 379,
+          "rep": 2,
+          "top_slots_excl_caveats": 58
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_d4d.yaml",
+          "raw_leaves": 370,
+          "rep": 3,
+          "top_slots_excl_caveats": 62
+        }
+      ],
+      "VOICE_PEDIATRIC": [
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml",
+          "raw_leaves": 314,
+          "rep": 1,
+          "top_slots_excl_caveats": 34
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_d4d.yaml",
+          "raw_leaves": 338,
+          "rep": 2,
+          "top_slots_excl_caveats": 43
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_d4d.yaml",
+          "raw_leaves": 365,
+          "rep": 3,
+          "top_slots_excl_caveats": 40
+        }
+      ]
+    },
+    "v9_api_canary": {
+      "CHORUS": [
+        {
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-12_claude-opus-5-api-generic-v9_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 167,
+          "rep": 1,
+          "top_slots_excl_caveats": 42
+        }
+      ]
+    },
+    "v9_release_25c": {
+      "AI_READI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/AI_READI_d4d.yaml",
+          "raw_leaves": 504,
+          "rep": 1,
+          "top_slots_excl_caveats": 68
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.yaml",
+          "raw_leaves": 576,
+          "rep": 2,
+          "top_slots_excl_caveats": 68
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/AI_READI_d4d.yaml",
+          "raw_leaves": 486,
+          "rep": 3,
+          "top_slots_excl_caveats": 64
+        }
+      ],
+      "CHORUS": [
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_d4d.yaml",
+          "raw_leaves": 106,
+          "rep": 1,
+          "top_slots_excl_caveats": 29
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml",
+          "raw_leaves": 120,
+          "rep": 2,
+          "top_slots_excl_caveats": 32
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CHORUS_d4d.yaml",
+          "raw_leaves": 132,
+          "rep": 3,
+          "top_slots_excl_caveats": 26
+        }
+      ],
+      "CM4AI": [
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CM4AI_d4d.yaml",
+          "raw_leaves": 706,
+          "rep": 1,
+          "top_slots_excl_caveats": 38
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.yaml",
+          "raw_leaves": 412,
+          "rep": 2,
+          "top_slots_excl_caveats": 42
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CM4AI_d4d.yaml",
+          "raw_leaves": 654,
+          "rep": 3,
+          "top_slots_excl_caveats": 31
+        }
+      ],
+      "VOICE": [
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_d4d.yaml",
+          "raw_leaves": 890,
+          "rep": 1,
+          "top_slots_excl_caveats": 64
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_d4d.yaml",
+          "raw_leaves": 1065,
+          "rep": 2,
+          "top_slots_excl_caveats": 69
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml",
+          "raw_leaves": 911,
+          "rep": 3,
+          "top_slots_excl_caveats": 69
+        }
+      ],
+      "VOICE_PEDIATRIC": [
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml",
+          "raw_leaves": 346,
+          "rep": 1,
+          "top_slots_excl_caveats": 42
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_d4d.yaml",
+          "raw_leaves": 414,
+          "rep": 2,
+          "top_slots_excl_caveats": 43
+        },
+        {
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_d4d.yaml",
+          "raw_leaves": 396,
+          "rep": 3,
+          "top_slots_excl_caveats": 43
+        }
+      ]
+    }
+  },
+  "full_schema_diff": {
+    "added_classes": [],
+    "added_enums": [],
+    "class_meta_diffs": {},
+    "dataset_root_diffs": {
+      "added_slots": [],
+      "changed_slots": {
+        "created_on": [
+          "annotations"
+        ],
+        "description": [
+          "annotations"
+        ],
+        "doi": [
+          "description",
+          "annotations"
+        ],
+        "download_url": [
+          "annotations"
+        ],
+        "issued": [
+          "annotations"
+        ],
+        "keywords": [
+          "annotations"
+        ],
+        "last_updated_on": [
+          "annotations"
+        ],
+        "name": [
+          "annotations"
+        ],
+        "page": [
+          "annotations"
+        ],
+        "publisher": [
+          "annotations"
+        ],
+        "title": [
+          "annotations"
+        ],
+        "was_derived_from": [
+          "annotations"
+        ]
+      },
+      "removed_slots": []
+    },
+    "dataset_root_slot_count": 98,
+    "enum_diffs": {
+      "DataStandardEnum": {
+        "added_pvs": [],
+        "changed_pv_desc_or_meaning": [],
+        "enum_meta_changed": [
+          "description"
+        ],
+        "removed_pvs": []
+      }
+    },
+    "nested_class_diffs": {
+      "AddressingGap": {
+        "added_slots": [],
+        "changed_slots": {
+          "response": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "AtRiskPopulations": {
+        "added_slots": [],
+        "changed_slots": {
+          "special_protections": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "CollectionTimeframe": {
+        "added_slots": [],
+        "changed_slots": {
+          "end_date": [
+            "annotations"
+          ],
+          "start_date": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "ContentWarning": {
+        "added_slots": [],
+        "changed_slots": {
+          "warnings": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "DataAnomaly": {
+        "added_slots": [],
+        "changed_slots": {
+          "anomaly_details": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "DataCollector": {
+        "added_slots": [],
+        "changed_slots": {
+          "collector_details": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "DataGovernance": {
+        "added_slots": [],
+        "changed_slots": {
+          "committee_name": [
+            "description",
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "DataSubset": {
+        "added_slots": [],
+        "changed_slots": {
+          "created_on": [
+            "annotations"
+          ],
+          "description": [
+            "annotations"
+          ],
+          "doi": [
+            "description",
+            "annotations"
+          ],
+          "download_url": [
+            "annotations"
+          ],
+          "issued": [
+            "annotations"
+          ],
+          "keywords": [
+            "annotations"
+          ],
+          "last_updated_on": [
+            "annotations"
+          ],
+          "name": [
+            "annotations"
+          ],
+          "page": [
+            "annotations"
+          ],
+          "publisher": [
+            "annotations"
+          ],
+          "title": [
+            "annotations"
+          ],
+          "was_derived_from": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "DatasetLimitation": {
+        "added_slots": [],
+        "changed_slots": {
+          "scope_impact": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "DistributionDate": {
+        "added_slots": [],
+        "changed_slots": {
+          "release_dates": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "DistributionFormat": {
+        "added_slots": [],
+        "changed_slots": {
+          "access_urls": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Erratum": {
+        "added_slots": [],
+        "changed_slots": {
+          "erratum_details": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "EthicalReview": {
+        "added_slots": [],
+        "changed_slots": {
+          "review_details": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "ExistingUse": {
+        "added_slots": [],
+        "changed_slots": {
+          "examples": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "ExportControlRegulatoryRestrictions": {
+        "added_slots": [],
+        "changed_slots": {
+          "governance_committee_contact": [
+            "description"
+          ]
+        },
+        "removed_slots": []
+      },
+      "File": {
+        "added_slots": [],
+        "changed_slots": {
+          "created_on": [
+            "annotations"
+          ],
+          "description": [
+            "annotations"
+          ],
+          "doi": [
+            "description",
+            "annotations"
+          ],
+          "download_url": [
+            "annotations"
+          ],
+          "issued": [
+            "annotations"
+          ],
+          "keywords": [
+            "annotations"
+          ],
+          "last_updated_on": [
+            "annotations"
+          ],
+          "name": [
+            "annotations"
+          ],
+          "page": [
+            "annotations"
+          ],
+          "path": [
+            "annotations"
+          ],
+          "publisher": [
+            "annotations"
+          ],
+          "title": [
+            "annotations"
+          ],
+          "was_derived_from": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "FileCollection": {
+        "added_slots": [],
+        "changed_slots": {
+          "collection_type": [
+            "description"
+          ],
+          "created_on": [
+            "annotations"
+          ],
+          "description": [
+            "annotations"
+          ],
+          "doi": [
+            "description",
+            "annotations"
+          ],
+          "download_url": [
+            "annotations"
+          ],
+          "issued": [
+            "annotations"
+          ],
+          "keywords": [
+            "annotations"
+          ],
+          "last_updated_on": [
+            "annotations"
+          ],
+          "name": [
+            "annotations"
+          ],
+          "page": [
+            "annotations"
+          ],
+          "path": [
+            "annotations"
+          ],
+          "publisher": [
+            "annotations"
+          ],
+          "title": [
+            "annotations"
+          ],
+          "was_derived_from": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Grant": {
+        "added_slots": [],
+        "changed_slots": {
+          "grant_number": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "HumanSubjectCompensation": {
+        "added_slots": [],
+        "changed_slots": {
+          "retention_incentives": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "HumanSubjectResearch": {
+        "added_slots": [],
+        "changed_slots": {
+          "irb_approval": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "IPRestrictions": {
+        "added_slots": [],
+        "changed_slots": {
+          "restrictions": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "ImputationProtocol": {
+        "added_slots": [],
+        "changed_slots": {
+          "imputation_rationale": [
+            "annotations"
+          ],
+          "imputed_fields": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Instance": {
+        "added_slots": [],
+        "changed_slots": {
+          "data_substrate": [
+            "description",
+            "annotations"
+          ],
+          "data_topic": [
+            "description",
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "InstanceAcquisition": {
+        "added_slots": [],
+        "changed_slots": {
+          "acquisition_details": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "IntendedUse": {
+        "added_slots": [],
+        "changed_slots": {
+          "examples": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "LabelingStrategy": {
+        "added_slots": [],
+        "changed_slots": {
+          "labeling_details": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "LicenseAndUseTerms": {
+        "added_slots": [],
+        "changed_slots": {
+          "data_use_permission": [
+            "multivalued",
+            "description"
+          ]
+        },
+        "removed_slots": []
+      },
+      "MachineAnnotationTools": {
+        "added_slots": [],
+        "changed_slots": {
+          "tool_accuracy": [
+            "annotations"
+          ],
+          "tool_descriptions": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Maintainer": {
+        "added_slots": [],
+        "changed_slots": {
+          "maintainer_details": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "MissingDataDocumentation": {
+        "added_slots": [],
+        "changed_slots": {
+          "missing_data_patterns": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "MissingInfo": {
+        "added_slots": [],
+        "changed_slots": {
+          "missing": [
+            "annotations"
+          ],
+          "why_missing": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Organization": {
+        "added_slots": [],
+        "changed_slots": {
+          "id": [
+            "annotations"
+          ],
+          "name": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Person": {
+        "added_slots": [],
+        "changed_slots": {
+          "description": [
+            "annotations"
+          ],
+          "name": [
+            "annotations"
+          ],
+          "orcid": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Purpose": {
+        "added_slots": [],
+        "changed_slots": {
+          "response": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "RawDataSource": {
+        "added_slots": [],
+        "changed_slots": {
+          "source_description": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "SamplingStrategy": {
+        "added_slots": [],
+        "changed_slots": {
+          "strategies": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Software": {
+        "added_slots": [],
+        "changed_slots": {
+          "description": [
+            "annotations"
+          ],
+          "name": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Splits": {
+        "added_slots": [],
+        "changed_slots": {
+          "split_details": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Subpopulation": {
+        "added_slots": [],
+        "changed_slots": {
+          "distribution": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "Task": {
+        "added_slots": [],
+        "changed_slots": {
+          "response": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "UseRepository": {
+        "added_slots": [],
+        "changed_slots": {
+          "repository_url": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "VariableMetadata": {
+        "added_slots": [],
+        "changed_slots": {
+          "measurement_technique": [
+            "annotations"
+          ],
+          "variable_name": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      },
+      "VersionAccess": {
+        "added_slots": [],
+        "changed_slots": {
+          "latest_version_doi": [
+            "description"
+          ],
+          "version_details": [
+            "annotations"
+          ],
+          "versions_available": [
+            "annotations"
+          ]
+        },
+        "removed_slots": []
+      }
+    },
+    "nested_class_diffs_count": 43,
+    "reachable_classes_v8": 73,
+    "reachable_classes_v9": 73,
+    "reachable_enums_v8": 16,
+    "reachable_enums_v9": 16,
+    "removed_classes": [],
+    "removed_enums": [],
+    "v8_commit": "26f7e4cd0b6063b102202ed31d557cfd050e7827",
+    "v8_version": "2.0.0",
+    "v9_commit": "a93fa7ca296db67a9650225186f4701c317bfc48",
+    "v9_version": "3.2.1"
+  },
+  "input_blob_count": 125,
+  "inputs": {
+    "26f7e4cd0b6063b102202ed31d557cfd050e7827:src/data_sheets_schema/schema/data_sheets_schema_all.yaml": {
+      "bytes": 1441482,
+      "sha256": "b9b31acad29e71a309af331741d42642c2750bcfc9900add6efec7d38813afdc"
+    },
+    "7d9f301dd48a0314f814439cc73727027aef2b39:notes/v9_coverage_diagnosis_20261202/metrics-v2/full/slot_transitions.tsv": {
+      "bytes": 368952,
+      "sha256": "b38d2bde4410849f2daee0b96366bfb63cab8fff4ef3795dc4a50d06ad8c5989"
+    },
+    "7d9f301dd48a0314f814439cc73727027aef2b39:notes/v9_coverage_diagnosis_20261202/runtime/cohort-inventory-v3.json": {
+      "bytes": 660108,
+      "sha256": "1273610984d39bcf6683fcf7ec76a68c713d24749ad4e7a873d094a8a92f5e34"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/ATTIC/d4d_concatenated_archived/claudecode_api/2026-10-20a_claude-opus-5-api-generic-v10_rep1/CHORUS_d4d.yaml": {
+      "bytes": 25178,
+      "sha256": "ac182648cf2921e8eeda117879c3c8021cac14b35943b3b24ddfdccb55e75aba"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/ATTIC/d4d_concatenated_archived/claudecode_api/2026-10-22a_claude-opus-5-api-generic-v10_rep1/CHORUS_d4d.yaml": {
+      "bytes": 25700,
+      "sha256": "b1716e8235d9dbb389504e07cd70ee0c94247154e287ce4adae6ba7ac728bc08"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep1/AI_READI_d4d.yaml": {
+      "bytes": 132499,
+      "sha256": "592930ceb5aa7538c9c92c8c36e9ad4bf1ab49cdc5de3769f1e12cc668790085"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep1/CHORUS_d4d.yaml": {
+      "bytes": 45872,
+      "sha256": "f67a870938f266047c8a004a3e80cfdb0e6bd03d5e0e6a1259f36b1f9b6ba916"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep1/CM4AI_d4d.yaml": {
+      "bytes": 79577,
+      "sha256": "5f6cf4ea82cdff5a18918369519d397addbff6ee5f7a1fb2d694a2d9f37ea1f5"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep1/VOICE_d4d.yaml": {
+      "bytes": 101174,
+      "sha256": "d9b61234d2ac09f393bb79531a5e7390ba74fb510bb1103f255dbb7b1ab53729"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep2/AI_READI_d4d.yaml": {
+      "bytes": 113097,
+      "sha256": "1bfa78e351aea2db3e7d2b63f04c328d2974462578bf2ccb5aabd105a573517f"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep2/CHORUS_d4d.yaml": {
+      "bytes": 38809,
+      "sha256": "d59440ce1295f458ed8a2ed9baf6dc799a81c5dcee89f86a00c21d17b407c33b"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep2/CM4AI_d4d.yaml": {
+      "bytes": 78856,
+      "sha256": "f3bbf763ff2337cc93e87dab519f7cc1c7687c38d042f5640754cdbe58ccf2ed"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep2/VOICE_d4d.yaml": {
+      "bytes": 98650,
+      "sha256": "49ef9bac348ff2130add529d09f1ee7bbd8bdb924461cbd852a9e13d8928bbd1"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep3/AI_READI_d4d.yaml": {
+      "bytes": 111828,
+      "sha256": "df4ac95d787f9952f0c15fa1edf705c6bf35015fdf0dc7c514d4449cb7d8523f"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep3/CHORUS_d4d.yaml": {
+      "bytes": 42589,
+      "sha256": "2c1ebd0f7dbaeda5a09e3df1f15d2ff136c7c24d1d335777adb5b6802e411051"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep3/CM4AI_d4d.yaml": {
+      "bytes": 70501,
+      "sha256": "b7c8debddbcf2f4ab382e54a694b0799c14482a9d3d29d850350484c7e6215d7"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-13_claude-opus-5-api-generic-v4_rep3/VOICE_d4d.yaml": {
+      "bytes": 102579,
+      "sha256": "a31492ff4bff3fb82fa5a5d34b5c55d69a6f456ade991f2710da7f35b646b359"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep1/AI_READI_d4d.yaml": {
+      "bytes": 122314,
+      "sha256": "6bc5f7ae4b94ff8cf5830a0301903932547687efb3bfa998c982814b6263f6b4"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep1/CHORUS_d4d.yaml": {
+      "bytes": 39137,
+      "sha256": "f04509101c1d8f2b7f5242bc165f67927d1b5064b1bd56752f6d01462e62a30b"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep1/CM4AI_d4d.yaml": {
+      "bytes": 73491,
+      "sha256": "c43c96b59466d2d20bed98287ae612c423921f57f1a5b01148b1deaf1b5f229f"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep1/VOICE_d4d.yaml": {
+      "bytes": 83629,
+      "sha256": "8cda227b6fd47656ee749ff2536cf967d0812a97849603f0a941fe86d3c6354d"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep2/AI_READI_d4d.yaml": {
+      "bytes": 115690,
+      "sha256": "f9cc6d589aa4ae8851e93e123f3c52f38eb63888e998c893fd3b3bae4ce3e566"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep2/CHORUS_d4d.yaml": {
+      "bytes": 33821,
+      "sha256": "646235ee190ea281f2c2e3431fe9fea97dd0dc948eebc16c48ff1b0fa6f9c8b0"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep2/CM4AI_d4d.yaml": {
+      "bytes": 67681,
+      "sha256": "2411d9b30070b1ed6b003307f5ba119d3612d5582ca8471ff5e6927325c5bf88"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep2/VOICE_d4d.yaml": {
+      "bytes": 99810,
+      "sha256": "a00f40beb0f9c5ace718ddcc5f9a579b717ea8aa93e03fb9ab3ac6c2b687e0ce"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep3/AI_READI_d4d.yaml": {
+      "bytes": 97729,
+      "sha256": "b5bba0f9f054ca108d4262a5f87c847acd53a42d5a538c9280c19d9a51d8c0bd"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep3/CHORUS_d4d.yaml": {
+      "bytes": 45263,
+      "sha256": "7f96465eabf9fa9ea89f5d32755699df9daf95df5678c368b08e40ee999602e0"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep3/CM4AI_d4d.yaml": {
+      "bytes": 70123,
+      "sha256": "0e74396e7d125d4a23c885a4638f47804417e30b4f0b6aee643db131e7bb42a5"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-22c_claude-opus-5-api-generic-v5_rep3/VOICE_d4d.yaml": {
+      "bytes": 91460,
+      "sha256": "996e0e7dcc1a6cd7521564ddf94c8c501175821079849583abf636502f22f622"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep1/AI_READI_d4d.yaml": {
+      "bytes": 112988,
+      "sha256": "b66a96db24b41775b51bc3b24d1c1c4f3a63025502a8846e662245966d19708f"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep1/CHORUS_d4d.yaml": {
+      "bytes": 52749,
+      "sha256": "e0e2502aeb0de33e3fea3742a370704d59233cf20e1c433433b7a7aa9095ddaa"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep1/CM4AI_d4d.yaml": {
+      "bytes": 94237,
+      "sha256": "51ef53ae9255674feb258a70e38d394f188e84119cc94890de5e0c5594d6d308"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep1/VOICE_d4d.yaml": {
+      "bytes": 101429,
+      "sha256": "60f6b4fce0d1ce7e305abce8ca0bfaefe0150e9dbf1d2b9b399121ee040492f0"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep2/AI_READI_d4d.yaml": {
+      "bytes": 121433,
+      "sha256": "671f2b6e9752a61eb3c47d6dc365eabc9002072df5d3b6bb1069f946f482e9cb"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep2/CHORUS_d4d.yaml": {
+      "bytes": 40811,
+      "sha256": "81c5114e8905aeb3adbad4a3402eaad921f0741f91b114e88a8e7fec32be7106"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep2/CM4AI_d4d.yaml": {
+      "bytes": 106351,
+      "sha256": "046bbc1e7e50119bc11689fbd706826157781ac903cda0a18d12b8768ea38d18"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep2/VOICE_d4d.yaml": {
+      "bytes": 78269,
+      "sha256": "25bd9379a520dd2c1eca14c0e5feefbde9220d91d5ef45196c6e5cdc31f1fe95"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep3/AI_READI_d4d.yaml": {
+      "bytes": 99170,
+      "sha256": "7310bb31cf1da8a5e225912bbb88411944e62180e6fc753d81c929e62126944a"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep3/CHORUS_d4d.yaml": {
+      "bytes": 46066,
+      "sha256": "9e424c609d030a8ea83715d0f2153ba8ddafb0d3d0e658488b7d70a6227085da"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep3/CM4AI_d4d.yaml": {
+      "bytes": 95030,
+      "sha256": "f1041257a87ee19cc5bb1beca69738b3b4baa569c3b62dd112cdb2b75f1a6343"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-24_claude-opus-5-claudecode-generic-v5_rep3/VOICE_d4d.yaml": {
+      "bytes": 96141,
+      "sha256": "2afd29e9ce63cef48c1ff11377bc5dcc8bfbe1f9dbc733c16753648b2b5db6ff"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep1/AI_READI_d4d.yaml": {
+      "bytes": 98700,
+      "sha256": "6c652885f6b9181d1d0f6c16292d5ae9af841c9fa060211734e780d26c58c432"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep1/CHORUS_d4d.yaml": {
+      "bytes": 28571,
+      "sha256": "bbecb5ebd892631ce8ed932f61b82afba7474543c8af12444d4dcbd56fe88198"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep1/CM4AI_d4d.yaml": {
+      "bytes": 82746,
+      "sha256": "df678aa32c9535c931b7d75969b02fb0cd5eafb0410802fef91e73e212310ea4"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep1/VOICE_d4d.yaml": {
+      "bytes": 94685,
+      "sha256": "193d2829b2fa5576bafd5d351a2f2914c11eabdaddbdd0d53aaf531028cfe5c7"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep2/AI_READI_d4d.yaml": {
+      "bytes": 96415,
+      "sha256": "1891651e3288f8ebbd085e90c52532fefc9e67ef643241700c2c4e3544f0e182"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep2/CHORUS_d4d.yaml": {
+      "bytes": 38222,
+      "sha256": "64d7cecc738b9622297b21a80868a06f1291aa3ac3f2273d095e9732e0b5dd3c"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep2/CM4AI_d4d.yaml": {
+      "bytes": 66851,
+      "sha256": "d23ae643e98847f6dcd5fb2411de869728b38e1aca2950de97d3afb7ef4f87f3"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep2/VOICE_d4d.yaml": {
+      "bytes": 84744,
+      "sha256": "32cf1c025fd73c203215838dffda53143bf47ea92e86ed21c0b4e218b08191f4"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep3/AI_READI_d4d.yaml": {
+      "bytes": 100761,
+      "sha256": "15ff936ecc4d6b3ba8e4644368b6169925d52935ce85adf90fa9af24818ead07"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep3/CHORUS_d4d.yaml": {
+      "bytes": 31890,
+      "sha256": "70000ac23c3505c081490843552685ea85252cd28de66c8f07f2da6a244602b4"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep3/CM4AI_d4d.yaml": {
+      "bytes": 88461,
+      "sha256": "329e7a7038fcc4649c5fca88033d879207a2873f5b178967ec026e23d7122709"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-08-28_claude-opus-5-claudecode-generic-v6_rep3/VOICE_d4d.yaml": {
+      "bytes": 86583,
+      "sha256": "e4b5ce387976a884c024850ab49c37a724512bdaa7317ff4bed2f2825a0e6178"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep1/AI_READI_d4d.yaml": {
+      "bytes": 89058,
+      "sha256": "dd656a3a6e8b6bc0f00a50c5d1a5e75c6d2eae8407866c2ba3d2cc3c63b8fdb5"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep1/CHORUS_d4d.yaml": {
+      "bytes": 33560,
+      "sha256": "e5c0f47198cd20ea47158959f6cfb4d25648965eb8c063ac977e2b5b9aba355d"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep1/CM4AI_d4d.yaml": {
+      "bytes": 49130,
+      "sha256": "4ed78cb10f8d8d5b18f601ea82e38f7ab620a1fa05bc81977d9fa944ab0d47f9"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep1/VOICE_d4d.yaml": {
+      "bytes": 57040,
+      "sha256": "7660c4d93ccf05a12ebdd26c6c960e8f5d07455b3088cd3b2e909e95c802d048"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep2/AI_READI_d4d.yaml": {
+      "bytes": 89351,
+      "sha256": "c56d8261656557a68a8d94045593dd5c6b1b408d84f6aa98af5745955ef67f61"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep2/CHORUS_d4d.yaml": {
+      "bytes": 28394,
+      "sha256": "d96b8b8fb1dbc2748fc5cfcab49aa2eb745a8bcd3c8e83978ca4226b93922379"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep2/CM4AI_d4d.yaml": {
+      "bytes": 59155,
+      "sha256": "af41bfae4fd0cea107b3468ad46e9a1a1599e297bfa5dd92739c48e6008f30b1"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep2/VOICE_d4d.yaml": {
+      "bytes": 64821,
+      "sha256": "9b103567b3c018761b67ea065d6e6e7c336b1866ed5d161a36d890566e1e9459"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep3/AI_READI_d4d.yaml": {
+      "bytes": 97400,
+      "sha256": "d221e2b36c2a98ebe21f57bc72039e6b840323b37d5155053e592fe9fb247409"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep3/CHORUS_d4d.yaml": {
+      "bytes": 34153,
+      "sha256": "90bc2010147407e66842a5504cdd6b9883bc987263e313ff60a28ca4f4963881"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep3/CM4AI_d4d.yaml": {
+      "bytes": 57085,
+      "sha256": "206c62821db4d7dc688ccff5de23020294dca149aa36de7682cafdfd9a083ad6"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-09-01_claude-opus-5-api-generic-v7_rep3/VOICE_d4d.yaml": {
+      "bytes": 79363,
+      "sha256": "48a64a4e950a1ed59daf3d4efed662513451e2a0d192fd0b381031684efe2275"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/AI_READI_d4d.yaml": {
+      "bytes": 67797,
+      "sha256": "eb4a39aac3b28af1e70125e683d8162e64492468a927b000b227ed32b72ab5be"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS_d4d.yaml": {
+      "bytes": 13009,
+      "sha256": "cf6c21828f5d5bacc6507c29d24e4967394e3a504829c33c9429cfc8503d384e"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CM4AI_d4d.yaml": {
+      "bytes": 45808,
+      "sha256": "b9a55ae1fa2f3fd1df42a7d0f7121b3df399bb0873707604a5942d7bd598d5ce"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml": {
+      "bytes": 24745,
+      "sha256": "9d31511b3cf8cbd12fa6c36f1f92b6306cbc687653301ba2913307b034af6e95"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_d4d.yaml": {
+      "bytes": 34032,
+      "sha256": "840140d0aca73b6d6dc552b3ddfbccf9c6e0577fae24ef3d0741e7a8d981a2c6"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/AI_READI_d4d.yaml": {
+      "bytes": 50498,
+      "sha256": "06393cc5c81e89cb0d440801d49a0a6b671f046698d96b510877d4d9378a49fc"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CHORUS_d4d.yaml": {
+      "bytes": 18298,
+      "sha256": "a213cc9a4cc18fe1b1ea289fcdec63d0ab22e6437a105bbc71cafbb2d45b2fd6"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CM4AI_d4d.yaml": {
+      "bytes": 46055,
+      "sha256": "34a3b3c9cefda00c57b9bda9358b6ee8c109f469f754cd4c334317cdda28eec4"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_d4d.yaml": {
+      "bytes": 30135,
+      "sha256": "5eedfeea2da38502c02d11fd8b49cad8774d48b3e01b10305c578ac910849a10"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_d4d.yaml": {
+      "bytes": 37492,
+      "sha256": "0a3b9888481ef88f4477a2b5177f75effacbe4dd7377724c2aaaab77001a19d0"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/AI_READI_d4d.yaml": {
+      "bytes": 57298,
+      "sha256": "5a259b26ae6c0298173ed19ef14179a02844141a07afc64f9d7d51ef0258d4bf"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CHORUS_d4d.yaml": {
+      "bytes": 14200,
+      "sha256": "6c8309d14e9f7968a8dcd8e4e05d0bc1b820c47c89b472892b00db791326b20e"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CM4AI_d4d.yaml": {
+      "bytes": 43661,
+      "sha256": "6187d3887931fc9f7a67096f3f2810a7c5e50089f8668bd5eade2e29be39e223"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_d4d.yaml": {
+      "bytes": 28840,
+      "sha256": "6ebcfa13e655f283a39c1139c47fb4dd5cfcd8c632dbf69b706fba28d1319b2a"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_d4d.yaml": {
+      "bytes": 40941,
+      "sha256": "d1e1a59978f9e3ec9973a2122ce18e3573bb83f156a04af30a4b8553df129051"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep1/CHORUS_d4d.yaml": {
+      "bytes": 35617,
+      "sha256": "f2a4d6229e5b4188a281727cb6723120e8ebbcfefe2883e6b1ada1c434bb0bb7"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep1/VOICE_d4d.yaml": {
+      "bytes": 64794,
+      "sha256": "6ad8a47eab05cc4fe6015485d79d8601bc26a03c90d2c86711c1ff511a13030f"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep2/CHORUS_d4d.yaml": {
+      "bytes": 36964,
+      "sha256": "960c3500b4c6b43bd1eb1a17508148529a021c7ee3205c81aa19b021f75aa943"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep2/VOICE_d4d.yaml": {
+      "bytes": 66095,
+      "sha256": "0766cb45aa40e3557eb0501fd4883cedbaf7462f6c2f59099c05dac4b3d59aea"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep3/CHORUS_d4d.yaml": {
+      "bytes": 37960,
+      "sha256": "82963f6ea262f9cff93d4216ba18dacef48c4a6b7286445f83e195782e162759"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep3/VOICE_d4d.yaml": {
+      "bytes": 75999,
+      "sha256": "ba8876a62b15682af22bae93fe16f4ee6d229afca706435d4595064ad1d8b55c"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep1/AI_READI_d4d.yaml": {
+      "bytes": 76611,
+      "sha256": "4f09d95003ba1f3f5af5b611412126444f14acc1336410f0a962abd9c0f7f85f"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep1/CM4AI_d4d.yaml": {
+      "bytes": 42272,
+      "sha256": "b14858313cb86f692a326c76764505a6d3c1f64a92ee452638eedd3636baba41"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep2/AI_READI_d4d.yaml": {
+      "bytes": 100638,
+      "sha256": "225e5fd96d9599600b8fa789943bec45e46f5a9b6d2f78c2da809111e27ab2b8"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep2/CM4AI_d4d.yaml": {
+      "bytes": 41338,
+      "sha256": "9fce395dfcba6684dbf183e6c5cf2acc7b6b656c2f76b4ba519974025ca80200"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep3/AI_READI_d4d.yaml": {
+      "bytes": 80877,
+      "sha256": "01e3ef504db5ba6f21691c35fd0aa322661dd48f6d864cb38e053591b9763936"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-04g_claude-opus-5-api-generic-v8_rep3/CM4AI_d4d.yaml": {
+      "bytes": 47687,
+      "sha256": "e3311d40121521b83f803ad969395396f63b7446fed36c1f55416379d0f16800"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_api/2026-09-12_claude-opus-5-api-generic-v9_rep1/CHORUS_d4d.yaml": {
+      "bytes": 22945,
+      "sha256": "e5ed1b70d6b1f620540e01a8077ab2906cf4936518f2a5b10e4dda747d88c8e9"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/AI_READI_d4d.yaml": {
+      "bytes": 59099,
+      "sha256": "c484d79004bbde58e3ddd04344cd121eb6353b6e39c1973c09266811b68d11d1"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_d4d.yaml": {
+      "bytes": 16771,
+      "sha256": "0969c1494ff51310f891201cbbef3e2ae7ab531f51c88a4ee8319eb0c7853042"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CM4AI_d4d.yaml": {
+      "bytes": 56326,
+      "sha256": "c0c59a895768a82ebfa0af089f68032b7a397cee317d8546ef21128d79ecbb60"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml": {
+      "bytes": 30571,
+      "sha256": "23edde9730d993c1f810b39863547e000b0e208331389711c967eb456ad2b490"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_d4d.yaml": {
+      "bytes": 65019,
+      "sha256": "0233e4541440f9d82d24ab0a977ed9387dcfa8a1367496de72580363e93335c8"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.yaml": {
+      "bytes": 53445,
+      "sha256": "f9b00ef92428b287631c29fdd92e4f076f8d938473e6020ff7b01e6527558b53"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml": {
+      "bytes": 16474,
+      "sha256": "d7217a29e64136b551540446d3490f826a6acca3ebf6f1d235f268aff9db70e0"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.yaml": {
+      "bytes": 37734,
+      "sha256": "a72ed1e8bf24f01558fd6963ac85dedcb85325ae73c5cd5435a750c806dad590"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_d4d.yaml": {
+      "bytes": 35401,
+      "sha256": "96896dbd3356076cd3fa47a69879cc3e287bf7a6ad9bf52533e05d4ce4c6e86e"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_d4d.yaml": {
+      "bytes": 80834,
+      "sha256": "1e2d56de81fcd031f9fd12beefcd91bd5a72e5ecb298f06087866272c0a2285d"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/AI_READI_d4d.yaml": {
+      "bytes": 45573,
+      "sha256": "a28969e1031a35406a1cb0de3bb58fea97465972cfc00b01781c35f24b650edb"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CHORUS_d4d.yaml": {
+      "bytes": 17751,
+      "sha256": "7832bba06867415666cad64d2e0cdef8353aba8e61736e5c8f27c0997a54cd27"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CM4AI_d4d.yaml": {
+      "bytes": 52207,
+      "sha256": "4dbd6119dd17bc0b946e3a7825b5c92cb58cce794adab038794f66b7e01a5cfc"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_d4d.yaml": {
+      "bytes": 36451,
+      "sha256": "a89b10f4bfc44b8ca32e44004936405c37d0e903510e2b32da699bd6c9f040b5"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml": {
+      "bytes": 68213,
+      "sha256": "8a8e7ccc08b14afc0742aa024c6c9e4bbc327fa5ee80247e59d357607e2a316f"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/AI_READI_review.yaml": {
+      "bytes": 29097,
+      "sha256": "941a90f387a4d8ff0e09de9e835d5c512ff46eb3b0609b3aa9413ff8581c877c"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_review.yaml": {
+      "bytes": 22776,
+      "sha256": "de18d3c5f5ec9aa400ea7a127679afe10ef7444f6128bdec8f8990447c5974cd"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CM4AI_review.yaml": {
+      "bytes": 29173,
+      "sha256": "bc13ddcd440926a49b4a4537875baf7d54e66418ce2aa503a757eb31feaa99ae"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_review.yaml": {
+      "bytes": 21609,
+      "sha256": "526d40a71ae76ed367e257e9412bd2c50435e1af24f5c35947bd1c11ad774ce7"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_review.yaml": {
+      "bytes": 20779,
+      "sha256": "99921416254c5ed97eb7fdfe57aea62a6cd5101a90d40e72acf7f98899ce22fd"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_review.yaml": {
+      "bytes": 21449,
+      "sha256": "8df56ed969202770e7d66084f78e36928e65aa39e91bff5f70f704b57956b9c9"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_review.yaml": {
+      "bytes": 19665,
+      "sha256": "650ea711f19f802507b6235383a7d75e6f4981c606ccd947e8732e979d950164"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_review.yaml": {
+      "bytes": 29798,
+      "sha256": "5ca6768ee7bcf296cc73d1b56f8909f8bdfbc1705ccfccac9e2faf6f66c56156"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_review.yaml": {
+      "bytes": 21869,
+      "sha256": "6ef8a11531eeb30bff071ff06c45af461ba33bca23dd5d6da5aafba72e9d7832"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_review.yaml": {
+      "bytes": 25498,
+      "sha256": "0c1ac6f33e090610876a699b0ff4e7f70797bfcd51e33702a380f250a02e8b27"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/AI_READI_review.yaml": {
+      "bytes": 20091,
+      "sha256": "0b84ac51371a41d3e5c5fa21356503edc70d67b68dcf928f82cc75bd60a459e8"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CHORUS_review.yaml": {
+      "bytes": 21835,
+      "sha256": "c75e4b43478fdb0c05025b22e177ba6dffb7148fad67ec80349c6c3817adc791"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CM4AI_review.yaml": {
+      "bytes": 23502,
+      "sha256": "168851276e480fd998540472c9cadea631159ebeb3d5287e328a94710177130d"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_review.yaml": {
+      "bytes": 26775,
+      "sha256": "95579530db58ccb137cf96344db603d16a4c55d046ab77ddb97b586dd28502d5"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_review.yaml": {
+      "bytes": 25100,
+      "sha256": "41d5b5c1950fb82129e3bb4e3684f71737351b36cc0fe3bf0461495b7ae9cd68"
+    },
+    "936158f3925b4da5cb896f9d27e2c667e21f093a:notes/release_series_2026-11-25/content_reviews.tsv": {
+      "bytes": 9233,
+      "sha256": "20301016096416578bee2c6343104534ee2f0fd625d8d8d815d351244ffbae18"
+    },
+    "a93fa7ca296db67a9650225186f4701c317bfc48:src/data_sheets_schema/schema/data_sheets_schema_all.yaml": {
+      "bytes": 1445211,
+      "sha256": "bc560a3cd5d04c49e95fcbf33fa8ac349171df1a877e7e0882827bd526a95214"
+    }
+  },
+  "kind": "phase0_baseline_evidence_verification",
+  "pinned_commits": {
+    "main": "936158f3925b4da5cb896f9d27e2c667e21f093a",
+    "pr6528": "7d9f301dd48a0314f814439cc73727027aef2b39",
+    "schema_v8": "26f7e4cd0b6063b102202ed31d557cfd050e7827",
+    "schema_v9": "a93fa7ca296db67a9650225186f4701c317bfc48"
+  },
+  "pr6528_transitions": {
+    "v9_agentic": {
+      "AI_READI": {
+        "all_three_lost_3_to_0": [
+          "at_risk_populations",
+          "citation",
+          "confidential_elements",
+          "conforms_to_class",
+          "conforms_to_schema",
+          "created_by",
+          "is_tabular",
+          "notes",
+          "retention_limit",
+          "status",
+          "variables"
+        ],
+        "gained": [
+          "raw_data_sources (2->3)",
+          "raw_sources (2->3)"
+        ],
+        "intermittent_lower": [
+          "collection_consents (3->1)",
+          "intended_uses (3->1)",
+          "related_datasets (3->1)",
+          "sensitive_elements (3->2)"
+        ],
+        "other_zero_in_target": [
+          "content_warnings (2->0)",
+          "data_protection_impacts (1->0)",
+          "extension_mechanism (2->0)",
+          "other_tasks (1->0)",
+          "subsets (2->0)",
+          "was_derived_from (1->0)"
+        ]
+      },
+      "CHORUS": {
+        "all_three_lost_3_to_0": [
+          "acquisition_methods",
+          "at_risk_populations",
+          "cleaning_strategies",
+          "collection_timeframes",
+          "confidential_elements",
+          "conforms_to_class",
+          "conforms_to_schema",
+          "created_by",
+          "data_collectors",
+          "direct_collection",
+          "ethical_reviews",
+          "extension_mechanism",
+          "human_subject_research",
+          "intended_uses",
+          "known_limitations",
+          "maintainers",
+          "sensitive_elements",
+          "status"
+        ],
+        "gained": [
+          "notes (2->3)"
+        ],
+        "intermittent_lower": [
+          "addressing_gaps (3->2)",
+          "conforms_to (3->2)",
+          "distribution_formats (3->1)",
+          "external_resources (3->2)",
+          "is_deidentified (3->1)",
+          "labeling_strategies (2->1)",
+          "participant_privacy (3->1)",
+          "raw_data_sources (3->1)",
+          "sampling_strategies (3->1)",
+          "subpopulations (3->1)",
+          "updates (3->1)"
+        ],
+        "other_zero_in_target": [
+          "distribution_dates (1->0)",
+          "file_collections (1->0)",
+          "future_use_impacts (2->0)",
+          "ip_restrictions (1->0)",
+          "known_biases (1->0)",
+          "machine_annotation_tools (1->0)",
+          "missing_data_documentation (1->0)",
+          "other_tasks (2->0)",
+          "regulatory_restrictions (2->0)",
+          "third_party_sharing (2->0)",
+          "was_derived_from (2->0)"
+        ]
+      },
+      "CM4AI": {
+        "all_three_lost_3_to_0": [
+          "acquisition_methods",
+          "citation",
+          "conforms_to_class",
+          "conforms_to_schema",
+          "created_on",
+          "direct_collection",
+          "doi",
+          "issued",
+          "maintainers",
+          "related_datasets",
+          "sensitive_elements",
+          "status",
+          "third_party_sharing",
+          "total_file_count",
+          "version"
+        ],
+        "gained": [
+          "labeling_strategies (0->2)",
+          "missing_data_documentation (0->1)",
+          "preprocessing_strategies (1->3)",
+          "resources (0->3)",
+          "subpopulations (2->3)"
+        ],
+        "intermittent_lower": [
+          "distribution_dates (3->2)",
+          "distribution_formats (3->2)",
+          "file_collections (3->1)",
+          "instances (3->2)",
+          "notes (3->1)",
+          "raw_data_sources (3->1)",
+          "tasks (3->1)"
+        ],
+        "other_zero_in_target": [
+          "collection_timeframes (1->0)",
+          "compression (1->0)",
+          "confidential_elements (2->0)",
+          "discouraged_uses (1->0)",
+          "errata (1->0)",
+          "is_tabular (2->0)",
+          "language (1->0)",
+          "last_updated_on (1->0)",
+          "publisher (2->0)",
+          "raw_sources (1->0)",
+          "regulatory_restrictions (2->0)",
+          "sampling_strategies (2->0)",
+          "subsets (2->0)",
+          "total_size_bytes (1->0)"
+        ]
+      },
+      "VOICE": {
+        "all_three_lost_3_to_0": [
+          "collection_consents",
+          "confidential_elements",
+          "conforms_to_class",
+          "conforms_to_schema",
+          "created_by",
+          "future_use_impacts",
+          "maintainers",
+          "publisher",
+          "relationships",
+          "splits",
+          "status",
+          "was_derived_from"
+        ],
+        "gained": [
+          "data_governance (2->3)",
+          "raw_sources (1->2)"
+        ],
+        "intermittent_lower": [
+          "collection_timeframes (3->1)",
+          "data_collectors (3->2)",
+          "distribution_dates (3->2)",
+          "distribution_formats (3->1)",
+          "errata (3->2)",
+          "language (3->2)",
+          "raw_data_sources (2->1)",
+          "related_datasets (3->2)",
+          "third_party_sharing (3->2)",
+          "variables (3->1)"
+        ],
+        "other_zero_in_target": [
+          "at_risk_populations (2->0)",
+          "data_protection_impacts (1->0)",
+          "last_updated_on (1->0)",
+          "notes (2->0)",
+          "other_tasks (1->0)",
+          "subsets (1->0)"
+        ]
+      }
+    },
+    "v9_release": {
+      "AI_READI": {
+        "all_three_lost_3_to_0": [
+          "citation",
+          "conforms_to_class",
+          "conforms_to_schema",
+          "created_by",
+          "is_tabular",
+          "notes",
+          "status",
+          "variables"
+        ],
+        "gained": [
+          "content_warnings (2->3)",
+          "raw_data_sources (2->3)",
+          "raw_sources (2->3)"
+        ],
+        "intermittent_lower": [
+          "at_risk_populations (3->2)",
+          "data_governance (3->2)",
+          "ip_restrictions (3->2)",
+          "missing_data_documentation (3->2)",
+          "related_datasets (3->1)",
+          "retention_limit (3->1)",
+          "subsets (2->1)"
+        ],
+        "other_zero_in_target": [
+          "data_protection_impacts (1->0)",
+          "extension_mechanism (2->0)",
+          "other_tasks (1->0)",
+          "was_derived_from (1->0)"
+        ]
+      },
+      "CHORUS": {
+        "all_three_lost_3_to_0": [
+          "at_risk_populations",
+          "cleaning_strategies",
+          "collection_timeframes",
+          "confidential_elements",
+          "created_by",
+          "direct_collection",
+          "ethical_reviews",
+          "extension_mechanism",
+          "human_subject_research",
+          "known_limitations",
+          "sensitive_elements",
+          "status",
+          "subpopulations"
+        ],
+        "gained": [
+          "labeling_strategies (2->3)"
+        ],
+        "intermittent_lower": [
+          "acquisition_methods (3->1)",
+          "collection_mechanisms (3->2)",
+          "conforms_to (3->2)",
+          "conforms_to_class (3->1)",
+          "conforms_to_schema (3->1)",
+          "data_collectors (3->2)",
+          "distribution_formats (3->2)",
+          "keywords (3->2)",
+          "maintainers (3->1)",
+          "participant_privacy (3->1)",
+          "raw_data_sources (3->1)",
+          "regulatory_restrictions (2->1)",
+          "updates (3->2)"
+        ],
+        "other_zero_in_target": [
+          "distribution_dates (1->0)",
+          "file_collections (1->0)",
+          "future_use_impacts (2->0)",
+          "ip_restrictions (1->0)",
+          "known_biases (1->0)",
+          "machine_annotation_tools (1->0)",
+          "missing_data_documentation (1->0)",
+          "other_tasks (2->0)",
+          "subsets (1->0)",
+          "third_party_sharing (2->0)",
+          "was_derived_from (2->0)"
+        ]
+      },
+      "CM4AI": {
+        "all_three_lost_3_to_0": [
+          "acquisition_methods",
+          "conforms_to_class",
+          "conforms_to_schema",
+          "created_on",
+          "direct_collection",
+          "notes",
+          "related_datasets",
+          "sensitive_elements",
+          "third_party_sharing"
+        ],
+        "gained": [
+          "preprocessing_strategies (1->2)",
+          "resources (0->2)"
+        ],
+        "intermittent_lower": [
+          "citation (3->1)",
+          "conforms_to (3->1)",
+          "conforms_to_standard (3->1)",
+          "distribution_dates (3->2)",
+          "doi (3->1)",
+          "file_collections (3->2)",
+          "issued (3->1)",
+          "maintainers (3->2)",
+          "publisher (2->1)",
+          "raw_data_sources (3->1)",
+          "retention_limit (3->2)",
+          "sampling_strategies (2->1)",
+          "status (3->1)",
+          "tasks (3->2)",
+          "total_file_count (3->1)",
+          "version (3->1)"
+        ],
+        "other_zero_in_target": [
+          "collection_timeframes (1->0)",
+          "compression (1->0)",
+          "confidential_elements (2->0)",
+          "discouraged_uses (1->0)",
+          "errata (1->0)",
+          "existing_uses (1->0)",
+          "is_tabular (2->0)",
+          "language (1->0)",
+          "last_updated_on (1->0)",
+          "raw_sources (1->0)",
+          "regulatory_restrictions (2->0)",
+          "subpopulations (2->0)",
+          "total_size_bytes (1->0)"
+        ]
+      },
+      "VOICE": {
+        "all_three_lost_3_to_0": [
+          "created_by",
+          "splits",
+          "status",
+          "was_derived_from"
+        ],
+        "gained": [
+          "conforms_to (0->2)",
+          "conforms_to_standard (0->2)",
+          "data_governance (2->3)",
+          "is_tabular (0->1)",
+          "raw_sources (1->3)"
+        ],
+        "intermittent_lower": [
+          "cleaning_strategies (3->2)",
+          "collection_timeframes (3->2)",
+          "confidential_elements (3->2)",
+          "conforms_to_class (3->1)",
+          "conforms_to_schema (3->1)",
+          "content_warnings (3->2)",
+          "errata (3->1)",
+          "external_resources (3->2)",
+          "ip_restrictions (3->2)",
+          "language (3->2)",
+          "maintainers (3->1)",
+          "publisher (3->1)",
+          "relationships (3->1)"
+        ],
+        "other_zero_in_target": [
+          "at_risk_populations (2->0)",
+          "data_protection_impacts (1->0)",
+          "last_updated_on (1->0)",
+          "notes (2->0)",
+          "other_tasks (1->0)",
+          "raw_data_sources (2->0)",
+          "subsets (1->0)"
+        ]
+      }
+    }
+  },
+  "release_content_reviews": {
+    "by_item_and_verdict": {
+      "chunk-c003:missed_content": 1,
+      "rule-01:violated": 2,
+      "rule-02:violated": 1,
+      "rule-05:violated": 2,
+      "rule-06:violated": 3,
+      "rule-07:violated": 5,
+      "rule-08:violated": 1,
+      "rule-13:violated": 2,
+      "rule-15:violated": 1,
+      "rule-16:violated": 2,
+      "rule-17:violated": 1,
+      "rule-21:violated": 2,
+      "rule-22:violated": 2,
+      "rule-24:violated": 2,
+      "rule-27:violated": 1,
+      "rule-29:violated": 2,
+      "slot_receipted:weak": 10
+    },
+    "by_verdict": {
+      "missed_content": 1,
+      "violated": 29,
+      "weak": 10
+    },
+    "note": "Total counts adverse review verdicts; overlapping rules can charge the same record entry.",
+    "per_record": [
+      {
+        "adverse": 3,
+        "project": "AI_READI",
+        "rep": 1
+      },
+      {
+        "adverse": 4,
+        "project": "CHORUS",
+        "rep": 1
+      },
+      {
+        "adverse": 0,
+        "project": "CM4AI",
+        "rep": 1
+      },
+      {
+        "adverse": 0,
+        "project": "VOICE_PEDIATRIC",
+        "rep": 1
+      },
+      {
+        "adverse": 2,
+        "project": "VOICE",
+        "rep": 1
+      },
+      {
+        "adverse": 1,
+        "project": "AI_READI",
+        "rep": 2
+      },
+      {
+        "adverse": 4,
+        "project": "CHORUS",
+        "rep": 2
+      },
+      {
+        "adverse": 1,
+        "project": "CM4AI",
+        "rep": 2
+      },
+      {
+        "adverse": 4,
+        "project": "VOICE_PEDIATRIC",
+        "rep": 2
+      },
+      {
+        "adverse": 4,
+        "project": "VOICE",
+        "rep": 2
+      },
+      {
+        "adverse": 2,
+        "project": "AI_READI",
+        "rep": 3
+      },
+      {
+        "adverse": 4,
+        "project": "CHORUS",
+        "rep": 3
+      },
+      {
+        "adverse": 1,
+        "project": "CM4AI",
+        "rep": 3
+      },
+      {
+        "adverse": 4,
+        "project": "VOICE_PEDIATRIC",
+        "rep": 3
+      },
+      {
+        "adverse": 6,
+        "project": "VOICE",
+        "rep": 3
+      }
+    ],
+    "records": 15,
+    "total_adverse_verdicts": 40
+  },
+  "runtime_v3_metrics": {
+    "v8_api": {
+      "AI_READI": [
+        {
+          "api_usage_calls": 7,
+          "rep": 1,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        },
+        {
+          "api_usage_calls": 8,
+          "rep": 2,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        },
+        {
+          "api_usage_calls": 8,
+          "rep": 3,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        }
+      ],
+      "CHORUS": [
+        {
+          "api_usage_calls": 7,
+          "rep": 1,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        },
+        {
+          "api_usage_calls": 8,
+          "rep": 2,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        },
+        {
+          "api_usage_calls": 8,
+          "rep": 3,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        }
+      ],
+      "CM4AI": [
+        {
+          "api_usage_calls": 7,
+          "rep": 1,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        },
+        {
+          "api_usage_calls": 7,
+          "rep": 2,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        },
+        {
+          "api_usage_calls": 8,
+          "rep": 3,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        }
+      ],
+      "VOICE": [
+        {
+          "api_usage_calls": 7,
+          "rep": 1,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        },
+        {
+          "api_usage_calls": 8,
+          "rep": 2,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        },
+        {
+          "api_usage_calls": 9,
+          "rep": 3,
+          "schema_sha256": "b9b31acad29e",
+          "schema_version": "2.0.0"
+        }
+      ]
+    },
+    "v9_agentic": {
+      "AI_READI": [
+        {
+          "compactions": 0,
+          "duration_min": 36.0,
+          "largest_msg_out_tokens_lb": 79,
+          "malformed_lines": 0,
+          "num_turns": 190,
+          "rep": 1,
+          "unique_message_count": 103
+        },
+        {
+          "compactions": 0,
+          "duration_min": 24.48,
+          "largest_msg_out_tokens_lb": 59,
+          "malformed_lines": 0,
+          "num_turns": 148,
+          "rep": 2,
+          "unique_message_count": 89
+        },
+        {
+          "compactions": 0,
+          "duration_min": 26.05,
+          "largest_msg_out_tokens_lb": 107,
+          "malformed_lines": 0,
+          "num_turns": 144,
+          "rep": 3,
+          "unique_message_count": 92
+        }
+      ],
+      "CHORUS": [
+        {
+          "compactions": 0,
+          "duration_min": 12.73,
+          "largest_msg_out_tokens_lb": 73,
+          "malformed_lines": 0,
+          "num_turns": 75,
+          "rep": 1,
+          "unique_message_count": 59
+        },
+        {
+          "compactions": 0,
+          "duration_min": 12.24,
+          "largest_msg_out_tokens_lb": 731,
+          "malformed_lines": 0,
+          "num_turns": 74,
+          "rep": 2,
+          "unique_message_count": 61
+        },
+        {
+          "compactions": 0,
+          "duration_min": 10.95,
+          "largest_msg_out_tokens_lb": 64,
+          "malformed_lines": 0,
+          "num_turns": 74,
+          "rep": 3,
+          "unique_message_count": 57
+        }
+      ],
+      "CM4AI": [
+        {
+          "compactions": 0,
+          "duration_min": 21.26,
+          "largest_msg_out_tokens_lb": 72,
+          "malformed_lines": 0,
+          "num_turns": 108,
+          "rep": 1,
+          "unique_message_count": 79
+        },
+        {
+          "compactions": 0,
+          "duration_min": 22.37,
+          "largest_msg_out_tokens_lb": 73,
+          "malformed_lines": 0,
+          "num_turns": 134,
+          "rep": 2,
+          "unique_message_count": 93
+        },
+        {
+          "compactions": 0,
+          "duration_min": 20.38,
+          "largest_msg_out_tokens_lb": 75,
+          "malformed_lines": 0,
+          "num_turns": 133,
+          "rep": 3,
+          "unique_message_count": 91
+        }
+      ],
+      "VOICE": [
+        {
+          "compactions": 0,
+          "duration_min": 18.62,
+          "largest_msg_out_tokens_lb": 83,
+          "malformed_lines": 0,
+          "num_turns": 128,
+          "rep": 1,
+          "unique_message_count": 86
+        },
+        {
+          "compactions": 0,
+          "duration_min": 18.56,
+          "largest_msg_out_tokens_lb": 90,
+          "malformed_lines": 0,
+          "num_turns": 135,
+          "rep": 2,
+          "unique_message_count": 89
+        },
+        {
+          "compactions": 0,
+          "duration_min": 20.23,
+          "largest_msg_out_tokens_lb": 775,
+          "malformed_lines": 0,
+          "num_turns": 125,
+          "rep": 3,
+          "unique_message_count": 79
+        }
+      ],
+      "VOICE_PEDIATRIC": [
+        {
+          "compactions": 0,
+          "duration_min": 16.37,
+          "largest_msg_out_tokens_lb": 81,
+          "malformed_lines": 0,
+          "num_turns": 119,
+          "rep": 1,
+          "unique_message_count": 87
+        },
+        {
+          "compactions": 0,
+          "duration_min": 16.52,
+          "largest_msg_out_tokens_lb": 73,
+          "malformed_lines": 0,
+          "num_turns": 96,
+          "rep": 2,
+          "unique_message_count": 69
+        },
+        {
+          "compactions": 0,
+          "duration_min": 16.83,
+          "largest_msg_out_tokens_lb": 88,
+          "malformed_lines": 0,
+          "num_turns": 104,
+          "rep": 3,
+          "unique_message_count": 73
+        }
+      ]
+    },
+    "v9_release": {
+      "AI_READI": [
+        {
+          "compactions": 0,
+          "duration_min": 31.74,
+          "largest_msg_out_tokens_lb": 846,
+          "malformed_lines": 0,
+          "num_turns": 138,
+          "rep": 1,
+          "unique_message_count": 75
+        },
+        {
+          "compactions": 0,
+          "duration_min": 34.54,
+          "largest_msg_out_tokens_lb": 16,
+          "malformed_lines": 0,
+          "num_turns": 138,
+          "rep": 2,
+          "unique_message_count": 70
+        },
+        {
+          "compactions": 0,
+          "duration_min": 29.36,
+          "largest_msg_out_tokens_lb": 75,
+          "malformed_lines": 0,
+          "num_turns": 128,
+          "rep": 3,
+          "unique_message_count": 80
+        }
+      ],
+      "CHORUS": [
+        {
+          "compactions": 0,
+          "duration_min": 16.17,
+          "largest_msg_out_tokens_lb": 889,
+          "malformed_lines": 0,
+          "num_turns": 76,
+          "rep": 1,
+          "unique_message_count": 49
+        },
+        {
+          "compactions": 0,
+          "duration_min": 17.4,
+          "largest_msg_out_tokens_lb": 16,
+          "malformed_lines": 0,
+          "num_turns": 72,
+          "rep": 2,
+          "unique_message_count": 47
+        },
+        {
+          "compactions": 0,
+          "duration_min": 16.39,
+          "largest_msg_out_tokens_lb": 53,
+          "malformed_lines": 0,
+          "num_turns": 82,
+          "rep": 3,
+          "unique_message_count": 49
+        }
+      ],
+      "CM4AI": [
+        {
+          "compactions": 0,
+          "duration_min": 29.48,
+          "largest_msg_out_tokens_lb": 54,
+          "malformed_lines": 0,
+          "num_turns": 117,
+          "rep": 1,
+          "unique_message_count": 69
+        },
+        {
+          "compactions": 0,
+          "duration_min": 29.74,
+          "largest_msg_out_tokens_lb": 908,
+          "malformed_lines": 0,
+          "num_turns": 120,
+          "rep": 2,
+          "unique_message_count": 75
+        },
+        {
+          "compactions": 0,
+          "duration_min": 28.99,
+          "largest_msg_out_tokens_lb": 776,
+          "malformed_lines": 0,
+          "num_turns": 134,
+          "rep": 3,
+          "unique_message_count": 75
+        }
+      ],
+      "VOICE": [
+        {
+          "compactions": 0,
+          "duration_min": 31.37,
+          "largest_msg_out_tokens_lb": 68,
+          "malformed_lines": 0,
+          "num_turns": 134,
+          "rep": 1,
+          "unique_message_count": 86
+        },
+        {
+          "compactions": 0,
+          "duration_min": 36.58,
+          "largest_msg_out_tokens_lb": 20,
+          "malformed_lines": 0,
+          "num_turns": 154,
+          "rep": 2,
+          "unique_message_count": 70
+        },
+        {
+          "compactions": 0,
+          "duration_min": 32.48,
+          "largest_msg_out_tokens_lb": 69,
+          "malformed_lines": 0,
+          "num_turns": 164,
+          "rep": 3,
+          "unique_message_count": 76
+        }
+      ],
+      "VOICE_PEDIATRIC": [
+        {
+          "compactions": 0,
+          "duration_min": 27.2,
+          "largest_msg_out_tokens_lb": 807,
+          "malformed_lines": 0,
+          "num_turns": 124,
+          "rep": 1,
+          "unique_message_count": 74
+        },
+        {
+          "compactions": 0,
+          "duration_min": 25.23,
+          "largest_msg_out_tokens_lb": 102,
+          "malformed_lines": 0,
+          "num_turns": 112,
+          "rep": 2,
+          "unique_message_count": 72
+        },
+        {
+          "compactions": 0,
+          "duration_min": 21.49,
+          "largest_msg_out_tokens_lb": 16,
+          "malformed_lines": 0,
+          "num_turns": 93,
+          "rep": 3,
+          "unique_message_count": 50
+        }
+      ]
+    }
+  },
+  "version": 1
+}

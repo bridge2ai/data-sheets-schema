@@ -41,7 +41,8 @@ def test_enum_multivalued_slots_are_discovered(slot):
 
 
 def test_multivalued_wrap_set_is_bounded_to_types_and_enums():
-    # Main's 27 string slots plus D99's three enums and the uri access_urls.
+    # Main's 27 string slots plus D99's three enums, the uri access_urls and
+    # 3.3.0's alternative_names.
     baseline = set('''affected_subsets annotator_demographics categories
         disagreement_patterns examples external_resources guardian_consent
         imputation_method imputation_validation imputed_fields irb_approval
@@ -50,7 +51,7 @@ def test_multivalued_wrap_set_is_bounded_to_types_and_enums():
         restrictions special_populations special_protections stewardship_roles
         tool_accuracy tools versions_available warnings why_missing'''.split())
     assert api._multivalued_slots() == baseline | {
-        'access_urls', 'conforms_to_standard', 'credit_roles', 'data_use_permission'}
+        'access_urls', 'alternative_names', 'conforms_to_standard', 'credit_roles', 'data_use_permission'}
 
 
 def test_class_and_unknown_ranges_do_not_supply_wrap_names():

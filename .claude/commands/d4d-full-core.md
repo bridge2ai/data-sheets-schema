@@ -358,12 +358,12 @@ a mark a validator counts (#708, `notes/receipts_pattern_2026-08-27.md`):
    unreceipted. **Every manifest chunk gets an entry, including the last
    ones**: a chunk you read but never receipted is a chunk the validator
    counts as unreviewed, and the run fails on it.
-4. Only then extract into the record. Search (`grep`) is for re-finding a
-   passage you have already receipted, never a substitute for a chunk entry.
-   Do not build your own schema digest with ad-hoc scripts or write scratch
-   files outside the run's directories: the schema files named under
-   Inputs and `d4d prompt render` are the instrument, and a scratch script
-   is a denied call that buys nothing.
+4. Before extracting, where the active command policy allows `schema digest`
+   (release/interactive sessions), run `poetry run d4d schema digest --class Dataset`
+   (with `--manifest` when selected) to inspect all declared top-level slots,
+   nested classes, keys, and enums, consulting the full schema YAML directly
+   (and under strict native-controller rosters, read the schema directly); only
+   then extract. Never build ad-hoc schema-digest scripts outside run directories.
 5. **Before Phase 2 — not optional, and not deferred to the end of the
    run** — run `poetry run d4d receipts check --label {VERSION}
    --project {PROJECT} --strict` (under a launch instruction, run the
@@ -565,7 +565,56 @@ allowed to prefer a value merely because the full record already states it.
      or affiliation value — and any slot-filling violation: structured
      slots left empty while their content sits in prose, narrative in
      `notes` that belongs in `description`, sibling values restated in
-     `notes`, or evidence commentary outside `source_caveats`.
+     `notes`, or evidence commentary outside `source_caveats`;
+   - **bidirectional omission and structured-placement sweep (do not make
+     Phase 3 purely subtractive):** walk each chunk receipted as `extracted`
+     and each top-level narrative (`description`, `instances`,
+     `collection_mechanisms`, `source_caveats`) against the depth-2 `Dataset`
+     slot inventory from `d4d schema digest --class Dataset`. Identify any
+     explicitly attested fact that was omitted or left solely in prose while
+     a dedicated declared structured slot asks for it (such as
+     `subpopulations`, `known_limitations`, `confidential_elements`,
+     `sensitive_elements`, `raw_data_sources`, `data_collectors`,
+     `extension_mechanism`, `regulatory_restrictions`, `updates`, or
+     per-release `resources` entries for multi-release collections), and
+     back-port it into that structured slot in step 4 with its exact chunk
+     receipt;
+   - **omit the unstated sub-slot, not the supported parent slot:** when a
+     passage attests a descriptive fact for a structured class (such as an
+     aggregate site count or organizational collection scope, named source
+     systems, modality-specific availability caveats, local-storage or
+     access restrictions, or contributor extension workflows) without stating
+     an optional sub-slot (such as individual person or site names, dates, or
+     totals), populate the supported sub-slots (for example, `description` or
+     `name`) and leave only the unstated sub-slot empty. Never infer
+     unsupported booleans, enums, or classifications: care-setting or subject
+     admissions alone belong in `instances` and `subpopulations`, not in
+     `human_subject_research` without a stated ethics review or formal
+     human-subjects determination, and not in `at_risk_populations` without
+     an explicit vulnerability statement;
+   - **planned-only workflows vs executed procedures:** where a slot's schema
+     description asks for executed procedures, guidelines, or completed
+     reviews (such as `labeling_strategies` or `ethical_reviews`), a
+     future-tense statement of planned capability (`"will label"`, `"will
+     conduct"`) does not attest a completed procedure — record future-tense
+     plans in `updates` or `description` with explicit planned framing rather
+     than populating procedural workflow slots with plans. Likewise, a
+     repository or software listing establishes capability, not that the tool
+     processed this dataset, unless a passage attests its application to this
+     dataset;
+   - **format vs access route, temporal status of uses, and atomic source
+     entries:** populate `distribution_formats` only when a source attests a
+     concrete data, file, or package format or media type — never add a
+     route-only entry describing an access environment, hosting platform, or
+     portal with no format (put access routes in `data_governance`,
+     `license_and_use_terms`, or distribution notes instead). Populate
+     `existing_uses` only for uses attested as already performed or underway as
+     of the source capture; move scheduled, future-tense, or planned programs
+     and training activities to `intended_uses` or `updates`. In multivalued
+     source or entity lists (such as `raw_data_sources`, `data_collectors`, or
+     `external_resources`), emit one atomic entry per distinct named source or
+     entity rather than merging multiple distinct sources with `"and"` into a
+     single item.
 4. Back-port every source-supported omission into the full record in the
    correct full-schema slot, and correct the full record wherever the audit
    changes a fact, including every occurrence of the same unsupported
@@ -598,7 +647,13 @@ allowed to prefer a value merely because the full record already states it.
    add the `{slot, snippet}` pair, the snippet double-quoted as in Phase 1,
    to the *existing* entry of the chunk the passage sits in (edit that entry
    in place — a second entry for the same chunk is a finding), and re-run
-   `d4d receipts check`. A value you cannot
+   `d4d receipts check --strict`. Inspect the `slots X/Y with a receipt` ratio
+   printed by `receipts check --strict` — not just exit `0` — and add receipts
+   for any unreceipted populated slot (including nested file-table leaves such
+   as `format`, `media_type`, `file_type`, `compression`, `issued`, and
+   `description` under `file_collections[].resources[]` and
+   `resources[].file_collections[]`) so every receiptable slot carries a
+   verified source snippet before leaving Phase 3. A value you cannot
    receipt from a chunk is not source-supported.
 5. Re-validate the full record after every correction and record the
    source and provenance findings for the reconciliation report. Nothing is
@@ -673,6 +728,9 @@ the repair of what the checkers find.
    out = check_report(Path('<report_file>'), full, core, declared_slots())
    [print(f) for f in out['findings']]"
    ```
+   (Live `d4d provenance record` automatically passes `recognize_no_removals_sentinel=True`
+   so a clean `No slots were removed.` declaration under `## Claims` is counted
+   and verified under #684.)
    Findings are printed once per identifier, not once per slot that repeats
    it: one record had 19 ungrounded identifiers across 78 occurrences, and the
    number to act on is 19.
@@ -727,10 +785,11 @@ the repair of what the checkers find.
      in backticks; the checker tests the assertion against the schema
      (`false_schema_claim` when the slot *is* declared) — note this scan
      does not add to `claims_checked`. If you removed nothing, write the
-     single line `No slots were removed.` — **the checker does not yet read
-     that sentinel** (#684 tracks it), so such a report still shows
-     `claims_checked: 0`; write it anyway so the count is measured the day
-     the checker learns it.
+     single line `No slots were removed.` — `check_report(...,
+     recognize_no_removals_sentinel=True)` measures that sentinel
+     (`claims_checked: 1`, `no_removals_sentinel: true`, #684), while default
+     historical replay leaves `recognize_no_removals_sentinel=False` so prior
+     corpus records stay unchanged.
    - `## Semantic review` — one line per `semantic-review-required` warning
      the pair checker emitted (today only `file_collections` ↔
      `distributions`), **plus one line each for the unprompted reviews step 1
@@ -769,7 +828,23 @@ and reporting.
 
 ## Provenance record (required, per project)
 
-After Phase 4 validates, emit a machine-readable provenance record.
+After Phase 4 validates, emit a machine-readable provenance record and stamp
+its validation verdict.
+
+**Required closing sequence (non-controller release and interactive runs):**
+after running `provenance record` and `receipts check --write`, always run
+`<python> -m data_sheets_schema.cli [--manifest {MANIFEST}] runs validate --method {METHOD} --project {PROJECT} --label {VERSION}`
+(note `--manifest` is a root CLI option placed *before* `runs validate` /
+`runs check`) to write the `validation:` block into
+`{PROJECT}_provenance.yaml`, then confirm
+`<python> -m data_sheets_schema.cli [--manifest {MANIFEST}] runs check --strict --method {METHOD} --project {PROJECT} --label {VERSION}`
+exits `0`. A provenance record that omits `runs validate` has no `validation:`
+block and fails `runs check --strict` even when standalone schema validation
+passed. *(Exception: under controlled native renderers 16–23 with active
+`draft`/`final_evidence`/`post_final_recorder` governance or native-shared
+controllers, `provenance record` is strictly the terminal tool call — do not
+run `runs validate` or `runs check` after it; the controller handles
+post-recorder verification.)*
 
 **A registered recorder line is run exactly as written.** Where the launch
 instruction's `provenance record` line carries `--render-spec-json`, run that

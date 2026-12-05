@@ -1,0 +1,244 @@
+bundle: AI_READI_preprocessed.txt
+bundle_md5: 61452f9a97b7bc0fe1d17c643382609e
+bundle_sha256: d836f4e508f7ee13e429112973992be1b02dfbf1f376c11a7c7457e0fea2c38a
+bundle_lines: 6527
+bundle_bytes: 436690
+rule:
+  version: 2
+  unit: source-document
+  boundary: 'FILE: line followed by PATH: or ROLE:'
+  preamble: own-chunk
+  split: line-window
+  max_lines: 400
+  max_bytes: 48000
+chunk_count: 25
+chunks:
+- id: c001
+  source: <preamble>
+  lines:
+  - 1
+  - 24
+  bytes: 1059
+  sha256: 6acac93241f1ade6d2b375ccb4e6a73882fce8e13ff0c5b4c351ce08c440d4a9
+- id: c002
+  source: fairhub_api_dataset_5_2026-12-03.txt
+  lines:
+  - 25
+  - 424
+  bytes: 17280
+  sha256: 7384e7e86d44f8ea283e3767409e65928f76594abfac03b5d11aa783f5da0e8f
+  part:
+  - 1
+  - 7
+- id: c003
+  source: fairhub_api_dataset_5_2026-12-03.txt
+  lines:
+  - 425
+  - 824
+  bytes: 20052
+  sha256: 2dfff7d04a986e73df8dc4f6a7f6f3f7f35149cec0aa019511c16467a454d33b
+  part:
+  - 2
+  - 7
+- id: c004
+  source: fairhub_api_dataset_5_2026-12-03.txt
+  lines:
+  - 825
+  - 1224
+  bytes: 17400
+  sha256: df7e094562ea447e74db2cd3dffbcabcc26167ea651c9a44101a7aa6ae615cc2
+  part:
+  - 3
+  - 7
+- id: c005
+  source: fairhub_api_dataset_5_2026-12-03.txt
+  lines:
+  - 1225
+  - 1624
+  bytes: 47975
+  sha256: c12a589ebef22d1673923e7fc22f5e7224d1a0c2224a2d6d10e02217a1f19da1
+  part:
+  - 4
+  - 7
+- id: c006
+  source: fairhub_api_dataset_5_2026-12-03.txt
+  lines:
+  - 1625
+  - 2024
+  bytes: 42573
+  sha256: 625af35ef71247ea479ad91a2f85eea7446d33691097fcc9be8d82f747c83a6c
+  part:
+  - 5
+  - 7
+- id: c007
+  source: fairhub_api_dataset_5_2026-12-03.txt
+  lines:
+  - 2025
+  - 2424
+  bytes: 21492
+  sha256: 9dc1e9c6daaaf48331629c4dbf5c794db5dac975a499e302692e5dc6ffb6fefd
+  part:
+  - 6
+  - 7
+- id: c008
+  source: fairhub_api_dataset_5_2026-12-03.txt
+  lines:
+  - 2425
+  - 2538
+  bytes: 3964
+  sha256: de124adb37393b41e917027e2ea97da60abaf96046b36b6beeadc3355db1b9a4
+  part:
+  - 7
+  - 7
+- id: c009
+  source: fairhub_dataset_5_2026-12-03.txt
+  lines:
+  - 2539
+  - 2613
+  bytes: 1918
+  sha256: f6b16d2bf919027863baffbe0067b034c177fd2d076e713504e6379f422e9ebb
+- id: c010
+  source: docs_aireadi_org_docs-4_2026-12-03.txt
+  lines:
+  - 2614
+  - 2700
+  bytes: 4975
+  sha256: 2e0420535e963cd2f019e3351966ee94143b8e364543f0baa7baca3a7c5aa32d
+- id: c011
+  source: docs_aireadi_org_docs-4-citation_2026-12-03.txt
+  lines:
+  - 2701
+  - 2766
+  bytes: 1783
+  sha256: b2d970556f2af4f9263c00a95976b627c59ee17a92abf16aa0933f67bf8d5d7a
+- id: c012
+  source: docs_aireadi_org_docs-4-changelog_2026-12-03.txt
+  lines:
+  - 2767
+  - 2960
+  bytes: 8316
+  sha256: 88eed3e573714e0ef350958d81eef86723647f9b41565fe4bbce13ccef987943
+- id: c013
+  source: bmjopen-2024-097449_row2.txt
+  lines:
+  - 2961
+  - 3360
+  bytes: 16942
+  sha256: 294c526aaa5516ebadc199f0b6d8773d04a752bd43a02723a827e7a556032215
+  part:
+  - 1
+  - 5
+- id: c014
+  source: bmjopen-2024-097449_row2.txt
+  lines:
+  - 3361
+  - 3760
+  bytes: 7517
+  sha256: 06bcd88e9cee6fcb5a0cd5cea2b9eee81bc070f8e3417ce681d85a848ed571d9
+  part:
+  - 2
+  - 5
+- id: c015
+  source: bmjopen-2024-097449_row2.txt
+  lines:
+  - 3761
+  - 4160
+  bytes: 9766
+  sha256: 6be4638fa5e11bae6eadfdb099388b60d1f079ba8a49ddafa4a515d554751b53
+  part:
+  - 3
+  - 5
+- id: c016
+  source: bmjopen-2024-097449_row2.txt
+  lines:
+  - 4161
+  - 4560
+  bytes: 13316
+  sha256: 98a88d41440c28e232572bf41abe6d5a81a7a257afe9342ff8315b7045c69e1f
+  part:
+  - 4
+  - 5
+- id: c017
+  source: bmjopen-2024-097449_row2.txt
+  lines:
+  - 4561
+  - 4639
+  bytes: 2943
+  sha256: 9fe57d4d18aa48262e4e78e98cb4aeafd59e86d9e5d387cecd70101751eb314e
+  part:
+  - 5
+  - 5
+- id: c018
+  source: s42255-024-01165-x_row3.txt
+  lines:
+  - 4640
+  - 5039
+  bytes: 17078
+  sha256: 82964bc4e492aedd6b73ae07a5c57c9d103e2e10b79fe46651f11a97881c5d63
+  part:
+  - 1
+  - 2
+- id: c019
+  source: s42255-024-01165-x_row3.txt
+  lines:
+  - 5040
+  - 5095
+  bytes: 1395
+  sha256: 4ccb757e233500a89cc9673bb15c52b9c3c06f4ee1943679ae91610251d26292
+  part:
+  - 2
+  - 2
+- id: c020
+  source: reporter_nih_gov_project-details-10471118_row7.txt
+  lines:
+  - 5096
+  - 5132
+  bytes: 5145
+  sha256: 8916e26451f1e91adc7f89c750c6629dd02aea34c6da57ffd59f1281efb54906
+- id: c021
+  source: AI-READI-LICENSE-v2.0_2026-08-12.txt
+  lines:
+  - 5133
+  - 5418
+  bytes: 14959
+  sha256: 3a128796d0bc3d3d84ddeeccbe538cf31bd4a057a05fbe811fb41a9de28f16b6
+- id: c022
+  source: gdrive_1rJsa5kySlBRRNhsO_WY7N3bfSKtqDi-Q_row13.txt
+  lines:
+  - 5419
+  - 5711
+  bytes: 47955
+  sha256: 3105d324abbe1820d0949315ca0997291e9c6e6de138a6483a0f2f3dec09e245
+  part:
+  - 1
+  - 4
+- id: c023
+  source: gdrive_1rJsa5kySlBRRNhsO_WY7N3bfSKtqDi-Q_row13.txt
+  lines:
+  - 5712
+  - 6111
+  bytes: 46117
+  sha256: 56cf2bb981c0be8a86fe2bbda56e8211db1e0cb531f53bc9b00d0cf0cc4c7187
+  part:
+  - 2
+  - 4
+- id: c024
+  source: gdrive_1rJsa5kySlBRRNhsO_WY7N3bfSKtqDi-Q_row13.txt
+  lines:
+  - 6112
+  - 6429
+  bytes: 47470
+  sha256: d72c33eb43d8325b2b0018002af5f7894725c3f98f168abc6b77a91b1f400fa9
+  part:
+  - 3
+  - 4
+- id: c025
+  source: gdrive_1rJsa5kySlBRRNhsO_WY7N3bfSKtqDi-Q_row13.txt
+  lines:
+  - 6430
+  - 6527
+  bytes: 17300
+  sha256: 9ca190a667614997d64e311f3c8d70129a9176a566318ba755584589ee398807
+  part:
+  - 4
+  - 4
