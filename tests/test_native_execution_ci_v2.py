@@ -41,8 +41,8 @@ def _active(condition, event, *, report=False, changed_files=2):
                      f"!startsWith(toJSON({count}), '\"') && "
                      f"!contains(toJSON({count}), '.') && !contains(toJSON({count}), 'e'))"):
         return event == 'pull_request' and not (type(changed_files) is int and changed_files > 1)
-    if condition in ("${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}",
-                     "always() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')"):
+    # No job runs this route under always() any more, so a revert is refused here too (#6571).
+    if condition == "${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}":
         return not report
     if condition in (None, 'always()'):
         return True

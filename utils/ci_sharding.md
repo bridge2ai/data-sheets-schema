@@ -75,7 +75,8 @@ Its full native controls still run after a passing preflight. Once CI starts,
 `gh pr checks --watch --fail-fast` reports a failed check as soon as GitHub
 records its result. Use `gh pr checks` to see which checks are still pending.
 A cancelled `test` is not a pass: `gh pr checks` exits 0 when the remaining
-checks are cancelled, so confirm that `test` shows pass (#6571).
+checks are cancelled, so confirm that `test` shows pass (#6571). A report-only
+PR skips `test` by design.
 For timing, run `python utils/ci_feedback_scorecard.py --since <UTC> --count 20`.
 For an older sample, add `--until <UTC>` to bound the search by build creation
 time. Both endpoints are inclusive. The scorecard records each attempt's route
