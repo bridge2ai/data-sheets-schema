@@ -113,7 +113,8 @@ def _capture_shared_registration(path, *, expect_sha256: str | None = None):
 def _shared_spec(project, arm, label, condition, bundle, out_dir, runtime, provider,
                  manifest, chunk_manifest, api_playbook_version, removal_repair_version,
                  receipt_completion_version, receipt_completion_registration, captured,
-                 method=None):
+                 method=None, term_conformance_version=0, term_conformance_policy=None,
+                 term_conformance_policy_sha256=None):
     from data_sheets_schema import api_runner as api, shared_generation as shared
     reg, raw = captured['document'], captured['raw']
     run, inputs = reg['run'], reg['inputs']
@@ -162,7 +163,9 @@ def _shared_spec(project, arm, label, condition, bundle, out_dir, runtime, provi
             shared_generation_version=reg['selection']['version'], shared_generation_registration=raw.decode('utf-8'),
             bounded_carry_version=(reg.get('bounded_carry') or {}).get('version', 0),
             api_playbook_version=reg['selection']['api_playbook_version'], receipt_completion_version=reg['selection']['receipt_completion_version'],
-            receipt_completion_registration=receipt_raw)
+            receipt_completion_registration=receipt_raw,
+            **_term_kwargs(term_conformance_version, term_conformance_policy,
+                           term_conformance_policy_sha256))
     except (ValueError, OSError) as exc:
         raise click.ClickException(str(exc)) from exc
 
@@ -316,9 +319,34 @@ def _shared_plan_line(plan):
     click.echo(f"   full request ~{plan['full_request_approx_input_tokens']:,} input tokens")
 
 
+def _term_kwargs(version, path, digest):
+    """The explicit term selection, refused when it is incomplete."""
+    if type(version) is not int or version not in (0, 1):
+        raise click.ClickException('--term-conformance-version must be 0 or 1')
+    if not version:
+        if path is not None or digest is not None:
+            raise click.ClickException('term policy requires --term-conformance-version 1')
+        return {}
+    if path is None or digest is None:
+        raise click.ClickException('term conformance 1 requires a policy and its expected SHA256')
+    return {'term_conformance_version': 1,
+            'term_conformance_policy': {'path': str(path), 'sha256': digest}}
+
+
+def _term_options(command):
+    """Explicit secondary-axis options shared by rendering and API launchers."""
+    command = click.option('--term-conformance-version', type=click.IntRange(0, 1), default=0,
+        help='Opt-in offline term-conformance gate; 1 requires captured policy authority.')(command)
+    command = click.option('--term-conformance-policy', type=click.Path(exists=True, dir_okay=False),
+        help='JSON policy manifest naming pinned offline term indices.')(command)
+    return click.option('--term-conformance-policy-sha256',
+        help='Expected SHA256 of the policy manifest; required with version 1.')(command)
+
+
 def _spec(project, arm, label, condition, bundle=None, out_dir=None,
           runtime=None, provider=None, manifest=_UNSET, chunk_manifest=None, api_playbook_version=0, removal_repair_version=0, receipt_completion_version=0, receipt_completion_registration=None, shared_generation_version=0, shared_generation_registration=None, _shared_capture=None, method=None,
-          reasoning_effort=None, complete_recorder_line=False, relative_toolchain=False, launcher_model=None):
+          reasoning_effort=None, complete_recorder_line=False, relative_toolchain=False, launcher_model=None,
+          term_conformance_version=0, term_conformance_policy=None, term_conformance_policy_sha256=None):
     """Resolve a run spec.
 
     `project` is a free string rather than a click.Choice because the GitHub
@@ -348,7 +376,9 @@ def _spec(project, arm, label, condition, bundle=None, out_dir=None,
                             runtime, provider, manifest, chunk_manifest,
                             api_playbook_version, removal_repair_version,
                             receipt_completion_version, receipt_completion_registration, captured,
-                            method=method)
+                            method=method, term_conformance_version=term_conformance_version,
+                            term_conformance_policy=term_conformance_policy,
+                            term_conformance_policy_sha256=term_conformance_policy_sha256)
     from data_sheets_schema.api_runner import RunSpec
     from data_sheets_schema.chunking import CONCAT_DIR as BUNDLE_DIR
     if method is not None:
@@ -376,6 +406,14 @@ def _spec(project, arm, label, condition, bundle=None, out_dir=None,
           "chunk_manifest": Path(chunk_manifest) if chunk_manifest else None,
           "receipt_completion_version": receipt_completion_version,
           "receipt_completion_registration": registration_text}
+    if term_conformance_version or term_conformance_policy is not None or term_conformance_policy_sha256 is not None:
+        from data_sheets_schema.profiles import select_profile
+        try:
+            profile = select_profile(selected)
+        except ValueError as exc:
+            raise click.ClickException(str(exc)) from exc
+        kw.update(_term_kwargs(term_conformance_version, term_conformance_policy, term_conformance_policy_sha256))
+        kw.update(profile=profile.name, profile_basis=profile.basis)
     if runtime:
         kw["runtime"] = runtime
     if provider:
@@ -396,7 +434,7 @@ def _spec(project, arm, label, condition, bundle=None, out_dir=None,
                        bundle=resolved, label=label, condition=condition,
                        manifest_line=manifest_line,
                        out_dir=Path(out_dir) if out_dir else None, **kw)
-    except ValueError as exc:                    # an unknown profile, from a manifest or the environment (#1630)
+    except (ValueError, OSError) as exc:          # profile or selected term authority is unavailable
         raise click.ClickException(str(exc))
 
 
@@ -602,6 +640,7 @@ def _runtime_method(arm, runtime, condition):
 
 
 @api.command("render-prompt")
+@_term_options
 @click.option("--shared-generation-version", type=click.IntRange(0, 2), default=0,
               help="explicit shared-generation API condition; requires its immutable registration")
 @click.option("--shared-generation-registration", type=click.Path(exists=True, dir_okay=False),
@@ -664,7 +703,8 @@ def _runtime_method(arm, runtime, condition):
 def render_prompt_cmd(project, arm, label, condition, bundle, manifest, chunk_manifest, runtime, allow_condition_mismatch,
                       provider, out, api_playbook_version, removal_repair_version, receipt_completion_version, receipt_completion_registration, shared_generation_version=0, shared_generation_registration=None, method=None,
                       reasoning_effort=None, complete_recorder_line=False, relative_toolchain=False,
-                      launcher_model=None, render_spec_out=None):
+                      launcher_model=None, render_spec_out=None, term_conformance_version=0,
+                      term_conformance_policy=None, term_conformance_policy_sha256=None):
     """Render the exact instruction a run should receive, for any runtime.
 
     The API path never types an instruction: `resolve_prompt()` builds it from
@@ -704,6 +744,9 @@ def render_prompt_cmd(project, arm, label, condition, bundle, manifest, chunk_ma
                  shared_generation_version=shared_generation_version, shared_generation_registration=shared_generation_registration,
                  method=method, reasoning_effort=reasoning_effort, complete_recorder_line=complete_recorder_line,
                  relative_toolchain=relative_toolchain, launcher_model=launcher_model,
+                 term_conformance_version=term_conformance_version,
+                 term_conformance_policy=term_conformance_policy,
+                 term_conformance_policy_sha256=term_conformance_policy_sha256,
                  **_manifest_kw(manifest, chunk_manifest))
     _require_input_binding(spec)
     _refuse_condition_mismatch(spec, allow_condition_mismatch)   # the agentic path's launch instrument (#1130 round 2)
@@ -722,6 +765,11 @@ def render_prompt_cmd(project, arm, label, condition, bundle, manifest, chunk_ma
             click.echo(f"# ⚠️  {st}: {why}", err=True)
 
     text = resolve_prompt(spec)
+    if spec.term_conformance_version and " provenance record " in text and "--render-spec" not in text:
+        # The instruction is run by hand, and a recorder line without the specification records
+        # the run with neither the term selection nor a term result, whatever runtime it names.
+        raise click.ClickException("term conformance version 1 needs a recorder line that carries the specification: "
+                                   "render with --complete-recorder-line")
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     if spec.shared_generation_version:
@@ -771,6 +819,7 @@ def render_prompt_cmd(project, arm, label, condition, bundle, manifest, chunk_ma
 
 
 @api.command("plan")
+@_term_options
 @click.option("--shared-generation-version", type=click.IntRange(0, 2), default=0,
               help="explicit shared-generation API condition; requires its immutable registration")
 @click.option("--shared-generation-registration", type=click.Path(exists=True, dir_okay=False),
@@ -801,7 +850,8 @@ def render_prompt_cmd(project, arm, label, condition, bundle, manifest, chunk_ma
 @click.option("--out-dir", type=click.Path(), default=None,
               help="flat output directory (the assistant layout)")
 @click.option("--json", "as_json", is_flag=True, help="emit the full plan as JSON")
-def plan_cmd(project, arm, label, condition, bundle, manifest, chunk_manifest, out_dir, as_json, api_playbook_version, removal_repair_version, receipt_completion_version, receipt_completion_registration, shared_generation_version=0, shared_generation_registration=None):
+def plan_cmd(project, arm, label, condition, bundle, manifest, chunk_manifest, out_dir, as_json, api_playbook_version, removal_repair_version, receipt_completion_version, receipt_completion_registration, shared_generation_version=0, shared_generation_registration=None,
+             term_conformance_version=0, term_conformance_policy=None, term_conformance_policy_sha256=None):
     """Render every phase without calling the API — no key, no charge.
 
     \f
@@ -813,7 +863,9 @@ def plan_cmd(project, arm, label, condition, bundle, manifest, chunk_manifest, o
     phase inspection.
     """
     from data_sheets_schema.api_runner import plan
-    spec = _spec(project, arm, label, condition, bundle, out_dir, api_playbook_version=api_playbook_version, removal_repair_version=removal_repair_version, receipt_completion_version=receipt_completion_version, receipt_completion_registration=receipt_completion_registration, shared_generation_version=shared_generation_version, shared_generation_registration=shared_generation_registration, **_manifest_kw(manifest, chunk_manifest))
+    spec = _spec(project, arm, label, condition, bundle, out_dir, api_playbook_version=api_playbook_version, removal_repair_version=removal_repair_version, receipt_completion_version=receipt_completion_version, receipt_completion_registration=receipt_completion_registration, shared_generation_version=shared_generation_version, shared_generation_registration=shared_generation_registration,
+                 term_conformance_version=term_conformance_version, term_conformance_policy=term_conformance_policy,
+                 term_conformance_policy_sha256=term_conformance_policy_sha256, **_manifest_kw(manifest, chunk_manifest))
     _require_input_binding(spec)
     _require_bundle(spec, project, bundle)
     p = _plan_or_refuse(spec)
@@ -848,6 +900,7 @@ def plan_cmd(project, arm, label, condition, bundle, manifest, chunk_manifest, o
 
 
 @api.command("run")
+@_term_options
 @click.option("--expect-journal-head-sha256", default=None,
               help="resume head retained in the previous launch/monitor record; required for an existing journal")
 @click.option("--shared-generation-version", type=click.IntRange(0, 2), default=0,
@@ -883,7 +936,8 @@ def plan_cmd(project, arm, label, condition, bundle, manifest, chunk_manifest, o
 @click.option("--out-dir", type=click.Path(), default=None,
               help="flat output directory (the assistant layout)")
 @click.option("--yes", is_flag=True, help="skip the cost confirmation")
-def run_cmd(project, arm, label, condition, allow_condition_mismatch, bundle, manifest, chunk_manifest, out_dir, yes, api_playbook_version, removal_repair_version, receipt_completion_version, receipt_completion_registration, shared_generation_version=0, shared_generation_registration=None, expect_journal_head_sha256=None):
+def run_cmd(project, arm, label, condition, allow_condition_mismatch, bundle, manifest, chunk_manifest, out_dir, yes, api_playbook_version, removal_repair_version, receipt_completion_version, receipt_completion_registration, shared_generation_version=0, shared_generation_registration=None, expect_journal_head_sha256=None,
+            term_conformance_version=0, term_conformance_policy=None, term_conformance_policy_sha256=None):
     """Execute every phase (four model calls, plus one bounded re-addressing call under a receipt condition when a receipt entry names a slot the record does not carry, #952; the core is derived from the full) and write outputs plus a live provenance record.
 
     \f
@@ -897,7 +951,9 @@ def run_cmd(project, arm, label, condition, allow_condition_mismatch, bundle, ma
     from data_sheets_schema.cli.provenance import _require_repo_root_cwd
     _require_repo_root_cwd("d4d api run")          # the record and the outputs land under the cwd (#1643)
     from data_sheets_schema.api_runner import execute, plan
-    spec = _spec(project, arm, label, condition, bundle, out_dir, api_playbook_version=api_playbook_version, removal_repair_version=removal_repair_version, receipt_completion_version=receipt_completion_version, receipt_completion_registration=receipt_completion_registration, shared_generation_version=shared_generation_version, shared_generation_registration=shared_generation_registration, **_manifest_kw(manifest, chunk_manifest))
+    spec = _spec(project, arm, label, condition, bundle, out_dir, api_playbook_version=api_playbook_version, removal_repair_version=removal_repair_version, receipt_completion_version=receipt_completion_version, receipt_completion_registration=receipt_completion_registration, shared_generation_version=shared_generation_version, shared_generation_registration=shared_generation_registration,
+                 term_conformance_version=term_conformance_version, term_conformance_policy=term_conformance_policy,
+                 term_conformance_policy_sha256=term_conformance_policy_sha256, **_manifest_kw(manifest, chunk_manifest))
     _require_input_binding(spec)
     _require_bundle(spec, project, bundle)
     _require_canonical_prompts(spec)
@@ -1071,6 +1127,7 @@ def _rows_cost(rows) -> float:
 
 
 @api.command("batch")
+@_term_options
 @click.option("--shared-generation-version", type=click.IntRange(0, 2), default=0,
               help="explicit shared-generation API condition; requires its immutable registration")
 @click.option("--shared-generation-registration", type=click.Path(exists=True, dir_okay=False),
@@ -1130,7 +1187,8 @@ def _rows_cost(rows) -> float:
 @click.option("--yes", is_flag=True)
 def batch_cmd(projects, manifest, project_bundles, arm, condition, allow_condition_mismatch,
               replicates, label_prefix, dry_run,
-              continue_on_error, canary_baseline, no_canary_gate, yes, branch_guard, api_playbook_version, removal_repair_version, receipt_completion_version, receipt_completion_registration, shared_generation_version=0, shared_generation_registration=None, expect_sha256=None, max_cost_dollars=None, expect_journal_head=()):
+              continue_on_error, canary_baseline, no_canary_gate, yes, branch_guard, api_playbook_version, removal_repair_version, receipt_completion_version, receipt_completion_registration, shared_generation_version=0, shared_generation_registration=None, expect_sha256=None, max_cost_dollars=None, expect_journal_head=(),
+              term_conformance_version=0, term_conformance_policy=None, term_conformance_policy_sha256=None):
     """Run a sweep of projects x replicates, reporting cumulative cost.
 
     Each run resumes independently, so a sweep interrupted partway costs only
@@ -1194,7 +1252,9 @@ def batch_cmd(projects, manifest, project_bundles, arm, condition, allow_conditi
                           'shared_generation_registration': str(roster['registrations'][(p, f'{label_prefix}_rep{n}')]['path']),
                           '_shared_capture': roster['registrations'][(p, f'{label_prefix}_rep{n}')]} if roster else {})
             s = _spec(p, arm, f"{label_prefix}_rep{n}", condition,
-                      bundle=bundles.get(p), manifest=requested, api_playbook_version=api_playbook_version, removal_repair_version=removal_repair_version, receipt_completion_version=receipt_completion_version, receipt_completion_registration=receipt_completion_registration, **shared_kw)
+                      bundle=bundles.get(p), manifest=requested, api_playbook_version=api_playbook_version, removal_repair_version=removal_repair_version, receipt_completion_version=receipt_completion_version, receipt_completion_registration=receipt_completion_registration,
+                      term_conformance_version=term_conformance_version, term_conformance_policy=term_conformance_policy,
+                      term_conformance_policy_sha256=term_conformance_policy_sha256, **shared_kw)
             _require_input_binding(s)
             # As `plan` and `run` do: a project no selected manifest declares
             # needs an explicit bundle, never the repository's by convention

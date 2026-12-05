@@ -287,13 +287,13 @@ class EveryWritePathKeepsTheAlgorithm(unittest.TestCase):
 
     def test_the_three_write_paths_pass_a_prior(self):
         """A call site that forgets is the defect this round found, so the
-        wiring itself is pinned: each of the three reads the record's existing
-        block and hands it over."""
-        import re
+        wiring itself is pinned: each of the three hands over the record, and
+        the one step they share reads its existing block from it."""
         for path, pattern in (
-                ("src/data_sheets_schema/cli/provenance.py", r"prior=prior"),
-                ("src/data_sheets_schema/cli/runs.py", r'prior=data\.get\("validation"\)'),
-                ("src/data_sheets_schema/cli/review.py", r'prior=rec\.get\("validation"\)')):
+                ("src/data_sheets_schema/cli/provenance.py", r"revalidation_block\(spec, problems, data,"),
+                ("src/data_sheets_schema/cli/runs.py", r"revalidation_block\(spec, problems, data,"),
+                ("src/data_sheets_schema/cli/review.py", r"revalidation_block\(spec, problems, rec,"),
+                ("src/data_sheets_schema/api_runner.py", r'held = record\.get\("validation"\)\n    block = validation_block\([^\n]*prior=held\)')):
             with self.subTest(path):
                 src = Path(path).read_text()
                 self.assertRegex(src, pattern)

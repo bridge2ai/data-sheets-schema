@@ -25,6 +25,10 @@ from utils.pytest_signal_lane import SIGNAL_FILE, SIGNAL_LANE
 ROOT = Path(__file__).resolve().parents[1]
 LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
 SHORT_NATIVE_LANES = tuple(lane for lane in NATIVE_CASE_LANES if lane not in LONG_NATIVE_LANES)
+FULL_WORKER_IF = "${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}"
+# The aggregate is cancelled with its run, like the workers, so a superseded run
+# does not wait for a runner (#6571).
+FULL_GATE_IF = FULL_WORKER_IF
 FAST_STALLED_ADMISSION = ('tests/test_native_admission_failure.py::'
                           'test_shared_engine_stalled_admission_publishes_and_stops_timing')
 
@@ -199,10 +203,11 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
     workflow = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())
     gate = workflow["jobs"]["test"]
     # Cancelled with its run: a superseded run must not hold up the next one (#6571).
-    assert gate["if"] == "${{ !cancelled() }}"
+    assert gate["if"] == FULL_GATE_IF
     assert set(gate["needs"]) == {
         "python-tests", "api-completion", "sg2-completion", "native-public-completion",
-        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "native-public-long"
+        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "native-public-long",
+        "ci-profile",
     }
     step = gate["steps"][0]
     assert step["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
@@ -211,7 +216,7 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
     other_branch = other_branch.split("\nfi", 1)[0]
     assert [line.strip() for line in pull_branch.splitlines()].count('test "$LONG_NATIVE_RESULT" = skipped') == 1
     assert [line.strip() for line in other_branch.splitlines()].count('test "$LONG_NATIVE_RESULT" = success') == 1
-    original_needs = [job for job in gate["needs"] if job != "native-public-long"]
+    original_needs = [job for job in gate["needs"] if job not in ("native-public-long", "ci-profile")]
     statuses = ("success", "failure", "cancelled", "skipped")
     for event in ("pull_request", "push", "workflow_dispatch"):
         inputs, expected, combinations = [], [], []
@@ -227,7 +232,10 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
                 results["schema-examples"] = expected_build
                 wrong_long.append({**results, "native-public-long": status})
         for results in chain(existing, wrong_long):
-            expressions = {"${{ github.event_name }}": event}
+            expressions = {"${{ github.event_name }}": event,
+                           "${{ toJSON(github.event.pull_request.changed_files) }}": "1" if event == "pull_request" else "null",
+                           "${{ needs.ci-profile.result }}": "success" if event == "pull_request" else "skipped",
+                           "${{ needs.ci-profile.outputs.profile }}": "full" if event == "pull_request" else ""}
             expressions.update({f"${{{{ needs.{job}.result }}}}": result
                                 for job, result in results.items()})
             # Exercise the actual workflow bindings; a duplicated needs source
@@ -269,7 +277,8 @@ def test_signal_controls_run_once_in_existing_shard_job_for_every_event(event):
     owners = [(name, other) for name, spec in jobs.items() for other in spec.get("steps", [])
               if f"--ci-lane={SIGNAL_LANE}" in other.get("run", "")]
     assert owners == [("python-tests", step)]
-    assert "if" not in job and "continue-on-error" not in job
+    assert job["if"] == FULL_WORKER_IF and job["needs"] == "ci-profile"
+    assert "continue-on-error" not in job
     assert step["if"] == "${{ !cancelled() && matrix.shard == 1 }}"
     assert "continue-on-error" not in step
     matrix = job["strategy"]["matrix"]
@@ -337,7 +346,8 @@ def test_offline_canary_retains_complete_commands_and_independent_job_budget():
     assert job["runs-on"] == "ubuntu-latest"
     assert job["timeout-minutes"] == 60
     assert jobs["python-tests"]["timeout-minutes"] == "${{ github.event_name == 'pull_request' && 90 || 120 }}"
-    assert "if" not in job and "strategy" not in job and "needs" not in job
+    assert job["if"] == FULL_WORKER_IF and job["needs"] == "ci-profile"
+    assert "strategy" not in job
     steps = job["steps"]
     checkout, submodule, setup = steps[:3]
     assert checkout["uses"] == "actions/checkout@v5"
@@ -345,6 +355,14 @@ def test_offline_canary_retains_complete_commands_and_independent_job_budget():
     assert submodule["run"] == "git submodule update --init fairscape_models"
     assert setup["uses"] == "./.github/actions/setup-project"
     assert setup["with"] == {"python-version": "3.12"}
+
+    feedback = _workflow_step(job, "Check playbook commands against the native policy")
+    assert steps[3] == feedback
+    assert set(feedback) == {"name", "run"}
+    assert shlex.split(feedback["run"]) == [
+        "poetry", "run", "python", "-B", "scripts/adhoc/check_playbook_feedback.py",
+        "--junitxml=test-results/playbook-policy.xml",
+    ]
 
     notes = "notes/matched_cborg_2026-09-13/"
     budget_files = [notes + name + ".py" for name in (
@@ -690,11 +708,11 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
     jobs = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())["jobs"]
     job = jobs[job_name]
     assert job["strategy"] == {"fail-fast": False, "matrix": {"case": list(lanes)}}
-    assert "needs" not in job
     if job_name == "native-public-long":
+        assert "needs" not in job
         assert job["if"] == "github.event_name != 'pull_request'"
     else:
-        assert "if" not in job
+        assert job["if"] == FULL_WORKER_IF and job["needs"] == "ci-profile"
     assert job["name"] == "Python 3.12 / " + (artifact.upper() if artifact != "native" else artifact) + " case ${{ matrix.case }}"
     assert job["runs-on"] == "ubuntu-latest"
     assert job["timeout-minutes"] == timeout

@@ -16,6 +16,7 @@ import pytest
 from data_sheets_schema import native_execution_orchestration as engine
 from data_sheets_schema import native_execution_registration_v2 as admission
 from data_sheets_schema import native_launch_review as review
+from data_sheets_schema.native_attribution_results import Capture
 from data_sheets_schema.native_runtime_profiles import profile_name
 from data_sheets_schema import native_shared_evidence as evidence
 from data_sheets_schema import native_shared_execution_orchestration as native
@@ -23,6 +24,7 @@ from data_sheets_schema import native_shared_registration_orchestration as regis
 from data_sheets_schema import native_subscription_capture as capture
 from data_sheets_schema import native_subscription_guard as legacy_guard
 from data_sheets_schema import native_subscription_guard_v2 as guard
+from tests.test_native_saved_file_unchanged import replace_with_copies
 from tests.test_native_subscription_capture import component, read_arguments
 from tests.test_native_subscription_guard import build as build_legacy, case as legacy_case
 from tests.utils.native_review_v3_fixtures import current_bundle_for as bundle_for
@@ -157,6 +159,8 @@ def publication(tmp_path, monkeypatch, mode='buffered'):
 @pytest.mark.parametrize('mode', ['buffered', 'malformed', 'absent'])
 def test_failed_public_readback_preserves_unverified_diagnostic(tmp_path, monkeypatch, mode):
     raw, result, attempt, publish = publication(tmp_path, monkeypatch, mode)
+    assert native.read_final(raw) == result
+    assert replace_with_copies(result, attempt) == (mode != 'absent')
     actual = native.read_final(raw)
     assert actual == result and actual['state'] == 'failed'
     observed = actual['subscription_observation_verification']
@@ -172,6 +176,19 @@ def test_failed_public_readback_preserves_unverified_diagnostic(tmp_path, monkey
         assert diagnostic['first_stop'] == 'five_hour subscription window is exhausted'
         # Buffered events were never delivered to this synthetic observer.
         assert result['subscription_guard']['observed_rate_limit_events'] == 0
+
+
+def test_copy_of_a_file_without_a_saved_sha256_is_refused(tmp_path, monkeypatch):
+    raw, result, attempt, publish = publication(tmp_path, monkeypatch)
+    path = attempt / 'seen-but-never-read.txt'
+    path.write_text('x')
+    snapshot = Capture(tmp_path)
+    result['captured_metadata'][str(path)] = snapshot.metadata[str(snapshot.path(path))]
+    publish()
+    assert native.read_final(raw) == result
+    replace_with_copies({'captured_files': {str(path): {}}}, attempt)
+    with pytest.raises(ValueError, match='metadata changed'):
+        native.read_final(raw)
 
 
 @pytest.mark.parametrize('mutation', ['bytes', 'digest', 'size', 'missing_pin', 'diagnostic'])

@@ -89,6 +89,7 @@ def bounded(command, *, log, env, timeout):
 def workflow_ownership(shard):
     """Use the existing independent workflow oracle, including large-files."""
     import yaml
+    from scripts.adhoc.audit_stalled_admission_lanes_6458_20261129 import verify_full_route
     from tests import test_native_execution_ci_v2 as oracle
     from data_sheets_schema.native_execution_registration_v2 import required_checks
     if (oracle.ROOT != ROOT or Path(required_checks.__code__.co_filename).resolve()
@@ -98,8 +99,8 @@ def workflow_ownership(shard):
     baseline = yaml.load(subprocess.check_output(
         ['git', 'show', 'origin/main:' + oracle.WORKFLOW], cwd=ROOT, timeout=20), Loader=yaml.BaseLoader)
     jobs = workflow['jobs']
-    if jobs['test'] != baseline['jobs']['test'] or 'python-tests' not in jobs['test']['needs']:
-        raise AssertionError('the original required aggregate job must remain unchanged')
+    verify_full_route(workflow)
+    aggregate_unchanged = jobs['test'] == baseline['jobs']['test']
     candidates = [(name, index, step) for name, job in jobs.items()
                   for index, step in enumerate(job.get('steps', []))
                   if '--ci-lane=' + shard.SIGNAL_LANE in step.get('run', '')]
@@ -107,7 +108,7 @@ def workflow_ownership(shard):
         raise AssertionError('signal module must have exactly one step in the existing shard job')
     _, signal_index, signal_step = candidates[0]
     ordinary = jobs['python-tests']
-    if (ordinary.get('if') is not None or signal_step.get('if') != '${{ !cancelled() && matrix.shard == 1 }}'
+    if (signal_step.get('if') != '${{ !cancelled() && matrix.shard == 1 }}'
             or signal_step.get('timeout-minutes') != '3'
             or signal_step.get('continue-on-error', 'false') != 'false'
             or signal_step.get('env', {}).get('PYTEST_DISABLE_PLUGIN_AUTOLOAD') != '1'):
@@ -147,8 +148,6 @@ def workflow_ownership(shard):
     rosters = {}
     for name in CASE_JOBS:
         job = jobs[name]
-        if job.get('if') != ("github.event_name != 'pull_request'" if name == 'native-public-long' else None):
-            raise AssertionError('dedicated job event policy changed: ' + name)
         matrix = job['strategy']['matrix']
         if set(matrix) != {'case'}:
             raise AssertionError('unexpected dedicated job matrix: ' + name)
@@ -177,7 +176,8 @@ def workflow_ownership(shard):
         event_plan[event] = {'indices': indices, 'active_case_jobs': active,
                              'active_case_lanes': [lane for name in active for lane in rosters[name]]}
         checks[event] = {'actual': list(actual), 'required': list(expected_checks), 'exact_match': True}
-    return event_plan, {'check_names': checks, 'aggregate_unchanged': True,
+    return event_plan, {'check_names': checks, 'aggregate_unchanged': aggregate_unchanged,
+        'profile': 'full',
         'signal_step_job': 'python-tests', 'signal_step_shard': 1,
         'signal_step_runs_per_event': dict.fromkeys(oracle.EVENTS, 1),
         'signal_step_timeout_minutes': 3, 'signal_xml': xml, 'signal_log': log,

@@ -35,9 +35,16 @@ def _workflow(path):
     return yaml.load((ROOT / path).read_text(), Loader=yaml.BaseLoader)
 
 
-def _active(condition, event):
-    # A cancelled run cannot produce a successful 'test' check (#6571).
-    if condition in (None, 'always()', '${{ !cancelled() }}'):
+def _active(condition, event, *, report=False, changed_files=2):
+    count = 'github.event.pull_request.changed_files'
+    if condition == (f"github.event_name == 'pull_request' && !( {count} > 1 && "
+                     f"!startsWith(toJSON({count}), '\"') && "
+                     f"!contains(toJSON({count}), '.') && !contains(toJSON({count}), 'e'))"):
+        return event == 'pull_request' and not (type(changed_files) is int and changed_files > 1)
+    if condition in ("${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}",
+                     "always() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')"):
+        return not report
+    if condition in (None, 'always()'):
         return True
     match = re.fullmatch(r"github\.event_name (==|!=) '([^']+)'", condition)
     assert match is not None, 'review newly introduced workflow job condition: ' + condition
@@ -55,8 +62,8 @@ def _axis(values, event):
     return json.loads(match[2] if event == match[1] else match[3])
 
 
-def _job_names(job_id, job, event):
-    if not _active(job.get('if'), event):
+def _job_names(job_id, job, event, *, report=False, changed_files=2):
+    if not _active(job.get('if'), event, report=report, changed_files=changed_files):
         return []
     matrix = job.get('strategy', {}).get('matrix', {})
     assert not {'include', 'exclude'}.intersection(matrix), 'review matrix filtering'
@@ -76,7 +83,7 @@ def _job_names(job_id, job, event):
     return names
 
 
-def _checks_from_workflows(event):
+def _checks_from_workflows(event, *, report=False, changed_files=2):
     names = []
     for path in (WORKFLOW, '.github/workflows/large-files.yaml'):
         workflow = _workflow(path)
@@ -84,7 +91,7 @@ def _checks_from_workflows(event):
         if event not in triggers:
             continue
         for job_id, job in workflow['jobs'].items():
-            names.extend(_job_names(job_id, job, event))
+            names.extend(_job_names(job_id, job, event, report=report, changed_files=changed_files))
     assert len(names) == len(set(names)), 'workflow names must be unambiguous'
     return tuple(names)
 
@@ -170,6 +177,25 @@ def test_required_checks_match_actual_workflow_jobs_and_event_matrix(event):
     assert type(actual) is tuple
     assert len(actual) == len(set(actual))
     assert set(actual) == set(expected)
+
+
+@pytest.mark.parametrize('changed_files', [None, 0, 1, -2, '2', 1.5, True, [], {}])
+def test_classifier_for_uncertain_or_single_file_pr_is_auxiliary(changed_files):
+    required = set(registration.required_checks('pull_request'))
+    assert 'Classify pull request' not in required
+    active = _checks_from_workflows('pull_request', changed_files=changed_files)
+    assert set(active) == required | {'Classify pull request'}
+
+
+def test_report_profile_cannot_authorize_a_native_launch(ci_evidence):
+    raw, value, original, paths, local = ci_evidence
+    records = _event_records(original, 'pull_request', local)
+    reports = set(_checks_from_workflows('pull_request', report=True, changed_files=1))
+    assert reports == {'Classify pull request', 'large-files'}
+    records['ci']['checks'] = {k: v for k, v in records['ci']['checks'].items() if k in reports}
+    _write(records, paths)
+    with pytest.raises(ValueError, match='CI check roster differs'):
+        registration._authorizations(raw, value, **_authorization_kwargs(paths))
 
 
 @pytest.mark.parametrize('event', [None, True, False, 1, 2, [], {}, '', 'schedule',
