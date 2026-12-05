@@ -1,10 +1,15 @@
 """Raw routed CI job evidence for C19. Inputs and outputs are local synthetic API rows."""
 
 from copy import deepcopy
+import json
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+import yaml
 
 from scripts.adhoc import pack_native_ci_routed_v1 as pack
+from tests.test_native_execution_ci_v2 import local_ci_git
 
 
 REPO = "https://github.com/example/project"
@@ -38,7 +43,8 @@ def event_count_step(count):
 
 def project(jobs, event="pull_request", mixed=False):
     run = {**RUN, "event": event}
-    return pack.full_run_jobs([(run, jobs)], event, HEAD, REPO, change_bounds=(2, 2) if mixed else (1, 1))[0][1]
+    return pack.full_run_jobs([(run, jobs)], event, HEAD, REPO,
+                              get_change_bounds=lambda: (2, 2) if mixed else (1, 1))[0][1]
 
 
 def test_routed_full_pr_omits_only_the_auxiliary_row():
@@ -91,7 +97,7 @@ def test_auxiliary_row_cannot_come_from_a_companion_or_replace_a_full_verdict():
     aux = row("Classify pull request", 101)
     with pytest.raises(pack.PackRefusal):
         pack.full_run_jobs([(RUN, [row("test", 102)]), (companion, [aux])],
-                           "pull_request", HEAD, REPO, change_bounds=(1, 1))
+                           "pull_request", HEAD, REPO, get_change_bounds=lambda: (1, 1))
     with pytest.raises(pack.PackRefusal):
         project([aux, row("test", 102, "skipped")])
 
@@ -110,7 +116,7 @@ def test_companion_cannot_supply_a_correctly_bound_aggregate():
                  "url": RUN["url"].replace("55", "77"), "html_url": RUN["html_url"].replace("55", "77")}
     bundles = [(RUN, [row(pack.CLASSIFY, 101)]), (companion, [row("test", 103, run=companion)])]
     with pytest.raises(pack.PackRefusal, match="wrong workflow"):
-        pack.full_run_jobs(bundles, "pull_request", HEAD, REPO, change_bounds=(2, 2))
+        pack.full_run_jobs(bundles, "pull_request", HEAD, REPO, get_change_bounds=lambda: (2, 2))
 
 
 def test_green_aggregate_without_its_verification_step_refuses():
@@ -172,7 +178,7 @@ def test_mixed_pr_proof_compares_unique_merge_base_to_head(changes, mixed):
 def project_count(bounds, counts):
     aux, aggregate = row(pack.CLASSIFY, 101, "skipped"), row("test", 102)
     aggregate["steps"].extend(counts)
-    return pack.full_run_jobs([(RUN, [aux, aggregate])], "pull_request", HEAD, REPO, change_bounds=bounds)
+    return pack.full_run_jobs([(RUN, [aux, aggregate])], "pull_request", HEAD, REPO, get_change_bounds=lambda: bounds)
 
 
 def test_unrelated_addition_and_deletion_have_two_event_time_changes():
@@ -275,7 +281,7 @@ def test_current_authorization_option_combinations_are_checked_before_collection
     import json
     output = tmp_path / "ci.json"
     output.write_bytes(b"existing evidence")
-    args = ["--checkout", str(tmp_path / "absent-checkout"), "--output", str(output), "--overwrite"]
+    args = ["--checkout", str(tmp_path / "absent-checkout"), "--output", str(output), "--overwrite", "--run-id", "55"]
     for flag in extra:
         args.extend([flag, str(tmp_path / (flag[2:] + ".json"))])
     assert pack.main(args) == 2
@@ -283,3 +289,160 @@ def test_current_authorization_option_combinations_are_checked_before_collection
     assert result["status"] == "refused" and not result["wrote_output"]
     assert ("checkout path is unavailable" if valid else "current authorization requires") in result["error"]
     assert output.read_bytes() == b"existing evidence"
+
+
+def recorded_verdict(ref, sha, name="test"):
+    step = {"name": f"Record tested revision {ref} {sha}", "status": "completed", "conclusion": "success"}
+    return {"name": name, "status": "completed", "conclusion": "success", "steps": [step]}
+
+
+def ref_args(**kwargs):
+    return SimpleNamespace(**{"workflow_event": None, "workflow_ref": None, "tested_commit": None,
+                              "pr_number": None, **kwargs})
+
+
+def test_workflow_verdicts_record_github_ref_and_sha():
+    root = Path(__file__).resolve().parents[1]
+    for workflow, name in [(pack.MAIN_WORKFLOW, "test"), (pack.LARGE_FILES_WORKFLOW, "large-files")]:
+        job = yaml.safe_load((root / workflow).read_bytes())["jobs"][name]
+        steps = [step for step in job["steps"] if step.get("name", "").startswith("Record tested revision ")]
+        assert len(steps) == 1
+        assert steps[0]["name"] == "Record tested revision ${{ github.ref }} ${{ github.sha }}"
+        assert "if" not in steps[0]
+
+
+def test_run_revision_rejects_another_merge_with_the_same_parents(local_ci_git, monkeypatch):
+    from data_sheets_schema import native_execution_registration_v2 as reg
+
+    git, base, head, merge = (local_ci_git[k] for k in ("git", "base", "source", "merge"))
+    alternate = git("commit-tree", local_ci_git["tree"], "-p", base, "-p", head, "-m", "Another merge")
+    assert alternate != merge
+    monkeypatch.setattr(reg.authority, "ROOT", local_ci_git["root"])
+    ref = "refs/pull/42/merge"
+    archived = {"event": "pull_request", "pull_requests": []}
+    main = ({**archived, "path": pack.MAIN_WORKFLOW}, [recorded_verdict(ref, merge)])
+    large = ({**archived, "path": pack.LARGE_FILES_WORKFLOW}, [recorded_verdict(ref, merge, "large-files")])
+    bundles = [main, large]
+    pack.verify_run_pr_links(bundles, ref, base, head)
+    assert pack._resolve_event_ref_and_tested_commit(ref_args(), reg, bundles, head) == ("pull_request", ref, merge)
+    for wrong in [ref_args(tested_commit=alternate), ref_args(pr_number=43), ref_args(workflow_ref="refs/pull/43/merge")]:
+        with pytest.raises(pack.PackRefusal, match="differs from the recorded"):
+            pack._resolve_event_ref_and_tested_commit(wrong, reg, bundles, head)
+    for other in [recorded_verdict(ref, alternate, "large-files"), recorded_verdict("refs/pull/43/merge", merge, "large-files")]:
+        with pytest.raises(pack.PackRefusal, match="disagree about"):
+            pack._resolve_event_ref_and_tested_commit(ref_args(), reg, [main, (large[0], [other])], head)
+
+
+@pytest.mark.parametrize("fault", ["absent", "skipped", "duplicate", "conflicting", "bad_sha", "wrong_job"])
+def test_bad_event_revision_step_refuses(fault):
+    verdict = recorded_verdict("refs/heads/main", HEAD)
+    steps = verdict["steps"]
+    if fault == "absent":
+        steps.clear()
+    elif fault == "skipped":
+        steps[0]["conclusion"] = "skipped"
+    elif fault in ("duplicate", "conflicting"):
+        steps.append({**steps[0], "name": steps[0]["name"] if fault == "duplicate" else "Record tested revision other"})
+    elif fault == "bad_sha":
+        steps[0]["name"] = "Record tested revision refs/heads/main invalid"
+    else:
+        verdict["name"] = "unrelated"
+    with pytest.raises(pack.PackRefusal):
+        pack._recorded_event_identity([({"path": pack.MAIN_WORKFLOW}, [verdict])])
+
+
+@pytest.mark.parametrize("event,branch", [("push", "main"), ("workflow_dispatch", "review")])
+def test_non_pr_assertions_match_recorded_event_and_reported_branch(local_ci_git, monkeypatch, event, branch):
+    from data_sheets_schema import native_execution_registration_v2 as reg
+
+    head = local_ci_git["source"]
+    monkeypatch.setattr(reg.authority, "ROOT", local_ci_git["root"])
+    run = {"path": pack.MAIN_WORKFLOW, "event": event, "head_branch": branch}
+    ref = "refs/heads/" + branch
+    bundles = [(run, [recorded_verdict(ref, head)])]
+    resolve = pack._resolve_event_ref_and_tested_commit
+    assert resolve(ref_args(), reg, bundles, head) == (event, ref, head)
+    for wrong in [ref_args(pr_number=1), ref_args(workflow_ref="refs/heads/other"), ref_args(tested_commit=HEAD)]:
+        with pytest.raises(pack.PackRefusal):
+            resolve(wrong, reg, bundles, head)
+    run["head_branch"] = "other"
+    with pytest.raises(pack.PackRefusal, match="head_branch"):
+        resolve(ref_args(workflow_ref=ref), reg, bundles, head)
+
+
+@pytest.mark.parametrize("flags", [
+    ["--run-id", "1", "--companion-run-json", "run"], ["--run-id", "1", "--companion-jobs-json", "jobs"],
+    ["--run-id", "1", "--run-json", "run", "--jobs-json", "jobs"],
+    ["--run-json", "run", "--jobs-json", "jobs", "--companion-run-id", "2"],
+    ["--run-json", "run", "--jobs-json", "jobs", "--companion-jobs-json", "extra"],
+    ["--run-id", "1", "--companion-run-id", "1"], ["--run-id", "1", "--companion-run-id", "0"],
+    ["--run-id", "0"], ["--run-json", "run"], ["--jobs-json", "jobs"],
+])
+def test_inconsistent_run_inputs_refuse_before_loading_checkout(tmp_path, monkeypatch, flags):
+    monkeypatch.setattr(pack, "_load_checkout_validators", lambda _: pytest.fail("invalid mode reached collection"))
+    output = tmp_path / "ci.json"
+    assert pack.main(["--checkout", str(tmp_path), "--output", str(output), *flags]) == 2
+    assert not output.exists()
+
+
+def test_collect_classified_full_run_with_two_merge_bases(local_ci_git, tmp_path, monkeypatch):
+    from data_sheets_schema import native_execution_registration_v2 as reg, native_launch_review, native_shared_contract
+
+    git, tree, base = (local_ci_git[k] for k in ("git", "tree", "base"))
+    left = git("commit-tree", tree, "-p", base, "-m", "Left")
+    right = git("commit-tree", tree, "-p", base, "-m", "Right")
+    target = git("commit-tree", tree, "-p", left, "-p", right, "-m", "Base merge")
+    head = git("commit-tree", tree, "-p", right, "-p", left, "-m", "Head merge")
+    merge = git("commit-tree", tree, "-p", target, "-p", head, "-m", "Tested merge")
+    assert set(git("merge-base", "--all", target, head).split()) == {left, right}
+    git("checkout", "--detach", "-q", head)
+    git("config", "--local", "remote.origin.url", REPO)
+    root = local_ci_git["root"]
+    monkeypatch.setattr(reg.authority, "ROOT", root)
+    monkeypatch.setattr(pack, "_load_checkout_validators",
+                        lambda _: (root, reg, native_shared_contract, native_launch_review))
+
+    pr_ref = "refs/pull/42/merge"
+    main = {**RUN, "head_sha": head, "pull_requests": [], "conclusion": "success", "status": "completed"}
+    companion = {**main, "path": pack.LARGE_FILES_WORKFLOW, "id": 77, "name": "Large files",
+                 "url": RUN["url"].replace("/55", "/77"), "html_url": RUN["html_url"].replace("/55", "/77")}
+    main_jobs = []
+    for index, name in enumerate(reg.required_checks("pull_request"), 400):
+        if name == "large-files":
+            continue
+        job = {**row(name, index), "head_sha": head}
+        if name == "test":
+            job["steps"].extend(recorded_verdict(pr_ref, merge)["steps"])
+        main_jobs.append(job)
+    for index, name in enumerate(pack.PR_EVENT_SKIPPED_MAIN_JOBS, 200):
+        main_jobs.append({**row(name, index, "skipped"), "head_sha": head})
+    main_jobs.append({**row(pack.CLASSIFY, 300), "head_sha": head})
+    other_jobs = [{**row("large-files", 301, run=companion), "head_sha": head,
+                   "steps": recorded_verdict(pr_ref, merge)["steps"]}]
+
+    def save(name, value):
+        path = tmp_path / name
+        path.write_text(json.dumps(value))
+        return str(path)
+
+    def jobs_page(jobs):
+        return {"total_count": len(jobs), "jobs": jobs}
+
+    args = ["--checkout", str(root), "--run-json", save("build.json", main),
+            "--jobs-json", save("jobs.json", jobs_page(main_jobs)),
+            "--companion-run-json", save("large.json", companion),
+            "--companion-jobs-json", save("large-jobs.json", jobs_page(other_jobs)),
+            "--source-commit", head, "--registration-sha256", "0"*64, "--dependencies-sha256", "1"*64,
+            "--attempt-id", "synthetic-routing-test"]
+    evidence = tmp_path / "ci.json"
+    assert pack.main([*args, "--output", str(evidence)]) == 0
+    document = json.loads(evidence.read_bytes())
+    assert document["tested_commit"] == merge and document["workflow_ref"] == pr_ref
+    assert set(document["checks"]) == set(reg.required_checks("pull_request"))
+
+    main_jobs[-1] = {**row(pack.CLASSIFY, 300, "skipped"), "head_sha": head}
+    next(job for job in main_jobs if job["name"] == "test")["steps"].append(event_count_step(2))
+    save("jobs.json", jobs_page(main_jobs))
+    refused = tmp_path / "refused.json"
+    assert pack.main([*args, "--output", str(refused)]) == 2
+    assert not refused.exists()

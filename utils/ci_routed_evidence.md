@@ -10,12 +10,15 @@ poetry run python -B scripts/adhoc/pack_native_ci_routed_v1.py \
 ```
 
 The collector uses read-only GitHub API calls. A pull request also needs its large-files run
-and the **actual tested two-parent merge commit** available in local Git. Use `--companion-run-id`,
-`--pr-number` and `--tested-commit` to supply those identities explicitly. Obtain the merge SHA
-from the recorded checkout of that run if the PR merge ref has advanced. Both workflow runs
-must match the PR number and merge parents when GitHub supplies their associations. GitHub
-can return an empty association list for closed PRs. In that case retain the original run's
-checkout and companion-run provenance with the replay inputs. For offline replay,
+and the **actual tested two-parent merge commit** available in local Git. The build aggregate
+and the large-file job each record the GitHub event ref and SHA in a successful step. These
+records identify the tested merge even after the PR closes or its merge ref advances.
+Use `--companion-run-id` to select the large-files run if discovery finds several.
+`--pr-number`, `--workflow-ref` and `--tested-commit` can assert expected values.
+The collector checks the PR number and merge parents against each run's associations when
+GitHub supplies them. On push and manual runs the build records the branch ref and tested SHA.
+
+Choose live run IDs or archived JSON for the whole collection. For offline replay,
 use `--run-json` and `--jobs-json` for the build and the paired `--companion-run-json` and
 `--companion-jobs-json` options for the PR companion. Save complete GitHub job pages, including
 runner identity, attempt, URLs and steps. The collector checks relationships within supplied
@@ -25,7 +28,8 @@ The classifier is auxiliary to native registration. On the full PR route it must
 successfully with the report validation step skipped, or have been skipped without a runner for
 a multi-file change. The successful aggregate records GitHub's event-time changed-file count in
 a step name. The collector checks that this count exceeds one and falls within the possible
-counts from the Git merge base to the PR head, allowing for GitHub's rename detection. On main and manual runs the classifier must be skipped without a
+counts from the Git merge base to the PR head, allowing for GitHub's rename detection.
+Only this direct multi-file route requires a unique merge base. On main and manual runs the classifier must be skipped without a
 runner. Every required worker and the full aggregate must succeed in their owning workflow,
 on the same reviewed source and at the matching workflow attempt. Live collection reads each
 run's attempt-specific pages. A partial rerun that omits a full worker cannot supply native CI

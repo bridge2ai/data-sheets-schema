@@ -176,8 +176,9 @@ def full_aggregate(event, changed_files, result, profile):
 
 def test_successful_mixed_aggregate_records_its_validated_event_count_in_steps():
     workflow = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())
-    verify, evidence = workflow["jobs"]["test"]["steps"]
+    verify, evidence, revision = workflow["jobs"]["test"]["steps"]
     assert verify["name"] == "Require every applicable job to pass"
+    assert revision["name"] == "Record tested revision ${{ github.ref }} ${{ github.sha }}"
     count = "${{ toJSON(github.event.pull_request.changed_files) }}"
     assert evidence["name"] == f"Record full CI route for {count} changed files"
     assert evidence["if"] == "success() && github.event_name == 'pull_request' && needs.ci-profile.result == 'skipped'"

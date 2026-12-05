@@ -9,6 +9,7 @@ See utils/ci_routed_evidence.md for CLI usage and historical replay.
 from __future__ import annotations
 
 import argparse
+from functools import partial
 import hashlib
 import json
 import os
@@ -303,11 +304,27 @@ def _discover_companion_runs_live(
     return companion_ids
 
 
+def _validate_run_inputs(args):
+    archived_primary = args.run_json is not None or args.jobs_json is not None
+    archived_companions = args.companion_run_json or args.companion_jobs_json
+    if args.run_id is not None:
+        if archived_primary or archived_companions:
+            raise PackRefusal("cannot mix live run IDs with archived run or jobs JSON")
+        ids = [args.run_id, *args.companion_run_id]
+        if not all(_positive_id(value) for value in ids) or len(set(ids)) != len(ids):
+            raise PackRefusal("live workflow run IDs must be distinct positive integers")
+    else:
+        if args.companion_run_id:
+            raise PackRefusal("--companion-run-id requires a live --run-id")
+        if args.run_json is None or args.jobs_json is None:
+            raise PackRefusal("supply either --run-id or both --run-json and --jobs-json")
+        if len(args.companion_run_json) != len(args.companion_jobs_json):
+            raise PackRefusal("archived companion runs and jobs must be supplied in pairs")
+
+
 def _collect_runs_and_jobs(args, reg, owner_repo: str, source_commit: str):
     bundles: list[tuple[dict, list[dict]]] = []
     if args.run_id is not None:
-        if args.run_id <= 0:
-            raise PackRefusal("--run-id must be a positive integer")
         primary_run = _gh_api_json(f"repos/{owner_repo}/actions/runs/{args.run_id}")
         if type(primary_run) is not dict or primary_run.get("id") != args.run_id:
             raise PackRefusal(f"unexpected workflow run payload for run {args.run_id}")
@@ -331,16 +348,12 @@ def _collect_runs_and_jobs(args, reg, owner_repo: str, source_commit: str):
                 owner_repo, source_commit, event, missing_workflows
             )
         for cid in companion_ids:
-            if cid <= 0:
-                raise PackRefusal("--companion-run-id must be a positive integer")
             c_run = _gh_api_json(f"repos/{owner_repo}/actions/runs/{cid}")
             if type(c_run) is not dict or c_run.get("id") != cid:
                 raise PackRefusal(f"unexpected workflow run payload for companion run {cid}")
             c_jobs = _fetch_paginated_jobs_live(owner_repo, c_run)
             bundles.append((c_run, c_jobs))
     else:
-        if args.run_json is None or args.jobs_json is None:
-            raise PackRefusal("supply either --run-id <INT> or both --run-json and --jobs-json")
         try:
             primary_run = json.loads(args.run_json.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -352,10 +365,6 @@ def _collect_runs_and_jobs(args, reg, owner_repo: str, source_commit: str):
 
         c_run_paths = list(args.companion_run_json or [])
         c_job_paths = list(args.companion_jobs_json or [])
-        if len(c_run_paths) != len(c_job_paths):
-            raise PackRefusal(
-                "--companion-run-json and --companion-jobs-json must be given the same number of times"
-            )
         for r_path, j_path in zip(c_run_paths, c_job_paths):
             try:
                 c_run = json.loads(r_path.read_text(encoding="utf-8"))
@@ -369,7 +378,35 @@ def _collect_runs_and_jobs(args, reg, owner_repo: str, source_commit: str):
     return bundles
 
 
-def _resolve_event_ref_and_tested_commit(args, reg, primary_run: dict, source_commit: str):
+def _recorded_event_identity(bundles):
+    """Read the immutable event ref and SHA from each workflow's own verdict."""
+    prefix = "Record tested revision "
+    identities = set()
+    for run, jobs in bundles:
+        verdict_name = {MAIN_WORKFLOW: "test", LARGE_FILES_WORKFLOW: "large-files"}.get(run.get("path"))
+        verdicts = [job for job in jobs if isinstance(job, dict) and job.get("name") == verdict_name]
+        if verdict_name is None or len(verdicts) != 1:
+            raise PackRefusal("expected one owning verdict for the workflow revision")
+        verdict = verdicts[0]
+        steps = verdict.get("steps")
+        if (verdict.get("status") != "completed" or verdict.get("conclusion") != "success"
+                or not isinstance(steps, list)):
+            raise PackRefusal("workflow verdict did not complete its revision check")
+        names = [step["name"] for step in steps if isinstance(step, dict)
+                 and isinstance(step.get("name"), str) and step["name"].startswith(prefix)]
+        if len(names) != 1 or not _step_completed(verdict, names[0], "success"):
+            raise PackRefusal("workflow verdict lacks one successful event revision step")
+        ref, separator, sha = names[0][len(prefix):].rpartition(" ")
+        if not separator or not ref.startswith("refs/") or not HEX40_OR_64_RE.fullmatch(sha):
+            raise PackRefusal("workflow verdict contains an invalid event revision")
+        identities.add((ref, sha))
+    if len(identities) != 1:
+        raise PackRefusal("workflow verdicts disagree about the tested event ref or SHA")
+    return identities.pop()
+
+
+def _resolve_event_ref_and_tested_commit(args, reg, bundles, source_commit: str):
+    primary_run = bundles[0][0]
     run_event = primary_run.get("event")
     if args.workflow_event is not None and run_event != args.workflow_event:
         raise PackRefusal(
@@ -381,69 +418,19 @@ def _resolve_event_ref_and_tested_commit(args, reg, primary_run: dict, source_co
     except ValueError as exc:
         raise PackRefusal(str(exc)) from exc
 
-    if workflow_event == "push":
-        head_branch = primary_run.get("head_branch")
-        default_ref = f"refs/heads/{head_branch}" if type(head_branch) is str and head_branch else "refs/heads/main"
-        workflow_ref = args.workflow_ref if args.workflow_ref is not None else default_ref
-        tested_commit = args.tested_commit if args.tested_commit is not None else source_commit
-    elif workflow_event == "workflow_dispatch":
-        head_branch = primary_run.get("head_branch")
-        if args.workflow_ref is not None:
-            workflow_ref = args.workflow_ref
-            if type(head_branch) is str and head_branch and workflow_ref != f"refs/heads/{head_branch}":
-                raise PackRefusal(
-                    f"--workflow-ref {workflow_ref!r} differs from run head_branch 'refs/heads/{head_branch}'"
-                )
-        else:
-            if type(head_branch) is not str or not head_branch:
-                raise PackRefusal("workflow_dispatch run lacks head_branch; supply --workflow-ref")
-            workflow_ref = f"refs/heads/{head_branch}"
-        tested_commit = args.tested_commit if args.tested_commit is not None else source_commit
-    else:
-        pr_numbers = [
-            pr.get("number")
-            for pr in (primary_run.get("pull_requests") or [])
-            if type(pr) is dict and type(pr.get("number")) is int and pr["number"] > 0
-        ]
-        if args.pr_number is not None:
-            if args.pr_number <= 0:
-                raise PackRefusal("--pr-number must be a positive integer")
-            derived_pr_ref = f"refs/pull/{args.pr_number}/merge"
-            if pr_numbers and args.pr_number not in pr_numbers:
-                raise PackRefusal(
-                    f"--pr-number {args.pr_number} differs from run pull_requests {pr_numbers}"
-                )
-        elif len(set(pr_numbers)) == 1:
-            derived_pr_ref = f"refs/pull/{pr_numbers[0]}/merge"
-        else:
-            derived_pr_ref = None
-
-        if args.workflow_ref is not None:
-            workflow_ref = args.workflow_ref
-            if derived_pr_ref is not None and workflow_ref != derived_pr_ref:
-                raise PackRefusal(
-                    f"--workflow-ref {workflow_ref!r} differs from PR ref {derived_pr_ref!r}"
-                )
-        elif derived_pr_ref is not None:
-            workflow_ref = derived_pr_ref
-        else:
-            raise PackRefusal(
-                "pull_request run payload has empty pull_requests[]; supply --workflow-ref "
-                "refs/pull/<N>/merge (or --pr-number <N>)"
-            )
-
-        if args.tested_commit is not None:
-            tested_commit = args.tested_commit
-        else:
-            local_ref_raw = reg._ci_git(
-                "rev-parse", "--verify", workflow_ref + "^{commit}", absent=True
-            )
-            if local_ref_raw is None:
-                raise PackRefusal(
-                    f"pull_request CI requires --tested-commit <40-hex PR merge commit SHA> "
-                    f"(local ref {workflow_ref!r} is not present in checkout)"
-                )
-            tested_commit = local_ref_raw.decode("ascii").strip()
+    workflow_ref, tested_commit = _recorded_event_identity(bundles)
+    if args.workflow_ref is not None and args.workflow_ref != workflow_ref:
+        raise PackRefusal("--workflow-ref differs from the recorded event ref")
+    if args.tested_commit is not None and args.tested_commit != tested_commit:
+        raise PackRefusal("--tested-commit differs from the recorded event SHA")
+    if args.pr_number is not None and (
+        workflow_event != "pull_request" or workflow_ref != f"refs/pull/{args.pr_number}/merge"
+    ):
+        raise PackRefusal("--pr-number differs from the recorded event ref")
+    if workflow_event != "pull_request":
+        branch = primary_run.get("head_branch")
+        if not isinstance(branch, str) or not branch or workflow_ref != f"refs/heads/{branch}":
+            raise PackRefusal("recorded event ref differs from the run head_branch")
 
     try:
         reg._ci_tested_commit(source_commit, tested_commit, workflow_event, workflow_ref)
@@ -470,7 +457,7 @@ def verify_run_pr_links(bundles, workflow_ref, base, head):
         ):
             raise PackRefusal("invalid pull request associations in the workflow run")
         # GitHub can return an empty list for an archived or closed PR.
-        # The explicit merge ref and tested commit still bind that replay.
+        # Each workflow's successful verdict records the exact ref and SHA.
         matches = [pr for pr in linked if pr["number"] == pr_number]
         if linked and len(matches) != 1:
             raise PackRefusal("workflow run is associated with a different pull request")
@@ -549,7 +536,7 @@ def _step_completed(job, name, conclusion):
             and matching[0].get("conclusion") == conclusion)
 
 
-def _verify_classifier(job, aggregate, event, bounds):
+def _verify_classifier(job, aggregate, event, get_change_bounds):
     if job.get("status") != "completed":
         raise PackRefusal("routing classifier is incomplete")
     result = job.get("conclusion")
@@ -567,7 +554,8 @@ def _verify_classifier(job, aggregate, event, bounds):
             if not match or not _step_completed(aggregate, names[0], "success"):
                 raise PackRefusal("aggregate lacks a unique successful event count for the classifier skip")
             count = int(match[1])
-            if bounds is None or count <= 1 or not bounds[0] <= count <= bounds[1]:
+            lower, upper = get_change_bounds()
+            if count <= 1 or not lower <= count <= upper:
                 raise PackRefusal("aggregate event count does not prove a multi-file tested PR diff")
         return
     if (event != "pull_request" or result != "success" or not _positive_id(job.get("runner_id"))
@@ -579,7 +567,7 @@ def _verify_classifier(job, aggregate, event, bounds):
             raise PackRefusal("classifier steps do not demonstrate the full PR route")
 
 
-def full_run_jobs(bundles, event, head, repo, *, change_bounds):
+def full_run_jobs(bundles, event, head, repo, *, get_change_bounds):
     """Verify workflow ownership and consume exactly one auxiliary classifier row."""
     filtered = []
     seen_ids = set()
@@ -614,7 +602,7 @@ def full_run_jobs(bundles, event, head, repo, *, change_bounds):
         filtered.append((run, retained))
     if classifier is None or aggregate is None:
         raise PackRefusal("expected one routing classifier and one successful test aggregate")
-    _verify_classifier(classifier, aggregate, event, change_bounds)
+    _verify_classifier(classifier, aggregate, event, get_change_bounds)
     return filtered
 
 
@@ -1053,16 +1041,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ref_group.add_argument(
         "--workflow-ref",
-        help="Workflow ref (defaults to refs/heads/main for push; required or --pr-number for merged PRs).",
+        help="Optional assertion against the workflow ref recorded in each verdict.",
     )
     ref_group.add_argument(
         "--pr-number",
         type=int,
-        help="Pull request number N (sets --workflow-ref refs/pull/N/merge for pull_request).",
+        help="Optional assertion that the recorded workflow ref is refs/pull/N/merge.",
     )
     ref_group.add_argument(
         "--tested-commit",
-        help="Tested Git commit SHA (equals source_commit on push/workflow_dispatch; PR merge commit SHA on pull_request).",
+        help="Optional assertion against the exact Git SHA recorded in each verdict.",
     )
 
     extra_group = parser.add_argument_group("Optional full-bundle self-check inputs")
@@ -1088,8 +1076,7 @@ def run_packer(args: argparse.Namespace) -> dict:
         raise PackRefusal(
             f"output file already exists (pass --overwrite to replace): {output_path}"
         )
-    if args.run_id is not None and (args.run_json is not None or args.jobs_json is not None):
-        raise PackRefusal("cannot combine --run-id with offline --run-json / --jobs-json")
+    _validate_run_inputs(args)
 
     checkout, reg, contract, launch_review = _load_checkout_validators(args.checkout)
     binding, reg_raw, reg_value, binding_source = _resolve_bindings(
@@ -1116,9 +1103,8 @@ def run_packer(args: argparse.Namespace) -> dict:
     owner_repo = repo_match.group(1)
 
     bundles = _collect_runs_and_jobs(args, reg, owner_repo, source_commit)
-    primary_run = bundles[0][0]
     workflow_event, workflow_ref, tested_commit = _resolve_event_ref_and_tested_commit(
-        args, reg, primary_run, source_commit
+        args, reg, bundles, source_commit
     )
 
     try:
@@ -1127,12 +1113,13 @@ def run_packer(args: argparse.Namespace) -> dict:
         raise PackRefusal(f"_workflow_sha refused: {exc}") from exc
 
     verify_routing_version(reg, workflow_sha256, tested_commit, workflow_event)
-    bounds = None
+    get_change_bounds = None
     if workflow_event == "pull_request":
         base = tested_pr_base(reg, tested_commit, source_commit)
         verify_run_pr_links(bundles, workflow_ref, base, source_commit)
-        bounds = changed_file_bounds(reg, base, source_commit)
-    bundles = full_run_jobs(bundles, workflow_event, source_commit, repo_url, change_bounds=bounds)
+        get_change_bounds = partial(changed_file_bounds, reg, base, source_commit)
+    bundles = full_run_jobs(bundles, workflow_event, source_commit, repo_url,
+                            get_change_bounds=get_change_bounds)
     checks = _build_and_validate_checks(
         bundles, reg, workflow_event, source_commit, repo_url
     )

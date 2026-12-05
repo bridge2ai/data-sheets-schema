@@ -588,3 +588,6 @@ jobs:
           CHANGED_FILES_JSON: ${{ toJSON(github.event.pull_request.changed_files) }}
         run: |
           [[ "$CHANGED_FILES_JSON" =~ ^([2-9]|[1-9][0-9]+)$ ]]
+
+      - name: Record tested revision ${{ github.ref }} ${{ github.sha }}
+        run: test -n "$GITHUB_REF" && test -n "$GITHUB_SHA"
