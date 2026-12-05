@@ -679,12 +679,49 @@ def test_missing_dedicated_target_cannot_disappear_from_any_lane(tmp_path, lane)
 ])
 @pytest.mark.parametrize("lane", ["routing-dispatch", *SG2_CASE_LANES, "native-public-correction",
                                   "native-failure-16",
-                                  "native-capacity-05", "native-retention-changing",
+                                  "native-capacity-02", "native-capacity-05", "native-retention-changing",
                                   *[f"native-capacity-{n}" for n in range(34, 46)]])
 def test_dedicated_case_requires_real_unqualified_pass(tmp_path, body, decorator, fixture, code, lane):
     _lane_fixture(tmp_path, body=body, decorator=decorator, fixture=fixture, target=lane)
-    result = _run(tmp_path, f"--ci-lane={lane}")
+    targets = ["tests", "--ci-collect-dedicated-modules"] if lane == "native-capacity-02" else []
+    result = _run(tmp_path, f"--ci-lane={lane}", *targets)
     assert result.returncode == code, result.stdout + result.stderr
+
+
+def test_dedicated_module_collection_selects_one_real_case_and_keeps_global_guards(tmp_path):
+    path = _lane_fixture(tmp_path)
+    lane = "native-capacity-02"
+    flags = ["tests", f"--ci-lane={lane}", "--ci-collect-dedicated-modules"]
+    (tmp_path / "tests/test_unrelated_import.py").write_text("raise RuntimeError('ordinary import')\n")
+    result = _run(tmp_path, *flags, "--junitxml=selected.xml")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert sum(_cases(tmp_path / "selected.xml").values()) == 1
+
+    selected = _run(tmp_path, *flags, "--collect-only")
+    assert selected.returncode == 1
+    assert "dedicated CI case did not pass setup, call and teardown" in selected.stdout
+    assert DEDICATED_CASE_LANES[lane] in selected.stdout
+
+    (tmp_path / SIGNAL_FILE).write_text("")
+    missing_signal = _run(tmp_path, *flags)
+    assert missing_signal.returncode == 4
+    assert "dedicated file nonempty, disjoint" in missing_signal.stderr
+
+    path.write_text(path.read_text().replace("test_actual_sent_routing_counts_usage", "uncollected"))
+    missing_case = _run(tmp_path, *flags)
+    assert missing_case.returncode == 4
+    assert API_CASE_LANES["routing-dispatch"] in missing_case.stderr
+
+
+@pytest.mark.parametrize("args,message", [
+    (["tests", "--ci-lane=ordinary", "--ci-shard=1/2"], "requires a dedicated case lane"),
+    (["tests/test_native_execution.py", "--ci-lane=native-capacity-02"], "as its only target"),
+])
+def test_dedicated_module_collection_refuses_incompatible_invocations(tmp_path, args, message):
+    _lane_fixture(tmp_path)
+    result = _run(tmp_path, "--ci-collect-dedicated-modules", *args)
+    assert result.returncode == 4
+    assert message in result.stderr
 
 
 @pytest.mark.parametrize("lane", DEDICATED_CASE_LANES)
@@ -728,11 +765,18 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
     assert case["env"] == {"PYTHONPYCACHEPREFIX": "${{ runner.temp }}/d4d-tests-pycache"}
     assert "if" not in case
     command_text = case["run"].replace("\\\n", " ")
-    command = shlex.split(command_text.replace("${{ matrix.case }}", "routing-dispatch").replace("${{ runner.temp }}", "/runner-temp"))
+    condition = ("${{ github.event_name == 'pull_request' && matrix.case == 'native-capacity-02' "
+                 "&& '--ci-collect-dedicated-modules' || '' }}")
+    canary = job_name == "native-public-completion"
+    assert command_text.count(condition) == int(canary)
+    lane = "native-capacity-02" if canary else "routing-dispatch"
+    canary_options = ["--ci-collect-dedicated-modules"] if canary else []
+    command_text = command_text.replace(condition, " ".join(canary_options))
+    command = shlex.split(command_text.replace("${{ matrix.case }}", lane).replace("${{ runner.temp }}", "/runner-temp"))
     start = command.index("poetry")
     end = command.index("2>&1")
     assert command[start:end] == ["poetry", "run", "python", "-m", "pytest", "tests", "-v",
-        "-p", "no:cacheprovider", "-p", "utils.pytest_shard", "--ci-lane=routing-dispatch",
+        "-p", "no:cacheprovider", "-p", "utils.pytest_shard", f"--ci-lane={lane}", *canary_options,
         *(["--basetemp=/runner-temp/native-case"] if artifact == "native" else []),
         "--durations=25", "--junitxml=test-results/pytest.xml"]
     assert "set -o pipefail" in case["run"] and "| tee test-results/pytest.log" in case["run"]
