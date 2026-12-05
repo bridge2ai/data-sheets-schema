@@ -204,6 +204,8 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
     gate = workflow["jobs"]["test"]
     # Cancelled with its run: a superseded run must not hold up the next one (#6571).
     assert gate["if"] == FULL_GATE_IF
+    # A routing edit must not bring back always() by accident (#6571).
+    assert "!cancelled()" in gate["if"] and "always()" not in gate["if"]
     assert set(gate["needs"]) == {
         "python-tests", "api-completion", "sg2-completion", "native-public-completion",
         "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "native-public-long",
