@@ -199,7 +199,7 @@ def workflow_roster(workflow, dedicated, signal_lane, signal_file):
             "isolated signal owner must follow the shard with its guard and step limit")
 
     gate = jobs["test"]
-    require(gate.get("if") == "always()" and len(gate["steps"]) == 1
+    require(gate.get("if") == "${{ !cancelled() }}" and len(gate["steps"]) == 1
             and {"python-tests", *CASE_JOBS}.issubset(gate["needs"]),
             "required aggregate must depend on ordinary and every dedicated matrix")
     step = gate["steps"][0]

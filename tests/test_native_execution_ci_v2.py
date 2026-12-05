@@ -36,7 +36,8 @@ def _workflow(path):
 
 
 def _active(condition, event):
-    if condition in (None, 'always()'):
+    # A cancelled run cannot produce a successful 'test' check (#6571).
+    if condition in (None, 'always()', '${{ !cancelled() }}'):
         return True
     match = re.fullmatch(r"github\.event_name (==|!=) '([^']+)'", condition)
     assert match is not None, 'review newly introduced workflow job condition: ' + condition

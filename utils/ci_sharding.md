@@ -53,7 +53,8 @@ There are 78 Python jobs on PRs (12 + 4 + 3 + 56 + 3)
 and 74 on main/manual runs (8 + 4 + 3 + 56 + 3),
 plus the aggregate `test` job. The aggregate
 requires every applicable job to succeed; failure, cancellation or an unexpected
-skip in any offline lane also fails it. Package metadata still permits Python
+skip in any offline lane also fails it. When the whole run is cancelled, as
+after a newer push to the PR, `test` is cancelled with it (#6571). Package metadata still permits Python
 3.9 and newer; this CI configuration does not independently check compatibility
 on other interpreters.
 
