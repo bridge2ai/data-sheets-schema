@@ -455,8 +455,9 @@ A native regression in a PR is caught by the push run after merge. For native
 signal before merge, a reviewer can ask for a manual run on the PR branch,
 which runs the full main/manual roster.
 
-Native launch CI evidence must come from a push run on main or a manual run on
-the source branch. On those runs the `native-capacity-02` result comes from the
+Native launch CI evidence must come from a push run on main or a
+`workflow_dispatch` run on a branch whose tested commit is the source commit.
+On those runs the `native-capacity-02` result comes from the
 restricted collection described under
 [Required long API, SG2 and native cases](#required-long-api-sg2-and-native-cases).
 `required_checks('pull_request')` omits every native case name, so it still

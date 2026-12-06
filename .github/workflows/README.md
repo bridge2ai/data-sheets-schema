@@ -61,11 +61,12 @@ or is skipped.
 
 For native signal before merge, a reviewer can ask for a manual
 (`workflow_dispatch`) run on the PR branch. Native launch CI evidence must come
-from a push run on main or a manual run on the source branch; admission refuses
-pull-request evidence. On those runs the `native-capacity-02` lane collects only
-the modules that own the dedicated cases (`--ci-collect-dedicated-modules`,
-PR 6609), so its result comes from that restricted collection; the other native
-lanes collect the whole `tests/` directory. Applying the option to other lanes
+from a push run on main or a `workflow_dispatch` run on a branch whose tested
+commit is the source commit; admission refuses pull-request evidence. On those
+runs the `native-capacity-02` lane collects only the modules that own the
+dedicated cases (`--ci-collect-dedicated-modules`, PR 6609), so its result comes
+from that restricted collection; the other native lanes collect the whole
+`tests/` directory. Applying the option to other lanes
 is a separate change.
 
 See [CI partitioning](../../utils/ci_sharding.md) for coverage, timing weights,
