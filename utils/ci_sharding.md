@@ -444,9 +444,9 @@ order, now open the `native-public-long` matrix, followed by the three long
 public-path cases. That job keeps its `github.event_name != 'pull_request'`
 condition, so all 68 native cases run on push to main and on manual
 (`workflow_dispatch`) runs only. Its timeout depends on the case: 240 minutes
-for the three `native-public-*` cases and 60 minutes for the others. A PR run
-shows one skipped native placeholder and starts 23 `main.yaml` jobs (22 Python
-jobs plus `test`). The aggregate's `LONG_NATIVE_RESULT` covers all 68 cases:
+for the three `native-public-*` cases and 60 minutes for the others. On a
+full-profile PR the native matrix appears as one skipped job, and the run has 22
+Python jobs besides the classifier and `test`. The aggregate's `LONG_NATIVE_RESULT` covers all 68 cases:
 skipped on PRs, success on main and manual runs.
 
 A native regression in a PR is caught by the push run after merge. For native
