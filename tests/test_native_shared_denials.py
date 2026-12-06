@@ -1,4 +1,5 @@
 """Issue 6214: synthetic runtime refusals through the public lifetime and replay."""
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 import json
@@ -12,14 +13,18 @@ from tests.test_native_execution_registration_v2 import isolated_modules
 
 @pytest.mark.parametrize(('denied_tool', 'classification'), [
     ('Bash', 'unclassifiable')])
-def test_denial_live_and_saved(tmp_path, monkeypatch, classification, denied_tool, isolated_modules):
+def test_denial_live_and_saved(tmp_path, monkeypatch, classification, denied_tool, isolated_modules, request):
     monkeypatch.chdir(authority.ROOT)
-    case = make_case(tmp_path / classification)
+    profiler = request.config.pluginmanager.get_plugin('scripts.adhoc.profile_native_denial_ci')
+    phase = profiler.phase_for(request) if profiler else lambda _stage: nullcontext()
+    with phase('make_case'):
+        case = make_case(tmp_path / classification)
     composition = c.strict_json(case['value']['composition_raw_json'].encode())
     seeds = Path(composition['instruction_path']).parent / 'synthetic-seeds.json'
     seeds.write_bytes(c.canonical({**c.strict_json(seeds.read_bytes()), 'denial': classification,
                                   'denied_tool': denied_tool}))
-    result = launch_case(case, monkeypatch)
+    with phase('launch_case'):
+        result = launch_case(case, monkeypatch)
     if classification == 'not_prescribed':
         assert result['runtime_gates_passed'], json.dumps({
             'first_stop': result.get('first_stop'),
@@ -35,7 +40,8 @@ def test_denial_live_and_saved(tmp_path, monkeypatch, classification, denied_too
         assert 'denied ' + classification + ' call' in str(result['first_stop']), result
         transcript = Path(case['value']['attempt_directory']) / 'transcript.jsonl'
         assert 'chunk_check' not in transcript.read_text()
-    assert execute.read_final(case['raw']) == result
+    with phase('read_final'):
+        assert execute.read_final(case['raw']) == result
     if denied_tool != 'Bash':
         assert not (seeds.parent / 'never-accessed.txt').exists()
 
