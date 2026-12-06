@@ -528,11 +528,10 @@ an old PASS log do not establish v1 conformance.</p>
 <p>Before final generation, the release owner must freeze complete authorities for
 all sources declared by the selected schemas (currently GO, MeSH, EFO, NCIT,
 EDAM Data, EDAM Format, and IANA media types), together with the selected
-profile vocabulary and full/core schema releases. The helper
-<code>scripts/adhoc/build_term_indices_6512_20261202.py</code> can export one local OAK
-Semantic SQL source at a time and records its derivative/source limitations.
-It does not certify freshness or supply missing authorities. A missing or
-incomplete authority blocks v1 admission rather than weakening the check.</p>
+profile vocabulary and full/core schema releases. <code>data/term_authorities/</code>
+holds such a set, built from the publishers' release files, with a README that
+says what it covers and how to build the next one. A missing or incomplete
+authority blocks v1 admission rather than weakening the check.</p>
 <p>Release sequence: review implementation and authority provenance; resolve the
 separate schema-mapping audit; obtain the owner's merge decision; run one
 authorized generation through the actual final launcher; inspect persisted
