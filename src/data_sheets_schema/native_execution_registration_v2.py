@@ -123,10 +123,10 @@ def required_checks(event):
     if type(event) is not str or event not in ('pull_request', 'push', 'workflow_dispatch'):
         raise ValueError('CI workflow event must be pull_request, push or workflow_dispatch')
     pull = event == 'pull_request'
-    # D147 (2026-11-13): twelve pull-request shards, eight on main and manual runs.
+    # D147 (2026-11-13): twelve PR shards, eight main/manual; native cases main/manual only.
     return (tuple(f'Python 3.12 / shard {n}' for n in range(1, 13 if pull else 9))
-            + _COMMON_CHECKS + (('large-files',) if pull else
-                _LONG_CHECKS + ('schema-examples (3.12)',)))
+            + tuple(n for n in _COMMON_CHECKS if not (pull and n.startswith('Python 3.12 / native case ')))
+            + (('large-files',) if pull else _LONG_CHECKS + ('schema-examples (3.12)',)))
 
 
 def _ci_git(*args, absent=False):
@@ -666,6 +666,9 @@ def _authorizations(raw, value, *, review_path, ci_path, launch_word_path, requi
         'workflow_sha256', 'tested_commit'}, 'v2 CI evidence')
     if ci['kind'] != 'd4d_native_execution_ci_v2':
         raise ValueError('v2 CI kind is not CI evidence')
+    if ci['workflow_event'] == 'pull_request':
+        raise ValueError('v2 CI evidence must come from a push or workflow_dispatch run; '
+                         'pull_request runs omit the native cases')
     if type(ci['checks']) is not dict or set(ci['checks']) != set(required_checks(ci['workflow_event'])):
         raise ValueError('v2 CI check roster differs from the exact required event roster')
     _ci_tested_commit(binding['source_commit'], ci['tested_commit'], ci['workflow_event'], ci['workflow_ref'])
