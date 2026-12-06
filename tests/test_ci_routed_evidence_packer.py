@@ -385,7 +385,11 @@ def test_inconsistent_run_inputs_refuse_before_loading_checkout(tmp_path, monkey
     assert not output.exists()
 
 
-def test_collect_classified_full_run_with_two_merge_bases(local_ci_git, tmp_path, monkeypatch):
+ADMISSION_REFUSAL = ("v2 CI evidence must come from a push or workflow_dispatch run; "
+                     "pull_request runs omit the native cases")
+
+
+def test_collect_classified_full_run_with_two_merge_bases(local_ci_git, tmp_path, monkeypatch, capsys):
     from data_sheets_schema import native_execution_registration_v2 as reg, native_launch_review, native_shared_contract
 
     git, tree, base = (local_ci_git[k] for k in ("git", "tree", "base"))
@@ -435,7 +439,17 @@ def test_collect_classified_full_run_with_two_merge_bases(local_ci_git, tmp_path
             "--source-commit", head, "--registration-sha256", "0"*64, "--dependencies-sha256", "1"*64,
             "--attempt-id", "synthetic-routing-test"]
     evidence = tmp_path / "ci.json"
-    assert pack.main([*args, "--output", str(evidence)]) == 0
+    # Design B (2026-12-06): this PR run routes, matches the PR roster and binds
+    # its tested merge, then the packer's own self-check refuses it through
+    # _authorizations, because admission no longer accepts pull_request evidence.
+    capsys.readouterr()
+    assert pack.main([*args, "--output", str(evidence)]) == 2
+    assert not evidence.exists()
+    assert json.loads(capsys.readouterr().err)["error"] == ADMISSION_REFUSAL
+    # With only that admission call bypassed, the routed document is unchanged.
+    with monkeypatch.context() as bypass:
+        bypass.setattr(reg, "_authorizations", lambda *args, **kwargs: None)
+        assert pack.main([*args, "--output", str(evidence)]) == 0
     document = json.loads(evidence.read_bytes())
     assert document["tested_commit"] == merge and document["workflow_ref"] == pr_ref
     assert set(document["checks"]) == set(reg.required_checks("pull_request"))
@@ -444,5 +458,8 @@ def test_collect_classified_full_run_with_two_merge_bases(local_ci_git, tmp_path
     next(job for job in main_jobs if job["name"] == "test")["steps"].append(event_count_step(2))
     save("jobs.json", jobs_page(main_jobs))
     refused = tmp_path / "refused.json"
+    capsys.readouterr()
     assert pack.main([*args, "--output", str(refused)]) == 2
     assert not refused.exists()
+    # Routing refuses this run before the self-check reaches admission.
+    assert json.loads(capsys.readouterr().err)["error"] == "tested PR does not have one merge base"

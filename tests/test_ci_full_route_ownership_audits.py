@@ -1,4 +1,9 @@
-"""Check the full-route ownership audits on the workflow and unsafe mutations (#6596)."""
+"""Check the full-route ownership audits on the workflow and unsafe mutations (#6596).
+
+Since Design B (2026-12-06) these are the dated 20261206 audit copies, which own
+all 68 native lanes in the main/manual-only native-public-long matrix; the
+20261129 audits stay unchanged as historical records.
+"""
 
 from collections import Counter
 from types import SimpleNamespace
@@ -6,8 +11,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from scripts.adhoc import audit_replacement_signal_partition_6454_20261129 as replacement
-from scripts.adhoc import audit_stalled_admission_lanes_6458_20261129 as admission
+from scripts.adhoc import audit_replacement_signal_partition_6454_20261206 as replacement
+from scripts.adhoc import audit_stalled_admission_lanes_6458_20261206 as admission
 from tests import test_native_execution_ci_v2 as oracle
 from utils import pytest_shard as shard
 
@@ -50,6 +55,7 @@ def test_both_audits_accept_full_workflow_and_identify_the_actual_aggregate(base
     "disabled_signal", "missing_classifier", "missing_router_dependency", "unconditional_offline_worker",
     "changed_event_identity", "disabled_main_only_worker", "missing_aggregate_dependency",
     "misbound_worker_result", "ignored_main_only_worker", "ignored_common_worker",
+    "partial_native_matrix",
 ])
 def test_both_audits_reject_incomplete_full_workflows(monkeypatch, mutation):
     original_reader = oracle._workflow
@@ -78,6 +84,8 @@ def test_both_audits_reject_incomplete_full_workflows(monkeypatch, mutation):
         verify["run"] = verify["run"].replace('test "$BUILD_RESULT" = skipped', "true")
     elif mutation == "ignored_common_worker":
         verify["run"] = verify["run"].replace('test "$SG2_RESULT" = success', "true")
+    elif mutation == "partial_native_matrix":
+        jobs["native-public-long"]["strategy"]["matrix"]["case"].remove("native-failure-01")
 
     monkeypatch.setattr(oracle, "_workflow", lambda path: workflow if path == oracle.WORKFLOW else original_reader(path))
     with pytest.raises(ValueError):
