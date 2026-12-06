@@ -226,7 +226,7 @@ def test_pull_request_roster_omits_every_native_case_while_main_and_manual_keep_
 
 @pytest.mark.parametrize('variant', ['complete_pr_inventory', 'push_inventory_labelled_pr',
                                      'pr_inventory_with_native_cases'])
-def test_pull_request_evidence_is_refused_before_any_other_ci_check(ci_evidence, variant):
+def test_pull_request_evidence_is_refused_before_roster_commit_and_workflow_checks(ci_evidence, variant):
     raw, value, original, paths, local = ci_evidence
     if variant == 'push_inventory_labelled_pr':
         records = _event_records(original, 'push', local)

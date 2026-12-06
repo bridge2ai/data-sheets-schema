@@ -12,6 +12,8 @@ subprocesses that keep the environment), so this module drops every other
 sys.path entry that holds a data_sheets_schema directory.
 Inputs: D4D_WORKTREE_SRC, the src directory to keep; without it this is a no-op.
 Outputs: none; it edits sys.path only. A local test-harness shim, not used by CI.
+Never place this directory on a CI PYTHONPATH: Python imports a sitecustomize
+module from any sys.path entry at startup.
 Serves: the Design B change (native cases on main/manual runs only), 2026-12-06.
 Usage: PYTHONPATH=<wt>/scripts/adhoc/worktree_site_20261206:<wt>/src
        D4D_WORKTREE_SRC=<wt>/src python -m pytest ...

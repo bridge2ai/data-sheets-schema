@@ -9,9 +9,13 @@ CASE_JOBS loses native-public-completion, WORKER_RESULTS loses NATIVE_RESULT,
 the long matrix must hold all 68 native lanes (the 65 former PR cases in order,
 then the three long cases) under a matrix-dependent 240/60-minute timeout, and
 PR coverage omits every native node. The registration module's
-required_checks and _authorizations bodies changed on purpose, so audit() now
-compares only the two roster constants (_COMMON_CHECKS and _LONG_CHECKS) with
-origin/main by their parsed syntax, not the whole file's bytes.
+required_checks and _authorizations bodies changed on purpose, so audit() no
+longer compares the whole file's bytes with origin/main. It compares the whole
+module's parsed syntax (line numbers excluded) with origin/main's after
+blanking the bodies of exactly those two module-level functions on both sides.
+Everything else must still be equal, including _COMMON_CHECKS, _LONG_CHECKS and
+both functions' decorators and signatures. No hash of the two bodies is pinned
+(review nit N0, 2026-12-06).
 
 Inputs: current pytest collection, workflow, real shard code, measured timings
 and their bound overlay. Outputs: exclusive-create logs and JSON receipts in a
@@ -50,7 +54,7 @@ LONG_LANES = ("native-public-correction", "native-public-variant", "native-publi
 HISTORICAL_MAX_SECONDS = 4994
 CASE_JOBS = ("api-completion", "sg2-completion", "native-public-long")
 NATIVE_TIMEOUT = "${{ startsWith(matrix.case, 'native-public-') && 240 || 60 }}"
-ROSTER_CONSTANTS = ("_COMMON_CHECKS", "_LONG_CHECKS")
+BLANKED_FUNCTIONS = ("required_checks", "_authorizations")
 FULL_ROUTE = "(needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')"
 WORKER_RESULTS = {
     "PYTHON_RESULT": "python-tests", "API_RESULT": "api-completion",
@@ -66,17 +70,18 @@ def native_lanes(dedicated):
     return [*short, *LONG_LANES]
 
 
-def roster_constants(source):
-    """Parsed syntax of the two roster constants, for an exact comparison."""
+def registration_shape(source):
+    """Parsed module syntax with exactly the two BLANKED_FUNCTIONS bodies blanked."""
     import ast
-    found = {}
-    for node in ast.parse(source).body:
-        if (isinstance(node, ast.Assign) and len(node.targets) == 1
-                and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ROSTER_CONSTANTS):
-            require(node.targets[0].id not in found, "roster constant assigned twice")
-            found[node.targets[0].id] = ast.dump(node.value)
-    require(set(found) == set(ROSTER_CONSTANTS), "roster constants are missing")
-    return found
+    tree = ast.parse(source)
+    blanked = Counter()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in BLANKED_FUNCTIONS:
+            blanked[node.name] += 1
+            node.body = [ast.Pass()]
+    require(blanked == Counter(BLANKED_FUNCTIONS),
+            "each blanked function must be defined exactly once at module level")
+    return ast.dump(tree)
 
 
 def write_json(path, value):
@@ -318,9 +323,10 @@ def audit(nodes):
     registration_path = "src/data_sheets_schema/native_execution_registration_v2.py"
     baseline_registration = subprocess.check_output(
         ["git", "show", "origin/main:" + registration_path], cwd=ROOT, timeout=20)
-    require(roster_constants((ROOT / registration_path).read_bytes())
-            == roster_constants(baseline_registration),
-            "protected native check roster constants differ from origin/main")
+    require(registration_shape((ROOT / registration_path).read_bytes())
+            == registration_shape(baseline_registration),
+            "registration module differs from origin/main outside the required_checks "
+            "and _authorizations bodies")
     workflow_path = ROOT / ".github/workflows/main.yaml"
     workflow = yaml.load(workflow_path.read_text(), Loader=yaml.BaseLoader)
     rosters, event_shards = workflow_roster(workflow, DEDICATED_CASE_LANES, SIGNAL_LANE, SIGNAL_FILE)
@@ -441,7 +447,8 @@ def audit(nodes):
             "duplicate_nodeid_counts": {node: count for node, count in collected.items() if count > 1},
             "collection_counter_sha256": counter_digest(collected),
             "input_sha256": {name: digest(ROOT / name) for name in inputs},
-            "native_roster_constants_unchanged_from_origin_main": True,
+            "registration_unchanged_from_origin_main_outside_blanked_bodies": True,
+            "registration_blanked_function_bodies": list(BLANKED_FUNCTIONS),
             "source_commit": subprocess.check_output(
                 ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=20).strip(),
             "origin_main": subprocess.check_output(

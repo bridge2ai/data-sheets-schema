@@ -15,8 +15,9 @@ exported with scripts/adhoc/native_u5_inputs_20261108.py (the D128 test's own
 path mask and blob checks) and scanned with that commit's own scan.py, invoked
 exactly as tests/test_native_d128_scanner_comparison.py invokes it.
 Outputs (under --output): exports/, scan-base/ and scan-candidate/ (scan.md,
-scan.json, stdout, stderr, run.json) and comparison.json. Exit 0 only when the
-scanner asset hashes and all three arrays are byte-identical as canonical JSON.
+scan.json, stdout, stderr, run.json) and comparison.json. Exit 0 only when both
+scan.py runs return 1 (the lead's condition: 1, not 2), the scanner asset hashes
+are identical and all three arrays are byte-identical as canonical JSON.
 
 No provider, network, push or Git mutation; git archive and rev-parse only.
 Serves: the Design B implementation brief of 2026-12-06 (CI job consolidation).
@@ -100,10 +101,15 @@ def main():
     report['tool_assets_identical'] = (report['base'].get('tool_assets_sha256')
                                        == report['candidate'].get('tool_assets_sha256'))
     report['arrays_identical'] = identical
-    report['passed'] = bool(identical) and all(identical.values()) and report['tool_assets_identical']
+    report['both_returncodes_one'] = all(report[side].get('returncode') == 1 for side in ('base', 'candidate'))
+    report['passed'] = (bool(identical) and all(identical.values()) and report['tool_assets_identical']
+                        and report['both_returncodes_one'])
     (output / 'comparison.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
-    print(json.dumps({key: report[key] for key in ('passed', 'arrays_identical', 'tool_assets_identical')}
-                     | {side: report[side].get('counts') for side in ('base', 'candidate')}, sort_keys=True))
+    print(json.dumps({key: report[key] for key in ('passed', 'arrays_identical', 'tool_assets_identical',
+                                                   'both_returncodes_one')}
+                     | {side: report[side].get('counts') for side in ('base', 'candidate')}
+                     | {side + '_returncode': report[side].get('returncode') for side in ('base', 'candidate')},
+                     sort_keys=True))
     return 0 if report['passed'] else 1
 
 
