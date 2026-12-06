@@ -200,7 +200,8 @@ def test_report_profile_cannot_authorize_a_native_launch(ci_evidence):
     records = _event_records(original, 'pull_request', local)
     reports = set(_checks_from_workflows('pull_request', report=True, changed_files=1))
     assert reports == {'Classify pull request', 'large-files'}
-    # Even the PR roster, which PR evidence can no longer satisfy, needs more.
+    # The report profile also falls short of the PR roster, although admission
+    # now refuses pull_request evidence whatever its roster.
     assert reports != set(registration.required_checks('pull_request'))
     records['ci']['checks'] = {k: v for k, v in records['ci']['checks'].items() if k in reports}
     _write(records, paths)
@@ -219,7 +220,7 @@ def test_pull_request_roster_omits_every_native_case_while_main_and_manual_keep_
         roster = registration.required_checks(event)
         assert native.issubset(roster)
         assert sum(name.startswith(NATIVE_PREFIX) for name in roster) == 68
-    # Every non-native check common to both rosters is unchanged by the filter.
+    # Beyond the native cases, only schema-examples is main/manual-only.
     assert set(registration.required_checks('push')) - set(pull) == native | {'schema-examples (3.12)'}
 
 
