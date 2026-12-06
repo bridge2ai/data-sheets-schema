@@ -316,7 +316,11 @@ The PR-only large-files check is not invented at a merged-main commit. Since
 Design B (2026-12-06) pull-request runs no longer run the 65 native cases, so
 admission refuses `pull_request` evidence: native launch CI evidence must come
 from a push run on main or a `workflow_dispatch` run on the source branch,
-both of which run all 68 native cases. No event is inferred; every applicable check must
+both of which run all 68 native cases. On those runs the `native-capacity-02`
+check comes from a collection restricted to the modules that own the dedicated
+cases (`--ci-collect-dedicated-modules`, PR 6609), not from collecting the whole
+`tests` directory; applying that option to other lanes is a separate change.
+No event is inferred; every applicable check must
 report completed/success with `head_sha` equal to the exact **source** commit
 for every event. For PRs this is the PR head; `tested_commit` separately declares
 the merge tested by Actions. Actions run URLs are

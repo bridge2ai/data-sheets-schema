@@ -743,6 +743,13 @@ def test_dedicated_collect_only_does_not_pass_as_execution(tmp_path, lane):
     assert "did not pass setup, call and teardown" in result.stdout
 
 
+def _lane_collection_option(expression, lane):
+    """Evaluate the one matrix-dependent collection option this workflow uses."""
+    match = re.fullmatch(r"\$\{\{ matrix\.case == '([^']+)' && '([^']+)' \|\| '' \}\}", expression)
+    assert match is not None, "review newly introduced collection expression: " + expression
+    return match[2] if lane == match[1] else ""
+
+
 def _case_timeouts(expression, lanes):
     """Evaluate the one matrix-dependent timeout shape this workflow uses."""
     if isinstance(expression, int):
@@ -789,12 +796,18 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
     assert case["env"] == {"PYTHONPYCACHEPREFIX": "${{ runner.temp }}/d4d-tests-pycache"}
     assert "if" not in case
     command_text = case["run"].replace("\\\n", " ")
-    condition = ("${{ github.event_name == 'pull_request' && matrix.case == 'native-capacity-02' "
+    condition = ("${{ matrix.case == 'native-capacity-02' "
                  "&& '--ci-collect-dedicated-modules' || '' }}")
-    # PR 6609's expression moved with the 65 former PR cases into the
-    # main/manual matrix (Design B), where it never adds its option.
+    # PR 6609's collection canary is active on push and manual runs, the only
+    # events this matrix runs on, for the single lane native-capacity-02; every
+    # other lane collects the whole tests directory (Design B, 2026-12-06).
     canary = job_name == "native-public-long"
     assert command_text.count(condition) == int(canary)
+    assert command_text.count("--ci-collect-dedicated-modules") == int(canary)
+    assert "github.event_name" not in case["run"]
+    if canary:
+        expression, = re.findall(r"\$\{\{ matrix\.case ==.*?\}\}", command_text)
+        assert [lane for lane in lanes if _lane_collection_option(expression, lane)] == ["native-capacity-02"]
     lane = "native-capacity-02" if canary else "routing-dispatch"
     canary_options = ["--ci-collect-dedicated-modules"] if canary else []
     command_text = command_text.replace(condition, " ".join(canary_options))

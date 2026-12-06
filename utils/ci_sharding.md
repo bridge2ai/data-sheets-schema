@@ -345,11 +345,13 @@ new tests; coverage never depends on a timing entry.
 
 The workflow opts into `--ci-lane=ordinary` for the existing shards and a
 dedicated lane for each long offline API, SG2 and native case. One worker,
-`native-capacity-02` on pull requests, measures collection from the modules that own every
-dedicated case and file lane, including the signal tests. The other workers
-collect the full `tests` directory. Since Design B (2026-12-06) native cases
-run only on main and manual runs, so this pull-request expression is inert
-until it is dropped or applied to another event.
+`native-capacity-02`, measures collection from the modules that own every
+dedicated case and file lane, including the signal tests
+(`--ci-collect-dedicated-modules`, PR 6609). Since Design B (2026-12-06) that
+lane runs only on push and manual runs, so its push and manual evidence now
+comes from this restricted collection rather than from collecting the whole
+`tests` directory. The other workers collect the full `tests` directory.
+Applying the option to other lanes is a separate change.
 `utils.pytest_shard.API_CASE_LANES` is the single exact node roster for dispatch,
 portable completed capture, regated report, and default-layout completion.
 `DEDICATED_CASE_LANES` combines that roster with `SG2_CASE_LANES` and
@@ -454,9 +456,12 @@ signal before merge, a reviewer can ask for a manual run on the PR branch,
 which runs the full main/manual roster.
 
 Native launch CI evidence must come from a push run on main or a manual run on
-the source branch. `required_checks('pull_request')` omits every native case
-name, so it still matches what a PR run produces, and admission refuses
-`pull_request` evidence before checking its roster. The push and manual
+the source branch. On those runs the `native-capacity-02` result comes from the
+restricted collection described under
+[Required long API, SG2 and native cases](#required-long-api-sg2-and-native-cases).
+`required_checks('pull_request')` omits every native case name, so it still
+matches what a PR run produces, and admission refuses `pull_request` evidence
+before checking its roster. The push and manual
 rosters, and the `_COMMON_CHECKS` and `_LONG_CHECKS` constants, are unchanged.
 Both edits are confined to function bodies, which the specificity scanner's
 module-shape comparison blanks. The current ownership audits are the dated
