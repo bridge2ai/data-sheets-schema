@@ -14,7 +14,8 @@ run on the source branch (Design B, 2026-12-06): pull-request runs omit the nati
 collector still routes a pull-request run and checks its roster and tested merge, but its
 self-check calls the checkout's admission validator, which refuses `pull_request` evidence, so a
 PR run produces no evidence file. For a launch from an unmerged branch, request a manual run on
-that branch and collect it.
+that branch and collect it. The pull-request checks described below still run before that
+refusal.
 
 The collector uses read-only GitHub API calls. A pull request also needs its large-files run
 and the **actual tested two-parent merge commit** available in local Git. The build aggregate
