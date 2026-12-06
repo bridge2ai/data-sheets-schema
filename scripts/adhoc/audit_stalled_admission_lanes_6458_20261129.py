@@ -164,7 +164,7 @@ def verify_full_route(workflow):
                 f"main/manual worker routing changed: {job_id}")
     gate = jobs["test"]
     workers = WORKER_RESULTS | MAIN_RESULTS
-    require(gate.get("if") == "always() && " + FULL_ROUTE
+    require(gate.get("if") == "${{ !cancelled() && " + FULL_ROUTE + " }}"
             and Counter(gate["needs"]) == Counter(["ci-profile", *workers.values()])
             and "continue-on-error" not in gate,
             "aggregate must depend on the classifier and every full worker")
