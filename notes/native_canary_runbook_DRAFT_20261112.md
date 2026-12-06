@@ -74,8 +74,11 @@ any later replicate plan need their own ratification.
    git -C "$CHECKOUT" diff --exit-code HEAD
    ```
 
-   Inputs: approved PR, ratified amendment bytes, passing complete CI, reviewed
-   source closure. Outputs: pinned source/dependency identity and saved CI
+   Inputs: approved PR, ratified amendment bytes, reviewed source closure, and
+   passing complete CI: a green push run on main at the launch commit, or a
+   `workflow_dispatch` run on the source branch whose tested commit is the
+   source commit. `pull_request` runs are not accepted as launch evidence.
+   Outputs: pinned source/dependency identity and saved CI
    evidence, with actual tested commit, workflow event/ref/hashes and each
    `required_checks(event)` result. Do not replace failed/cancelled shards with
    inferred success. Read-only Git checks alone do not prove those approvals.
