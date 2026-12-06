@@ -9,6 +9,13 @@ poetry run python -B scripts/adhoc/pack_native_ci_routed_v1.py \
   --checkout . --run-id "$BUILD_RUN" --registration "$REGISTRATION" --output "$EVIDENCE_DIR/ci.json"
 ```
 
+Native launch admission accepts CI evidence only from a push run on main or a `workflow_dispatch`
+run on the source branch (Design B, 2026-12-06): pull-request runs omit the native cases. The
+collector still routes a pull-request run and checks its roster and tested merge, but its
+self-check calls the checkout's admission validator, which refuses `pull_request` evidence, so a
+PR run produces no evidence file. For a launch from an unmerged branch, request a manual run on
+that branch and collect it.
+
 The collector uses read-only GitHub API calls. A pull request also needs its large-files run
 and the **actual tested two-parent merge commit** available in local Git. The build aggregate
 and the large-file job each record the GitHub event ref and SHA in a successful step. These

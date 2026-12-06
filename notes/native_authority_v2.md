@@ -308,11 +308,15 @@ bytes and both the reviewed source commit and tested commit. For a PR,
 commit has exactly two parents with the reviewed source as its second parent.
 For push/manual events, tested commit equals source; the ref is respectively
 `refs/heads/main` or an explicit branch ref. This checks declaration consistency,
-not a remote service's attestation. `required_checks(event)` requires all named lanes: PR means eight
+not a remote service's attestation. `required_checks(event)` requires all named lanes: PR means twelve
 shards, four API cases, three SG2 cases, three offline lanes, aggregate `test`
-and `large-files`; push/manual means six shards, the same API/SG2/offline lanes,
-`test` and `schema-examples (3.12)`. The PR-only large-files check is not invented
-at a merged-main commit. No event is inferred; every applicable check must
+and `large-files`, and no native case; push/manual means eight shards, the same
+API/SG2/offline lanes, all 68 native cases, `test` and `schema-examples (3.12)`.
+The PR-only large-files check is not invented at a merged-main commit. Since
+Design B (2026-12-06) pull-request runs no longer run the 65 native cases, so
+admission refuses `pull_request` evidence: native launch CI evidence must come
+from a push run on main or a `workflow_dispatch` run on the source branch,
+both of which run all 68 native cases. No event is inferred; every applicable check must
 report completed/success with `head_sha` equal to the exact **source** commit
 for every event. For PRs this is the PR head; `tested_commit` separately declares
 the merge tested by Actions. Actions run URLs are

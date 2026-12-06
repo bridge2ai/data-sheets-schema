@@ -15,7 +15,9 @@ revision. Introducing it on a branch whose base lacks it therefore uses full CI.
 The report profile runs the classifier and the PR large-file check. The full
 `test` aggregate independently verifies the classifier result or its expected
 skip, along with every required worker. Native launch admission uses the full
-check roster, including `test`. The classifier is auxiliary routing evidence.
+check roster, including `test`, of a push or manual run only (see
+[Native cases on main and manual runs only](#native-cases-on-main-and-manual-runs-only-design-b-2026-12-06)).
+The classifier is auxiliary routing evidence.
 For a mixed PR, the successful aggregate records GitHub's event-time file count
 in its step names so the evidence can be verified after the run.
 Main pushes and manual dispatches skip the classifier and run the full profile.
@@ -92,12 +94,13 @@ complete offline canary, audit/finalization and evaluation suites alongside the
 shards. Budget and native transport controls run once in the canary job, with
 the same 45-minute job limit and existing test deadlines, rather than sharing
 the time left after a full suite shard (#4466). Four more jobs each run one required long offline API case, with the same
-45-minute limit (#4517). Three run the SG2 root launches. The shared native
-matrix runs 65 cases (17 failure, 45 capacity and three retention). Main and
-manual runs also execute the three long native public-path cases.
+45-minute limit (#4517). Three run the SG2 root launches. Main and manual runs
+also execute the native matrix: 68 cases (17 failure, 45 capacity, three
+retention and the three long native public-path cases). Pull requests run no
+native case (Design B, 2026-12-06).
 Ordinary shards run under 90-minute PR and 120-minute main/manual job limits (D75's 45/60 minutes, raised to 60/80 by D159 and to 90/120 for issue 6289).
-There are 87 Python jobs on full-profile PRs (12 + 4 + 3 + 65 + 3)
-and 86 on main/manual runs (8 + 4 + 3 + 65 + 3 + 3),
+There are 22 Python jobs on full-profile PRs (12 + 4 + 3 + 3)
+and 86 on main/manual runs (8 + 4 + 3 + 3 + 68),
 plus the aggregate `test` job. The aggregate
 requires every applicable job to succeed; failure, cancellation or an unexpected
 skip in any offline lane also fails it. When the whole run is cancelled, as
@@ -118,8 +121,8 @@ Each shard uses `-n logical --maxprocesses=4 --dist load --maxschedchunk=1`: up 
 workers on the standard public Linux runner, rather than the two physical
 cores selected by `-n auto`. The subprocess coverage proof uses two workers with this scheduling policy and
 both partition sizes. Every applicable collected occurrence remains included:
-PRs omit the full stalled-admission test and the existing three long-native
-cases; the signal module has its own isolated step on every event.
+PRs omit the full stalled-admission test and all 68 native cases; the signal
+module has its own isolated step on every event.
 
 Within a shard, files with the largest estimated time per collected case run
 first. A stable sort keeps the existing order within each file. Small xdist
@@ -219,7 +222,10 @@ main/manual, the reserved shard's membership, estimated loads of the remaining
 shards, and the unchanged native required-check roster. The existing three
 `native-public-long` cases remain main/manual-only. The aggregate `test` job
 still requires that matrix to succeed on main/manual and to be skipped on PR,
-retaining repair 1's issue 6462 fix.
+retaining repair 1's issue 6462 fix. Since Design B (2026-12-06) its dated copy
+`scripts/adhoc/audit_stalled_admission_lanes_6458_20261206.py` checks the
+current ownership, with all 68 native cases in that matrix; the 20261129 audit
+is kept as the historical record.
 
 Timings are scheduling hints. They cannot select or omit tests. Newly collected
 files use the median duration of known collected files (one second if none are
@@ -341,7 +347,9 @@ The workflow opts into `--ci-lane=ordinary` for the existing shards and a
 dedicated lane for each long offline API, SG2 and native case. One worker,
 `native-capacity-02` on pull requests, measures collection from the modules that own every
 dedicated case and file lane, including the signal tests. The other workers
-collect the full `tests` directory.
+collect the full `tests` directory. Since Design B (2026-12-06) native cases
+run only on main and manual runs, so this pull-request expression is inert
+until it is dropped or applied to another event.
 `utils.pytest_shard.API_CASE_LANES` is the single exact node roster for dispatch,
 portable completed capture, regated report, and default-layout completion.
 `DEDICATED_CASE_LANES` combines that roster with `SG2_CASE_LANES` and
@@ -363,9 +371,10 @@ Dedicated jobs preserve checkout history, submodule setup, the Python 3.12 proje
 environment and bytecode prefix. They retain JUnit plus streamed text output in
 separate `tests-py3.12-api-<lane>`, `-sg2-<lane>` and `-native-<lane>` artifacts for 14 days, even when a failed test
 does not complete JUnit. A hard runner cancellation can still prevent upload.
-The aggregate requires every applicable API, SG2 and native matrix to succeed
-on full-profile PRs, main and manual runs. The schema/example build and long
-native public-path matrix run on main and manual events. See
+The aggregate requires the API and SG2 matrices to succeed on full-profile PRs,
+main and manual runs, and the native matrix to succeed on main and manual runs
+and to be skipped on PRs. The schema/example build and the native matrix run on
+main and manual events. See
 [Existing shard and case lanes](#existing-shard-and-case-lanes) for the worker totals.
 
 ## Native cases (#6191, 2026-11-13)
@@ -377,6 +386,8 @@ native public-path matrix run on main and manual events. See
 cases and the capacity cases below, in the existing `native-public-completion` matrix. Display names are
 `Python 3.12 / native case <lane>` and match the v2 launch-evidence roster.
 The aggregate dependency list and its exhaustive truth-table size are unchanged.
+Design B (2026-12-06, next section) later moved these cases into the
+main/manual-only `native-public-long` matrix and removed that job.
 The failure file has no ordinary cases; its retained historical weight is ignored
 by ordinary partitioning. Isolation does not fix failures within those tests.
 
@@ -424,6 +435,33 @@ must not be added as wall time. The longest observed case took about 36 minutes,
 so isolation reduces job competition without guaranteeing success under any
 runner load. Test bodies, runtime deadlines and scientific/provider settings are
 unchanged. Validate actual subsequent CI before claiming a speedup or completion.
+
+## Native cases on main and manual runs only (Design B, 2026-12-06)
+
+Pull requests no longer run the 65 native failure, capacity and retention
+cases. The `native-public-completion` job is gone; its lanes, in their previous
+order, now open the `native-public-long` matrix, followed by the three long
+public-path cases. That job keeps its `github.event_name != 'pull_request'`
+condition, so all 68 native cases run on push to main and on manual
+(`workflow_dispatch`) runs only. Its timeout depends on the case: 240 minutes
+for the three `native-public-*` cases and 60 minutes for the others. A PR run
+shows one skipped native placeholder and starts 23 `main.yaml` jobs (22 Python
+jobs plus `test`). The aggregate's `LONG_NATIVE_RESULT` covers all 68 cases:
+skipped on PRs, success on main and manual runs.
+
+A native regression in a PR is caught by the push run after merge. For native
+signal before merge, a reviewer can ask for a manual run on the PR branch,
+which runs the full main/manual roster.
+
+Native launch CI evidence must come from a push run on main or a manual run on
+the source branch. `required_checks('pull_request')` omits every native case
+name, so it still matches what a PR run produces, and admission refuses
+`pull_request` evidence before checking its roster. The push and manual
+rosters, and the `_COMMON_CHECKS` and `_LONG_CHECKS` constants, are unchanged.
+Both edits are confined to function bodies, which the specificity scanner's
+module-shape comparison blanks. The current ownership audits are the dated
+`audit_stalled_admission_lanes_6458_20261206.py` and
+`audit_replacement_signal_partition_6454_20261206.py`.
 
 ## SG2 isolation and #5213 CI refresh (2026-11-05)
 
