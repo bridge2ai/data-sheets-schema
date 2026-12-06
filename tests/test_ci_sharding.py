@@ -26,7 +26,9 @@ ROOT = Path(__file__).resolve().parents[1]
 LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
 SHORT_NATIVE_LANES = tuple(lane for lane in NATIVE_CASE_LANES if lane not in LONG_NATIVE_LANES)
 FULL_WORKER_IF = "${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}"
-FULL_GATE_IF = "always() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')"
+# The aggregate is cancelled with its run, like the workers, so a superseded run
+# does not wait for a runner (#6571).
+FULL_GATE_IF = FULL_WORKER_IF
 FAST_STALLED_ADMISSION = ('tests/test_native_admission_failure.py::'
                           'test_shared_engine_stalled_admission_publishes_and_stops_timing')
 
@@ -200,7 +202,10 @@ def test_invalid_explicit_timing_data_is_a_usage_error_before_tests(tmp_path, pa
 def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_path):
     workflow = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())
     gate = workflow["jobs"]["test"]
+    # Cancelled with its run: a superseded run must not hold up the next one (#6571).
     assert gate["if"] == FULL_GATE_IF
+    # A routing edit must not bring back always() by accident (#6571).
+    assert "!cancelled()" in gate["if"] and "always()" not in gate["if"]
     assert set(gate["needs"]) == {
         "python-tests", "api-completion", "sg2-completion", "native-public-completion",
         "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "native-public-long",

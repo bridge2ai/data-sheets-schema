@@ -537,9 +537,11 @@ jobs:
         run: time make test-examples
 
   # Preserve the stable merge check. Failure, cancellation or an unexpected
-  # skip in any required test lane must make this aggregate fail (#1812, #2237).
+  # skip in any required test lane must make this aggregate fail while the run
+  # goes on (#1812, #2237). When the whole run is cancelled, this job is not run
+  # either, so a superseded run does not wait for a runner (#6571).
   test:
-    if: always() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')
+    if: ${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}
     needs: [ci-profile, python-tests, api-completion, sg2-completion, native-public-completion, native-public-long, offline-canary, offline-audit, offline-evaluation, schema-examples]
     runs-on: ubuntu-latest
     timeout-minutes: 5
