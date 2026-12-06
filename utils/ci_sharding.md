@@ -338,7 +338,10 @@ new tests; coverage never depends on a timing entry.
 ## Required long API, SG2 and native cases
 
 The workflow opts into `--ci-lane=ordinary` for the existing shards and a
-dedicated lane for each long offline API, SG2 and native case. These jobs collect `tests`.
+dedicated lane for each long offline API, SG2 and native case. One worker,
+`native-capacity-02` on pull requests, measures collection from the modules that own every
+dedicated case and file lane, including the signal tests. The other workers
+collect the full `tests` directory.
 `utils.pytest_shard.API_CASE_LANES` is the single exact node roster for dispatch,
 portable completed capture, regated report, and default-layout completion.
 `DEDICATED_CASE_LANES` combines that roster with `SG2_CASE_LANES` and

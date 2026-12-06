@@ -270,6 +270,7 @@ jobs:
           set -o pipefail
           poetry run python -m pytest tests -v -p no:cacheprovider \
             -p utils.pytest_shard --ci-lane=${{ matrix.case }} \
+            ${{ github.event_name == 'pull_request' && matrix.case == 'native-capacity-02' && '--ci-collect-dedicated-modules' || '' }} \
             --basetemp="${{ runner.temp }}/native-case" \
             --durations=25 --junitxml=test-results/pytest.xml \
             2>&1 | tee test-results/pytest.log
