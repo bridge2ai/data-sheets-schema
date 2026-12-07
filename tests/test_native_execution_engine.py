@@ -19,16 +19,13 @@ def legacy_contract():
 
 
 def test_old_facade_keeps_current_effect_functions(monkeypatch):
-    sentinel = OSError('same original exception through public seam')
+    # The v1 launch is retired (#6615): it refuses before verifying anything.
     seen = []
-    def verify(raw):
-        seen.append(raw)
-        raise sentinel
-    monkeypatch.setattr(old.registration, 'verified', verify)
-    with pytest.raises(OSError) as caught:
+    monkeypatch.setattr(old.registration, 'verified', lambda raw: seen.append(raw))
+    with pytest.raises(ValueError) as caught:
         old.launch(b'exact registration', review_path='r', ci_path='c', launch_word_path='w')
-    assert caught.value is sentinel
-    assert seen == [b'exact registration']
+    assert str(caught.value) == old.RETIRED_LAUNCH
+    assert seen == []
     for name, effect in (('_file', 'file'), ('durable_new', 'durable_new'),
             ('_sync_directory', 'sync_directory'), ('_mkdir_durable', 'mkdir_durable'),
             ('_signals', 'signals'), ('_now', 'now'), ('_probe_runtime', 'probe_runtime'),
