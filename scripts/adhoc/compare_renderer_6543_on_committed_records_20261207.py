@@ -9,8 +9,9 @@ Purpose: issue 6543 changes two things in the datasheet page renderer: a value t
   - an item whose markup changed holds a string that starts with http://, https:// or doi: and
     holds white space, or is a list the base renderer showed as a distribution table;
   - no link target on any page holds white space after the change (counted before and after).
-Inputs: repository root (cwd); --base REF (required); record paths or globs (default: every full,
-  core and curated record under data/d4d_concatenated, the set issue 6543 counted).
+Inputs: repository root (cwd), whose src/ it imports the package from; --base REF (required);
+  record paths or globs (default: every full, core and curated record under data/d4d_concatenated,
+  the set issue 6543 counted).
 Outputs: JSON on stdout with totals and the first cases of each problem. Exit 0 when the text of
   every page is unchanged, every changed item is of an expected kind and no link target holds
   white space after; 1 otherwise. Writes nothing in the repository: the base renderer is loaded
@@ -32,6 +33,7 @@ import tempfile
 import yaml
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, 'src')  # both renderers import their helpers from this tree's package
 RENDERER = 'src/data_sheets_schema/rendering/human_readable_renderer.py'
 DEFAULT = ('data/d4d_concatenated/**/*_d4d.yaml', 'data/d4d_concatenated/**/*_d4d_core.yaml',
            'data/d4d_concatenated/curated/*_curated.yaml')

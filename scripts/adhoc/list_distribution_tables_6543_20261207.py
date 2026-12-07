@@ -4,8 +4,9 @@
 Purpose: _format_distribution_table keeps only "word (number)" pairs, so text its pattern does
   not match is dropped from the page. For every list value in the committed records that the
   renderer classifies as distribution data, this reports whether the table keeps all of the
-  list's text: every item a string with a colon, and the part after the colon made of
-  "group (number)" pairs and separators only.
+  list's text: every item that holds text a string with a colon, and the part after the colon
+  made of "group (number)" pairs, white space and separators only. This mirrors the renderer's
+  _distribution_keeps_all_text so that it can also run against main, which has no such check.
 Inputs: repository root (cwd); optional record globs. Imports the renderer from ./src.
 Outputs: JSON on stdout: counts, and every such list with its record path, key path, items and
   whether the table would drop text.
@@ -39,10 +40,12 @@ def lists(value, path=''):
 
 def keeps_all_text(items):
     for item in items:
+        if item is None or (isinstance(item, str) and not item.strip()):
+            continue
         if not isinstance(item, str) or ':' not in item:
             return False
-        rest = PAIR.sub('', item.split(':', 1)[1])
-        if rest.strip(' \t\n,.;'):
+        rest = PAIR.sub('', str.__str__(item).split(':', 1)[1])
+        if re.sub(r'[\s,.;]', '', rest):
             return False
     return True
 

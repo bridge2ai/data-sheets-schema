@@ -705,8 +705,11 @@ def test_record_text_is_escaped_wherever_the_page_shows_it(renderer, record):
     tags, attributes = names_on(page)
     assert "img" not in tags and not [name for name in attributes if name.startswith("on")]
     assert MARKUP.lower() not in page.lower()
-    # shown as text, escaped once; where the text holds white space a link ends inside it (#6543)
-    assert MARKUP.lower() in page_text(page).lower()
+    if any(isinstance(value, str) and str.startswith(value, ("https://", "doi:")) for value in record.values()):
+        # an address followed by text: the link ends inside the markup's text (#6543), which is shown escaped once
+        assert MARKUP.lower() in page_text(page).lower()
+    else:
+        assert html.escape(MARKUP, quote=False).lower() in page.lower()
 
 
 def test_the_label_of_an_item_is_escaped_whatever_type_of_text_it_is():
@@ -752,6 +755,10 @@ def test_an_address_is_escaped_inside_its_link(renderer):
     ("https://example.invalid/a, and a second sentence", "https://example.invalid/a", "https://example.invalid/a"),
     ("https://example.invalid/a; and more", "https://example.invalid/a", "https://example.invalid/a"),
     ("http://example.invalid/b\tafter a tab", "http://example.invalid/b", "http://example.invalid/b"),
+    ("https://example.invalid/a\n", "https://example.invalid/a", "https://example.invalid/a"),
+    ("https://example.invalid/a. A sentence follows", "https://example.invalid/a", "https://example.invalid/a"),
+    ("https://example.invalid/a), and more", "https://example.invalid/a", "https://example.invalid/a"),
+    ("https://example.invalid/a_(b) and more", "https://example.invalid/a_(b)", "https://example.invalid/a_(b)"),
     ("doi:10.1234/x - a record & more", "https://doi.org/10.1234/x", "doi:10.1234/x"),
 ])
 def test_only_the_address_a_value_starts_with_is_linked(renderer, value, target, shown):
@@ -792,8 +799,10 @@ def test_a_list_the_distribution_table_cannot_hold_is_shown_as_a_list(renderer, 
         assert str(item) in page_text(markup)
 
 
-def test_a_list_of_group_counts_is_still_a_table(renderer):
-    items = ["Train Split: Group one (144), Group two (167). Group three (5)", "Test Split: Group one (40), Group two (40)"]
+@pytest.mark.parametrize("extra", [[], [None], ["  "], [""]])
+def test_a_list_of_group_counts_is_still_a_table(renderer, extra):
+    items = ["Train Split: Group one (144), Group two (167). Group three (5)",
+             "Test Split: Group one (40),\xa0Group two (40)"] + extra
     markup = renderer.format_value(items)
     assert '<table class="data-table">' in markup
     assert "<td>Group one: 144, Group two: 167</td><td>Group three: 5</td>" in markup

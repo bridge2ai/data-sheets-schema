@@ -3,11 +3,11 @@
 
 Purpose: the page renderer links a string whole when it starts with http://, https:// or doi:.
   This lists every such string value that also holds white space, in the committed records
-  the issue counted (every full, core and curated record under data/d4d_concatenated), with
-  the text that follows the first white space, so the fix can be chosen and checked.
+  the issue counted (every full, core and curated record under data/d4d_concatenated), so the
+  fix can be chosen and checked.
 Inputs: repository root (cwd); optional record globs.
-Outputs: JSON on stdout: counts of values and records, a tally of what the first token after
-  the address ends with, and every value with its record path and key path.
+Outputs: JSON on stdout: counts of values and records, a tally of the last character of the
+  address (the value's first token), and every value with its record path and key path.
 Serves: issue 6543 (follow-up to the review of pull request 6531).
 """
 import glob

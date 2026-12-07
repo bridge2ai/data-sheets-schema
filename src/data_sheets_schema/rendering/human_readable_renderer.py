@@ -380,7 +380,7 @@ class HumanReadableRenderer:
             groups = []
             # Find all patterns like "Hispanic (144)"
             import re
-            pattern = r'(\w+(?:\s+\w+)*)\s*\((\d+)\)'
+            pattern = self._DISTRIBUTION_GROUP  # one pattern for the table and its check (#6543)
             matches = re.findall(pattern, section)
             
             if matches:
@@ -1088,13 +1088,16 @@ class HumanReadableRenderer:
         """The address a linked value starts with, and the text after it (#6543).
 
         A value without white space is an address as a whole, as before. Otherwise the
-        address ends at the first white space, and a comma or semicolon that ends it is
-        text. A value that starts with nothing but a scheme or "doi:" has no address.
+        address ends at the first white space; a comma, semicolon or full stop that ends
+        it, and a closing parenthesis it does not open, are text. A value that starts with
+        nothing but a scheme or "doi:" has no address.
         """
         parts = s.split(None, 1)
-        if len(parts) == 1:
+        if parts == [s]:
             return s, ''
-        address = parts[0].rstrip(',;')
+        address = parts[0].rstrip(',;.')
+        if address.endswith(')') and '(' not in address:
+            address = address[:-1].rstrip(',;.')
         if address in ('http://', 'https://', 'doi:'):
             return '', s
         return address, s[len(address):]
@@ -1105,14 +1108,17 @@ class HumanReadableRenderer:
         """Whether the distribution table shows all of a list's text (#6543).
 
         The table keeps "group (number)" pairs only, so a list qualifies when every item
-        is text with a colon and the part after its colon holds nothing but such pairs and
-        separators. Any other list is shown as the list it is.
+        that holds text is text with a colon and the part after its colon holds nothing
+        but such pairs, white space and separators. Any other list is shown as the list
+        it is.
         """
         for item in lst:
+            if item is None or (isinstance(item, str) and not item.strip()):
+                continue  # the table skips it and loses nothing
             if not isinstance(item, str) or ':' not in item:
                 return False
             data_part = self._plain(item).split(':', 1)[1]
-            if self._DISTRIBUTION_GROUP.sub('', data_part).strip(' \t\r\n,.;'):
+            if re.sub(r'[\s,.;]', '', self._DISTRIBUTION_GROUP.sub('', data_part)):
                 return False
         return True
 
