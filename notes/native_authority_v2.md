@@ -331,6 +331,13 @@ v1 path (`src/data_sheets_schema/native_execution.py`) still takes its roster
 from a pull-request run, since that roster includes `large-files`, which runs
 only on pull requests, and since Design B that run's `test` check no longer
 covers `native-capacity-01` to `native-capacity-04`.
+The refusal is unconditional. Saved readback (`_saved_authorizations` in
+`src/data_sheets_schema/native_execution_orchestration.py`) calls
+`_authorizations` without `require_current`, so it refuses `pull_request`
+evidence too; both live admission paths (`admit` and the orchestration's
+`authorizations`) pass `require_current=True`. No completed v2 attempt
+admitted on `pull_request` evidence was found on 2026-12-07; code from before
+Design B has no such refusal.
 No event is inferred; every applicable check must
 report completed/success with `head_sha` equal to the exact **source** commit,
 which on push and manual runs is also the tested commit. The routed collector
