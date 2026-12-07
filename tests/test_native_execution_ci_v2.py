@@ -49,10 +49,10 @@ def _active(condition, event, *, report=False, changed_files=2):
                      f"!startsWith(toJSON({count}), '\"') && "
                      f"!contains(toJSON({count}), '.') && !contains(toJSON({count}), 'e'))"):
         return event == 'pull_request' and not (type(changed_files) is int and changed_files > 1)
-    # No job runs this route under always() any more, so a revert is refused here too (#6571).
+    # No job runs under always() (#6571): the old routed always() gate and a bare always() reach the assertion below.
     if condition == "${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}":
         return not report
-    if condition in (None, 'always()'):
+    if condition is None:
         return True
     match = re.fullmatch(r"github\.event_name (==|!=) '([^']+)'", condition)
     assert match is not None, 'review newly introduced workflow job condition: ' + condition
@@ -519,3 +519,10 @@ def test_ci_git_ignores_ambient_configuration_hooks_and_borrowed_repository(loca
     monkeypatch.setattr(registration.authority, 'ROOT', local_ci_git['root'])
     assert registration._ci_repository_url() == REPOSITORY_URL
     assert not marker.exists()
+
+
+@pytest.mark.parametrize('event', EVENTS)
+def test_a_bare_job_level_always_is_refused_as_a_new_condition(event):
+    """No job runs under a bare always() any more; a job that gets one must be reviewed (#6611)."""
+    with pytest.raises(AssertionError, match='review newly introduced workflow job condition'):
+        _active('always()', event)
