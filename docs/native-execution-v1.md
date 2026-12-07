@@ -65,7 +65,12 @@ CLI preparation requires explicit `--composition`, `--system`,
 `--permission-probe`, `--runtime` JSON, `--attempt-id`, `--attempt-directory`,
 `--evidence-directory`, and fresh `--output`. It does not call a native binary.
 
-## Separate single-attempt launch
+## Separate single-attempt launch (retired)
+
+Retired on 2026-12-07 (#6615): `native_execution.launch()` and the `launch`
+command now refuse every call before reading anything. Native attempts launch
+through the v2 front door, `native_generation launch`. The rest of this section
+describes the launch as it worked before it was retired.
 
 `native_execution.launch(registration_raw, review_path=..., ci_path=...,
 launch_word_path=...)` can invoke the selected native binary. It is a separate

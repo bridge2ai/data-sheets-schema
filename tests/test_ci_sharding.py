@@ -463,10 +463,11 @@ def _lane_fixture(root, *, body="assert True", decorator="", fixture="", target=
             text += (decorator if own else "") + f"def {name}({args}):\n    "
             text += (body if own else "assert True") + "\n"
         (root / relative).write_text(text)
-    # These three ordinary cases share the real admission file's layout.
+    # The real admission file's two cases plus one other ordinary case (the real
+    # file's v1 stalled-launch test until #6615 removed it with the v1 launch).
     # The full path is no longer generated from a dedicated lane declaration.
     (root / STALLED_ADMISSION_FILE).write_text(
-        "def test_stalled_launch_verification_refuses_dispatch_releases_and_publishes(): pass\n"
+        "def test_other_ordinary_admission_case(): pass\n"
         f"def {FAST_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n"
         f"def {FULL_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n")
     return path
@@ -1019,7 +1020,7 @@ def test_event_shards_execute_actual_selected_admission_cases_with_xdist(tmp_pat
                   "--junitxml=selected.xml")
     assert result.returncode == 0, result.stdout + result.stderr
     cases = list(ET.parse(tmp_path / "selected.xml").iter("testcase"))
-    expected = ["test_stalled_launch_verification_refuses_dispatch_releases_and_publishes",
+    expected = ["test_other_ordinary_admission_case",
                 FAST_STALLED_ADMISSION.split("::", 1)[1]]
     if event != "pull_request":
         expected.append(FULL_STALLED_ADMISSION.split("::", 1)[1])

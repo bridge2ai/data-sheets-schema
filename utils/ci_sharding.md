@@ -469,8 +469,9 @@ before checking its roster. The `_COMMON_CHECKS` and `_LONG_CHECKS` constants
 are unchanged. Since #6615 (2026-12-07) the push and manual rosters omit
 `native-capacity-01` to `native-capacity-04`: `_COMMON_CHECKS` still names
 them and `required_checks` drops them, and the collection canary moved from
-`native-capacity-02` to `native-capacity-05`. All these edits are confined to
-function bodies, which the specificity scanner's module-shape comparison blanks. The current ownership audits are the dated
+`native-capacity-02` to `native-capacity-05`. The roster edits are confined to
+function bodies, which the specificity scanner's module-shape comparison blanks;
+the canary move is a workflow edit. The current ownership audits are the dated
 `audit_stalled_admission_lanes_6458_20261206.py` and
 `audit_replacement_signal_partition_6454_20261206.py`.
 

@@ -333,7 +333,9 @@ it on 2026-12-07 (#6615): `launch()` and the `launch` command refuse every call
 before reading anything. The four lanes that ran its tests, `native-capacity-01`
 to `native-capacity-04`, are dropped; `_COMMON_CHECKS` still names them and
 `required_checks` leaves them out. v1 preparation and readback remain until a
-follow-up retires them.
+follow-up retires them (#6618). Saved v2 readback compares the consumed checks
+with the current roster, so a v2 attempt whose push or manual evidence names
+those four lanes is refused on readback, as `pull_request` evidence is (#6625).
 The refusal is unconditional. Saved readback (`_saved_authorizations` in
 `src/data_sheets_schema/native_execution_orchestration.py`) calls
 `_authorizations` without `require_current`, so it refuses `pull_request`
