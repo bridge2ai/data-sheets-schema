@@ -1087,16 +1087,17 @@ class HumanReadableRenderer:
     def _leading_address(s):
         """The address a linked value starts with, and the text after it (#6543).
 
-        A value without white space is an address as a whole, as before. Otherwise the
-        address ends at the first white space; a comma, semicolon or full stop that ends
-        it, and a closing parenthesis it does not open, are text. A value that starts with
-        nothing but a scheme or "doi:" has no address.
+        A value without white space is an address as a whole, as before, whatever it ends
+        with. In a value with white space the address ends at the first white space; a
+        comma, semicolon or full stop that ends it, and each closing parenthesis it does
+        not open, are text; and an address that is nothing but a scheme or "doi:" is no
+        address, so the value is shown as text.
         """
         parts = s.split(None, 1)
         if parts == [s]:
             return s, ''
         address = parts[0].rstrip(',;.')
-        if address.endswith(')') and '(' not in address:
+        while address.endswith(')') and address.count(')') > address.count('('):
             address = address[:-1].rstrip(',;.')
         if address in ('http://', 'https://', 'doi:'):
             return '', s

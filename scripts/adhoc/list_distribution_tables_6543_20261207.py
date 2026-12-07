@@ -4,7 +4,7 @@
 Purpose: _format_distribution_table keeps only "word (number)" pairs, so text its pattern does
   not match is dropped from the page. For every list value in the committed records that the
   renderer classifies as distribution data, this reports whether the table keeps all of the
-  list's text: every item that holds text a string with a colon, and the part after the colon
+  list's text: every item that holds text is a string with a colon, and the part after the colon
   made of "group (number)" pairs, white space and separators only. This mirrors the renderer's
   _distribution_keeps_all_text so that it can also run against main, which has no such check.
 Inputs: repository root (cwd); optional record globs. Imports the renderer from ./src.

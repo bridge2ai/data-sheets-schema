@@ -705,7 +705,7 @@ def test_record_text_is_escaped_wherever_the_page_shows_it(renderer, record):
     tags, attributes = names_on(page)
     assert "img" not in tags and not [name for name in attributes if name.startswith("on")]
     assert MARKUP.lower() not in page.lower()
-    if any(isinstance(value, str) and str.startswith(value, ("https://", "doi:")) for value in record.values()):
+    if any(isinstance(value, str) and re.match(r"(https?://|doi:)\S*\s", value) for value in record.values()):
         # an address followed by text: the link ends inside the markup's text (#6543), which is shown escaped once
         assert MARKUP.lower() in page_text(page).lower()
     else:
@@ -759,6 +759,7 @@ def test_an_address_is_escaped_inside_its_link(renderer):
     ("https://example.invalid/a. A sentence follows", "https://example.invalid/a", "https://example.invalid/a"),
     ("https://example.invalid/a), and more", "https://example.invalid/a", "https://example.invalid/a"),
     ("https://example.invalid/a_(b) and more", "https://example.invalid/a_(b)", "https://example.invalid/a_(b)"),
+    ("https://example.invalid/a_(b)) more", "https://example.invalid/a_(b)", "https://example.invalid/a_(b)"),
     ("doi:10.1234/x - a record & more", "https://doi.org/10.1234/x", "doi:10.1234/x"),
 ])
 def test_only_the_address_a_value_starts_with_is_linked(renderer, value, target, shown):
