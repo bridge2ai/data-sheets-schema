@@ -78,6 +78,8 @@ any later replicate plan need their own ratification.
    passing complete CI: a green push run on main at the launch commit, or a
    `workflow_dispatch` run on the source branch whose tested commit is the
    source commit. `pull_request` runs are not accepted as launch evidence.
+   The v2 route is the only native launch route: the v1 `launch` command is
+   retired (owner decision, 2026-12-07; #6615).
    Outputs: pinned source/dependency identity and saved CI
    evidence, with actual tested commit, workflow event/ref/hashes and each
    `required_checks(event)` result. Do not replace failed/cancelled shards with
