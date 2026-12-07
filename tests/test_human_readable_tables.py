@@ -705,7 +705,11 @@ def test_record_text_is_escaped_wherever_the_page_shows_it(renderer, record):
     tags, attributes = names_on(page)
     assert "img" not in tags and not [name for name in attributes if name.startswith("on")]
     assert MARKUP.lower() not in page.lower()
-    assert html.escape(MARKUP, quote=False).lower() in page.lower()
+    if any(isinstance(value, str) and re.match(r"(https?://|doi:)\S*\s", value) for value in record.values()):
+        # an address followed by text: the link ends inside the markup's text (#6543), which is shown escaped once
+        assert MARKUP.lower() in page_text(page).lower()
+    else:
+        assert html.escape(MARKUP, quote=False).lower() in page.lower()
 
 
 def test_the_label_of_an_item_is_escaped_whatever_type_of_text_it_is():
@@ -733,13 +737,76 @@ def test_a_distribution_table_escapes_whatever_its_parser_finds(renderer, monkey
 
 
 def test_an_address_is_escaped_inside_its_link(renderer):
-    record = {"note": QUOTED_ADDRESS, "doi": 'doi:10.1234/x" onmouseover="alert(1)', "page": Markup(QUOTED_ADDRESS),
-              "other": Sticky(QUOTED_ADDRESS)}
+    unspaced = QUOTED_ADDRESS.replace(" ", "")
+    record = {"note": unspaced, "doi": 'doi:10.1234/x"onmouseover="alert(1)', "page": Markup(unspaced),
+              "other": Sticky(unspaced), "spaced": QUOTED_ADDRESS, "spaced_doi": 'doi:10.1234/y" onmouseover="alert(1)'}
     page = renderer.render_to_html(record, "Example dataset")
     assert not [name for name in names_on(page)[1] if name.startswith("on")]
-    assert 'href="https://example.invalid/&quot; onmouseover=&quot;alert(1)"' in page
-    assert 'href="https://doi.org/10.1234/x&quot; onmouseover=&quot;alert(1)"' in page
-    assert page.count('href="https://example.invalid/&quot; onmouseover=&quot;alert(1)"') == 3
+    assert 'href="https://doi.org/10.1234/x&quot;onmouseover=&quot;alert(1)"' in page
+    assert page.count('href="https://example.invalid/&quot;onmouseover=&quot;alert(1)"') == 3
+    # with white space, the address before it is the link and the rest is text (#6543)
+    assert ('<a href="https://example.invalid/&quot;" target="_blank">https://example.invalid/"</a>'
+            ' onmouseover="alert(1)') in page
+    assert '<a href="https://doi.org/10.1234/y&quot;" target="_blank">doi:10.1234/y"</a> onmouseover="alert(1)' in page
+
+
+@pytest.mark.parametrize("value, target, shown", [
+    ("https://example.invalid/a - a page about it", "https://example.invalid/a", "https://example.invalid/a"),
+    ("https://example.invalid/a, and a second sentence", "https://example.invalid/a", "https://example.invalid/a"),
+    ("https://example.invalid/a; and more", "https://example.invalid/a", "https://example.invalid/a"),
+    ("http://example.invalid/b\tafter a tab", "http://example.invalid/b", "http://example.invalid/b"),
+    ("https://example.invalid/a\n", "https://example.invalid/a", "https://example.invalid/a"),
+    ("https://example.invalid/a. A sentence follows", "https://example.invalid/a", "https://example.invalid/a"),
+    ("https://example.invalid/a), and more", "https://example.invalid/a", "https://example.invalid/a"),
+    ("https://example.invalid/a_(b) and more", "https://example.invalid/a_(b)", "https://example.invalid/a_(b)"),
+    ("https://example.invalid/a_(b)) more", "https://example.invalid/a_(b)", "https://example.invalid/a_(b)"),
+    ("doi:10.1234/x - a record & more", "https://doi.org/10.1234/x", "doi:10.1234/x"),
+])
+def test_only_the_address_a_value_starts_with_is_linked(renderer, value, target, shown):
+    """A value that continues with text after its address was linked whole, so the link did not work (#6543)."""
+    rest = value[len(shown):]
+    assert renderer._format_string(value) == (f'<a href="{target}" target="_blank">{shown}</a>'
+                                              + html.escape(rest, quote=False))
+    page = renderer.render_to_html({"note": value}, "Example dataset")
+    assert html.unescape(re.sub(r"<[^>]+>", "", page)).count(value) == 1  # the page shows the value as it is
+
+
+@pytest.mark.parametrize("value, target", [
+    ("https://example.invalid/a", "https://example.invalid/a"),
+    ("https://example.invalid/a,", "https://example.invalid/a,"),
+    ("doi:10.1234/x", "https://doi.org/10.1234/x"),
+])
+def test_a_value_without_white_space_is_linked_whole_as_before(renderer, value, target):
+    assert renderer._format_string(value) == f'<a href="{target}" target="_blank">{value}</a>'
+
+
+@pytest.mark.parametrize("value", ["https:// and more", "doi:, see the next entry", "http://; nothing"])
+def test_a_scheme_without_an_address_is_text(renderer, value):
+    assert renderer._format_string(value) == html.escape(value, quote=False)
+
+
+@pytest.mark.parametrize("items", [
+    ["Total: A-b (3), Male (4)"],
+    ["Train Split: Group one (144), Group two (167)", "a note the table cannot hold"],
+    ["Train Split: Group one (144). Group two (167)", "Test Split: Group one (1,234)"],
+    ["Train Split: Group one (144)", 7],
+])
+def test_a_list_the_distribution_table_cannot_hold_is_shown_as_a_list(renderer, items):
+    """The table keeps "group (number)" pairs only, and dropped the rest of the text (#6543)."""
+    assert renderer._is_distribution_data(items)
+    markup = renderer.format_value(items)
+    assert "<table" not in markup
+    for item in items:
+        assert str(item) in page_text(markup)
+
+
+@pytest.mark.parametrize("extra", [[], [None], ["  "], [""]])
+def test_a_list_of_group_counts_is_still_a_table(renderer, extra):
+    items = ["Train Split: Group one (144), Group two (167). Group three (5)",
+             "Test Split: Group one (40),\xa0Group two (40)"] + extra
+    markup = renderer.format_value(items)
+    assert '<table class="data-table">' in markup
+    assert "<td>Group one: 144, Group two: 167</td><td>Group three: 5</td>" in markup
 
 
 def test_text_is_escaped_once_and_plain_text_is_as_it_was(renderer):

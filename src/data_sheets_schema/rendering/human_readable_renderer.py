@@ -329,7 +329,7 @@ class HumanReadableRenderer:
                     demographics = self._parse_demographic_data(data_part)
                     rows.append([split_type] + demographics)
         
-        if not rows:
+        if not rows or not self._distribution_keeps_all_text(lst):  # nothing is dropped (#6543)
             return self._format_list_fallback(lst)
         
         # Determine the number of demographic categories
@@ -380,7 +380,7 @@ class HumanReadableRenderer:
             groups = []
             # Find all patterns like "Hispanic (144)"
             import re
-            pattern = r'(\w+(?:\s+\w+)*)\s*\((\d+)\)'
+            pattern = self._DISTRIBUTION_GROUP  # one pattern for the table and its check (#6543)
             matches = re.findall(pattern, section)
             
             if matches:
@@ -795,13 +795,13 @@ class HumanReadableRenderer:
         if not s or s is None:
             return ""
         s = self._plain(s)  # a built-in string, whatever type of text the caller holds (#6520)
-        # Handle URLs
+        # Handle URLs: only the address a value starts with is linked, and text after it stays text (#6543)
         if s.startswith(('http://', 'https://', 'doi:')):
-            if s.startswith('doi:'):
-                url = f"https://doi.org/{s[4:]}"
-                return f'<a href="{html.escape(url)}" target="_blank">{html.escape(s, quote=False)}</a>'
-            else:
-                return f'<a href="{html.escape(s)}" target="_blank">{html.escape(s, quote=False)}</a>'
+            address, rest = self._leading_address(s)
+            if address:
+                url = f"https://doi.org/{address[4:]}" if address.startswith('doi:') else address
+                return (f'<a href="{html.escape(url)}" target="_blank">{html.escape(address, quote=False)}</a>'
+                        + html.escape(rest, quote=False))
 
         # Always wrap description-type fields with blue-bar styling
         if key and str(key).lower() in self._DESCRIPTION_FIELDS:
@@ -1082,6 +1082,47 @@ class HumanReadableRenderer:
             unverified=unverified,
             timestamp=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         )
+
+    @staticmethod
+    def _leading_address(s):
+        """The address a linked value starts with, and the text after it (#6543).
+
+        A value without white space is an address as a whole, as before, whatever it ends
+        with. In a value with white space the address ends at the first white space; a
+        comma, semicolon or full stop that ends it is text, and so is a closing parenthesis
+        at its end while the address holds more closing than opening parentheses (they are
+        counted, not matched); and an address that is nothing but a scheme or "doi:" is no
+        address, so the value is shown as text.
+        """
+        parts = s.split(None, 1)
+        if parts == [s]:
+            return s, ''
+        address = parts[0].rstrip(',;.')
+        while address.endswith(')') and address.count(')') > address.count('('):
+            address = address[:-1].rstrip(',;.')
+        if address in ('http://', 'https://', 'doi:'):
+            return '', s
+        return address, s[len(address):]
+
+    _DISTRIBUTION_GROUP = re.compile(r'(\w+(?:\s+\w+)*)\s*\((\d+)\)')
+
+    def _distribution_keeps_all_text(self, lst):
+        """Whether the distribution table shows all of a list's text (#6543).
+
+        The table keeps "group (number)" pairs only, so a list qualifies when every item
+        that holds text is text with a colon and the part after its colon holds nothing
+        but such pairs, white space and separators. Any other list is shown as the list
+        it is.
+        """
+        for item in lst:
+            if item is None or (isinstance(item, str) and not item.strip()):
+                continue  # the table skips it and loses nothing
+            if not isinstance(item, str) or ':' not in item:
+                return False
+            data_part = self._plain(item).split(':', 1)[1]
+            if re.sub(r'[\s,.;]', '', self._DISTRIBUTION_GROUP.sub('', data_part)):
+                return False
+        return True
 
 
 def get_default_css_source():
