@@ -285,10 +285,19 @@ def test_successful_ordinary_refresh_reconstructs_measurements_and_preserves_his
     # Lanes added later (for example native-capacity-34..45) are dedicated now;
     # every node the refresh excluded must still be dedicated, and no node that
     # is dedicated now may have been measured as an ordinary case.
+    # Lanes removed later are named: native-capacity-01..04 ran version 1 launch
+    # tests and were dropped with that launch (#6615, 2026-12-07).
+    retired = {
+        'tests/test_native_execution.py::test_actual_closed_consumer_real_helpers_complete[correction]',
+        'tests/test_native_execution.py::test_actual_closed_consumer_real_helpers_complete[no_correction]',
+        'tests/test_native_execution.py::test_cleanup_capture_and_saved_consistency[none]',
+        'tests/test_native_execution.py::test_runtime_observation_capture_and_saved_consistency[False]',
+    }
     dedicated_now = set(DEDICATED_CASE_LANES.values())
     dedicated = set(refresh['dedicated_nodes'])
     assert refresh['dedicated_nodes'] == sorted(dedicated)
-    assert dedicated <= dedicated_now
+    assert retired <= dedicated and not retired & dedicated_now
+    assert dedicated - retired <= dedicated_now
     measured, owners = defaultdict(Decimal), {}
     total, excluded_total = 0, 0
     artifacts = []

@@ -95,12 +95,12 @@ shards. Budget and native transport controls run once in the canary job, with
 the same 45-minute job limit and existing test deadlines, rather than sharing
 the time left after a full suite shard (#4466). Four more jobs each run one required long offline API case, with the same
 45-minute limit (#4517). Three run the SG2 root launches. Main and manual runs
-also execute the native matrix: 68 cases (17 failure, 45 capacity, three
+also execute the native matrix: 64 cases (17 failure, 41 capacity, three
 retention and the three long native public-path cases). Pull requests run no
 native case (Design B, 2026-12-06).
 Ordinary shards run under 90-minute PR and 120-minute main/manual job limits (D75's 45/60 minutes, raised to 60/80 by D159 and to 90/120 for issue 6289).
 There are 22 Python jobs on full-profile PRs (12 + 4 + 3 + 3)
-and 86 on main/manual runs (8 + 4 + 3 + 3 + 68),
+and 82 on main/manual runs (8 + 4 + 3 + 3 + 64),
 plus the aggregate `test` job. The aggregate
 requires every applicable job to succeed; failure, cancellation or an unexpected
 skip in any offline lane also fails it. When the whole run is cancelled, as
@@ -121,7 +121,7 @@ Each shard uses `-n logical --maxprocesses=4 --dist load --maxschedchunk=1`: up 
 workers on the standard public Linux runner, rather than the two physical
 cores selected by `-n auto`. The subprocess coverage proof uses two workers with this scheduling policy and
 both partition sizes. Every applicable collected occurrence remains included:
-PRs omit the full stalled-admission test and all 68 native cases; the signal
+PRs omit the full stalled-admission test and all 64 native cases; the signal
 module has its own isolated step on every event.
 
 Within a shard, files with the largest estimated time per collected case run
@@ -224,7 +224,7 @@ shards, and the unchanged native required-check roster. The existing three
 still requires that matrix to succeed on main/manual and to be skipped on PR,
 retaining repair 1's issue 6462 fix. Since Design B (2026-12-06) its dated copy
 `scripts/adhoc/audit_stalled_admission_lanes_6458_20261206.py` checks the
-current ownership, with all 68 native cases in that matrix; the 20261129 audit
+current ownership, with every native case in that matrix (64 since #6615); the 20261129 audit
 is kept as the historical record.
 
 Timings are scheduling hints. They cannot select or omit tests. Newly collected
@@ -345,7 +345,7 @@ new tests; coverage never depends on a timing entry.
 
 The workflow opts into `--ci-lane=ordinary` for the existing shards and a
 dedicated lane for each long offline API, SG2 and native case. One worker,
-`native-capacity-02`, measures collection from the modules that own every
+`native-capacity-05`, measures collection from the modules that own every
 dedicated case and file lane, including the signal tests
 (`--ci-collect-dedicated-modules`, PR 6609). Since Design B (2026-12-06) that
 lane runs only on push and manual runs, so its push and manual evidence now
@@ -400,6 +400,9 @@ public retention cases from cancelled shard 6 to `native-retention-stable`,
 `native-retention-changing` and `native-retention-final-floor`. That shard has no
 completed JUnit, so those three are not counted as measured cases. Its public
 retention path was the reported timeout tail after module isolation made it run.
+Lanes `native-capacity-01` to `native-capacity-04` ran version 1 launch tests in
+`tests/test_native_execution.py`; they were dropped when the owner retired that
+launch on 2026-12-07 (#6615), and the other lane names were kept.
 
 The remaining 67 measured slow cases stay ordinary: native scanner fixtures
 have no runtime freshness window; the non-native cases' owning shards completed
@@ -440,15 +443,15 @@ unchanged. Validate actual subsequent CI before claiming a speedup or completion
 
 ## Native cases on main and manual runs only (Design B, 2026-12-06)
 
-Pull requests no longer run the 65 native failure, capacity and retention
+Pull requests no longer run the native failure, capacity and retention
 cases. The `native-public-completion` job is gone; its lanes, in their previous
 order, now open the `native-public-long` matrix, followed by the three long
 public-path cases. That job keeps its `github.event_name != 'pull_request'`
-condition, so all 68 native cases run on push to main and on manual
+condition, so all native cases (64 since #6615) run on push to main and on manual
 (`workflow_dispatch`) runs only. Its timeout depends on the case: 240 minutes
 for the three `native-public-*` cases and 60 minutes for the others. On a
 full-profile PR the native matrix appears as one skipped job, and the run has 22
-Python jobs besides the classifier and `test`. The aggregate's `LONG_NATIVE_RESULT` covers all 68 cases:
+Python jobs besides the classifier and `test`. The aggregate's `LONG_NATIVE_RESULT` covers all of them:
 skipped on PRs, success on main and manual runs.
 
 A native regression in a PR is caught by the push run after merge. For native
@@ -457,15 +460,18 @@ which runs the full main/manual roster.
 
 Native launch CI evidence must come from a push run on main or a
 `workflow_dispatch` run on a branch whose tested commit is the source commit.
-On those runs the `native-capacity-02` result comes from the
+On those runs the `native-capacity-05` result comes from the
 restricted collection described under
 [Required long API, SG2 and native cases](#required-long-api-sg2-and-native-cases).
 `required_checks('pull_request')` omits every native case name, so it still
 matches what a PR run produces, and admission refuses `pull_request` evidence
-before checking its roster. The push and manual
-rosters, and the `_COMMON_CHECKS` and `_LONG_CHECKS` constants, are unchanged.
-Both edits are confined to function bodies, which the specificity scanner's
-module-shape comparison blanks. The current ownership audits are the dated
+before checking its roster. The `_COMMON_CHECKS` and `_LONG_CHECKS` constants
+are unchanged. Since #6615 (2026-12-07) the push and manual rosters omit
+`native-capacity-01` to `native-capacity-04`: `_COMMON_CHECKS` still names
+them and `required_checks` drops them, and the collection canary moved from
+`native-capacity-02` to `native-capacity-05`. The roster edits are confined to
+function bodies, which the specificity scanner's module-shape comparison blanks;
+the canary move is a workflow edit. The current ownership audits are the dated
 `audit_stalled_admission_lanes_6458_20261206.py` and
 `audit_replacement_signal_partition_6454_20261206.py`.
 

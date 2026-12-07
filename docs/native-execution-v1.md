@@ -65,7 +65,12 @@ CLI preparation requires explicit `--composition`, `--system`,
 `--permission-probe`, `--runtime` JSON, `--attempt-id`, `--attempt-directory`,
 `--evidence-directory`, and fresh `--output`. It does not call a native binary.
 
-## Separate single-attempt launch
+## Separate single-attempt launch (retired)
+
+Retired on 2026-12-07 (#6615): `native_execution.launch()` and the `launch`
+command now refuse every call before reading anything. Native attempts launch
+through the v2 front door, `native_generation launch`. The rest of this section
+describes the launch as it worked before it was retired.
 
 `native_execution.launch(registration_raw, review_path=..., ci_path=...,
 launch_word_path=...)` can invoke the selected native binary. It is a separate
@@ -99,6 +104,10 @@ accounting. Actual terminal identity, usage counters, primary/auxiliary models,
 limits, effort, cost estimate and shutdown are checked independently.
 
 ## Captured validation and publication
+
+Since the launch was retired (#6615), only `read-final` remains of this flow.
+The capture described below ran inside the retired launch, and no remaining
+test runs the fake CLI; a completed-attempt readback is untested (#6623).
 
 After shutdown one captured raw-byte/metadata basis feeds saved attribution,
 phase/control chronology, schema, pair, receipts, final evidence and source-read
