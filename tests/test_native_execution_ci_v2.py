@@ -52,7 +52,7 @@ def _active(condition, event, *, report=False, changed_files=2):
     # No job runs this route under always() any more, so a revert is refused here too (#6571).
     if condition == "${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}":
         return not report
-    if condition in (None, 'always()'):
+    if condition is None:
         return True
     match = re.fullmatch(r"github\.event_name (==|!=) '([^']+)'", condition)
     assert match is not None, 'review newly introduced workflow job condition: ' + condition
