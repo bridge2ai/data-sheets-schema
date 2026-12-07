@@ -1,7 +1,7 @@
 """Check the full-route ownership audits on the workflow and unsafe mutations (#6596).
 
 Since Design B (2026-12-06) these are the dated 20261206 audit copies, which own
-all 68 native lanes in the main/manual-only native-public-long matrix; the
+all native lanes (64 since #6615) in the main/manual-only native-public-long matrix; the
 20261129 audits stay unchanged as historical records.
 """
 
