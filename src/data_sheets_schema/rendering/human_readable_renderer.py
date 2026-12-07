@@ -1089,8 +1089,9 @@ class HumanReadableRenderer:
 
         A value without white space is an address as a whole, as before, whatever it ends
         with. In a value with white space the address ends at the first white space; a
-        comma, semicolon or full stop that ends it, and each closing parenthesis it does
-        not open, are text; and an address that is nothing but a scheme or "doi:" is no
+        comma, semicolon or full stop that ends it is text, and so is a closing parenthesis
+        at its end while the address holds more closing than opening parentheses (they are
+        counted, not matched); and an address that is nothing but a scheme or "doi:" is no
         address, so the value is shown as text.
         """
         parts = s.split(None, 1)
