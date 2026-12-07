@@ -105,6 +105,10 @@ limits, effort, cost estimate and shutdown are checked independently.
 
 ## Captured validation and publication
 
+Since the launch was retired (#6615), only `read-final` remains of this flow.
+The capture described below ran inside the retired launch, and no remaining
+test runs the fake CLI; a completed-attempt readback is untested (#6623).
+
 After shutdown one captured raw-byte/metadata basis feeds saved attribution,
 phase/control chronology, schema, pair, receipts, final evidence and source-read
 observation checks. The receipt gate is the existing strict implementation,

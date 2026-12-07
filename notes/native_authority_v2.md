@@ -333,16 +333,16 @@ it on 2026-12-07 (#6615): `launch()` and the `launch` command refuse every call
 before reading anything. The four lanes that ran its tests, `native-capacity-01`
 to `native-capacity-04`, are dropped; `_COMMON_CHECKS` still names them and
 `required_checks` leaves them out. v1 preparation and readback remain until a
-follow-up retires them (#6618). Saved v2 readback compares the consumed checks
-with the current roster, so a v2 attempt whose push or manual evidence names
-those four lanes is refused on readback, as `pull_request` evidence is (#6625).
-The refusal is unconditional. Saved readback (`_saved_authorizations` in
+follow-up retires them (#6618).
+The `pull_request` refusal is unconditional. Saved readback (`_saved_authorizations` in
 `src/data_sheets_schema/native_execution_orchestration.py`) calls
 `_authorizations` without `require_current`, so it refuses `pull_request`
 evidence too; both live admission paths (`admit` and the orchestration's
 `authorizations`) pass `require_current=True`. No completed v2 attempt
 admitted on `pull_request` evidence was found on 2026-12-07; code from before
-Design B has no such refusal.
+Design B has no such refusal. Saved v2 readback also compares the consumed
+checks with the current roster, so a v2 attempt whose push or manual evidence
+names the four dropped lanes is refused on readback too (#6625).
 No event is inferred; every applicable check must
 report completed/success with `head_sha` equal to the exact **source** commit,
 which on push and manual runs is also the tested commit. The routed collector
