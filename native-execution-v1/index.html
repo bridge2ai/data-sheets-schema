@@ -323,8 +323,8 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#separate-single-attempt-launch" class="md-nav__link">
-    Separate single-attempt launch
+  <a href="#separate-single-attempt-launch-retired" class="md-nav__link">
+    Separate single-attempt launch (retired)
   </a>
   
 </li>
@@ -416,7 +416,11 @@ not cryptographic authenticity; an independent reviewer must assess its origin.<
 <p>CLI preparation requires explicit <code>--composition</code>, <code>--system</code>,
 <code>--permission-probe</code>, <code>--runtime</code> JSON, <code>--attempt-id</code>, <code>--attempt-directory</code>,
 <code>--evidence-directory</code>, and fresh <code>--output</code>. It does not call a native binary.</p>
-<h2 id="separate-single-attempt-launch">Separate single-attempt launch</h2>
+<h2 id="separate-single-attempt-launch-retired">Separate single-attempt launch (retired)</h2>
+<p>Retired on 2026-12-07 (#6615): <code>native_execution.launch()</code> and the <code>launch</code>
+command now refuse every call before reading anything. Native attempts launch
+through the v2 front door, <code>native_generation launch</code>. The rest of this section
+describes the launch as it worked before it was retired.</p>
 <p><code>native_execution.launch(registration_raw, review_path=..., ci_path=...,
 launch_word_path=...)</code> can invoke the selected native binary. It is a separate
 explicit action, never a consequence of preparing a file. Every external
@@ -446,6 +450,9 @@ This consumer does not reuse the neutral supervisor's fixed recipe or synthetic
 accounting. Actual terminal identity, usage counters, primary/auxiliary models,
 limits, effort, cost estimate and shutdown are checked independently.</p>
 <h2 id="captured-validation-and-publication">Captured validation and publication</h2>
+<p>Since the launch was retired (#6615), only <code>read-final</code> remains of this flow.
+The capture described below ran inside the retired launch, and no remaining
+test runs the fake CLI; a completed-attempt readback is untested (#6623).</p>
 <p>After shutdown one captured raw-byte/metadata basis feeds saved attribution,
 phase/control chronology, schema, pair, receipts, final evidence and source-read
 observation checks. The receipt gate is the existing strict implementation,
