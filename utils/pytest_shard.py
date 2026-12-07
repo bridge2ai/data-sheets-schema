@@ -9,7 +9,7 @@ Explicit ``--ci-event=pull_request`` omits the full stalled-admission test
 from all returned lanes. Push/manual events retain it in ordinary shard 1,
 reserved for its physical admission file; its fast companion runs on all
 events. Without an explicit event, no admission test is omitted. Workflow job
-conditions separately schedule the three long native case lanes on main/manual.
+conditions separately schedule all 68 native case lanes on main/manual only.
 """
 
 import hashlib

@@ -2,6 +2,10 @@
 
 These are offline declaration-parser tests, not evidence that CI or an actual
 execution passed. The workflow oracle is independent of production constants.
+Since Design B (2026-12-06) pull-request runs omit the native cases, so
+admission refuses pull_request evidence before any roster, commit or workflow
+check; those checks are exercised on push and workflow_dispatch evidence, and
+the PR-only helpers the CI evidence packer still calls are tested directly.
 """
 from copy import deepcopy
 import itertools
@@ -23,6 +27,10 @@ from tests.test_native_execution_registration_v2 import (
 
 ROOT = Path(__file__).resolve().parents[1]
 EVENTS = ('pull_request', 'push', 'workflow_dispatch')
+NON_PR_EVENTS = ('push', 'workflow_dispatch')
+PR_REFUSAL = re.escape('v2 CI evidence must come from a push or workflow_dispatch run; '
+                       'pull_request runs omit the native cases')
+NATIVE_PREFIX = 'Python 3.12 / native case '
 WORKFLOW = '.github/workflows/main.yaml'
 LARGE_WORKFLOW = '.github/workflows/large-files.yaml'
 WORKFLOWS = (WORKFLOW, LARGE_WORKFLOW)
@@ -192,10 +200,48 @@ def test_report_profile_cannot_authorize_a_native_launch(ci_evidence):
     records = _event_records(original, 'pull_request', local)
     reports = set(_checks_from_workflows('pull_request', report=True, changed_files=1))
     assert reports == {'Classify pull request', 'large-files'}
+    # The report profile also falls short of the PR roster, although admission
+    # now refuses pull_request evidence whatever its roster.
+    assert reports != set(registration.required_checks('pull_request'))
     records['ci']['checks'] = {k: v for k, v in records['ci']['checks'].items() if k in reports}
     _write(records, paths)
-    with pytest.raises(ValueError, match='CI check roster differs'):
+    with pytest.raises(ValueError, match=PR_REFUSAL):
         registration._authorizations(raw, value, **_authorization_kwargs(paths))
+
+
+def test_pull_request_roster_omits_every_native_case_while_main_and_manual_keep_all():
+    from utils.pytest_shard import NATIVE_CASE_LANES
+    native = {NATIVE_PREFIX + lane for lane in NATIVE_CASE_LANES}
+    assert len(native) == 68
+    pull = registration.required_checks('pull_request')
+    assert not native.intersection(pull)
+    assert not any(name.startswith(NATIVE_PREFIX) for name in pull)
+    for event in NON_PR_EVENTS:
+        roster = registration.required_checks(event)
+        assert native.issubset(roster)
+        assert sum(name.startswith(NATIVE_PREFIX) for name in roster) == 68
+    # Beyond the native cases, only schema-examples is main/manual-only.
+    assert set(registration.required_checks('push')) - set(pull) == native | {'schema-examples (3.12)'}
+
+
+@pytest.mark.parametrize('variant', ['complete_pr_inventory', 'push_inventory_labelled_pr',
+                                     'pr_inventory_with_native_cases'])
+def test_pull_request_evidence_is_refused_before_roster_commit_and_workflow_checks(ci_evidence, variant):
+    raw, value, original, paths, local = ci_evidence
+    if variant == 'push_inventory_labelled_pr':
+        records = _event_records(original, 'push', local)
+        records['ci']['workflow_event'] = 'pull_request'
+    else:
+        records = _event_records(original, 'pull_request', local)
+        if variant == 'pr_inventory_with_native_cases':
+            row = next(iter(records['ci']['checks'].values()))
+            records['ci']['checks'].update({name: deepcopy(row) for name in _checks_from_workflows('push')
+                                            if name.startswith(NATIVE_PREFIX)})
+    _write(records, paths)
+    before = {key: path.read_bytes() for key, path in paths.items()}
+    with pytest.raises(ValueError, match=PR_REFUSAL):
+        registration._authorizations(raw, value, **_authorization_kwargs(paths))
+    assert {key: path.read_bytes() for key, path in paths.items()} == before
 
 
 @pytest.mark.parametrize('event', [None, True, False, 1, 2, [], {}, '', 'schedule',
@@ -205,7 +251,7 @@ def test_unknown_or_nonstring_event_has_no_default_roster(event):
         registration.required_checks(event)
 
 
-@pytest.mark.parametrize('event', EVENTS)
+@pytest.mark.parametrize('event', NON_PR_EVENTS)
 def test_complete_current_event_inventory_is_accepted_without_writes(ci_evidence, event):
     raw, value, records, paths, local = ci_evidence
     records = _event_records(records, event, local)
@@ -216,7 +262,7 @@ def test_complete_current_event_inventory_is_accepted_without_writes(ci_evidence
     assert {key: path.read_bytes() for key, path in paths.items()} == before
 
 
-@pytest.mark.parametrize('event', EVENTS)
+@pytest.mark.parametrize('event', NON_PR_EVENTS)
 def test_each_actual_required_check_is_required_even_with_passing_aggregate(ci_evidence, event):
     raw, value, original, paths, local = ci_evidence
     for missing in _checks_from_workflows(event):
@@ -229,7 +275,7 @@ def test_each_actual_required_check_is_required_even_with_passing_aggregate(ci_e
         assert {key: path.read_bytes() for key, path in paths.items()} == before
 
 
-@pytest.mark.parametrize('event', EVENTS)
+@pytest.mark.parametrize('event', NON_PR_EVENTS)
 def test_extra_or_other_event_inventory_cannot_impersonate_exact_roster(ci_evidence, event):
     raw, value, original, paths, local = ci_evidence
     records = _event_records(original, event, local)
@@ -237,7 +283,7 @@ def test_extra_or_other_event_inventory_cannot_impersonate_exact_roster(ci_evide
     _write(records, paths)
     with pytest.raises(ValueError, match='CI check roster differs'):
         registration._authorizations(raw, value, **_authorization_kwargs(paths))
-    other = 'push' if event == 'pull_request' else 'pull_request'
+    other = 'pull_request'
     records = _event_records(original, other, local)
     records['ci']['workflow_event'] = event
     _write(records, paths)
@@ -245,15 +291,17 @@ def test_extra_or_other_event_inventory_cannot_impersonate_exact_roster(ci_evide
         registration._authorizations(raw, value, **_authorization_kwargs(paths))
 
 
+# Manual evidence is the source-branch launch route; it pins main.yaml only, so
+# the PR companion workflow is an extra entry there (pr_only_large).
 @pytest.mark.parametrize('mutation, refusal', [
     ('digest', 'CI workflow map differs'), ('missing_digest', 'CI evidence fields differ'),
     ('missing_event', 'CI evidence fields differ'), ('boolean_event', 'CI workflow event must'),
     ('unknown_event', 'CI workflow event must'), ('missing_tested', 'CI evidence fields differ'),
-    ('missing_ref', 'CI evidence fields differ'), ('missing_large', 'CI workflow map differs'),
+    ('missing_ref', 'CI evidence fields differ'), ('pr_only_large', 'CI workflow map differs'),
     ('extra_workflow', 'CI workflow map differs'), ('scalar_digest', 'CI workflow map differs')])
 def test_workflow_identity_and_event_cannot_be_omitted_or_substituted(ci_evidence, mutation, refusal):
     raw, value, original, paths, local = ci_evidence
-    records = _event_records(original, 'pull_request', local)
+    records = _event_records(original, 'workflow_dispatch', local)
     if mutation == 'digest':
         records['ci']['workflow_sha256'][WORKFLOW] = '0' * 64
     elif mutation == 'missing_digest':
@@ -268,8 +316,8 @@ def test_workflow_identity_and_event_cannot_be_omitted_or_substituted(ci_evidenc
         del records['ci']['tested_commit']
     elif mutation == 'missing_ref':
         del records['ci']['workflow_ref']
-    elif mutation == 'missing_large':
-        del records['ci']['workflow_sha256'][LARGE_WORKFLOW]
+    elif mutation == 'pr_only_large':
+        records['ci']['workflow_sha256'][LARGE_WORKFLOW] = c.sha((local['root'] / LARGE_WORKFLOW).read_bytes())
     elif mutation == 'extra_workflow':
         records['ci']['workflow_sha256']['unrelated.yaml'] = '0' * 64
     else:
@@ -279,14 +327,37 @@ def test_workflow_identity_and_event_cannot_be_omitted_or_substituted(ci_evidenc
         registration._authorizations(raw, value, **_authorization_kwargs(paths))
 
 
+@pytest.mark.parametrize('event', NON_PR_EVENTS)
+def test_current_workflow_digest_cannot_hide_different_source_bytes(ci_evidence, event):
+    raw, value, original, paths, local = ci_evidence
+    target = local['root'] / WORKFLOW
+    target.write_bytes(target.read_bytes() + b'\n# Uncommitted synthetic workflow change.\n')
+    records = _event_records(original, event, local)
+    _write(records, paths)
+    with pytest.raises(ValueError, match='CI workflow differs from its exact source commit'):
+        registration._authorizations(raw, value, **_authorization_kwargs(paths))
+
+
+def test_workflow_map_helper_still_pins_both_pr_workflows_for_the_packer(ci_evidence):
+    _, _, _, _, local = ci_evidence
+    source, merge = local['source'], local['merge']
+    assert set(registration._workflow_sha(source, merge, 'pull_request')) == set(WORKFLOWS)
+    for event in NON_PR_EVENTS:
+        assert set(registration._workflow_sha(source, source, event)) == {WORKFLOW}
+
+
+# The CI evidence packer still calls _workflow_sha on PR runs; admission now
+# refuses the same evidence before its workflow map is read.
 @pytest.mark.parametrize('relative', WORKFLOWS)
-def test_current_workflow_digest_cannot_hide_different_source_bytes(ci_evidence, relative):
+def test_pr_workflow_helper_cannot_hide_different_source_bytes(ci_evidence, relative):
     raw, value, original, paths, local = ci_evidence
     target = local['root'] / relative
     target.write_bytes(target.read_bytes() + b'\n# Uncommitted synthetic workflow change.\n')
+    with pytest.raises(ValueError, match='CI workflow differs from its exact source commit'):
+        registration._workflow_sha(local['source'], local['merge'], 'pull_request')
     records = _event_records(original, 'pull_request', local)
     _write(records, paths)
-    with pytest.raises(ValueError, match='CI workflow differs from its exact source commit'):
+    with pytest.raises(ValueError, match=PR_REFUSAL):
         registration._authorizations(raw, value, **_authorization_kwargs(paths))
 
 
@@ -301,12 +372,18 @@ def test_pr_workflow_map_cannot_hide_different_tested_merge_bytes(ci_evidence, r
     merge = local['git']('commit-tree', tree, '-p', local['base'], '-p', local['source'],
                          '-m', 'Synthetic changed workflow merge')
     target.write_bytes(current)
+    with pytest.raises(ValueError, match='CI tested workflow differs from reviewed source workflow'):
+        registration._workflow_sha(local['source'], merge, 'pull_request')
     records = _event_records(original, 'pull_request', {**local, 'merge': merge})
     _write(records, paths)
-    with pytest.raises(ValueError, match='CI tested workflow differs from reviewed source workflow'):
+    with pytest.raises(ValueError, match=PR_REFUSAL):
         registration._authorizations(raw, value, **_authorization_kwargs(paths))
 
 
+# The packer still binds a PR run's tested merge with _ci_tested_commit, so
+# that helper keeps its refusals; admission refuses the evidence first. The
+# row source check (merge_in_rows) is reachable only through admission, so
+# test_non_pr_ci_binds_source_and_supported_ref covers it on manual evidence.
 @pytest.mark.parametrize('mutation, refusal', [
     ('source_only', 'tested commit must merge the exact source as second parent'),
     ('reversed_parents', 'tested commit must merge the exact source as second parent'),
@@ -314,7 +391,7 @@ def test_pr_workflow_map_cannot_hide_different_tested_merge_bytes(ci_evidence, r
     ('head_ref', 'requires the tested pull-request merge ref'),
     ('unknown_commit', 'local CI Git object or configuration is unavailable'),
     ('short_commit', 'CI tested commit must be an exact local Git commit identity'),
-    ('merge_in_rows', 'CI check source differs from source commit')])
+    ('merge_in_rows', None)])
 def test_pr_ci_binds_tested_merge_and_exact_source_parent(ci_evidence, mutation, refusal):
     raw, value, original, paths, local = ci_evidence
     records = _event_records(original, 'pull_request', local)
@@ -337,8 +414,12 @@ def test_pr_ci_binds_tested_merge_and_exact_source_parent(ci_evidence, mutation,
     else:
         for row in ci['checks'].values():
             row['head_sha'] = local['merge']
+    if refusal is not None:
+        with pytest.raises(ValueError, match=refusal):
+            registration._ci_tested_commit(local['source'], ci['tested_commit'], 'pull_request',
+                                           ci['workflow_ref'])
     _write(records, paths)
-    with pytest.raises(ValueError, match=refusal):
+    with pytest.raises(ValueError, match=PR_REFUSAL):
         registration._authorizations(raw, value, **_authorization_kwargs(paths))
 
 
@@ -346,7 +427,9 @@ def test_pr_ci_binds_tested_merge_and_exact_source_parent(ci_evidence, mutation,
     ('push', 'branch', 'push CI requires refs/heads/main'),
     ('push', 'commit', 'non-PR CI tested commit differs from source commit'),
     ('workflow_dispatch', 'commit', 'non-PR CI tested commit differs from source commit'),
-    ('workflow_dispatch', 'tag', 'manual CI requires an explicit branch ref')])
+    ('workflow_dispatch', 'tag', 'manual CI requires an explicit branch ref'),
+    ('push', 'rows', 'CI check source differs from source commit'),
+    ('workflow_dispatch', 'rows', 'CI check source differs from source commit')])
 def test_non_pr_ci_binds_source_and_supported_ref(ci_evidence, event, mutation, refusal):
     raw, value, original, paths, local = ci_evidence
     records = _event_records(original, event, local)
@@ -354,6 +437,9 @@ def test_non_pr_ci_binds_source_and_supported_ref(ci_evidence, event, mutation, 
         records['ci']['workflow_ref'] = 'refs/heads/other'
     elif mutation == 'commit':
         records['ci']['tested_commit'] = local['base']
+    elif mutation == 'rows':
+        for row in records['ci']['checks'].values():
+            row['head_sha'] = local['base']
     else:
         records['ci']['workflow_ref'] = 'refs/tags/main'
     _write(records, paths)
