@@ -212,14 +212,16 @@ def test_report_profile_cannot_authorize_a_native_launch(ci_evidence):
 def test_pull_request_roster_omits_every_native_case_while_main_and_manual_keep_all():
     from utils.pytest_shard import NATIVE_CASE_LANES
     native = {NATIVE_PREFIX + lane for lane in NATIVE_CASE_LANES}
-    assert len(native) == 68
+    # 68 under Design B; #6615 dropped native-capacity-01 to -04 with the v1 launch.
+    assert len(native) == 64
     pull = registration.required_checks('pull_request')
     assert not native.intersection(pull)
     assert not any(name.startswith(NATIVE_PREFIX) for name in pull)
     for event in NON_PR_EVENTS:
         roster = registration.required_checks(event)
         assert native.issubset(roster)
-        assert sum(name.startswith(NATIVE_PREFIX) for name in roster) == 68
+        assert sum(name.startswith(NATIVE_PREFIX) for name in roster) == 64
+        assert not any(name.startswith(NATIVE_PREFIX + 'native-capacity-0' + n) for n in '1234' for name in roster)
     # Beyond the native cases, only schema-examples is main/manual-only.
     assert set(registration.required_checks('push')) - set(pull) == native | {'schema-examples (3.12)'}
 

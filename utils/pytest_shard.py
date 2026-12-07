@@ -9,7 +9,7 @@ Explicit ``--ci-event=pull_request`` omits the full stalled-admission test
 from all returned lanes. Push/manual events retain it in ordinary shard 1,
 reserved for its physical admission file; its fast companion runs on all
 events. Without an explicit event, no admission test is omitted. Workflow job
-conditions separately schedule all 68 native case lanes on main/manual only.
+conditions separately schedule all 64 native case lanes on main/manual only.
 """
 
 import hashlib
@@ -83,12 +83,9 @@ NATIVE_FAILURE_CASE_LANES = {
     'native-failure-17': 'tests/test_native_shared_execution_failure.py::test_saved_readback_revalidates_consumed_v2_approvals[ci-full v2 required CI]',
 }
 # Run 43536007079: measured native cases over 120 s, plus the three
-# public retention cases in cancelled shard 6 (no completed JUnit).
+# public retention cases in cancelled shard 6 (no completed JUnit). Lanes 01 to 04
+# ran v1-launch tests and were dropped when the v1 launch was retired (#6615).
 NATIVE_CAPACITY_CASE_LANES = {
-    'native-capacity-01': 'tests/test_native_execution.py::test_actual_closed_consumer_real_helpers_complete[correction]',
-    'native-capacity-02': 'tests/test_native_execution.py::test_actual_closed_consumer_real_helpers_complete[no_correction]',
-    'native-capacity-03': 'tests/test_native_execution.py::test_cleanup_capture_and_saved_consistency[none]',
-    'native-capacity-04': 'tests/test_native_execution.py::test_runtime_observation_capture_and_saved_consistency[False]',
     'native-capacity-05': 'tests/test_native_failure_publication.py::test_public_declared_runtime_failure_publishes_exact_readback[None]',
     'native-capacity-06': 'tests/test_native_failure_publication.py::test_public_declared_runtime_failure_publishes_exact_readback[end]',
     'native-capacity-07': 'tests/test_native_failure_publication.py::test_public_declared_runtime_failure_publishes_exact_readback[start]',
