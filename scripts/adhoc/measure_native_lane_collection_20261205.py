@@ -26,7 +26,9 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-LANE = "native-capacity-02"
+# The collection canary lane: native-capacity-02 when this was written; #6615
+# (2026-12-07) dropped that lane with the v1 launch and moved the canary to -05.
+LANE = "native-capacity-05"
 
 
 def checkout_identity(root):

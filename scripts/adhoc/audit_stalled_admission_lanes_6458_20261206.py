@@ -6,8 +6,8 @@ historical record. What changed and why: Design B (2026-12-06) deleted the
 native-public-completion job and folded its 65 lanes into the main/manual-only
 native-public-long matrix, so pull-request runs no longer run any native case.
 CASE_JOBS loses native-public-completion, WORKER_RESULTS loses NATIVE_RESULT,
-the long matrix must hold all 68 native lanes (the 65 former PR cases in order,
-then the three long cases) under a matrix-dependent 240/60-minute timeout, and
+the long matrix must hold every native lane (68 then, 64 after #6615; the former
+PR cases in order, then the three long cases) under a matrix-dependent 240/60-minute timeout, and
 PR coverage omits every native node. The registration module's
 required_checks and _authorizations bodies changed on purpose, so audit() no
 longer compares the whole file's bytes with origin/main. It compares the whole
@@ -65,7 +65,7 @@ MAIN_RESULTS = {"BUILD_RESULT": "schema-examples", "LONG_NATIVE_RESULT": "native
 
 
 def native_lanes(dedicated):
-    """The 65 former PR native lanes in their order, then the three long ones."""
+    """The former PR native lanes in their order (61 since #6615), then the three long ones."""
     short = [lane for lane in dedicated if lane.startswith("native-") and lane not in LONG_LANES]
     return [*short, *LONG_LANES]
 

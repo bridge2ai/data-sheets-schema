@@ -124,8 +124,12 @@ def required_checks(event):
         raise ValueError('CI workflow event must be pull_request, push or workflow_dispatch')
     pull = event == 'pull_request'
     # D147 (2026-11-13): twelve PR shards, eight main/manual; native cases main/manual only.
+    # #6615 (2026-12-07): native-capacity-01 to -04 ran v1-launch tests; the v1 launch is
+    # retired and those jobs are gone. _COMMON_CHECKS still names them; this drops them.
+    retired = {'Python 3.12 / native case native-capacity-0' + n for n in '1234'}
     return (tuple(f'Python 3.12 / shard {n}' for n in range(1, 13 if pull else 9))
-            + tuple(n for n in _COMMON_CHECKS if not (pull and n.startswith('Python 3.12 / native case ')))
+            + tuple(n for n in _COMMON_CHECKS if n not in retired
+                    and not (pull and n.startswith('Python 3.12 / native case ')))
             + (('large-files',) if pull else _LONG_CHECKS + ('schema-examples (3.12)',)))
 
 

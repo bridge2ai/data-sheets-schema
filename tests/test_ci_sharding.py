@@ -25,8 +25,8 @@ from utils.pytest_signal_lane import SIGNAL_FILE, SIGNAL_LANE
 ROOT = Path(__file__).resolve().parents[1]
 LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
 SHORT_NATIVE_LANES = tuple(lane for lane in NATIVE_CASE_LANES if lane not in LONG_NATIVE_LANES)
-# Design B (2026-12-06): one main/manual-only matrix owns all 68 native lanes,
-# the 65 former PR cases in their order followed by the three long cases.
+# Design B (2026-12-06): one main/manual-only matrix owns all native lanes (64
+# since #6615), the former PR cases in their order followed by the three long cases.
 MAIN_NATIVE_LANES = (*SHORT_NATIVE_LANES, *LONG_NATIVE_LANES)
 NATIVE_TIMEOUT = "${{ startsWith(matrix.case, 'native-public-') && 240 || 60 }}"
 FULL_WORKER_IF = "${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}"
@@ -463,10 +463,11 @@ def _lane_fixture(root, *, body="assert True", decorator="", fixture="", target=
             text += (decorator if own else "") + f"def {name}({args}):\n    "
             text += (body if own else "assert True") + "\n"
         (root / relative).write_text(text)
-    # These three ordinary cases share the real admission file's layout.
+    # The real admission file's two cases plus one other ordinary case (the real
+    # file's v1 stalled-launch test until #6615 removed it with the v1 launch).
     # The full path is no longer generated from a dedicated lane declaration.
     (root / STALLED_ADMISSION_FILE).write_text(
-        "def test_stalled_launch_verification_refuses_dispatch_releases_and_publishes(): pass\n"
+        "def test_other_ordinary_admission_case(): pass\n"
         f"def {FAST_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n"
         f"def {FULL_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n")
     return path
@@ -690,18 +691,18 @@ def test_missing_dedicated_target_cannot_disappear_from_any_lane(tmp_path, lane)
 ])
 @pytest.mark.parametrize("lane", ["routing-dispatch", *SG2_CASE_LANES, "native-public-correction",
                                   "native-failure-16",
-                                  "native-capacity-02", "native-capacity-05", "native-retention-changing",
+                                  "native-capacity-05", "native-capacity-06", "native-retention-changing",
                                   *[f"native-capacity-{n}" for n in range(34, 46)]])
 def test_dedicated_case_requires_real_unqualified_pass(tmp_path, body, decorator, fixture, code, lane):
     _lane_fixture(tmp_path, body=body, decorator=decorator, fixture=fixture, target=lane)
-    targets = ["tests", "--ci-collect-dedicated-modules"] if lane == "native-capacity-02" else []
+    targets = ["tests", "--ci-collect-dedicated-modules"] if lane == "native-capacity-05" else []
     result = _run(tmp_path, f"--ci-lane={lane}", *targets)
     assert result.returncode == code, result.stdout + result.stderr
 
 
 def test_dedicated_module_collection_selects_one_real_case_and_keeps_global_guards(tmp_path):
     path = _lane_fixture(tmp_path)
-    lane = "native-capacity-02"
+    lane = "native-capacity-05"
     flags = ["tests", f"--ci-lane={lane}", "--ci-collect-dedicated-modules"]
     (tmp_path / "tests/test_unrelated_import.py").write_text("raise RuntimeError('ordinary import')\n")
     result = _run(tmp_path, *flags, "--junitxml=selected.xml")
@@ -726,7 +727,7 @@ def test_dedicated_module_collection_selects_one_real_case_and_keeps_global_guar
 
 @pytest.mark.parametrize("args,message", [
     (["tests", "--ci-lane=ordinary", "--ci-shard=1/2"], "requires a dedicated case lane"),
-    (["tests/test_native_execution.py", "--ci-lane=native-capacity-02"], "as its only target"),
+    (["tests/test_native_failure_publication.py", "--ci-lane=native-capacity-05"], "as its only target"),
 ])
 def test_dedicated_module_collection_refuses_incompatible_invocations(tmp_path, args, message):
     _lane_fixture(tmp_path)
@@ -796,10 +797,11 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
     assert case["env"] == {"PYTHONPYCACHEPREFIX": "${{ runner.temp }}/d4d-tests-pycache"}
     assert "if" not in case
     command_text = case["run"].replace("\\\n", " ")
-    condition = ("${{ matrix.case == 'native-capacity-02' "
+    condition = ("${{ matrix.case == 'native-capacity-05' "
                  "&& '--ci-collect-dedicated-modules' || '' }}")
     # PR 6609's collection canary is active on push and manual runs, the only
-    # events this matrix runs on, for the single lane native-capacity-02; every
+    # events this matrix runs on, for the single lane native-capacity-05 (moved from
+    # -02, which #6615 dropped with the v1 launch); every
     # other lane collects the whole tests directory (Design B, 2026-12-06).
     canary = job_name == "native-public-long"
     assert command_text.count(condition) == int(canary)
@@ -807,8 +809,8 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
     assert "github.event_name" not in case["run"]
     if canary:
         expression, = re.findall(r"\$\{\{ matrix\.case ==.*?\}\}", command_text)
-        assert [lane for lane in lanes if _lane_collection_option(expression, lane)] == ["native-capacity-02"]
-    lane = "native-capacity-02" if canary else "routing-dispatch"
+        assert [lane for lane in lanes if _lane_collection_option(expression, lane)] == ["native-capacity-05"]
+    lane = "native-capacity-05" if canary else "routing-dispatch"
     canary_options = ["--ci-collect-dedicated-modules"] if canary else []
     command_text = command_text.replace(condition, " ".join(canary_options))
     command = shlex.split(command_text.replace("${{ matrix.case }}", lane).replace("${{ runner.temp }}", "/runner-temp"))
@@ -921,7 +923,7 @@ def test_actual_stalled_admission_nodes_have_exact_event_owners(tmp_path):
         assert sum(shard.count(FULL_STALLED_ADMISSION) for shard in ordinary_shards) == (event != "pull_request")
         if event != "pull_request":
             assert ordinary_shards[0] == admission_nodes
-        # Design B: pull requests run none of the 68 native case lanes.
+        # Design B: pull requests run none of the native case lanes.
         active = [selected for lane, selected in split.items()
                   if lane != "ordinary" and (event != "pull_request" or lane not in NATIVE_CASE_LANES)]
         owned = Counter(node for shard in ordinary_shards for node in shard)
@@ -1018,7 +1020,7 @@ def test_event_shards_execute_actual_selected_admission_cases_with_xdist(tmp_pat
                   "--junitxml=selected.xml")
     assert result.returncode == 0, result.stdout + result.stderr
     cases = list(ET.parse(tmp_path / "selected.xml").iter("testcase"))
-    expected = ["test_stalled_launch_verification_refuses_dispatch_releases_and_publishes",
+    expected = ["test_other_ordinary_admission_case",
                 FAST_STALLED_ADMISSION.split("::", 1)[1]]
     if event != "pull_request":
         expected.append(FULL_STALLED_ADMISSION.split("::", 1)[1])
@@ -1043,14 +1045,15 @@ def test_long_native_cases_are_required_only_for_main_and_manual_ci():
     assert workflow["on"]["push"]["branches"] == ["main"]
     long_checks = {"Python 3.12 / native case " + lane for lane in LONG_NATIVE_LANES}
     # Design B (2026-12-06): every native case, not only the three long ones,
-    # is main/manual-only; the PR roster names none of them.
+    # is main/manual-only; the PR roster names none of them. #6615 (2026-12-07)
+    # dropped native-capacity-01 to -04 with the v1 launch, leaving 64.
     native_checks = {"Python 3.12 / native case " + lane for lane in NATIVE_CASE_LANES}
-    assert long_checks < native_checks and len(native_checks) == 68
+    assert long_checks < native_checks and len(native_checks) == 64
     assert not native_checks.intersection(required_checks("pull_request"))
     for event in ("push", "workflow_dispatch"):
         assert native_checks.issubset(required_checks(event))
     # Keep issue 6462's aggregate dependency on the main/manual native matrix,
-    # which now also holds the 65 former PR cases (no NATIVE_RESULT binding).
+    # which now also holds the former PR cases (no NATIVE_RESULT binding).
     # The restored admission path is ordinary and adds no required check name.
     gate = workflow["jobs"]["test"]
     assert "native-public-long" in gate["needs"] and "native-public-completion" not in gate["needs"]
