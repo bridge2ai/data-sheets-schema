@@ -450,7 +450,7 @@ order, now open the `native-public-long` matrix, followed by the three long
 public-path cases. That job keeps its `github.event_name != 'pull_request'`
 condition, so all native cases (64 since #6615) run on push to main and on manual
 (`workflow_dispatch`) runs only. Its timeout depends on the case: 300 minutes
-for the three `native-public-*` cases (240 until 2026-12-08, #6477) and 60 minutes for the others. On a
+for the three `native-public-*` cases (240 before #6634; see #6477) and 60 minutes for the others. On a
 full-profile PR the native matrix appears as one skipped job, and the run has 22
 Python jobs besides the classifier and `test`. The aggregate's `LONG_NATIVE_RESULT` covers all of them:
 skipped on PRs, success on main and manual runs.

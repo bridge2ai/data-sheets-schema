@@ -43,7 +43,7 @@ def test_failed_case_retains_exact_bytes_modes_and_original_failure(tmp_path):
     assert result['source'] == SOURCE
     assert result['declared_limits']['attempt_seconds'] == 9600
     assert result['declared_limits']['helper_seconds'] == 1000
-    assert result['declared_limits']['runner_seconds'] == 14400
+    assert result['declared_limits']['runner_seconds'] == 18000
     with tarfile.open(tmp_path / 'capture/case.tar.gz') as archive:
         assert archive.extractfile('case/.hidden').read() == b'exact invented bytes\x00'
         assert archive.getmember('case/.hidden').mode == 0o600

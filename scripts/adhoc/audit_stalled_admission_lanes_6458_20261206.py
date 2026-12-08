@@ -7,7 +7,7 @@ native-public-completion job and folded its 65 lanes into the main/manual-only
 native-public-long matrix, so pull-request runs no longer run any native case.
 CASE_JOBS loses native-public-completion, WORKER_RESULTS loses NATIVE_RESULT,
 the long matrix must hold every native lane (68 then, 64 after #6615; the former
-PR cases in order, then the three long cases) under a matrix-dependent 300/60-minute timeout (240/60 until #6477, 2026-12-08), and
+PR cases in order, then the three long cases) under a matrix-dependent 300/60-minute timeout (240/60 before #6634; see #6477), and
 PR coverage omits every native node. The registration module's
 required_checks and _authorizations bodies changed on purpose, so audit() no
 longer compares the whole file's bytes with origin/main. It compares the whole

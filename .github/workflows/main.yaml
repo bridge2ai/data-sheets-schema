@@ -247,7 +247,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: Python 3.12 / native case ${{ matrix.case }}
     runs-on: ubuntu-latest
-    # The three native-public-* cases get 300 minutes; on main they have run up to 237.7 (#6477).
+    # The three native-public-* cases get 300 minutes; on main they have run up to 237.7 minutes (#6477).
     # The other native cases keep their 60-minute limit.
     timeout-minutes: ${{ startsWith(matrix.case, 'native-public-') && 300 || 60 }}
     strategy:
