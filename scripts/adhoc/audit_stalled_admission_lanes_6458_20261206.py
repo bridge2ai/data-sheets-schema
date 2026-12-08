@@ -7,7 +7,7 @@ native-public-completion job and folded its 65 lanes into the main/manual-only
 native-public-long matrix, so pull-request runs no longer run any native case.
 CASE_JOBS loses native-public-completion, WORKER_RESULTS loses NATIVE_RESULT,
 the long matrix must hold every native lane (68 then, 64 after #6615; the former
-PR cases in order, then the three long cases) under a matrix-dependent 240/60-minute timeout, and
+PR cases in order, then the three long cases) under a matrix-dependent 300/60-minute timeout (240/60 before #6634; see #6477), and
 PR coverage omits every native node. The registration module's
 required_checks and _authorizations bodies changed on purpose, so audit() no
 longer compares the whole file's bytes with origin/main. It compares the whole
@@ -53,7 +53,7 @@ RETIRED_LANE = "native-public-stalled-admission"
 LONG_LANES = ("native-public-correction", "native-public-variant", "native-public-pending")
 HISTORICAL_MAX_SECONDS = 4994
 CASE_JOBS = ("api-completion", "sg2-completion", "native-public-long")
-NATIVE_TIMEOUT = "${{ startsWith(matrix.case, 'native-public-') && 240 || 60 }}"
+NATIVE_TIMEOUT = "${{ startsWith(matrix.case, 'native-public-') && 300 || 60 }}"
 BLANKED_FUNCTIONS = ("required_checks", "_authorizations")
 FULL_ROUTE = "(needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report')"
 WORKER_RESULTS = {
@@ -261,7 +261,7 @@ def workflow_roster(workflow, dedicated, signal_lane, signal_file):
             and RETIRED_LANE not in dedicated and FULL not in dedicated.values(),
             "main/manual native matrix must hold every native case, long cases last")
     require(jobs["native-public-long"].get("timeout-minutes") == NATIVE_TIMEOUT,
-            "native matrix must keep 240 minutes for the long cases and 60 for the others")
+            "native matrix must keep 300 minutes for the long cases and 60 for the others")
 
     ordinary = jobs["python-tests"]
     matrix = ordinary["strategy"]["matrix"]
