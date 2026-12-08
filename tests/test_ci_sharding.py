@@ -778,7 +778,7 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
     assert job["name"] == "Python 3.12 / " + (artifact.upper() if artifact != "native" else artifact) + " case ${{ matrix.case }}"
     assert job["runs-on"] == "ubuntu-latest"
     assert job["timeout-minutes"] == timeout
-    # The long public cases get 300 minutes (240 until #6477); every other native case keeps 60.
+    # The long public cases get 300 minutes (240 before #6634; see #6477); every other native case keeps 60.
     expected_minutes = ({lane: 300 if lane in LONG_NATIVE_LANES else 60 for lane in lanes}
                         if artifact == "native" else dict.fromkeys(lanes, 45))
     assert _case_timeouts(job["timeout-minutes"], lanes) == expected_minutes
