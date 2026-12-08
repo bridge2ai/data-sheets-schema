@@ -130,7 +130,7 @@ def test_v1_prepare_command_is_retired_and_refuses_before_any_effect(tmp_path,ca
 
 
 def test_v1_read_final_is_retired_and_refuses_before_reading(tmp_path,capsys,monkeypatch):
-    # #6618: no saved version 1 result outside software tests was found.
+    # #6618: no saved version 1 result outside software tests was found in the searched roots.
     def forbidden(*a,**k):pytest.fail('retired v1 readback reached a check or a read')
     monkeypatch.setattr(registration,'verified',forbidden)
     monkeypatch.setattr(execute,'_file',forbidden)
