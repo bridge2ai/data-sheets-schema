@@ -1,4 +1,5 @@
 """Fixed engine boundary and old facade fault-seam preservation; no child calls."""
+from copy import deepcopy
 from dataclasses import replace
 from types import ModuleType, SimpleNamespace
 import sys
@@ -106,6 +107,65 @@ def test_engine_in_actual_source_closure_and_foreign_loaded_origin_refused(monke
     monkeypatch.setitem(sys.modules, foreign.__name__, foreign)
     with pytest.raises(ValueError,match='another origin'):
         authority.dependency_identity()
+
+
+LIFECYCLE_NAMES = {'runtime_observation': 'runtime-observation.json', 'keep_awake': 'keep-awake.json'}
+
+
+@pytest.mark.parametrize('present',[
+    ('runtime-observation.json',), ('keep-awake.json',),
+    ('runtime-observation.json','keep-awake.json'),
+])
+def test_v2_lifecycle_check_recomputes_each_present_artifact(tmp_path,present):
+    """#6646: the v2 reader recomputes the runtime and cleanup gates from saved bytes.
+
+    Ported from the version 1 readback test removed with that reader (#6618). The
+    check runs with the fixed v2 effects on synthetic lifecycle bytes; nothing is
+    launched and no auth or runtime process runs.
+    """
+    from data_sheets_schema import native_attribution_registration as encoding
+    from data_sheets_schema import native_execution_gates as checks
+    _, effects = native._engine_bindings()
+    attempt=tmp_path/'attempt';attempt.mkdir()
+    executable=tmp_path/'synthetic-runtime-file';executable.write_bytes(b'never executed\n');executable.chmod(0o700)
+    policy={'policy':'not_applicable','host_platform':sys.platform,'basis':'synthetic readback only'}
+    value={'runtime':{'executable':{'path':str(executable),'sha256':encoding._sha(executable.read_bytes()),
+        'version':'synthetic'},'auth':{'loggedIn':True,'authMethod':'synthetic',
+        'apiProvider':'synthetic','subscriptionType':'synthetic'},'keep_awake':policy},'environment':{}}
+    observation={'checked':False,'passed':False,'reason':'synthetic auth refusal'}
+    awake={'passed':True,'policy':policy,'state':'explicitly_not_applicable','signals_received':[]}
+    lifecycle_raw={'runtime-observation.json':encoding._encoded(observation),
+                   'keep-awake.json':encoding._encoded(awake)}
+    gates={name:{'checked':False,'passed':False,'reason':'synthetic incomplete run'} for name in engine.GATES}
+    if 'runtime-observation.json' in present:
+        gates['runtime_authority']=checks.runtime_observation_result(lifecycle_raw['runtime-observation.json'],
+            observation,effects.expected_runtime_observation(value))
+    if 'keep-awake.json' in present:
+        gates['keep_awake']=checks.cleanup_result(lifecycle_raw['keep-awake.json'],awake,policy)
+    result={'gates':gates,'runtime_observation':observation,'keep_awake':awake,
+        'lifecycle_artifacts':{name:{'path':str(attempt/name),'sha256':encoding._sha(lifecycle_raw[name])} for name in present}}
+    for name in present:(attempt/name).write_bytes(lifecycle_raw[name])
+
+    def check(candidate):
+        return engine._check_lifecycle(value,candidate,attempt,effects.file,effects.expected_runtime_observation,
+                                       completion=False)
+
+    assert check(result) is None
+    for field,message in (('runtime_observation','lifecycle record disagree'),('keep_awake','cleanup evidence')):
+        name=LIFECYCLE_NAMES[field]
+        if name in present:
+            # A rewritten outcome is compared with the gate recomputed from the saved bytes.
+            forged=deepcopy(result)
+            forged[field]['passed']=not forged[field]['passed']
+            with pytest.raises(ValueError,match=message):
+                check(forged)
+        else:
+            # Without a pinned artifact, a file at its path is refused.
+            (attempt/name).write_bytes(lifecycle_raw[name])
+            with pytest.raises(ValueError,match='fallback requires an unchecked failed gate and no artifact'):
+                check(result)
+            (attempt/name).unlink()
+    assert check(result) is None
 
 
 def test_fixed_shared_activation_requires_new_phase_authority():

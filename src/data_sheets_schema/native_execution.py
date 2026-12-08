@@ -104,7 +104,7 @@ def authorizations(raw, value, *, review_path, ci_path, launch_word_path):
 
 
 def _probe_runtime(value):
-    """Only called by explicitly authorized launch; no secret output is stored."""
+    """Called only by version 2 execution (native_shared_execution_orchestration); no secret output is stored."""
     runtime, env = value['runtime'], value['environment']
     executable = runtime['executable']['path']
     # The subprocess API is a private test seam; there is no public mock route.
@@ -182,7 +182,8 @@ def _mkdir_durable(path):
 
 
 RETIRED_PREPARE = ('version 1 native preparation is retired (owner decision 2026-12-07, #6618); '
-                   'version 2 attempts are prepared with native_execution_registration_v2.prepare')
+                   'version 2 registrations are written by native_shared_registration_orchestration.registration '
+                   'after preparation and composition (scripts/native_canary_saved_step.py runs all three steps)')
 RETIRED_READ_FINAL = ('version 1 native readback is retired (owner decision 2026-12-07, #6618); '
                       'read version 2 attempts with native_generation read-final')
 RETIRED_LAUNCH = ('version 1 native launch is retired (owner decision 2026-12-07, #6615); '
@@ -207,8 +208,8 @@ def launch(registration_raw, *, review_path, ci_path, launch_word_path):
 def read_final(registration_raw):
     """Retired: refuse every version 1 readback before reading any input.
 
-    No version 1 attempt was ever launched outside software tests, so no saved
-    attempt needs this reader (#6618). The argument is kept so existing callers
+    No saved version 1 result outside software tests was found in the searched
+    roots, so no saved attempt needs this reader (#6618). The argument is kept so existing callers
     fail here, not on a signature error. Version 2 attempts are read with
     native_generation read-final.
 
@@ -229,16 +230,13 @@ def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    prepare = commands.add_parser('prepare', help='retired (#6618): refuses every call; use native_execution_registration_v2.prepare')
-    for name in ('composition', 'system', 'permission-probe', 'runtime', 'attempt-id', 'attempt-directory', 'evidence-directory', 'output'):
-        prepare.add_argument('--' + name, required=True)
-    prepare.add_argument('--receipt-origin-version', type=int, choices=(0, 1), default=0)
-    execute = commands.add_parser('launch', help='retired (#6615): refuses every call; use native_generation launch')
-    for name in ('registration', 'review', 'ci', 'launch-word'):
-        execute.add_argument('--' + name, required=True)
-    read = commands.add_parser('read-final', help='retired (#6618): refuses every call; use native_generation read-final')
-    read.add_argument('--registration', required=True)
-    args = parser.parse_args(argv)
+    # The retired commands declare no options and ignore any they are given,
+    # so every invocation prints the retirement message (#6648).
+    commands.add_parser('prepare', help='retired (#6618): refuses every call; version 2 registration is '
+                        'native_shared_registration_orchestration.registration')
+    commands.add_parser('launch', help='retired (#6615): refuses every call; use native_generation launch')
+    commands.add_parser('read-final', help='retired (#6618): refuses every call; use native_generation read-final')
+    args, _ignored = parser.parse_known_args(argv)
     refusal = {'prepare': RETIRED_PREPARE, 'launch': RETIRED_LAUNCH, 'read-final': RETIRED_READ_FINAL}[args.command]
     print(f'native execution refused: ValueError: {refusal}', file=sys.stderr)
     return 2

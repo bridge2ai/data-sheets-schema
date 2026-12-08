@@ -122,20 +122,23 @@ def test_v1_prepare_command_is_retired_and_refuses_before_any_effect(tmp_path,ca
     argv=['prepare']
     for name in ('composition','system','permission-probe','runtime','attempt-id','attempt-directory',
                  'evidence-directory','output'):argv+=['--'+name,str(tmp_path/('absent-'+name))]
-    assert execute.main(argv)==2
-    assert capsys.readouterr().err=='native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'
+    # Old full, bare and out-of-range invocations all get the retirement message (#6648).
+    for args in (argv,['prepare'],['prepare','--receipt-origin-version','2']):
+        assert execute.main(args)==2
+        assert capsys.readouterr().err=='native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'
     assert list(tmp_path.iterdir())==[]
 
 
 def test_v1_read_final_is_retired_and_refuses_before_reading(tmp_path,capsys,monkeypatch):
-    # #6618: no version 1 attempt was ever launched outside software tests.
+    # #6618: no saved version 1 result outside software tests was found.
     def forbidden(*a,**k):pytest.fail('retired v1 readback reached a check or a read')
     monkeypatch.setattr(registration,'verified',forbidden)
     monkeypatch.setattr(execute,'_file',forbidden)
     with pytest.raises(ValueError) as caught:execute.read_final(b'{}')
     assert str(caught.value)==execute.RETIRED_READ_FINAL
-    assert execute.main(['read-final','--registration',str(tmp_path/'absent-registration')])==2
-    assert capsys.readouterr().err=='native execution refused: ValueError: '+execute.RETIRED_READ_FINAL+'\n'
+    for args in (['read-final','--registration',str(tmp_path/'absent-registration')],['read-final']):
+        assert execute.main(args)==2
+        assert capsys.readouterr().err=='native execution refused: ValueError: '+execute.RETIRED_READ_FINAL+'\n'
     assert list(tmp_path.iterdir())==[]
 
 

@@ -1,4 +1,10 @@
-# Explicit direct native execution v1
+# Explicit direct native execution v1 (retired)
+
+**Retired.** Every command of `data_sheets_schema.native_execution` now refuses
+before reading anything: `launch` since #6615, and `prepare` and `read-final`
+since #6618. Version 2 attempts go through `native_generation`. The module still
+holds helpers that version 2 imports from it. The rest of this page describes the
+version 1 flow as it worked before it was retired.
 
 This additive consumer addresses the software portion of #4334/#2427. It does
 not choose a live condition, model, runtime binary, limits, budget, auth identity,
@@ -16,9 +22,12 @@ public mock switch, implicit runtime discovery, retry, or resume.
 ## Preparation and supplied authority (retired)
 
 Retired (#6618, owner decision 2026-12-07): the `prepare` command refuses every
-call before reading anything. Version 2 attempts are prepared with
-`native_execution_registration_v2.prepare`. The `native_execution_registration`
-module is unchanged, because version 2 code and tests still use it. The rest of
+call before reading anything. In version 2, the registration that `prepare` used
+to write comes from `native_shared_registration_orchestration.registration`,
+after preparation (`native_execution_registration_v2.prepare`) and composition
+(`native_shared_controller_orchestration.compose`);
+`scripts/native_canary_saved_step.py` runs the three steps in that order. The
+`native_execution_registration` module is unchanged, because version 2 code and tests still use it. The rest of
 this section describes preparation as it worked before it was retired.
 
 `native_execution_registration.registration(composition_path, system_path,
@@ -113,8 +122,9 @@ limits, effort, cost estimate and shutdown are checked independently.
 
 The capture described below ran inside the launch, which was retired on
 2026-12-07 (#6615). `read_final()` and the `read-final` command now refuse every
-call before reading anything too (#6618): no version 1 attempt was ever launched
-outside software tests, so no saved attempt needs the reader. Version 2 attempts
+call before reading anything too (#6618). No saved version 1 result outside
+software tests was found in the searched roots, so no saved attempt needs the
+reader. Version 2 attempts
 are read with `native_generation read-final`. The rest of this section describes
 the flow as it worked before it was retired.
 
@@ -138,8 +148,9 @@ Durable final and publication-marker writes are exclusive; incomplete
 publication cannot be read as complete. `read-final --registration ...` verifies
 saved identities without running native/auth/provider processes or resuming.
 
-Development tests use only an ordinary Python fake CLI, fabricated review/CI/
-permission/owner records, and an explicit private observation seam. Genuine
-receipt, derive, inventory, audit, attribution, evidence and recorder helpers
-operate over synthetic text. Their success is software evidence only. No real
+The development tests of this flow, removed with the launch (#6615), used only
+an ordinary Python fake CLI, fabricated review/CI/permission/owner records, and
+an explicit private observation seam. Genuine receipt, derive, inventory, audit,
+attribution, evidence and recorder helpers operated over synthetic text. Their
+success was software evidence only. No real
 runtime permission, authentication or scientific result was established.
