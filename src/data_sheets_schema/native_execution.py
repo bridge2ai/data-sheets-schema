@@ -1,7 +1,7 @@
-"""Version 1 native execution: preparation and readback; launch is retired.
+"""Version 1 native execution, retired: launch, preparation and readback refuse.
 
-Preparation and readback never invoke a runtime, and launch() refuses every call
-(#6615). Native attempts launch through the v2 front door, native_generation.
+launch() (#6615), the prepare command and read_final() (#6618) refuse every
+call. Native attempts launch through the v2 front door, native_generation.
 This module still supplies helpers that the v2 orchestration imports from it.
 """
 from __future__ import annotations
@@ -181,17 +181,10 @@ def _mkdir_durable(path):
         _sync_directory(directory.parent)
 
 
-def _unchanged(value, raw, authorization):
-    if registration.verified(raw) != value:
-        raise ValueError('native execution selection changed')
-    authority.require_committed(value['dependencies'])
-    for name, path in authorization['inputs'].items():
-        if _file(path, name + ' evidence') != authorization['raw'][name]:
-            raise ValueError('external launch authority changed')
-    if _platform() != value['runtime']['keep_awake']['host_platform']:
-        raise ValueError('registered execution host differs from this process')
-
-
+RETIRED_PREPARE = ('version 1 native preparation is retired (owner decision 2026-12-07, #6618); '
+                   'version 2 attempts are prepared with native_execution_registration_v2.prepare')
+RETIRED_READ_FINAL = ('version 1 native readback is retired (owner decision 2026-12-07, #6618); '
+                      'read version 2 attempts with native_generation read-final')
 RETIRED_LAUNCH = ('version 1 native launch is retired (owner decision 2026-12-07, #6615); '
                   'launch native attempts through the v2 front door, native_generation launch')
 
@@ -212,140 +205,43 @@ def launch(registration_raw, *, review_path, ci_path, launch_word_path):
 
 
 def read_final(registration_raw):
-    """Check complete publication and immutable saved identities; never resume.
+    """Retired: refuse every version 1 readback before reading any input.
+
+    No version 1 attempt was ever launched outside software tests, so no saved
+    attempt needs this reader (#6618). The argument is kept so existing callers
+    fail here, not on a signature error. Version 2 attempts are read with
+    native_generation read-final.
 
     RunSpec boundary: validated-caller
 
-    RunSpec precondition: The final reader restores selection through registration.verified
-    and checks its selected final evidence; this read does not authorize another launch.
+    RunSpec precondition: None; the call refuses before it reads or verifies anything.
     """
-    value = registration.verified(registration_raw)
-    evidence, attempt = Path(value['evidence_directory']), Path(value['attempt_directory'])
-    final_raw = _file(evidence/'final.json', 'final result')
-    marker = draft._json(_file(evidence/'published.json', 'publication marker'))
-    expected = {'final_sha256': draft._sha(final_raw),
-        'started_sha256': draft._sha(_file(attempt/'started.json', 'started identity')),
-        'registration_sha256': draft._sha(registration_raw)}
-    if draft._encoded(marker) != draft._encoded(expected):
-        raise ValueError('final publication is incomplete or changed')
-    result = draft._json(final_raw)
-    if (type(result) is not dict or result.get('kind') != KIND or type(result.get('version')) is not int
-            or result['version'] != VERSION or result.get('attempt_id') != value['attempt_id']
-            or result.get('composition_sha256') != value['composition_sha256']
-            or result.get('registration_sha256') != expected['registration_sha256']
-            or result.get('started_sha256') != expected['started_sha256']
-            or _file(attempt/'registration.json', 'consumed registration') != registration_raw
-            or any(result.get(k) != v for k, v in UNASSESSED.items())):
-        raise ValueError('final identity or scope differs from this consumed native attempt')
-    checks = result.get('gates')
-    if (type(checks) is not dict or set(checks) != set(gates.GATES)
-            or any(type(row) is not dict or type(row.get('checked')) is not bool or type(row.get('passed')) is not bool
-                   for row in checks.values())):
-        raise ValueError('final result lacks all strict runtime gates')
-    completion = all(row['checked'] and row['passed'] for row in checks.values())
-    if (type(result.get('runtime_gates_passed')) is not bool or result['runtime_gates_passed'] != completion
-            or result.get('state') != ('completed_pending_independent_review' if completion else 'failed')
-            or (completion and result.get('first_stop') is not None)):
-        raise ValueError('final completion contradicts required gates or sticky failure')
-    files, aliases, metadata = result.get('captured_files'), result.get('captured_aliases'), result.get('captured_metadata')
-    if not all(type(v) is dict for v in (files, aliases, metadata)) or not set(files) <= set(metadata) or not set(aliases.values()) <= set(metadata):
-        raise ValueError('final evidence lacks complete captured metadata')
-    origin_raw = {}
-    origin_paths = receipt_origin.required_paths(value, checks['receipts'], aliases)
-    for path, pin in files.items():
-        body = Path(path).read_bytes()
-        if draft._sha(body) != pin['sha256']:
-            raise ValueError('saved evidence differs from the captured basis')
-        if path in origin_paths:
-            origin_raw[path] = body
-    for alias, target in aliases.items():
-        if (str(Path(alias).resolve()) != target
-                or result.get('captured_alias_metadata', {}).get(alias) != {'symlink': Path(alias).is_symlink()}):
-            raise ValueError('saved evidence alias identity changed')
-    for path, saved in metadata.items():
-        if not saved_file_unchanged(path, saved, hashed=path in files):
-            raise ValueError('saved evidence file metadata changed')
-    receipt_origin.check_saved(value, checks['receipts'], raw=origin_raw,
-        aliases=aliases, metadata=metadata)
-    lifecycle = result.get('lifecycle_artifacts')
-    if (type(lifecycle) is not dict or not set(lifecycle) <= {'runtime-observation.json', 'keep-awake.json'}
-            or completion and set(lifecycle) != {'runtime-observation.json', 'keep-awake.json'}):
-        raise ValueError('final result lacks its runtime and cleanup identities')
-    lifecycle_raw = {}
-    for name, pin in lifecycle.items():
-        body = _file(attempt/name, 'lifecycle artifact')
-        if (type(pin) is not dict or set(pin) != {'path', 'sha256'} or pin['path'] != str(attempt/name)
-                or draft._sha(body) != pin['sha256']):
-            raise ValueError('runtime or cleanup evidence differs from the final identity')
-        lifecycle_raw[name] = body
-    runtime_gate = checks['runtime_authority']
-    if 'runtime-observation.json' in lifecycle_raw:
-        body = lifecycle_raw.get('runtime-observation.json')
-        recomputed = gates.runtime_observation_result(body, result.get('runtime_observation'),
-                                                     expected_runtime_observation(value))
-        if draft._encoded(runtime_gate) != draft._encoded(recomputed):
-            raise ValueError('runtime observation, captured authority gate and lifecycle record disagree')
-    elif (runtime_gate['checked'] is not False or runtime_gate['passed'] is not False or 'basis' in runtime_gate
-            or (attempt/'runtime-observation.json').exists() or (attempt/'runtime-observation.json').is_symlink()):
-        raise ValueError('runtime observation fallback requires an unchecked failed gate and no artifact')
-    cleanup_gate = checks['keep_awake']
-    if 'keep-awake.json' in lifecycle_raw:
-        recomputed = gates.cleanup_result(lifecycle_raw.get('keep-awake.json'),
-            result.get('keep_awake'), value['runtime']['keep_awake'])
-        if draft._encoded(cleanup_gate) != draft._encoded(recomputed):
-            raise ValueError('cleanup evidence, observed release outcome and gate disagree')
-    elif (cleanup_gate['checked'] is not False or cleanup_gate['passed'] is not False or 'basis' in cleanup_gate
-            or (attempt/'keep-awake.json').exists() or (attempt/'keep-awake.json').is_symlink()):
-        raise ValueError('cleanup fallback requires an unchecked failed gate and no artifact')
-    additional = result.get('additional_report')
-    if additional is None:
-        if completion:
-            raise ValueError('completed native attempt lacks its generated replay report')
-    else:
-        path = evidence/'attribution-replay.json'
-        if (type(additional) is not dict or set(additional) != {'path', 'sha256'} or additional['path'] != str(path)
-                or draft._sha(_file(path, 'generated replay report')) != additional['sha256']):
-            raise ValueError('generated replay report differs from its final identity')
-    return result
+    raise ValueError(RETIRED_READ_FINAL)
 
 
 def main(argv=None):
-    """RunSpec boundary: validated-caller
+    """Every command is retired and refuses (#6615, #6618); nothing is read or written.
 
-    RunSpec precondition: The CLI restores its selection through registration.verified and
-    retains the separate authority/freshness/publication rules; no caller-supplied mutable
-    RunSpec is accepted.
+    RunSpec boundary: validated-caller
+
+    RunSpec precondition: None; every command refuses before it reads, verifies or writes anything.
     """
     import argparse
-    import json
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    prepare = commands.add_parser('prepare', help='offline explicit registration; no runtime or auth calls')
+    prepare = commands.add_parser('prepare', help='retired (#6618): refuses every call; use native_execution_registration_v2.prepare')
     for name in ('composition', 'system', 'permission-probe', 'runtime', 'attempt-id', 'attempt-directory', 'evidence-directory', 'output'):
         prepare.add_argument('--' + name, required=True)
     prepare.add_argument('--receipt-origin-version', type=int, choices=(0, 1), default=0)
     execute = commands.add_parser('launch', help='retired (#6615): refuses every call; use native_generation launch')
     for name in ('registration', 'review', 'ci', 'launch-word'):
         execute.add_argument('--' + name, required=True)
-    read = commands.add_parser('read-final', help='read-only saved publication check')
+    read = commands.add_parser('read-final', help='retired (#6618): refuses every call; use native_generation read-final')
     read.add_argument('--registration', required=True)
     args = parser.parse_args(argv)
-    try:
-        if args.command == 'prepare':
-            result = registration.write_registration(args.output, composition_path=args.composition,
-                system_path=args.system, permission_probe_path=args.permission_probe,
-                runtime=draft._json(_file(args.runtime, 'runtime declaration')), attempt_id=args.attempt_id,
-                attempt_directory=args.attempt_directory, evidence_directory=args.evidence_directory,
-                receipt_origin_version=args.receipt_origin_version)
-        elif args.command == 'launch':
-            raise ValueError(RETIRED_LAUNCH)
-        else:
-            result = read_final(_file(args.registration, 'native registration'))
-        print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
-        return 1 if result.get('runtime_gates_passed') is False else 0
-    except (ValueError, OSError, KeyError, TypeError) as exc:
-        print(f'native execution refused: {type(exc).__name__}: {exc}', file=sys.stderr)
-        return 2
+    refusal = {'prepare': RETIRED_PREPARE, 'launch': RETIRED_LAUNCH, 'read-final': RETIRED_READ_FINAL}[args.command]
+    print(f'native execution refused: ValueError: {refusal}', file=sys.stderr)
+    return 2
 
 
 if __name__ == '__main__':

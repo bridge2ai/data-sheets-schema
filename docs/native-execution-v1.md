@@ -13,7 +13,13 @@ original behavior and bytes. New execution uses a distinct registration kind,
 `data_sheets_schema.native_execution` module. There is no arbitrary argv option,
 public mock switch, implicit runtime discovery, retry, or resume.
 
-## Preparation and supplied authority
+## Preparation and supplied authority (retired)
+
+Retired (#6618, owner decision 2026-12-07): the `prepare` command refuses every
+call before reading anything. Version 2 attempts are prepared with
+`native_execution_registration_v2.prepare`. The `native_execution_registration`
+module is unchanged, because version 2 code and tests still use it. The rest of
+this section describes preparation as it worked before it was retired.
 
 `native_execution_registration.registration(composition_path, system_path,
 permission_probe_path=..., attempt_id=..., attempt_directory=...,
@@ -103,11 +109,14 @@ This consumer does not reuse the neutral supervisor's fixed recipe or synthetic
 accounting. Actual terminal identity, usage counters, primary/auxiliary models,
 limits, effort, cost estimate and shutdown are checked independently.
 
-## Captured validation and publication
+## Captured validation and publication (retired)
 
-Since the launch was retired (#6615), only `read-final` remains of this flow.
-The capture described below ran inside the retired launch, and no remaining
-test runs the fake CLI; a completed-attempt readback is untested (#6623).
+The capture described below ran inside the launch, which was retired on
+2026-12-07 (#6615). `read_final()` and the `read-final` command now refuse every
+call before reading anything too (#6618): no version 1 attempt was ever launched
+outside software tests, so no saved attempt needs the reader. Version 2 attempts
+are read with `native_generation read-final`. The rest of this section describes
+the flow as it worked before it was retired.
 
 After shutdown one captured raw-byte/metadata basis feeds saved attribution,
 phase/control chronology, schema, pair, receipts, final evidence and source-read
