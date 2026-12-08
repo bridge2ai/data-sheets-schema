@@ -752,12 +752,12 @@ def _lane_collection_option(expression, lane):
 
 
 def _case_timeouts(expression, lanes):
-    """Evaluate the one matrix-dependent timeout shape this workflow uses."""
+    """Evaluate the one matrix-dependent timeout shape this workflow uses, as GitHub does (#6641)."""
     if isinstance(expression, int):
         return dict.fromkeys(lanes, expression)
-    match = re.fullmatch(r"\$\{\{ startsWith\(matrix\.case, '([^']+)'\) && (\d+) \|\| (\d+) \}\}", expression)
+    match = re.fullmatch(r"\$\{\{ startsWith\(matrix\.case, '([^']+)'\) && ([1-9]\d*) \|\| ([1-9]\d*) \}\}", expression)
     assert match is not None, "review newly introduced timeout expression: " + expression
-    return {lane: int(match[2] if lane.startswith(match[1]) else match[3]) for lane in lanes}
+    return {lane: int(match[2] if lane.lower().startswith(match[1].lower()) else match[3]) for lane in lanes}
 
 
 @pytest.mark.parametrize("job_name,lanes,artifact,timeout", [

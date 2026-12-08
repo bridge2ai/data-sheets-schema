@@ -301,21 +301,22 @@ def test_nested_case_depth_bound_is_explicit(tmp_path, monkeypatch):
 
 
 def test_declared_runner_limit_is_the_job_limit_of_the_lanes_that_run_its_cases():
-    """runner_seconds moves with the native-public job limit (#6638; it drifted before, #6635)."""
-    import re
-
+    """runner_seconds moves with the native-public job limit (#6638, #6641; it drifted before, #6635)."""
     import yaml
 
+    from tests.test_ci_sharding import _case_timeouts
     from utils.pytest_shard import NATIVE_CASE_LANES
 
     lanes = {node: lane for lane, node in NATIVE_CASE_LANES.items() if node in evidence.CASES}
     assert set(lanes) == set(evidence.CASES)
     workflow = Path(__file__).resolve().parents[1] / '.github/workflows/main.yaml'
-    expression = yaml.safe_load(workflow.read_text())['jobs']['native-public-long']['timeout-minutes']
-    if isinstance(expression, int):
-        minutes = {expression}
-    else:
-        match = re.fullmatch(r"\$\{\{ startsWith\(matrix\.case, '([^']+)'\) && (\d+) \|\| (\d+) \}\}", expression)
-        assert match is not None, 'review newly introduced timeout expression: ' + expression
-        minutes = {int(match[2] if lane.startswith(match[1]) else match[3]) for lane in lanes.values()}
-    assert {60 * value for value in minutes} == {evidence.LIMITS['runner_seconds']}
+    jobs = yaml.safe_load(workflow.read_text())['jobs']
+    seconds = set()
+    for lane in lanes.values():
+        owners = [job for job in jobs.values()
+                  if isinstance(cases := ((job.get('strategy') or {}).get('matrix') or {}).get('case'), list)
+                  and lane in cases]
+        assert len(owners) == 1, lane + ' must run in exactly one workflow job'
+        assert all('timeout-minutes' not in step for step in owners[0].get('steps', ()))
+        seconds.add(60 * _case_timeouts(owners[0]['timeout-minutes'], [lane])[lane])
+    assert seconds == {evidence.LIMITS['runner_seconds']}
