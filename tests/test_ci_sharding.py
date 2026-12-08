@@ -752,7 +752,7 @@ def _lane_collection_option(expression, lane):
 
 
 def _case_timeouts(expression, lanes):
-    """Evaluate the one matrix-dependent timeout shape this workflow uses, as GitHub does (#6641)."""
+    """Evaluate this workflow's one matrix-dependent timeout shape; startsWith ignores case, as on GitHub, and a 0 in the expression is refused (#6641, #6642)."""
     if isinstance(expression, int):
         return dict.fromkeys(lanes, expression)
     match = re.fullmatch(r"\$\{\{ startsWith\(matrix\.case, '([^']+)'\) && ([1-9]\d*) \|\| ([1-9]\d*) \}\}", expression)
