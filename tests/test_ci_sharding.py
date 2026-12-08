@@ -28,7 +28,7 @@ SHORT_NATIVE_LANES = tuple(lane for lane in NATIVE_CASE_LANES if lane not in LON
 # Design B (2026-12-06): one main/manual-only matrix owns all native lanes (64
 # since #6615), the former PR cases in their order followed by the three long cases.
 MAIN_NATIVE_LANES = (*SHORT_NATIVE_LANES, *LONG_NATIVE_LANES)
-NATIVE_TIMEOUT = "${{ startsWith(matrix.case, 'native-public-') && 240 || 60 }}"
+NATIVE_TIMEOUT = "${{ startsWith(matrix.case, 'native-public-') && 300 || 60 }}"
 FULL_WORKER_IF = "${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}"
 # The aggregate is cancelled with its run, like the workers, so a superseded run
 # does not wait for a runner (#6571).
@@ -778,8 +778,8 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
     assert job["name"] == "Python 3.12 / " + (artifact.upper() if artifact != "native" else artifact) + " case ${{ matrix.case }}"
     assert job["runs-on"] == "ubuntu-latest"
     assert job["timeout-minutes"] == timeout
-    # The long public cases keep 240 minutes; every other native case keeps 60.
-    expected_minutes = ({lane: 240 if lane in LONG_NATIVE_LANES else 60 for lane in lanes}
+    # The long public cases get 300 minutes (240 until #6477); every other native case keeps 60.
+    expected_minutes = ({lane: 300 if lane in LONG_NATIVE_LANES else 60 for lane in lanes}
                         if artifact == "native" else dict.fromkeys(lanes, 45))
     assert _case_timeouts(job["timeout-minutes"], lanes) == expected_minutes
     steps = list(job["steps"])
