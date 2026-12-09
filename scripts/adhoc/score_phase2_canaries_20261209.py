@@ -6,13 +6,18 @@ Changes, Issue #6551, 2026-12-09:
   - The 20261202 script called verify_benchmark_file() on the complete mixed-split benchmark
     files, so held_out items were opened, parsed and validated although only the diagnostic
     split was scored. "Never read" was therefore inaccurate; "never scored" was accurate.
-  - This version loads the 20261209 verifier and opens only the diagnostic split files
-    registered in split_manifest.json (notes/v9_recall_benchmark_v1_20261202_split/). It has
-    no held_out option and never resolves a held_out path.
-  - Any project declared in the split manifest can be scored through --extra-live
+  - This version loads the 20261209 verifier from this script's own repository (any other
+    --bench-root is refused) and opens only the diagnostic files its REGISTRY pins, by
+    project name; there is no path or hash override (issue 6714). It has no held_out option
+    and never resolves a held_out path.
+  - Every live-run file it reads (record, provenance, gate, transcript) is refused when it is
+    a symlink or resolves inside a benchmark directory, and --out is refused where the
+    verifier refuses its outputs; all before any benchmark file is opened (issue 6729).
+  - "held_out_accessed" and "benchmark_files_read" in the payload are derived from the
+    verifier's own access log, not written as constants.
+  - Another project with a registered diagnostic file can be scored through --extra-live
     PROJECT=DIR::LABEL (live-run scoring only; baselines exist only for CHORUS and CM4AI).
-  - The scoring and report logic is otherwise unchanged. The payload adds
-    "held_out_accessed": false next to "held_out_evaluated": false.
+  - The scoring and report logic is otherwise unchanged.
 
 Purpose:
   Evaluate the Phase 2 claudecode_release canaries (commit 35edf2e38, label
@@ -29,7 +34,7 @@ Purpose:
   telemetry, and transcript metrics (cost, runtime, permission denials, digest calls).
 
 Inputs:
-  - Frozen Phase 0 benchmark worktree (--bench-root)
+  - This repository's benchmark files and verifier (--bench-root, optional, must be this repository)
   - Isolated Phase 2 launch worktree (--phase2-dir, --phase2-label)
   - Isolated Phase 1 CHORUS launch worktrees (--arm1-dir/--arm1-label,
     --arm2-dir/--arm2-label, --arm3-dir/--arm3-label)
@@ -46,6 +51,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -239,8 +245,33 @@ def parse_gate_file(gate_path: Path) -> dict[str, Any]:
     }
 
 
+def live_paths(wdir: Path, label: str, project: str) -> dict[str, str]:
+    """Repository-relative paths of the live-run files this script reads (the core record is only named)."""
+    return {
+        "full": f"data/d4d_concatenated/claudecode_release/{label}/{project}_d4d.yaml",
+        "prov": f"data/d4d_concatenated/claudecode_release_core/{label}/{project}_provenance.yaml",
+        "gate": f".temp/launch/gates/{project}_{label}.txt",
+        "stream": f".temp/launch/transcripts/{label}/{project}.stream.jsonl",
+    }
+
+
+def guard_live_paths(scorer: Any, registry: Any, wdir: Path, label: str, project: str) -> None:
+    """Refuse, before it is opened, a live-run file that is a symlink or resolves inside a benchmark directory."""
+    for rel in live_paths(wdir, label, project).values():
+        scorer.refuse_benchmark_alias(wdir / rel, registry)
+
+
+def access_summary(access_log: list[dict[str, Any]]) -> dict[str, Any]:
+    """What the verifier's access log says this run opened (issue 6729)."""
+    return {
+        "held_out_accessed": any(e.get("split") == "held_out" for e in access_log),
+        "benchmark_files_read": sorted({e["path"] for e in access_log}),
+    }
+
+
 def evaluate_live_run(
     scorer: Any,
+    registry: Any,
     bench: dict[str, Any],
     project: str,
     title: str,
@@ -248,17 +279,16 @@ def evaluate_live_run(
     label: str,
     splits: tuple[str, ...],
 ) -> dict[str, Any]:
-    full_rel = f"data/d4d_concatenated/claudecode_release/{label}/{project}_d4d.yaml"
+    paths = live_paths(wdir, label, project)
+    full_rel = paths["full"]
     core_rel = f"data/d4d_concatenated/claudecode_release_core/{label}/{project}_d4d_core.yaml"
-    prov_rel = f"data/d4d_concatenated/claudecode_release_core/{label}/{project}_provenance.yaml"
-    gate_rel = f".temp/launch/gates/{project}_{label}.txt"
-    stream_rel = f".temp/launch/transcripts/{label}/{project}.stream.jsonl"
+    guard_live_paths(scorer, registry, wdir, label, project)
 
     rec = yaml.safe_load((wdir / full_rel).read_text(encoding="utf-8"))
     scored = scorer.score_record(rec, bench, full_rel, splits=splits)
     slots_no_caveats = populated_top_slots(rec, exclude_caveats=True)
     slots_all = populated_top_slots(rec, exclude_caveats=False)
-    gate_info = parse_gate_file(wdir / gate_rel)
+    gate_info = parse_gate_file(wdir / paths["gate"])
 
     return {
         "project": project,
@@ -273,8 +303,8 @@ def evaluate_live_run(
         "top_level_slots_incl_caveats": len(slots_all),
         "populated_slots": slots_no_caveats,
         "nonempty_leaf_count": count_nonempty_leaves(rec),
-        "provenance": summarize_provenance(wdir / prov_rel),
-        "transcript": parse_transcript_telemetry(wdir / stream_rel),
+        "provenance": summarize_provenance(wdir / paths["prov"]),
+        "transcript": parse_transcript_telemetry(wdir / paths["stream"]),
         "diagnostic_score": scored,
     }
 
@@ -335,9 +365,15 @@ def print_arm_row(name: str, a: dict[str, Any]) -> None:
     )
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, registry: Any = None) -> int:
+    """CLI. `registry` replaces the verifier's REGISTRY for tests; the CLI has no path or hash override."""
     ap = argparse.ArgumentParser(description="Score Phase 2 CHORUS & CM4AI canaries on diagnostic split ONLY.")
-    ap.add_argument("--bench-root", type=Path, required=True)
+    ap.add_argument(
+        "--bench-root",
+        type=Path,
+        default=None,
+        help="This script's repository root (default). Any other root is refused: it would select other pins.",
+    )
     ap.add_argument("--phase2-dir", type=Path, required=True)
     ap.add_argument("--phase2-label", type=str, required=True)
     ap.add_argument("--arm1-dir", type=Path, required=True)
@@ -347,18 +383,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--arm3-dir", type=Path, required=True)
     ap.add_argument("--arm3-label", type=str, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--split-manifest", type=Path, default=None, help="Default: the split manifest inside --bench-root.")
-    ap.add_argument(
-        "--split-manifest-sha256",
-        default=None,
-        help="Pinned sha256 of the split manifest (default: the registered one); checked before decoding.",
-    )
     ap.add_argument(
         "--extra-live",
         action="append",
         default=None,
         metavar="PROJECT=DIR::LABEL",
-        help="Score a live run of another project the split manifest declares (diagnostic only).",
+        help="Score a live run of another project with a registered diagnostic file (diagnostic only).",
     )
     args = ap.parse_args(argv)
 
@@ -366,34 +396,54 @@ def main(argv: list[str] | None = None) -> int:
     splits = ("diagnostic",)
     assert "held_out" not in splits
 
-    scorer = load_phase0_scorer(args.bench_root)
-    auth_errors = scorer.verify_pinned_authorities()
-    if auth_errors:
-        raise RuntimeError(f"Pinned authority errors: {auth_errors}")
-    dataset_slots = scorer.load_dataset_slots()
+    own_root = Path(__file__).resolve().parents[2]
+    bench_root = args.bench_root if args.bench_root is not None else own_root
+    if os.path.realpath(bench_root) != os.path.realpath(own_root):
+        print("REFUSED: --bench-root must be this script's own repository root", file=sys.stderr)
+        return 2
+    scorer = load_phase0_scorer(own_root)
+    reg = scorer.REGISTRY if registry is None else registry
 
-    manifest_path = args.split_manifest or (args.bench_root / "notes" / "v9_recall_benchmark_v1_20261202_split" / "split_manifest.json")
-    manifest_sha = args.split_manifest_sha256 or scorer.SPLIT_MANIFEST_SHA256
-    manifest = scorer.load_split_manifest(manifest_path, manifest_sha)
-    declared = scorer.manifest_projects(manifest)
     extra_live: dict[str, tuple[Path, str]] = {}
     for spec in args.extra_live or []:
         proj, sep, rest = spec.partition("=")
         wdir, sep2, run_label = rest.partition("::")
         if not (sep and sep2 and proj and wdir and run_label):
-            raise RuntimeError(f"--extra-live expects PROJECT=DIR::LABEL, got {spec!r}")
+            print(f"REFUSED: --extra-live expects PROJECT=DIR::LABEL, got {spec!r}", file=sys.stderr)
+            return 2
         extra_live[proj] = (Path(wdir), run_label)
     needed = ["CHORUS", "CM4AI", *sorted(extra_live)]
-    unknown = sorted(set(needed) - set(declared))
+    unknown = sorted(set(needed) - set(reg.diagnostic))
     if unknown:
-        raise RuntimeError(f"projects not declared in the split manifest: {unknown}")
-    # Diagnostic files only: load_diagnostic_benchmark never resolves a held_out path.
+        print(f"REFUSED: no diagnostic file registered for {unknown}", file=sys.stderr)
+        return 2
+    live_runs = [
+        (args.arm1_dir, args.arm1_label, "CHORUS"),
+        (args.arm2_dir, args.arm2_label, "CHORUS"),
+        (args.arm3_dir, args.arm3_label, "CHORUS"),
+        (args.phase2_dir, args.phase2_label, "CHORUS"),
+        (args.phase2_dir, args.phase2_label, "CM4AI"),
+        *((wdir, run_label, proj) for proj, (wdir, run_label) in sorted(extra_live.items())),
+    ]
+    # Every path this run reads or writes is checked before any benchmark file is opened (issue 6729).
+    try:
+        for wdir, run_label, proj in live_runs:
+            guard_live_paths(scorer, reg, wdir, run_label, proj)
+        scorer.check_output_destination(args.out, reg)
+    except scorer.SplitReadScopeError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+
+    auth_errors = scorer.verify_pinned_authorities()
+    if auth_errors:
+        raise RuntimeError(f"Pinned authority errors: {auth_errors}")
+    dataset_slots = scorer.load_dataset_slots()
+
+    # Diagnostic files only, selected by project name from the registry; no held_out path is resolved.
     benches: dict[str, Any] = {}
     summaries: dict[str, Any] = {}
     for proj in needed:
-        bench, errs, summ = scorer.verify_benchmark_file(
-            proj, dataset_slots, "diagnostic", manifest_path, expected_manifest_sha256=manifest_sha
-        )
+        bench, errs, summ = scorer.verify_benchmark_file(proj, dataset_slots, "diagnostic", registry=reg)
         if errs:
             raise RuntimeError(f"{proj} benchmark errors: {errs}")
         benches[proj], summaries[proj] = bench, summ
@@ -403,16 +453,16 @@ def main(argv: list[str] | None = None) -> int:
     # Evaluate CHORUS (Phase 1 arms + Phase 2 + historical)
     chorus_live = {
         "arm1_v9_control": evaluate_live_run(
-            scorer, chorus_bench, "CHORUS", "Phase 1 Arm 1 (generic_v9 control)", args.arm1_dir, args.arm1_label, splits
+            scorer, reg, chorus_bench, "CHORUS", "Phase 1 Arm 1 (generic_v9 control)", args.arm1_dir, args.arm1_label, splits
         ),
         "arm2_v8_prompt": evaluate_live_run(
-            scorer, chorus_bench, "CHORUS", "Phase 1 Arm 2 (generic_v8 prompt)", args.arm2_dir, args.arm2_label, splits
+            scorer, reg, chorus_bench, "CHORUS", "Phase 1 Arm 2 (generic_v8 prompt)", args.arm2_dir, args.arm2_label, splits
         ),
         "arm3_v9_digest": evaluate_live_run(
-            scorer, chorus_bench, "CHORUS", "Phase 1 Arm 3 (generic_v9 + digest)", args.arm3_dir, args.arm3_label, splits
+            scorer, reg, chorus_bench, "CHORUS", "Phase 1 Arm 3 (generic_v9 + digest)", args.arm3_dir, args.arm3_label, splits
         ),
         "phase2_claudecode": evaluate_live_run(
-            scorer, chorus_bench, "CHORUS", "Phase 2 (claudecode_release upgrades)", args.phase2_dir, args.phase2_label, splits
+            scorer, reg, chorus_bench, "CHORUS", "Phase 2 (claudecode_release upgrades)", args.phase2_dir, args.phase2_label, splits
         ),
     }
     chorus_hist = evaluate_historical(
@@ -422,7 +472,7 @@ def main(argv: list[str] | None = None) -> int:
     # Evaluate CM4AI (Phase 2 + historical)
     cm4ai_live = {
         "phase2_claudecode": evaluate_live_run(
-            scorer, cm4ai_bench, "CM4AI", "Phase 2 (claudecode_release upgrades)", args.phase2_dir, args.phase2_label, splits
+            scorer, reg, cm4ai_bench, "CM4AI", "Phase 2 (claudecode_release upgrades)", args.phase2_dir, args.phase2_label, splits
         ),
     }
     cm4ai_hist = evaluate_historical(
@@ -497,10 +547,9 @@ def main(argv: list[str] | None = None) -> int:
 
     payload = {
         "benchmark_version": 1,
-        "evaluated_splits": ["diagnostic"],
-        "held_out_evaluated": False,
-        "held_out_accessed": False,
-        "benchmark_read_path": "per-split diagnostic files registered in split_manifest.json (issue 6551)",
+        "evaluated_splits": list(splits),
+        "held_out_evaluated": "held_out" in splits,
+        "benchmark_read_path": "per-split diagnostic files pinned by the verifier's REGISTRY (issues 6551, 6714)",
         "certifying": False,
         "pinned_main_commit": scorer.MAIN_COMMIT,
         "phase2_label": args.phase2_label,
@@ -538,12 +587,15 @@ def main(argv: list[str] | None = None) -> int:
                     "diagnostic_denominators": summaries[proj]["denominators"]["diagnostic"],
                 },
                 "live_run": evaluate_live_run(
-                    scorer, benches[proj], proj, f"{proj} live run", wdir, run_label, splits
+                    scorer, reg, benches[proj], proj, f"{proj} live run", wdir, run_label, splits
                 ),
             }
 
+    # Derived from what the verifier actually opened in this process, after every benchmark read.
+    payload.update(access_summary(scorer.ACCESS_LOG))
+    out_raw = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    scorer.write_output(args.out, out_raw)
 
     # Print crisp terminal tables
     hdr = f"{'Arm':22s} {'Gate':4s} {'Slots':5s} {'Leaves':6s} {'Recall(auto)':14s} {'RevSt':5s} {'RevOth':6s} {'Abs':3s} {'Place(auto)':14s} {'Traps':5s} {'Min':5s} {'Cost$':6s} {'Den':3s} {'Receipts':>9s}"
@@ -602,7 +654,7 @@ def main(argv: list[str] | None = None) -> int:
             f"25c={row['v9_release_25c']} | v8={row['v8_api']}"
         )
 
-    print(f"\nWrote sanitized Phase 2 diagnostic JSON to {args.out} ({args.out.stat().st_size} bytes)")
+    print(f"\nWrote sanitized Phase 2 diagnostic JSON to {args.out} ({len(out_raw)} bytes)")
     return 0
 
 

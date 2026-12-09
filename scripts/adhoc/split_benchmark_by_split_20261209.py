@@ -9,8 +9,9 @@ Purpose:
     <stem>.diagnostic.yaml   (diagnostic items only)
     <stem>.held_out.yaml     (held_out items only)
   plus split_manifest.json recording the sha256 of the source and of every output.
-  The successor scorers (*_20261209.py) open only a file the manifest registers for
-  the requested split, so diagnostic scoring never touches held_out bytes.
+  The successor scorers (*_20261209.py) open, in diagnostic mode, only the files the
+  verifier's REGISTRY pins by path, size and sha256, so diagnostic scoring never touches
+  held_out bytes. A new project's diagnostic file needs a REGISTRY entry there.
 
 Inputs:  one or more mixed-split benchmark YAML files (--source), any project.
 Outputs: per-split YAML files and split_manifest.json in --out-dir. Stdout shows
@@ -18,8 +19,9 @@ Outputs: per-split YAML files and split_manifest.json in --out-dir. Stdout shows
   Every top-level field of the source (everything except items) is copied, and each
   output carries a split_file block naming the split it holds and the source sha256.
 
-Refuses (before writing) two sources with the same stem or project, and any existing destination or
-manifest (issue 6717).
+Validates the whole batch before writing anything: refuses two sources with the same stem or project
+and any existing destination or manifest (issues 6717, 6728). Every output is created exclusively ('xb'),
+the manifest last; if a create still fails, the files this run created are removed.
 
 Serves: Issue #6551.
 Date: 2026-12-09
@@ -29,6 +31,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -55,7 +58,8 @@ def dump_yaml(obj: Any) -> bytes:
     return yaml.safe_dump(obj, sort_keys=False, allow_unicode=True, width=100000).encode("utf-8")
 
 
-def split_one(source: Path, out_dir: Path, frozen_sha256: str | None = None) -> list[dict[str, Any]]:
+def plan_split(source: Path, frozen_sha256: str | None = None) -> tuple[dict[str, bytes], list[dict[str, Any]]]:
+    """Build one source's two outputs in memory; writes nothing. Returns ({file name: bytes}, manifest rows)."""
     raw = source.read_bytes()
     src_sha = sha256_bytes(raw)
     if frozen_sha256 is not None and frozen_sha256 != src_sha:
@@ -75,10 +79,7 @@ def split_one(source: Path, out_dir: Path, frozen_sha256: str | None = None) -> 
             raise SplitError(f"{source.name}: item index {idx} has invalid split {sp!r}")
         buckets[sp].append(item)
     header = {k: v for k, v in data.items() if k != "items"}
-    out_dir.mkdir(parents=True, exist_ok=True)
-    existing = [out_dir / f"{source.stem}.{sp}.yaml" for sp in SPLITS if (out_dir / f"{source.stem}.{sp}.yaml").exists()]
-    if existing:
-        raise SplitError(f"{source.name}: destination exists, refusing to overwrite: {[p.name for p in existing]}")
+    files: dict[str, bytes] = {}
     entries = []
     for sp in SPLITS:
         doc = {
@@ -99,7 +100,7 @@ def split_one(source: Path, out_dir: Path, frozen_sha256: str | None = None) -> 
         if back["items"] != buckets[sp] or {k: v for k, v in back.items() if k not in ("items", "split_file")} != header:
             raise SplitError(f"{source.name}: {sp} output does not round-trip")
         name = f"{source.stem}.{sp}.yaml"
-        (out_dir / name).write_bytes(payload)
+        files[name] = payload
         entries.append({
             "project": project,
             "split": sp,
@@ -111,23 +112,58 @@ def split_one(source: Path, out_dir: Path, frozen_sha256: str | None = None) -> 
             "source_sha256": src_sha,
             "source_item_count": len(data["items"]),
         })
-    return entries
+    return files, entries
 
 
-def write_manifest(out_dir: Path, entries: list[dict[str, Any]]) -> Path:
+def plan_batch(sources: list[Path], out_dir: Path, frozen: dict[str, str] | None = None) -> dict[str, Any]:
+    """Validate the whole batch and build every output in memory before anything is written (issue 6728).
+
+    Refuses: a stem collision, a source missing from the frozen manifest, two sources declaring one project, and any
+    destination (split file or manifest) that already exists. Returns {"files": {name: bytes}, "entries": [...]};
+    the manifest is the last file.
+    """
+    stems = [s.stem for s in sources]
+    if len(set(stems)) != len(stems):
+        raise SplitError(f"source stem collision: {sorted({s for s in stems if stems.count(s) > 1})}")
+    files: dict[str, bytes] = {}
+    entries: list[dict[str, Any]] = []
+    for src in sources:
+        if frozen is not None and src.name not in frozen:
+            raise SplitError(f"{src.name}: not listed in the frozen manifest")
+        f, e = plan_split(src, (frozen or {}).get(src.name))
+        files.update(f)
+        entries.extend(e)
     keys = [(e["project"], e["split"]) for e in entries]
     if len(set(keys)) != len(keys):
         raise SplitError("two sources declare the same project; the manifest needs one row per (project, split)")
-    if (out_dir / MANIFEST_NAME).exists():
-        raise SplitError(f"{MANIFEST_NAME} exists in {out_dir.name}, refusing to overwrite")
     manifest = {
         "split_manifest_version": SPLIT_MANIFEST_VERSION,
         "tool": TOOL_NAME,
         "files": sorted(entries, key=lambda e: (e["project"], e["split"])),
     }
-    path = out_dir / MANIFEST_NAME
-    path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return path
+    files[MANIFEST_NAME] = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    existing = sorted(name for name in files if os.path.lexists(out_dir / name))
+    if existing:
+        raise SplitError(f"destination exists in {out_dir.name}, refusing to overwrite: {existing}")
+    return {"files": files, "entries": entries}
+
+
+def write_plan(out_dir: Path, plan: dict[str, Any]) -> Path:
+    """Create every planned file exclusively ('xb'), manifest last. If any create fails, remove the files this call
+    created and re-raise, so a refused batch leaves nothing behind."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    created: list[Path] = []
+    try:
+        for name, payload in plan["files"].items():
+            path = out_dir / name
+            with open(path, "xb") as fh:
+                created.append(path)
+                fh.write(payload)
+    except BaseException:
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise
+    return out_dir / MANIFEST_NAME
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -141,21 +177,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional frozen manifest.json; each source's sha256 must match its entry (matched by file name).",
     )
     args = ap.parse_args(argv)
-    frozen: dict[str, str] = {}
+    frozen: dict[str, str] | None = None
     if args.frozen_manifest is not None:
         fm = json.loads(args.frozen_manifest.read_text(encoding="utf-8"))
         frozen = {Path(e["path"]).name: e["sha256"] for e in fm["files"]}
-    stems = [s.stem for s in args.source]
-    if len(set(stems)) != len(stems):
-        raise SplitError(f"source stem collision: {sorted({s for s in stems if stems.count(s) > 1})}")
-    if (args.out_dir / MANIFEST_NAME).exists():
-        raise SplitError(f"{MANIFEST_NAME} exists in {args.out_dir.name}, refusing to overwrite")
-    entries: list[dict[str, Any]] = []
-    for src in args.source:
-        if args.frozen_manifest is not None and src.name not in frozen:
-            raise SplitError(f"{src.name}: not listed in the frozen manifest")
-        entries.extend(split_one(src, args.out_dir, frozen.get(src.name)))
-    mpath = write_manifest(args.out_dir, entries)
+    plan = plan_batch(args.source, args.out_dir, frozen)
+    mpath = write_plan(args.out_dir, plan)
+    entries = plan["entries"]
     for e in sorted(entries, key=lambda e: (e["project"], e["split"])):
         print(f"{e['project']:10s} {e['split']:10s} items={e['item_count']:3d}/{e['source_item_count']:3d} "
               f"sha256={e['sha256'][:16]} {e['file']}")

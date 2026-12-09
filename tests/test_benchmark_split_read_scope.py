@@ -1,262 +1,622 @@
-"""Issue #6551 (and review findings 6713-6717): diagnostic benchmark scoring must not open held_out data.
+"""Issue #6551 and the PR 6712 review findings (6713-6717, 6727-6729): diagnostic scoring must not open held-out data.
 
-Offline, synthetic fixtures only (invented text; project names are labels). The file spy is installed BEFORE the
-modules under test are imported, and both entry points (the verifier CLI with --write-manifest and the Phase 2 CLI)
-are run successfully under it with an exact allowlist of the benchmark files they may open.
+Offline. Synthetic benchmark items (invented text; project names are labels) quote the CHORUS bundle pinned at the
+verifier's MAIN_COMMIT, so the production modules run unpatched, the Phase 2 loader included. The open spy is an
+audit hook on the "open" event, which every route raises (builtins.open, io.open, os.open, pathlib). It is installed
+at the top of this module, before the modules under test are imported, and its log is never cleared: each test
+asserts on the slice after a mark. During each test the spy also records every lstat/stat/realpath path and the
+sha256 of every input to hashlib.sha256, json.loads and yaml.safe_load, and every subprocess argv (git show). A
+refusal test asserts on the refused path itself: never opened, its bytes never hashed and never parsed.
 """
+from __future__ import annotations
+
 import builtins
 import hashlib
 import importlib.util
 import io
 import json
+import os
 import pathlib
+import subprocess
 import sys
+from collections import defaultdict
+from typing import Any
 
 import pytest
 import yaml
 
+LOG: list[tuple[str, str]] = []  # ("open" | "meta", absolute path), ("hash" | "parse", input sha256), ("run", argv)
+_RECORDING = [False]  # on while the modules under test are imported and during each test of this module
+
+
+def _audit(event: str, args: tuple) -> None:
+    if not _RECORDING[0] or event != "open":
+        return
+    try:
+        if args and isinstance(args[0], (str, bytes, os.PathLike)):
+            LOG.append(("open", os.path.abspath(os.fsdecode(os.fspath(args[0])))))
+    except Exception:  # an audit hook must never make the audited open fail
+        pass
+
+
+sys.addaudithook(_audit)  # before the modules under test are imported; an audit hook cannot be removed
+
+_REAL_SHA256, _REAL_JSON, _REAL_YAML = hashlib.sha256, json.loads, yaml.safe_load
+_REAL_LSTAT, _REAL_STAT, _REAL_REALPATH = os.lstat, os.stat, os.path.realpath
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ADHOC = ROOT / "scripts" / "adhoc"
 sys.dont_write_bytecode = True
-
 NAMES = ("split_benchmark_by_split_20261209", "verify_and_score_benchmark_v1_20261209", "score_phase2_canaries_20261209")
-BUNDLE_LINES = [f"synthetic bundle line {i} mentions item-{i}" for i in range(1, 9)]
-BUNDLE = ("\n".join(BUNDLE_LINES) + "\n").encode()
-CHUNKS = yaml.safe_dump({"chunks": [{"id": "c001", "lines": [1, 8]}]}).encode()
-BUNDLE_REL, CHUNKS_REL = "synthetic/bundle.txt", "synthetic/chunks.yaml"
+
+_RECORDING[0] = True
+_IMPORT_START = len(LOG)
+_MODS = {}
+for _name in NAMES:  # loaded the way the Phase 2 production loader loads the verifier: from the file, no sys.modules entry
+    _spec = importlib.util.spec_from_file_location(f"read_scope_{_name}", ADHOC / f"{_name}.py")
+    _mod = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    _MODS[_name] = _mod
+_IMPORT_END = len(LOG)
+_RECORDING[0] = False
+SPLITTER, VERIFIER, PHASE2 = (_MODS[n] for n in NAMES)
+
+REAL_BENCH_DIRS = tuple(_REAL_REALPATH(ROOT / d) for d in (VERIFIER.BENCH_REL, VERIFIER.SPLIT_REL))
+# Real files no test may touch: the mixed benchmark files and the held-out split files (named here, never opened).
+REAL_FORBIDDEN = frozenset(
+    _REAL_REALPATH(ROOT / rel)
+    for rel in (
+        f"{VERIFIER.BENCH_REL}/chorus_adjudication_v1.yaml",
+        f"{VERIFIER.BENCH_REL}/cm4ai_adjudication_v1.yaml",
+        f"{VERIFIER.SPLIT_REL}/chorus_adjudication_v1.held_out.yaml",
+        f"{VERIFIER.SPLIT_REL}/cm4ai_adjudication_v1.held_out.yaml",
+    )
+)
+BUNDLE_REL = "data/preprocessed/concatenated/CHORUS_preprocessed.txt"
+CHUNKS_REL = "data/preprocessed/chunks/CHORUS_chunks.yaml"
 LABEL = "synthetic-label"
 
 
-def _sha(b):
-    return hashlib.sha256(b).hexdigest()
+def _digest(data: Any) -> str:
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    return _REAL_SHA256(bytes(data)).hexdigest()
 
 
-class Spy:
-    def __init__(self):
-        self.opened, self.resolved, self.parsed = [], [], []
-
-    def under(self, *dirs):
-        return {p for p in self.opened if any(p.startswith(str(d) + "/") for d in dirs)}
+def _abs(p: Any) -> str:
+    return os.path.abspath(os.fsdecode(os.fspath(p)))
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def spy(monkeypatch):
-    s = Spy()
-    real_open, real_io_open = builtins.open, io.open
-    real_rb, real_rt, real_po, real_res = (
-        pathlib.Path.read_bytes, pathlib.Path.read_text, pathlib.Path.open, pathlib.Path.resolve,
-    )
-    real_json_loads, real_safe_load = json.loads, yaml.safe_load
+    """Per-test recording of stat/realpath paths, hash and parse inputs and subprocess argv; the hook records opens."""
 
-    def rec(p):
-        if isinstance(p, (str, bytes, pathlib.PurePath)):
-            s.opened.append(str(real_res(pathlib.Path(p))))
+    def hashed(*a, **k):
+        data = a[0] if a else k.get("data", k.get("string"))
+        if isinstance(data, (bytes, bytearray, memoryview)):
+            LOG.append(("hash", _digest(data)))
+        return _REAL_SHA256(*a, **k)
 
-    def w(real, getp):
-        def inner(*a, **k):
-            rec(getp(*a))
-            return real(*a, **k)
+    def parsed(real):
+        def inner(s, *a, **k):
+            if isinstance(s, (str, bytes, bytearray)):
+                LOG.append(("parse", _digest(s)))
+            return real(s, *a, **k)
+
         return inner
 
-    monkeypatch.setattr(builtins, "open", w(real_open, lambda f, *a: f))
-    monkeypatch.setattr(io, "open", w(real_io_open, lambda f, *a: f))
-    monkeypatch.setattr(pathlib.Path, "read_bytes", w(real_rb, lambda self, *a: self))
-    monkeypatch.setattr(pathlib.Path, "read_text", w(real_rt, lambda self, *a: self))
-    monkeypatch.setattr(pathlib.Path, "open", w(real_po, lambda self, *a: self))
+    def meta(real):
+        def inner(p, *a, **k):
+            if isinstance(p, (str, bytes, os.PathLike)):
+                LOG.append(("meta", _abs(p)))
+            return real(p, *a, **k)
 
-    def resolve(self, *a, **k):
-        out = real_res(self, *a, **k)
-        s.resolved.append(str(out))
-        return out
+        return inner
 
-    monkeypatch.setattr(pathlib.Path, "resolve", resolve)
-    monkeypatch.setattr(json, "loads", lambda *a, **k: (s.parsed.append("json"), real_json_loads(*a, **k))[1])
-    monkeypatch.setattr(yaml, "safe_load", lambda *a, **k: (s.parsed.append("yaml"), real_safe_load(*a, **k))[1])
-    return s
+    monkeypatch.setattr(hashlib, "sha256", hashed)
+    monkeypatch.setattr(json, "loads", parsed(_REAL_JSON))
+    monkeypatch.setattr(yaml, "safe_load", parsed(_REAL_YAML))
+    monkeypatch.setattr(os, "lstat", meta(_REAL_LSTAT))
+    monkeypatch.setattr(os, "stat", meta(_REAL_STAT))
+    monkeypatch.setattr(os.path, "realpath", meta(_REAL_REALPATH))
+    real_run = subprocess.run
 
+    def run(*a, **k):
+        argv = a[0] if a else k.get("args")
+        if isinstance(argv, (list, tuple)):
+            LOG.append(("run", " ".join(map(str, argv))))
+        return real_run(*a, **k)
 
-@pytest.fixture
-def mods(spy, monkeypatch):
-    """The modules are imported here, after the spy is installed."""
-    out = {}
-    for name in NAMES:
-        spec = importlib.util.spec_from_file_location(name, ADHOC / f"{name}.py")
-        mod = importlib.util.module_from_spec(spec)
-        monkeypatch.setitem(sys.modules, name, mod)
-        spec.loader.exec_module(mod)
-        out[name] = mod
-    return out
-
-
-@pytest.fixture
-def splitter(mods):
-    return mods[NAMES[0]]
-
-
-@pytest.fixture
-def verifier(mods, monkeypatch):
-    v = mods[NAMES[1]]
-    real = v.git_show_strict
-
-    def fake(commit, rel):  # the synthetic bundle and chunk manifest stand in for the pinned git blobs
-        return {BUNDLE_REL: BUNDLE, CHUNKS_REL: CHUNKS}.get(rel) or real(commit, rel)
-
-    monkeypatch.setattr(v, "git_show_strict", fake)
-    return v
+    monkeypatch.setattr(subprocess, "run", run)
+    start = len(LOG)
+    _RECORDING[0] = True
+    try:
+        yield
+    finally:
+        _RECORDING[0] = False
+    window = list(LOG[start:])
+    touched = {v for k, v in window if k in ("open", "meta")} | opened_real(window)
+    assert not touched & REAL_FORBIDDEN, "a real mixed or held-out benchmark file was touched"
+    assert not [v for k, v in window if k == "run" and VERIFIER.BENCH_REL in v], "git read a benchmark path"
 
 
-def _mixed(project, pins):
-    def item(iid, split, line):
+class Mark:
+    """A position in the append-only log; snap() copies what was logged after it."""
+
+    def __init__(self) -> None:
+        self.start = len(LOG)
+
+    def snap(self) -> list[tuple[str, str]]:
+        return list(LOG[self.start :])
+
+
+def opened_real(snap: list[tuple[str, str]]) -> set[str]:
+    return {_REAL_REALPATH(v) for k, v in snap if k == "open"}
+
+
+def _under(paths: set[str], *dirs: Any) -> set[str]:
+    roots = [_REAL_REALPATH(d) for d in dirs]
+    return {p for p in paths if any(p == r or p.startswith(r + os.sep) for r in roots)}
+
+
+def assert_untouched(snap: list[tuple[str, str]], path: Any, data: bytes | None = None, *, meta: bool = True) -> None:
+    """The exact path was never opened under any name resolving to it, not even lstat'ed or resolved when meta is
+    set, and its bytes (when given) were never hashed and never parsed."""
+    name = pathlib.Path(path).name
+    targets = {_abs(path), _REAL_REALPATH(path)}
+    assert not targets & ({v for k, v in snap if k == "open"} | opened_real(snap)), f"{name} was opened"
+    if meta:
+        assert not targets & {v for k, v in snap if k == "meta"}, f"{name} was lstat'ed or resolved"
+    if data is not None:
+        assert ("hash", _digest(data)) not in snap, f"{name}: its bytes were hashed"
+        assert ("parse", _digest(data)) not in snap, f"{name}: its bytes were parsed"
+
+
+@pytest.fixture(scope="module")
+def bundle() -> dict[str, Any]:
+    """The pinned CHORUS bundle and chunk manifest (input documents, not benchmark items) and one quotable line per chunk."""
+    braw = VERIFIER.git_show_strict(VERIFIER.MAIN_COMMIT, BUNDLE_REL)
+    craw = VERIFIER.git_show_strict(VERIFIER.MAIN_COMMIT, CHUNKS_REL)
+    lines = braw.decode("utf-8").splitlines()
+    chunks = _REAL_YAML(craw.decode("utf-8"))["chunks"]
+    picks = []
+    for c in chunks:
+        lo, hi = c["lines"]
+        for n in range(lo, hi + 1):
+            text = VERIFIER.norm_ws(lines[n - 1])
+            if len(text) >= 30:
+                picks.append((c["id"], n, text[:30].strip()))
+                break
+    assert len(picks) >= 5
+    return {
+        "meta": {"path": BUNDLE_REL, "sha256": _digest(braw), "md5": hashlib.md5(braw).hexdigest(),
+                 "lines": len(lines), "bytes": len(braw)},
+        "chunks": {"path": CHUNKS_REL, "sha256": _digest(craw), "chunk_count": len(chunks)},
+        "picks": picks,
+    }
+
+
+def _mixed(project: str, bundle: dict[str, Any]) -> dict[str, Any]:
+    def item(iid, split, pick, term):
+        cid, line, quote = pick
         return {
             "id": iid, "split": split, "origin": "source_first", "disposition": "supported_structured",
             "operational_status": "current", "fact_summary": "synthetic fact", "rationale": "synthetic rationale",
             "allowed_structured_slots": ["description"], "historical_transition": None,
-            "evidence": [{"chunk_id": "c001", "lines": [line, line], "quote": f"mentions item-{line}"}],
-            "match_spec": {"any_terms_all_groups": [[f"item-{line}"]]},
+            "evidence": [{"chunk_id": cid, "lines": [line, line], "quote": quote}],
+            "match_spec": {"any_terms_all_groups": [[term]]},
         }
 
-    items = [item(f"{project}-D{i}", "diagnostic", i) for i in (1, 2, 3)]
-    items += [item(f"{project}-H{i}", "held_out", i) for i in (6, 7)]
+    p = bundle["picks"]
+    items = [item(f"{project}-D{i}", "diagnostic", p[i - 1], f"item-{i}") for i in (1, 2, 3)]
+    items += [item(f"{project}-H{i}", "held_out", p[i - 1], f"item-{i}") for i in (4, 5)]
     items.insert(1, items.pop())  # interleave
     return {
-        "benchmark_version": 1, "project": project, "pinned_main_commit": pins[0], "pinned_pr6528_commit": pins[1],
+        "benchmark_version": 1, "project": project,
+        "pinned_main_commit": VERIFIER.MAIN_COMMIT, "pinned_pr6528_commit": VERIFIER.PR6528_COMMIT,
         "referent": {"id": f"doi:10.0000/synthetic-{project.lower()}"},
-        "bundle": {"path": BUNDLE_REL, "sha256": _sha(BUNDLE), "md5": hashlib.md5(BUNDLE).hexdigest(),
-                   "lines": len(BUNDLE_LINES), "bytes": len(BUNDLE)},
-        "chunk_manifest": {"path": CHUNKS_REL, "sha256": _sha(CHUNKS), "chunk_count": 1},
+        "bundle": dict(bundle["meta"]), "chunk_manifest": dict(bundle["chunks"]),
         "items": items,
     }
 
 
-def _build(tmp_path, splitter, verifier, projects):
-    src, out = tmp_path / "src", tmp_path / "split"
-    src.mkdir()
-    sources, entries = {}, []
-    for p in projects:
-        f = src / f"{p.lower()}_adjudication_v1.yaml"
-        f.write_text(yaml.safe_dump(_mixed(p, (verifier.MAIN_COMMIT, verifier.PR6528_COMMIT))), encoding="utf-8")
-        sources[p] = f
-        entries += splitter.split_one(f, out)
-    splitter.write_manifest(out, entries)
-    return src, out, sources, _sha((out / "split_manifest.json").read_bytes())
+def _registered(name: str, data: bytes):
+    return VERIFIER.RegisteredFile(f"{VERIFIER.SPLIT_REL}/{name}", _digest(data), len(data))
 
 
-@pytest.fixture
-def alpha(tmp_path, splitter, verifier, spy):
-    r = _build(tmp_path, splitter, verifier, ("ALPHA", "BETA"))  # invented names: any project is accepted
-    spy.opened.clear(), spy.parsed.clear(), spy.resolved.clear()
-    return r
-
-
-@pytest.fixture
-def real_names(tmp_path, splitter, verifier, spy):
-    r = _build(tmp_path, splitter, verifier, ("CHORUS", "CM4AI"))  # Phase 2 requires these two labels
-    spy.opened.clear(), spy.parsed.clear(), spy.resolved.clear()
-    return r
-
-
-def test_registered_manifest_digest_matches_pin(mods):
-    v = mods[NAMES[1]]
-    assert _sha((v.SPLIT_DIR / v.SPLIT_MANIFEST_NAME).read_bytes()) == v.SPLIT_MANIFEST_SHA256
-
-
-def test_split_partitions_input_exactly(alpha):
-    _, out, sources, _ = alpha
-    for p, f in sources.items():
-        mixed = yaml.safe_load(f.read_text())
-        got = {sp: yaml.safe_load((out / f"{f.stem}.{sp}.yaml").read_text()) for sp in ("diagnostic", "held_out")}
-        for sp, doc in got.items():
-            assert doc["split_file"]["holds_split"] == sp
-            assert all(it["split"] == sp for it in doc["items"])
-            assert {k: v for k, v in doc.items() if k not in ("items", "split_file")} == {
-                k: v for k, v in mixed.items() if k != "items"
-            }
-        merged = got["diagnostic"]["items"] + got["held_out"]["items"]
-        by_id = {i["id"]: i for i in mixed["items"]}
-        assert sorted(by_id) == sorted(i["id"] for i in merged)
-        assert all(by_id[i["id"]] == i for i in merged)
-
-
-def test_split_refuses_invalid_split_and_already_split(tmp_path, alpha, splitter):
-    _, out, _, _ = alpha
-    bad = tmp_path / "bad.yaml"
-    bad.write_text(yaml.safe_dump({"project": "P", "items": [{"id": "a", "split": "other"}]}))
-    with pytest.raises(splitter.SplitError):
-        splitter.split_one(bad, tmp_path / "o")
-    with pytest.raises(splitter.SplitError):
-        splitter.split_one(out / "alpha_adjudication_v1.diagnostic.yaml", tmp_path / "o2")
-
-
-def test_split_refuses_stem_collision_and_existing_destination(tmp_path, alpha, splitter):
-    src, out, sources, _ = alpha
-    other = tmp_path / "other"
-    other.mkdir()
-    twin = other / sources["ALPHA"].name  # same stem, different directory, different project label
-    twin.write_text(yaml.safe_dump(_mixed("GAMMA", ("a", "b"))), encoding="utf-8")
-    fresh = tmp_path / "fresh"
-    with pytest.raises(splitter.SplitError, match="stem collision"):
-        splitter.main(["--source", str(sources["ALPHA"]), str(twin), "--out-dir", str(fresh)])
-    assert not fresh.exists() or not any(fresh.iterdir())
-    before = {p.name: p.read_bytes() for p in out.iterdir()}
-    with pytest.raises(splitter.SplitError, match="destination exists"):
-        splitter.split_one(sources["ALPHA"], out)  # destination already holds ALPHA's split files
-    with pytest.raises(splitter.SplitError, match="exists"):
-        splitter.main(["--source", str(twin), "--out-dir", str(out)])
-    assert {p.name: p.read_bytes() for p in out.iterdir()} == before  # nothing overwritten
-
-
-def test_split_refuses_two_sources_for_one_project(tmp_path, alpha, splitter):
-    _, _, sources, _ = alpha
-    twin = tmp_path / "twin_adjudication_v1.yaml"
-    twin.write_bytes(sources["ALPHA"].read_bytes())
-    fresh = tmp_path / "fresh2"
-    with pytest.raises(splitter.SplitError, match="same project"):
-        splitter.main(["--source", str(sources["ALPHA"]), str(twin), "--out-dir", str(fresh)])
-    assert not (fresh / "split_manifest.json").exists()
-
-
-def test_diagnostic_read_opens_only_manifest_and_requested_file(alpha, spy, verifier):
-    src, out, _, sha = alpha
-    manifest = out / "split_manifest.json"
-    data = verifier.read_split_benchmark("BETA", "diagnostic", manifest, expected_manifest_sha256=sha)
-    assert data["project"] == "BETA" and all(it["split"] == "diagnostic" for it in data["items"])
-    assert spy.under(src, out) == {str((out / n).resolve()) for n in ("split_manifest.json", "beta_adjudication_v1.diagnostic.yaml")}
-    # the row was selected by (project, split) before any path was resolved: no other project's file was resolved
-    assert not [r for r in spy.resolved if "alpha_" in r or "held_out" in r]
-
-
-def _cli_args(out, sha, **extra):
-    return ["--split-manifest", str(out / "split_manifest.json"), "--split-manifest-sha256", sha]
-
-
-def test_verifier_cli_with_write_manifest_opens_only_diagnostic_files(real_names, spy, verifier, tmp_path):
-    src, out, sources, sha = real_names
-    outdir = tmp_path / "outputs"
-    outdir.mkdir()
-    rc = verifier.main(
-        _cli_args(out, sha)
-        + ["--projects", "CHORUS", "CM4AI", "--out", str(outdir / "scores.json"), "--write-manifest", str(outdir / "freeze.json")]
+def registry_for(root: pathlib.Path, files: dict[str, bytes], entries: list[dict[str, Any]], **diagnostic):
+    """A synthetic registry, passed through the library API (never the CLI)."""
+    diag = {e["project"]: _registered(e["file"], files[e["file"]]) for e in entries if e["split"] == "diagnostic"}
+    diag.update(diagnostic)
+    return VERIFIER.BenchmarkRegistry(
+        root=root, split_manifest=_registered("split_manifest.json", files["split_manifest.json"]), diagnostic=diag
     )
+
+
+class Tree:
+    """A synthetic repository: mixed sources in the benchmark directory, split outputs and manifest beside them."""
+
+    def __init__(self, tmp_path: pathlib.Path, bundle: dict[str, Any], projects: tuple[str, ...]) -> None:
+        self.root = tmp_path / "repo"
+        self.bench = self.root / VERIFIER.BENCH_REL
+        self.split = self.root / VERIFIER.SPLIT_REL
+        self.bench.mkdir(parents=True)
+        self.sources, self.source_bytes = {}, {}
+        for p in projects:
+            f = self.bench / f"{p.lower()}_adjudication_v1.yaml"
+            self.source_bytes[p] = yaml.safe_dump(_mixed(p, bundle)).encode("utf-8")
+            f.write_bytes(self.source_bytes[p])
+            self.sources[p] = f
+        self.plan = SPLITTER.plan_batch(list(self.sources.values()), self.split)
+        SPLITTER.write_plan(self.split, self.plan)
+        self.files: dict[str, bytes] = dict(self.plan["files"])  # the bytes written; digests never re-read the files
+        self.manifest = self.split / "split_manifest.json"
+        self.registry = registry_for(self.root, self.files, self.plan["entries"])
+
+    def path(self, project: str, split: str) -> pathlib.Path:
+        return self.split / f"{project.lower()}_adjudication_v1.{split}.yaml"
+
+    def data(self, project: str, split: str) -> bytes:
+        return self.files[self.path(project, split).name]
+
+    def rel(self, path: pathlib.Path) -> str:
+        return f"{VERIFIER.SPLIT_REL}/{path.name}"
+
+
+@pytest.fixture
+def tree(tmp_path, bundle):
+    return Tree(tmp_path, bundle, ("ALPHA", "BETA"))  # invented labels
+
+
+@pytest.fixture
+def real_names(tmp_path, bundle):
+    return Tree(tmp_path, bundle, ("CHORUS", "CM4AI"))  # the Phase 2 scorer requires these two labels
+
+
+# --- the spy itself -------------------------------------------------------------------------------------------------
+
+
+def test_spy_sees_every_route_and_was_live_while_the_modules_were_imported(tmp_path):
+    f = tmp_path / "probe.json"
+    f.write_bytes(b'{"a": 1}')
+    mark = Mark()
+    with builtins.open(f, "rb"):
+        pass
+    with io.open(f, "rb"):
+        pass
+    os.close(os.open(f, os.O_RDONLY))
+    f.read_bytes()
+    f.read_text()
+    with f.open("rb"):
+        pass
+    os.lstat(f)
+    os.path.realpath(f)
+    hashlib.sha256(b"probe")
+    json.loads('{"a": 1}')
+    yaml.safe_load("a: 1")
+    subprocess.run([sys.executable, "-c", ""], check=True)
+    snap = mark.snap()
+    assert [v for k, v in snap if k == "open"].count(_abs(f)) >= 6
+    assert ("meta", _abs(f)) in snap
+    assert {("hash", _digest(b"probe")), ("parse", _digest('{"a": 1}')), ("parse", _digest("a: 1"))} <= set(snap)
+    assert ("run", f"{sys.executable} -c ") in snap
+    imported = {v for k, v in LOG[_IMPORT_START:_IMPORT_END] if k == "open"}
+    assert {_abs(ADHOC / f"{n}.py") for n in NAMES} <= imported  # the hook saw the imports
+    assert not _under(imported, *REAL_BENCH_DIRS)  # and importing opened no benchmark file
+
+
+# --- the registry (issue 6714) --------------------------------------------------------------------------------------
+
+
+def test_real_registry_pins_the_committed_files_and_names_no_held_out_file():
+    reg = VERIFIER.REGISTRY
+    manifest, raw = VERIFIER.load_split_manifest()
+    assert _digest(raw) == reg.split_manifest.sha256 and len(raw) == reg.split_manifest.size
+    for proj, pinned in reg.diagnostic.items():
+        row = VERIFIER.manifest_entry_for(manifest, proj, "diagnostic")
+        assert tuple(pinned) == (f"{VERIFIER.SPLIT_REL}/{row['file']}", row["sha256"], row["bytes"])
+        assert VERIFIER.read_split_benchmark(proj, "diagnostic")["project"] == proj
+    held = {f"{VERIFIER.SPLIT_REL}/{e['file']}" for e in manifest["files"] if e["split"] == "held_out"}
+    named = {reg.split_manifest.path, *(f.path for f in reg.diagnostic.values())}
+    assert held and not held & named and not [p for p in named if "held_out" in p]
+
+
+def test_diagnostic_read_opens_only_the_manifest_and_the_requested_file(tree):
+    mark = Mark()
+    data = VERIFIER.read_split_benchmark("BETA", "diagnostic", registry=tree.registry)
+    snap = mark.snap()
+    assert data["project"] == "BETA" and all(it["split"] == "diagnostic" for it in data["items"])
+    assert _under(opened_real(snap), tree.root, *REAL_BENCH_DIRS) == {
+        _REAL_REALPATH(tree.manifest), _REAL_REALPATH(tree.path("BETA", "diagnostic"))}
+    for p in ("ALPHA", "BETA"):
+        assert_untouched(snap, tree.path(p, "held_out"), tree.data(p, "held_out"))
+        assert_untouched(snap, tree.sources[p], tree.source_bytes[p])
+    assert_untouched(snap, tree.path("ALPHA", "diagnostic"), tree.data("ALPHA", "diagnostic"))
+
+
+def _phase2_argv(live: pathlib.Path, out: pathlib.Path, **dirs: pathlib.Path) -> list[str]:
+    args = ["--bench-root", str(ROOT), "--out", str(out), "--phase2-label", LABEL]
+    for k in ("phase2", "arm1", "arm2", "arm3"):
+        args += [f"--{k}-dir", str(dirs.get(k, live))] + ([f"--{k}-label", LABEL] if k != "phase2" else [])
+    return args
+
+
+def test_neither_cli_takes_a_path_or_hash_override(tree, tmp_path):
+    decoy = tmp_path / "split_manifest.json"
+    held_bytes = tree.data("ALPHA", "held_out")
+    decoy.write_bytes(held_bytes)  # held-out bytes under the manifest's name
+    mark = Mark()
+    for extra in (["--split-manifest", str(decoy)], ["--split-manifest-sha256", _digest(held_bytes)]):
+        with pytest.raises(SystemExit) as exc:
+            VERIFIER.main(extra, registry=tree.registry)
+        assert exc.value.code == 2
+        with pytest.raises(SystemExit) as exc:
+            PHASE2.main(_phase2_argv(tmp_path, tmp_path / "o.json") + extra, registry=tree.registry)
+        assert exc.value.code == 2
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="takes no file path"):
+        VERIFIER.read_split_benchmark("ALPHA", "diagnostic", held_out_file=decoy, registry=tree.registry)
+    snap = mark.snap()
+    assert_untouched(snap, decoy, held_bytes)
+    assert not _under(opened_real(snap), tree.root, *REAL_BENCH_DIRS)
+
+
+def test_registered_name_replaced_by_a_symlink_is_refused_unopened(tree):
+    """The review's case: a link at a registered name (the manifest, or a diagnostic file) pointing to held-out data."""
+    held, held_bytes = tree.path("ALPHA", "held_out"), tree.data("ALPHA", "held_out")
+    for victim in (tree.path("BETA", "diagnostic"), tree.manifest):
+        saved = victim.with_name(victim.name + ".orig")
+        victim.rename(saved)
+        victim.symlink_to(held)
+        mark = Mark()
+        with pytest.raises(VERIFIER.SplitReadScopeError, match="symlink"):
+            VERIFIER.read_split_benchmark("BETA", "diagnostic", registry=tree.registry)
+        snap = mark.snap()
+        assert_untouched(snap, held, held_bytes)
+        assert_untouched(snap, victim, meta=False)  # lstat'ed to see the link, never opened
+        victim.unlink()
+        saved.rename(victim)
+
+
+def test_registered_name_in_a_symlinked_directory_is_refused_unopened(tree, tmp_path):
+    """A directory of that name elsewhere: the realpath must equal the registered path under the real root."""
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    moved = elsewhere / tree.split.name
+    tree.split.rename(moved)
+    tree.split.symlink_to(moved, target_is_directory=True)
+    mark = Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="not the registered file"):
+        VERIFIER.read_split_benchmark("ALPHA", "diagnostic", registry=tree.registry)
+    snap = mark.snap()
+    for name, data in tree.files.items():
+        assert_untouched(snap, moved / name, data, meta=name != "split_manifest.json")
+
+
+def test_held_out_bytes_under_the_manifest_name_are_refused_before_the_open(tree):
+    """The renamed-manifest case, at the registered path: refused on size, before the open."""
+    held_bytes = tree.data("ALPHA", "held_out")
+    assert len(held_bytes) != len(tree.files["split_manifest.json"])
+    tree.manifest.write_bytes(held_bytes)
+    mark = Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="size"):
+        VERIFIER.read_split_benchmark("ALPHA", "diagnostic", registry=tree.registry)
+    snap = mark.snap()
+    assert_untouched(snap, tree.manifest, held_bytes, meta=False)
+    assert_untouched(snap, tree.path("ALPHA", "held_out"), held_bytes)
+
+
+def test_same_size_substitution_is_refused_on_sha256_before_any_parse(tree):
+    f, orig = tree.path("ALPHA", "diagnostic"), tree.data("ALPHA", "diagnostic")
+    tampered = orig.replace(b"synthetic fact", b"synthetic FACT", 1)
+    assert len(tampered) == len(orig) and tampered != orig
+    f.write_bytes(tampered)
+    mark = Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="sha256"):
+        VERIFIER.read_split_benchmark("ALPHA", "diagnostic", registry=tree.registry)
+    snap = mark.snap()
+    assert ("hash", _digest(tampered)) in snap  # the registered path is read and hashed ...
+    assert ("parse", _digest(tampered)) not in snap  # ... and never parsed
+
+
+def test_file_replaced_between_the_check_and_the_open_is_refused_before_the_read(tree, monkeypatch):
+    f, orig = tree.path("ALPHA", "diagnostic"), tree.data("ALPHA", "diagnostic")
+    swap = orig.replace(b"synthetic fact", b"synthetic FACT", 1)  # same size, so lstat's checks pass
+    staged = f.with_name("staged.tmp")
+    staged.write_bytes(swap)
+    real_open = os.open
+
+    def racing_open(path, *a, **k):  # another process renames a file over the checked path just before the open
+        if _abs(path) == _abs(f) and staged.exists():
+            os.replace(staged, f)
+        return real_open(path, *a, **k)
+
+    monkeypatch.setattr(os, "open", racing_open)
+    mark = Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="replaced between"):
+        VERIFIER.read_split_benchmark("ALPHA", "diagnostic", registry=tree.registry)
+    snap = mark.snap()
+    assert ("hash", _digest(swap)) not in snap and ("parse", _digest(swap)) not in snap
+
+
+def test_registry_entry_naming_a_held_out_file_is_refused_unopened(tree):
+    held, held_bytes = tree.path("ALPHA", "held_out"), tree.data("ALPHA", "held_out")
+    bad = registry_for(tree.root, tree.files, tree.plan["entries"], ALPHA=_registered(held.name, held_bytes))
+    mark = Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="disagree"):
+        VERIFIER.read_split_benchmark("ALPHA", "diagnostic", registry=bad)
+    assert_untouched(mark.snap(), held, held_bytes)
+
+
+def test_embedded_project_is_checked_before_items_are_used(tree):
+    """A pinned manifest whose ALPHA diagnostic row names BETA's file: the file's own project field refuses it."""
+    m = _REAL_JSON(tree.files["split_manifest.json"])
+    rows = {(e["project"], e["split"]): e for e in m["files"]}
+    beta = rows[("BETA", "diagnostic")]
+    rows[("ALPHA", "diagnostic")].update({k: beta[k] for k in ("file", "sha256", "bytes", "item_count", "source_sha256")})
+    raw = (json.dumps(m, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    tree.manifest.write_bytes(raw)
+    files = dict(tree.files, **{"split_manifest.json": raw})
+    reg = registry_for(tree.root, files, tree.plan["entries"], ALPHA=_registered(beta["file"], tree.files[beta["file"]]))
+    mark = Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="registered project"):
+        VERIFIER.read_split_benchmark("ALPHA", "diagnostic", registry=reg)
+    snap = mark.snap()
+    for p in ("ALPHA", "BETA"):
+        assert_untouched(snap, tree.path(p, "held_out"), tree.data(p, "held_out"))
+
+
+# --- held-out mode (issue 6727) -------------------------------------------------------------------------------------
+
+
+def test_held_out_needs_the_flag_and_an_explicit_file_in_the_library(tree):
+    held, held_bytes = tree.path("ALPHA", "held_out"), tree.data("ALPHA", "held_out")
+    mark = Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="allow_held_out"):
+        VERIFIER.read_split_benchmark("ALPHA", "held_out", held_out_file=held, registry=tree.registry)
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="explicit held-out file"):
+        VERIFIER.read_split_benchmark("ALPHA", "held_out", allow_held_out=True, registry=tree.registry)
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="explicit held-out file"):
+        VERIFIER.load_verified_benchmarks(["ALPHA"], ("held_out",), set(), {}, True, tree.registry)
+    snap = mark.snap()
+    assert not _under(opened_real(snap), tree.root, *REAL_BENCH_DIRS)  # refused from the arguments alone
+    assert_untouched(snap, held, held_bytes)
+    mark = Mark()
+    data = VERIFIER.read_split_benchmark(
+        "ALPHA", "held_out", held_out_file=held, allow_held_out=True, registry=tree.registry)
+    assert all(it["split"] == "held_out" for it in data["items"])
+    assert _under(opened_real(mark.snap()), tree.root, *REAL_BENCH_DIRS) == {
+        _REAL_REALPATH(tree.manifest), _REAL_REALPATH(held)}
+
+
+def test_held_out_file_must_be_the_file_the_manifest_names(tree, tmp_path):
+    alpha_held, alpha_bytes = tree.path("ALPHA", "held_out"), tree.data("ALPHA", "held_out")
+    link = tmp_path / "link.yaml"
+    link.symlink_to(alpha_held)
+    cases = (
+        (tree.path("BETA", "held_out"), "not the registered file", tree.data("BETA", "held_out")),
+        (tree.sources["ALPHA"], "not the registered file", tree.source_bytes["ALPHA"]),
+        (tree.path("ALPHA", "diagnostic"), "not the registered file", tree.data("ALPHA", "diagnostic")),
+        (link, "symlink", None),
+    )
+    for cand, msg, data in cases:
+        mark = Mark()
+        with pytest.raises(VERIFIER.SplitReadScopeError, match=msg):
+            VERIFIER.read_split_benchmark(
+                "ALPHA", "held_out", held_out_file=cand, allow_held_out=True, registry=tree.registry)
+        snap = mark.snap()
+        assert_untouched(snap, cand, data, meta=False)  # examined by lstat and realpath, never opened
+        assert_untouched(snap, alpha_held, alpha_bytes)
+
+
+def test_verifier_cli_held_out_and_project_refusals_open_nothing(tree):
+    reg = tree.registry
+    a_held, b_held = (str(tree.path(p, "held_out")) for p in ("ALPHA", "BETA"))
+    mark = Mark()
+    assert VERIFIER.main(["--splits", "held_out"], registry=reg) == 2
+    assert VERIFIER.main(["--allow-held-out"], registry=reg) == 2
+    assert VERIFIER.main(["--held-out-file", f"ALPHA={a_held}"], registry=reg) == 2
+    assert VERIFIER.main(["--splits", "held_out", "--allow-held-out"], registry=reg) == 2
+    assert VERIFIER.main(["--splits", "held_out", "--allow-held-out", "--projects", "ALPHA",
+                          "--held-out-file", f"BETA={b_held}"], registry=reg) == 2
+    assert VERIFIER.main(["--projects", "NOPE"], registry=reg) == 2
+    snap = mark.snap()
+    assert not _under(opened_real(snap), tree.root, *REAL_BENCH_DIRS)
+    for p in ("ALPHA", "BETA"):
+        assert_untouched(snap, tree.path(p, "held_out"), tree.data(p, "held_out"))
+
+
+# --- outputs and the freeze (issue 6729) ----------------------------------------------------------------------------
+
+
+def test_output_destinations_that_alias_inputs_are_refused_before_any_read(tree, tmp_path):
+    link = tmp_path / "out_link.json"
+    link.symlink_to(tree.path("ALPHA", "diagnostic"))
+    cases = (
+        ["--out", str(tree.split / "new_scores.json")],  # inside a benchmark directory
+        ["--out", str(tree.bench / "new_scores.json")],
+        ["--write-manifest", str(tree.manifest)],  # a registered input
+        ["--out", str(link)],  # a link resolving to a registered input
+        ["--out", str(tmp_path / "same.json"), "--write-manifest", str(tmp_path / "same.json")],
+    )
+    mark = Mark()
+    for argv in cases:
+        assert VERIFIER.main(argv, registry=tree.registry) == 2, argv
+    # Real paths are checked directly, so a regression cannot reach a write into the worktree.
+    for real in (ADHOC / "verify_and_score_benchmark_v1_20261209.py", ROOT / VERIFIER.SPLIT_REL / "new_scores.json"):
+        with pytest.raises(VERIFIER.SplitReadScopeError, match="overwrite"):
+            VERIFIER.check_output_destination(real, tree.registry)
+    snap = mark.snap()
+    assert not _under(opened_real(snap), tree.root, *REAL_BENCH_DIRS)
+    for p in ("ALPHA", "BETA"):
+        assert_untouched(snap, tree.path(p, "held_out"), tree.data(p, "held_out"))
+    for p in (tree.split / "new_scores.json", tree.bench / "new_scores.json", tmp_path / "same.json"):
+        assert not p.exists()
+    assert {n: (tree.split / n).read_bytes() for n in tree.files} == tree.files
+
+
+def test_write_output_replaces_a_hard_link_instead_of_writing_through_it(tmp_path):
+    protected = tmp_path / "protected.yaml"
+    protected.write_bytes(b"protected\n")
+    out = tmp_path / "out.json"
+    os.link(protected, out)
+    VERIFIER.write_output(out, b"new\n")
+    assert protected.read_bytes() == b"protected\n" and out.read_bytes() == b"new\n"
+
+
+def test_freeze_records_the_bytes_written_and_never_opens_an_existing_scores_file(tree, tmp_path):
+    manifest, raw = VERIFIER.load_split_manifest(tree.registry)
+    stale = tmp_path / "scores.json"
+    stale.write_bytes(b'{"stale": true}\n')
+    fresh = b'{"fresh": true}\n'
+    mark = Mark()
+    frz = VERIFIER.write_split_freeze_manifest(
+        tmp_path / "freeze.json", manifest, raw, [("ALPHA", "diagnostic")], scores=(stale, fresh), registry=tree.registry)
+    snap = mark.snap()
+    assert_untouched(snap, stale, b'{"stale": true}\n', meta=False)
+    assert not _under(opened_real(snap), tree.root, *REAL_BENCH_DIRS)
+    entry = next(e for e in frz["files"] if e["source"] == "written_by_this_run")
+    assert (entry["path"], entry["sha256"], entry["bytes"]) == ("scores.json", _digest(fresh), len(fresh))
+
+
+# --- end-to-end runs ------------------------------------------------------------------------------------------------
+
+
+def test_verifier_cli_run_opens_only_registered_diagnostic_files(real_names, tmp_path):
+    t = real_names
+    out = tmp_path / "outputs"
+    out.mkdir()
+    (out / "scores.json").write_bytes(b"stale\n")  # replaced by the run; the freeze records the new bytes
+    mark = Mark()
+    rc = VERIFIER.main(["--out", str(out / "scores.json"), "--write-manifest", str(out / "freeze.json")],
+                       registry=t.registry)
+    snap = mark.snap()
     assert rc == 0
-    expected = {str((out / n).resolve()) for n in (
-        "split_manifest.json", "chorus_adjudication_v1.diagnostic.yaml", "cm4ai_adjudication_v1.diagnostic.yaml")}
-    assert spy.under(src, out) == expected  # exactly these benchmark files, no mixed or held_out file
-    assert not [p for p in spy.opened if "held_out" in pathlib.Path(p).name or "_adjudication_v1.yaml" in p]
-    freeze = json.loads((outdir / "freeze.json").read_text())
-    by_source = {}
+    assert _under(opened_real(snap), t.root, *REAL_BENCH_DIRS) == {
+        _REAL_REALPATH(p) for p in (t.manifest, t.path("CHORUS", "diagnostic"), t.path("CM4AI", "diagnostic"))}
+    for p in ("CHORUS", "CM4AI"):
+        assert_untouched(snap, t.path(p, "held_out"), t.data(p, "held_out"))
+        assert_untouched(snap, t.sources[p], t.source_bytes[p])
+    assert_untouched(snap, out / "scores.json", b"stale\n", meta=False)
+    scores_raw = (out / "scores.json").read_bytes()
+    freeze = _REAL_JSON((out / "freeze.json").read_text(encoding="utf-8"))
+    by_source = defaultdict(list)
     for e in freeze["files"]:
-        by_source.setdefault(e["source"], []).append(e["path"])
-    assert freeze["split_manifest_sha256"] == sha and freeze["splits_recorded"] == ["diagnostic"]
-    assert sorted(pathlib.Path(p).name for p in by_source["split_manifest_record"]) == [
-        "chorus_adjudication_v1.diagnostic.yaml", "cm4ai_adjudication_v1.diagnostic.yaml"]
+        by_source[e["source"]].append(e["path"])
+    assert freeze["split_manifest_sha256"] == _digest(t.files["split_manifest.json"])
+    assert freeze["splits_recorded"] == ["diagnostic"]
+    assert sorted(by_source["split_manifest_record"]) == [
+        t.rel(t.path("CHORUS", "diagnostic")), t.rel(t.path("CM4AI", "diagnostic"))]
     assert sorted(by_source["recorded_in_split_manifest_not_opened"]) == [
         "chorus_adjudication_v1.yaml", "cm4ai_adjudication_v1.yaml"]
+    assert sorted(by_source["git_commit"]) == sorted(VERIFIER.PINNED_AUTHORITIES)
+    assert by_source["written_by_this_run"] == ["scores.json"]
+    written = next(e for e in freeze["files"] if e["source"] == "written_by_this_run")
+    assert written["sha256"] == _digest(scores_raw)
     assert not [e for e in freeze["files"] if "held_out" in e["path"]]
-    hashes = {pathlib.Path(e["path"]).name: e["sha256"] for e in freeze["files"] if e["source"] == "split_manifest_record"}
-    assert hashes["chorus_adjudication_v1.diagnostic.yaml"] == _sha((out / "chorus_adjudication_v1.diagnostic.yaml").read_bytes())
+    assert _REAL_JSON(scores_raw)["evaluated_splits"] == ["diagnostic"]
 
 
-def _live_dir(root, label):
+def _live_dir(root: pathlib.Path, label: str) -> None:
     for proj in ("CHORUS", "CM4AI"):
         rec = {"id": f"doi:10.0000/synthetic-{proj.lower()}", "title": "item-1 item-2", "description": "item-3"}
         for rel, text in (
@@ -270,120 +630,129 @@ def _live_dir(root, label):
             p.write_text(text, encoding="utf-8")
 
 
-def test_phase2_cli_opens_only_diagnostic_files(real_names, spy, mods, verifier, tmp_path, monkeypatch):
-    src, out, _, sha = real_names
-    p2 = mods[NAMES[2]]
-    monkeypatch.setattr(p2, "load_phase0_scorer", lambda bench_root: verifier)  # the patched, spied verifier instance
+def test_phase2_cli_with_the_production_loader_opens_only_registered_diagnostic_files(real_names, tmp_path):
+    t = real_names
     live = tmp_path / "live"
     _live_dir(live, LABEL)
     outfile = tmp_path / "outputs" / "phase2.json"
-    args = ["--bench-root", str(ROOT), "--out", str(outfile), "--phase2-label", LABEL,
-            "--split-manifest", str(out / "split_manifest.json"), "--split-manifest-sha256", sha]
-    for k in ("phase2", "arm1", "arm2", "arm3"):
-        args += [f"--{k}-dir", str(live)] + ([f"--{k}-label", LABEL] if k != "phase2" else [])
-    assert p2.main(args) == 0
-    expected = {str((out / n).resolve()) for n in (
-        "split_manifest.json", "chorus_adjudication_v1.diagnostic.yaml", "cm4ai_adjudication_v1.diagnostic.yaml")}
-    assert spy.under(src, out) == expected
-    payload = json.loads(outfile.read_text())
-    assert payload["held_out_accessed"] is False and payload["evaluated_splits"] == ["diagnostic"]
+    mark = Mark()
+    assert PHASE2.main(_phase2_argv(live, outfile), registry=t.registry) == 0
+    snap = mark.snap()
+    # The production loader ran: it read the verifier's source in this window.
+    assert _REAL_REALPATH(ADHOC / "verify_and_score_benchmark_v1_20261209.py") in opened_real(snap)
+    assert _under(opened_real(snap), t.root, *REAL_BENCH_DIRS) == {
+        _REAL_REALPATH(p) for p in (t.manifest, t.path("CHORUS", "diagnostic"), t.path("CM4AI", "diagnostic"))}
+    for p in ("CHORUS", "CM4AI"):
+        assert_untouched(snap, t.path(p, "held_out"), t.data(p, "held_out"))
+        assert_untouched(snap, t.sources[p], t.source_bytes[p])
+    payload = _REAL_JSON(outfile.read_text(encoding="utf-8"))
+    assert payload["held_out_accessed"] is False and payload["held_out_evaluated"] is False
+    assert payload["evaluated_splits"] == ["diagnostic"]
+    assert payload["benchmark_files_read"] == sorted(
+        t.rel(p) for p in (t.manifest, t.path("CHORUS", "diagnostic"), t.path("CM4AI", "diagnostic")))
 
 
-def test_held_out_requires_flag_and_is_refused_before_any_open(alpha, spy, verifier):
-    src, out, _, sha = alpha
-    with pytest.raises(verifier.SplitReadScopeError, match="allow_held_out"):
-        verifier.read_split_benchmark("ALPHA", "held_out", out / "split_manifest.json", expected_manifest_sha256=sha)
-    assert spy.under(src, out) == set()
-    data = verifier.read_split_benchmark(
-        "ALPHA", "held_out", out / "split_manifest.json", allow_held_out=True, expected_manifest_sha256=sha)
-    assert all(it["split"] == "held_out" for it in data["items"])
+def test_held_out_accessed_is_derived_from_the_access_log(tree):
+    start = len(VERIFIER.ACCESS_LOG)
+    VERIFIER.read_split_benchmark(
+        "ALPHA", "held_out", held_out_file=tree.path("ALPHA", "held_out"), allow_held_out=True, registry=tree.registry)
+    summary = PHASE2.access_summary(VERIFIER.ACCESS_LOG[start:])
+    assert summary["held_out_accessed"] is True
+    assert summary["benchmark_files_read"] == sorted([tree.rel(tree.manifest), tree.rel(tree.path("ALPHA", "held_out"))])
+    assert PHASE2.access_summary(VERIFIER.ACCESS_LOG[:0])["held_out_accessed"] is False
 
 
-def test_held_out_file_as_manifest_is_refused_before_any_open(alpha, spy, verifier, tmp_path):
-    src, out, _, sha = alpha
-    held = out / "alpha_adjudication_v1.held_out.yaml"
-    with pytest.raises(verifier.SplitReadScopeError):
-        verifier.load_split_manifest(held, sha)
-    assert verifier.main(["--split-manifest", str(held), "--split-manifest-sha256", sha]) == 2
-    assert spy.under(src, out) == set() and spy.parsed == []
-    with pytest.raises(verifier.SplitReadScopeError):
-        verifier.verify_benchmark_file("ALPHA", set(), "diagnostic", held, expected_manifest_sha256=sha)
-    assert spy.under(src, out) == set() and spy.parsed == []
+def test_phase2_refuses_live_files_and_outputs_that_alias_the_benchmark_before_any_read(real_names, tmp_path):
+    t = real_names
+    target, target_bytes = t.path("CHORUS", "held_out"), t.data("CHORUS", "held_out")
+    good = tmp_path / "live"
+    _live_dir(good, LABEL)
+    linked = tmp_path / "linked"  # the record is a link to benchmark data
+    _live_dir(linked, LABEL)
+    record = linked / f"data/d4d_concatenated/claudecode_release/{LABEL}/CHORUS_d4d.yaml"
+    record.unlink()
+    record.symlink_to(target)
+    inside = t.split / "run"  # the run directory lies inside a benchmark directory
+    _live_dir(inside, LABEL)
+    out = tmp_path / "outputs" / "p2.json"
+    mark = Mark()
+    assert PHASE2.main(_phase2_argv(good, out, phase2=linked), registry=t.registry) == 2
+    assert PHASE2.main(_phase2_argv(good, out, arm2=inside), registry=t.registry) == 2
+    assert PHASE2.main(_phase2_argv(good, t.split / "p2.json"), registry=t.registry) == 2
+    assert PHASE2.main(_phase2_argv(good, out) + ["--bench-root", str(tmp_path)], registry=t.registry) == 2
+    snap = mark.snap()
+    assert_untouched(snap, target, target_bytes)
+    assert_untouched(snap, record, meta=False)
+    assert not _under(opened_real(snap), t.root, *REAL_BENCH_DIRS)
+    assert not out.exists() and not (t.split / "p2.json").exists()
 
 
-def test_renamed_foreign_manifest_is_refused_on_hash_before_decoding(alpha, spy, verifier, tmp_path):
-    src, out, _, sha = alpha
-    fake = tmp_path / "elsewhere" / "split_manifest.json"
-    fake.parent.mkdir()
-    fake.write_bytes((out / "alpha_adjudication_v1.held_out.yaml").read_bytes())  # not the pinned bytes
-    spy.opened.clear()
-    with pytest.raises(verifier.SplitReadScopeError, match="sha256"):
-        verifier.load_split_manifest(fake, sha)
-    assert spy.parsed == []  # neither json nor yaml decoded anything
-    assert spy.under(src, out) == set()
+# --- the split tool (issues 6717, 6728) -----------------------------------------------------------------------------
 
 
-def test_default_pin_refuses_unregistered_directory(alpha, spy, verifier):
-    src, out, _, _ = alpha
-    with pytest.raises(verifier.SplitReadScopeError, match="registered directory"):
-        verifier.load_split_manifest(out / "split_manifest.json")  # default pin, synthetic directory
-    assert spy.under(src, out) == set()
+def test_split_partitions_input_exactly(tree):
+    for p in tree.sources:
+        mixed = _REAL_YAML(tree.source_bytes[p].decode("utf-8"))
+        got = {sp: _REAL_YAML(tree.data(p, sp).decode("utf-8")) for sp in ("diagnostic", "held_out")}
+        for sp, doc in got.items():
+            assert tree.path(p, sp).read_bytes() == tree.data(p, sp)
+            assert doc["split_file"]["holds_split"] == sp
+            assert all(it["split"] == sp for it in doc["items"])
+            assert {k: v for k, v in doc.items() if k not in ("items", "split_file")} == {
+                k: v for k, v in mixed.items() if k != "items"}
+        merged = got["diagnostic"]["items"] + got["held_out"]["items"]
+        by_id = {i["id"]: i for i in mixed["items"]}
+        assert sorted(by_id) == sorted(i["id"] for i in merged)
+        assert all(by_id[i["id"]] == i for i in merged)
 
 
-def test_project_mismatch_and_held_out_path_for_another_project_refused(alpha, spy, verifier, tmp_path):
-    src, out, _, sha = alpha
-    manifest = out / "split_manifest.json"
-    other_held = out / "beta_adjudication_v1.held_out.yaml"
-    with pytest.raises(verifier.SplitReadScopeError, match="not the file registered"):
-        verifier.read_split_benchmark("ALPHA", "held_out", manifest, path=other_held, allow_held_out=True,
-                                      expected_manifest_sha256=sha)
-    assert str(other_held.resolve()) not in spy.opened
-    # a manifest that registers BETA's held_out file for ALPHA is refused on the embedded project, before items
-    m = json.loads(manifest.read_text())
-    row_a = next(e for e in m["files"] if (e["project"], e["split"]) == ("ALPHA", "held_out"))
-    row_b = next(e for e in m["files"] if (e["project"], e["split"]) == ("BETA", "held_out"))
-    row_a.update({k: row_b[k] for k in ("file", "sha256", "bytes", "item_count", "source_sha256")})
-    bad_dir = tmp_path / "badsplit"
-    bad_dir.mkdir()
-    for p in out.iterdir():
-        (bad_dir / p.name).write_bytes(p.read_bytes())
-    (bad_dir / "split_manifest.json").write_text(json.dumps(m, indent=2, sort_keys=True))
-    bad_sha = _sha((bad_dir / "split_manifest.json").read_bytes())
-    spy.opened.clear()
-    with pytest.raises(verifier.SplitReadScopeError, match="registered project"):
-        verifier.read_split_benchmark("ALPHA", "held_out", bad_dir / "split_manifest.json", allow_held_out=True,
-                                      expected_manifest_sha256=bad_sha)
-    assert spy.under(bad_dir) == {str((bad_dir / n).resolve()) for n in ("split_manifest.json", row_b["file"])}
+def test_split_refuses_invalid_split_and_already_split(tmp_path, tree):
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump({"project": "P", "items": [{"id": "a", "split": "other"}]}), encoding="utf-8")
+    with pytest.raises(SPLITTER.SplitError, match="invalid split"):
+        SPLITTER.plan_batch([bad], tmp_path / "o")
+    with pytest.raises(SPLITTER.SplitError, match="already a split file"):
+        SPLITTER.plan_batch([tree.path("ALPHA", "diagnostic")], tmp_path / "o2")
+    assert not (tmp_path / "o").exists() and not (tmp_path / "o2").exists()
 
 
-def test_mixed_and_unregistered_paths_refused_unopened(alpha, spy, verifier):
-    src, out, sources, sha = alpha
-    for sp in ("diagnostic", "held_out"):
-        with pytest.raises(verifier.SplitReadScopeError, match="not the file registered"):
-            verifier.read_split_benchmark("ALPHA", sp, out / "split_manifest.json", path=sources["ALPHA"],
-                                          allow_held_out=True, expected_manifest_sha256=sha)
-    assert not spy.under(src)  # the mixed source files were never opened
-    assert not [p for p in spy.opened if p.endswith("alpha_adjudication_v1.held_out.yaml")]
+def test_refused_split_batch_writes_nothing(tree, tmp_path):
+    alpha = tree.sources["ALPHA"]
+    other = tmp_path / "other"
+    other.mkdir()
+    same_stem = other / alpha.name  # same stem, another project
+    same_stem.write_bytes(tree.source_bytes["BETA"])
+    same_project = tmp_path / "twin_adjudication_v1.yaml"  # another stem, same project
+    same_project.write_bytes(tree.source_bytes["ALPHA"])
+    fresh = tmp_path / "fresh"
+    with pytest.raises(SPLITTER.SplitError, match="stem collision"):
+        SPLITTER.main(["--source", str(alpha), str(same_stem), "--out-dir", str(fresh)])
+    with pytest.raises(SPLITTER.SplitError, match="same project"):
+        SPLITTER.main(["--source", str(alpha), str(same_project), "--out-dir", str(fresh)])
+    assert not fresh.exists()
+    partial = tmp_path / "partial"  # a later source's destination exists: the earlier source writes nothing either
+    partial.mkdir()
+    (partial / "beta_adjudication_v1.held_out.yaml").write_bytes(b"pre-existing\n")
+    with pytest.raises(SPLITTER.SplitError, match="destination exists"):
+        SPLITTER.main(["--source", str(alpha), str(tree.sources["BETA"]), "--out-dir", str(partial)])
+    assert [p.name for p in partial.iterdir()] == ["beta_adjudication_v1.held_out.yaml"]
+    assert (partial / "beta_adjudication_v1.held_out.yaml").read_bytes() == b"pre-existing\n"
+    mdir = tmp_path / "mdir"  # an existing manifest alone blocks the batch
+    mdir.mkdir()
+    (mdir / "split_manifest.json").write_bytes(b"{}\n")
+    with pytest.raises(SPLITTER.SplitError, match="destination exists"):
+        SPLITTER.main(["--source", str(alpha), "--out-dir", str(mdir)])
+    assert [p.name for p in mdir.iterdir()] == ["split_manifest.json"]
+    assert {n: (tree.split / n).read_bytes() for n in tree.files} == tree.files
 
 
-def test_tampered_split_file_refused_before_parsing(alpha, spy, verifier):
-    src, out, _, sha = alpha
-    f = out / "alpha_adjudication_v1.diagnostic.yaml"
-    f.write_text(f.read_text() + "\n# tamper\n")
-    spy.parsed.clear()
-    with pytest.raises(verifier.SplitReadScopeError, match="sha256"):
-        verifier.read_split_benchmark("ALPHA", "diagnostic", out / "split_manifest.json", expected_manifest_sha256=sha)
-    assert spy.parsed == ["json"]  # only the manifest was decoded; the tampered benchmark file never was
-    assert not [p for p in spy.opened if "held_out" in p]
-
-
-def test_cli_refusals_open_nothing(alpha, spy, verifier):
-    src, out, _, sha = alpha
-    base = _cli_args(out, sha)
-    assert verifier.main(base + ["--splits", "held_out"]) == 2
-    assert verifier.main(base + ["--allow-held-out"]) == 2
-    assert spy.under(src, out) == set()  # refused from the arguments alone
-    assert verifier.main(base + ["--splits", "held_out", "--allow-held-out"]) == 2  # no --held-out-file
-    assert verifier.main(base + ["--projects", "NOPE"]) == 2  # only the manifest was opened for these two
-    assert spy.under(src, out) == {str((out / "split_manifest.json").resolve())}
-    assert not [p for p in spy.opened if "held_out" in p or "_adjudication_v1.yaml" in p]
+def test_split_creates_exclusively_and_removes_its_own_files_after_a_race(tree, tmp_path):
+    out = tmp_path / "race"
+    plan = SPLITTER.plan_batch(list(tree.sources.values()), out)
+    out.mkdir()
+    racer = out / "beta_adjudication_v1.diagnostic.yaml"  # created after validation, before the write
+    racer.write_bytes(b"created by someone else\n")
+    with pytest.raises(FileExistsError):
+        SPLITTER.write_plan(out, plan)
+    assert [p.name for p in out.iterdir()] == [racer.name]
+    assert racer.read_bytes() == b"created by someone else\n"

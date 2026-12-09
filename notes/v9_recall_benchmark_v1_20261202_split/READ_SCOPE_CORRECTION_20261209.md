@@ -27,21 +27,39 @@ field, with every other field preserved:
 - `{chorus,cm4ai}_adjudication_v1.held_out.yaml` (CHORUS 3 items, CM4AI 4)
 - `split_manifest.json`: sha256, byte size and item counts of every output, and the sha256 of each source file
 
-`scripts/adhoc/split_benchmark_by_split_20261209.py` is the only code that reads a mixed file.
+Of the new code, only `scripts/adhoc/split_benchmark_by_split_20261209.py` reads a mixed file. The
+2026-12-02 verifier is unchanged and still reads both mixed files, and
+`tests/test_phase0_recall_benchmark_v1.py` still runs it.
 
 ## How access is now separated
 
 The successors `verify_and_score_benchmark_v1_20261209.py` and `score_phase2_canaries_20261209.py`:
 
-- open only a file registered in `split_manifest.json`; a mixed or unregistered file is refused;
-- refuse a file registered for a split other than the one requested, before opening it;
-- check the file's sha256 against the manifest before parsing;
-- open diagnostic files in diagnostic mode and never resolve a held_out path;
-- need both `--allow-held-out` and an explicit `--held-out-file PROJECT=PATH` to open held_out data.
+- take project names only in diagnostic mode. They open only the split manifest and the diagnostic
+  files that `REGISTRY` in the verifier pins by repository-relative path, size and sha256. There is
+  no path or hash override, and held-out files are not in the registry;
+- open a registered file only if it is a regular file, not a symlink, of the pinned size, and its
+  real path equals the registered path under the real repository root. The open does not follow
+  links. The sha256 is checked before parsing, and the embedded split and project before the items
+  are used;
+- need both `--allow-held-out` and an explicit `--held-out-file PROJECT=PATH` to open held_out data
+  (in the library, `allow_held_out` and `held_out_file`). That file must be the one the manifest's
+  held_out row names and is checked the same way;
+- refuse an output path that resolves to or inside a benchmark directory, a registered input or a
+  code file. The Phase 2 scorer also refuses live-run files that are symlinks or resolve inside a
+  benchmark directory, and it reports `held_out_accessed` from the verifier's own access log.
 
 Cross-split line and 8-gram overlap needs both splits in one process, so the successors do not
 recompute it (`cross_split_overlap_checked: false`); the freeze-time result (0 overlap) applies
 to the source hashes recorded in the manifest. Regression tests:
-`tests/test_benchmark_split_read_scope.py`. The successor diagnostic scorer reproduces the
-`projects` mapping of `notes/v9_recall_benchmark_v1_20261202/benchmark_v1_baseline_scores.json`
-exactly; only the `verification` block differs, by dropping held_out counts.
+`tests/test_benchmark_split_read_scope.py`.
+
+The successor diagnostic scorer reproduces the `projects` mapping of
+`notes/v9_recall_benchmark_v1_20261202/benchmark_v1_baseline_scores.json` exactly. The
+`verification` block differs in 18 paths, nine per project:
+
+- `total_items` and `verified_quotes` count diagnostic items only;
+- `denominators/held_out` and the two `held_out:` entries of `by_split_and_disposition` are absent;
+- `diagnostic_held_out_line_overlap` and `diagnostic_held_out_shingle_overlap` (both 0 at freeze)
+  are absent, because the overlap is not recomputed;
+- `splits_loaded` and `cross_split_overlap_checked` are added.

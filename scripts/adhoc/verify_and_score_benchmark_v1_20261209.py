@@ -6,23 +6,33 @@ Changes, Issue #6551, 2026-12-09:
   - The 20261202 verifier parsed the complete mixed-split benchmark file and validated
     every item, including held_out items, before score_record() filtered to the
     requested splits. "held_out is never scored" was true; "never read" was not.
-  - This version reads ONLY per-split files written by split_benchmark_by_split_20261209.py
-    and registered in split_manifest.json. read_split_benchmark() checks the requested path
-    against the manifest BEFORE opening it, refuses mixed or unregistered files and files
-    registered for another split, checks the sha256 before parsing, and refuses held_out
-    unless allow_held_out is set. The CLI needs --allow-held-out AND --held-out-file
-    PROJECT=PATH for held_out; diagnostic mode never resolves or opens a held_out path.
+  - This version reads ONLY per-split files written by split_benchmark_by_split_20261209.py.
+    Diagnostic mode takes project names only. REGISTRY (in this file) pins the split
+    manifest and each project's diagnostic file by repository-relative path, size and
+    sha256; neither CLI accepts a path or hash override (issue 6714). Before any open, a
+    registered file must be a regular file, not a symlink, of the pinned size, and its
+    realpath must equal the registered path under the real repository root; the open does
+    not follow links; the sha256 is checked before parsing; the embedded split and project
+    are checked before items are used. Held-out files are not in the registry and
+    diagnostic mode never resolves a held_out path.
+  - Held-out mode needs --allow-held-out AND --held-out-file PROJECT=PATH (library:
+    allow_held_out and held_out_file, issue 6727). The file must be the one the pinned
+    manifest's held_out row names and is checked the same way.
+  - --out and --write-manifest are refused when they resolve to or inside a benchmark
+    directory, a registered input or a code file the freeze records, and they replace the
+    destination rather than truncate it. The freeze records the scores bytes this run
+    wrote, never a file it did not write (issue 6729).
   - Cross-split line and 8-gram overlap needs both splits in one process, so it is no
     longer computed here (reported as cross_split_overlap_checked: false). Its result
     (0 overlap) was established at freeze by the 20261202 verifier; the split tool
     records the source sha256 that result applies to.
-  - Any project the split manifest declares is accepted. BASELINE_ARMS still lists only
-    the v1 baselines; a project without baseline arms scores no baselines.
+  - The projects are those REGISTRY pins (CHORUS, CM4AI); another project needs a
+    registry entry in this file. BASELINE_ARMS lists only the v1 baselines.
   - Scoring logic is unchanged and reproduces the committed v1 diagnostic baseline scores.
 
 Purpose:
-  1. Mechanically verify every adjudication YAML in
-     notes/v9_recall_benchmark_v1_20261202/ against:
+  1. Mechanically verify the requested per-split files of the adjudication YAMLs in
+     notes/v9_recall_benchmark_v1_20261202/ (split under ..._split/) against:
        - pinned adjudication authorities at pinned origin/main commit
          936158f3925b4da5cb896f9d27e2c667e21f093a (schema 3.2.1, source_manifest.yaml,
          notes/adjudication_rulings_2026-09-01.md) — loaded from immutable Git blobs
@@ -31,7 +41,7 @@ Purpose:
          (SHA-256 + MD5 verified against the frozen Git blobs),
        - exact whitespace-normalized verbatim quote presence inside each cited
          chunk_id and 1-based inclusive line span,
-       - strict zero line-span overlap between diagnostic and held_out evidence,
+       - (cross-split line-span overlap is not recomputed here; see the changes above),
        - induced LinkML Dataset slots in data_sheets_schema_all.yaml (3.2.1),
        - closed disposition / split / origin / operational_status enums,
          conditional-on-status taxonomy invariant, and trap_spec/match_spec schemas.
@@ -39,7 +49,8 @@ Purpose:
      baseline cohorts across three orthogonal metrics (Supported-Fact Recall,
      Structured-Slot Placement, Negative-Trap Avoidance):
        - defaults to --splits diagnostic (held_out is reserved for explicit
-         Phase 3 evaluation via --splits diagnostic held_out),
+         Phase 3 evaluation via --splits diagnostic held_out --allow-held-out
+         --held-out-file PROJECT=PATH),
        - enforces release identity on supported_nested_resource items (root
          single-release slots never receive credit under overarching referents,
          and single-release root matching requires the record's own id/doi to
@@ -48,11 +59,12 @@ Purpose:
        - enforces disallowed_slots and single-slot scoping on conditional items,
        - separates auto_confirmed recall from needs_review / unverified lexical
          mentions and disallowed_slot_hit violations.
-  3. Optionally emit a deterministic SHA-256 freeze manifest covering benchmark
-     artifacts, executable scripts, tests, and pinned adjudication authorities.
+  3. Optionally emit a deterministic SHA-256 freeze manifest covering the split manifest,
+     the split files read, executable scripts, tests, pinned adjudication authorities
+     and the scores this run wrote.
 
 Inputs:
-  - notes/v9_recall_benchmark_v1_20261202_split/split_manifest.json and the per-split files it registers
+  - notes/v9_recall_benchmark_v1_20261202_split/split_manifest.json and the diagnostic files REGISTRY pins
   - data/preprocessed/concatenated/{CHORUS,CM4AI}_preprocessed.txt
   - data/preprocessed/chunks/{CHORUS,CM4AI}_chunks.yaml
   - src/data_sheets_schema/schema/data_sheets_schema_all.yaml
@@ -73,13 +85,15 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
+import stat
 import subprocess
 import sys
 from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import yaml
 from linkml_runtime.utils.schemaview import SchemaView
@@ -87,8 +101,10 @@ from linkml_runtime.utils.schemaview import SchemaView
 sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parents[2]
-BENCH_DIR = ROOT / "notes" / "v9_recall_benchmark_v1_20261202"
-SPLIT_DIR = ROOT / "notes" / "v9_recall_benchmark_v1_20261202_split"
+BENCH_REL = "notes/v9_recall_benchmark_v1_20261202"
+SPLIT_REL = "notes/v9_recall_benchmark_v1_20261202_split"
+BENCH_DIR = ROOT / BENCH_REL
+SPLIT_DIR = ROOT / SPLIT_REL
 SPLIT_MANIFEST_NAME = "split_manifest.json"
 MAIN_COMMIT = "936158f3925b4da5cb896f9d27e2c667e21f093a"
 PR6528_COMMIT = "7d9f301dd48a0314f814439cc73727027aef2b39"
@@ -114,58 +130,134 @@ class SplitReadScopeError(RuntimeError):
     """Raised when a benchmark read would exceed the requested split's authority."""
 
 
-# Identity of the registered split manifest (issue 6714). Checked on the bytes before decoding, so a
-# benchmark file passed as the manifest is refused on its hash and name, never parsed.
-SPLIT_MANIFEST_SHA256 = "c617fdbda18436942265f6d0ca4b94f2de72453b349f907071381a98499e3fa5"
-_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+class RegisteredFile(NamedTuple):
+    """A repository-relative path pinned by sha256 and size."""
+
+    path: str
+    sha256: str
+    size: int
 
 
-def load_split_manifest_bytes(
-    manifest_path: Path, expected_sha256: str = SPLIT_MANIFEST_SHA256
-) -> tuple[dict[str, Any], bytes]:
-    """Read the split manifest after pinning its identity; returns (manifest, raw bytes).
+class BenchmarkRegistry(NamedTuple):
+    """Everything diagnostic mode may open (issue 6714): the split manifest and one diagnostic file per project.
 
-    Refused before any open: a path whose name is not split_manifest.json, and (for the default pin)
-    a directory other than the registered one. Refused after the read and before decoding: bytes whose
-    sha256 differs from the pin. The rows are then checked for shape; no benchmark file is opened.
+    Held-out files are never listed here. Held-out mode takes an explicit path, checked against the held_out row of
+    the pinned split manifest. Neither CLI accepts a path or hash override; tests pass a synthetic registry to the
+    library functions and to main().
     """
-    path = Path(manifest_path)
-    if not isinstance(expected_sha256, str) or not _SHA256_RE.match(expected_sha256):
-        raise SplitReadScopeError("expected split manifest sha256 must be 64 lowercase hex characters")
-    if path.name != SPLIT_MANIFEST_NAME:
-        raise SplitReadScopeError(f"{path.name}: not the split manifest ({SPLIT_MANIFEST_NAME}); refusing to open")
-    if expected_sha256 == SPLIT_MANIFEST_SHA256 and path.resolve().parent.name != SPLIT_DIR.name:
-        raise SplitReadScopeError(f"{path.name}: not inside the registered directory {SPLIT_DIR.name}; refusing to open")
-    raw = path.read_bytes()
-    if sha256_bytes(raw) != expected_sha256:
-        raise SplitReadScopeError(f"{path.name}: sha256 does not match the pinned split manifest identity")
+
+    root: Path
+    split_manifest: RegisteredFile
+    diagnostic: dict[str, RegisteredFile]
+    protected_dirs: tuple[str, ...] = (BENCH_REL, SPLIT_REL)
+
+
+REGISTRY = BenchmarkRegistry(
+    root=ROOT,
+    split_manifest=RegisteredFile(
+        f"{SPLIT_REL}/{SPLIT_MANIFEST_NAME}",
+        "c617fdbda18436942265f6d0ca4b94f2de72453b349f907071381a98499e3fa5",
+        1795,
+    ),
+    diagnostic={
+        "CHORUS": RegisteredFile(
+            f"{SPLIT_REL}/chorus_adjudication_v1.diagnostic.yaml",
+            "8d9c0c681b840e3b4e4c392b5551fc7b0d77bda8f2889a47672882f36a7ecec0",
+            58795,
+        ),
+        "CM4AI": RegisteredFile(
+            f"{SPLIT_REL}/cm4ai_adjudication_v1.diagnostic.yaml",
+            "e9cff9eb4d6a884a4ea50b6b91f118bfcc5311ceb1c237887544d538c8a50460",
+            73453,
+        ),
+    },
+)
+SPLIT_MANIFEST_SHA256 = REGISTRY.split_manifest.sha256
+
+# Every benchmark file this module opened, in order: repository-relative path, split and role.
+# The Phase 2 scorer derives held_out_accessed from it (issue 6729).
+ACCESS_LOG: list[dict[str, Any]] = []
+
+
+def _registered_real(registry: BenchmarkRegistry, rel: str) -> str:
+    """The registry root's realpath joined with the lexical relative path, so a symlink anywhere in rel breaks equality."""
+    parts = rel.split("/")
+    if rel.startswith("/") or any(p in ("", ".", "..") for p in parts):
+        raise SplitReadScopeError(f"{rel!r}: a registered path must be repository-relative")
+    return os.path.join(os.path.realpath(registry.root), *parts)
+
+
+def _read_registered(
+    candidate: Path,
+    rel: str,
+    pinned_sha256: str,
+    pinned_size: int,
+    registry: BenchmarkRegistry,
+    *,
+    split: str | None,
+    role: str,
+) -> bytes:
+    """Open one registered file. This is the only route by which this module reads benchmark bytes.
+
+    Before the open: lstat must show a regular file, not a symlink, of the pinned size, and the candidate's realpath
+    must equal _registered_real(rel). The open does not follow links and must reach the inode lstat saw. The sha256
+    is checked on the bytes before anything parses them.
+    """
+    cand = os.fspath(candidate)
+    shown = os.path.basename(cand)
+    try:
+        st = os.lstat(cand)
+    except OSError:
+        raise SplitReadScopeError(f"{shown}: not found; refusing to open") from None
+    if stat.S_ISLNK(st.st_mode):
+        raise SplitReadScopeError(f"{shown}: is a symlink; refusing to open")
+    if not stat.S_ISREG(st.st_mode):
+        raise SplitReadScopeError(f"{shown}: not a regular file; refusing to open")
+    if os.path.realpath(cand) != _registered_real(registry, rel):
+        raise SplitReadScopeError(f"{shown}: not the registered file {rel}; refusing to open")
+    if st.st_size != pinned_size:
+        raise SplitReadScopeError(f"{shown}: size differs from the registered size; refusing to open")
+    fd = os.open(cand, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    ACCESS_LOG.append({"path": rel, "split": split, "role": role})
+    with os.fdopen(fd, "rb") as fh:
+        fst = os.fstat(fh.fileno())
+        if (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino):
+            raise SplitReadScopeError(f"{shown}: replaced between the check and the open; refusing to read")
+        raw = fh.read()
+    if sha256_bytes(raw) != pinned_sha256:
+        raise SplitReadScopeError(f"{shown}: sha256 does not match the registered value; not parsed")
+    return raw
+
+
+def _split_dir_rel(registry: BenchmarkRegistry) -> str:
+    return posixpath.dirname(registry.split_manifest.path)
+
+
+def load_split_manifest(registry: BenchmarkRegistry = REGISTRY) -> tuple[dict[str, Any], bytes]:
+    """Read the registered split manifest and return (manifest, raw bytes); its rows are shape-checked, nothing else opened."""
+    m = registry.split_manifest
+    raw = _read_registered(
+        Path(registry.root) / m.path, m.path, m.sha256, m.size, registry, split=None, role="split_manifest"
+    )
     manifest = json.loads(raw.decode("utf-8"))
     if (
         not isinstance(manifest, dict)
         or manifest.get("split_manifest_version") != 1
         or not isinstance(manifest.get("files"), list)
     ):
-        raise SplitReadScopeError(f"{path.name}: not a split manifest")
+        raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: not a split manifest")
     seen: set[tuple[str, str]] = set()
     for e in manifest["files"]:
         required = ("project", "split", "file", "sha256", "bytes", "item_count", "source_file", "source_sha256")
         if not isinstance(e, dict) or any(k not in e for k in required):
-            raise SplitReadScopeError(f"{path.name}: malformed row")
+            raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: malformed row")
         if e["split"] not in VALID_SPLITS or Path(e["file"]).name != e["file"] or e["file"] in ("", ".", ".."):
-            raise SplitReadScopeError(f"{path.name}: malformed row for project {e['project']!r}")
+            raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: malformed row for project {e['project']!r}")
         key = (e["project"], e["split"])
         if key in seen:
-            raise SplitReadScopeError(f"{path.name}: duplicate row for {key}")
+            raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: duplicate row for {key}")
         seen.add(key)
     return manifest, raw
-
-
-def load_split_manifest(manifest_path: Path, expected_sha256: str = SPLIT_MANIFEST_SHA256) -> dict[str, Any]:
-    return load_split_manifest_bytes(manifest_path, expected_sha256)[0]
-
-
-def manifest_projects(manifest: dict[str, Any]) -> list[str]:
-    return sorted({e["project"] for e in manifest["files"]})
 
 
 def manifest_entry_for(manifest: dict[str, Any], project: str, split: str) -> dict[str, Any]:
@@ -179,46 +271,103 @@ def manifest_entry_for(manifest: dict[str, Any], project: str, split: str) -> di
 def read_split_benchmark(
     project: str,
     split: str,
-    manifest_path: Path,
     *,
-    path: Path | None = None,
+    held_out_file: Path | None = None,
     allow_held_out: bool = False,
-    expected_manifest_sha256: str = SPLIT_MANIFEST_SHA256,
+    registry: BenchmarkRegistry = REGISTRY,
 ) -> dict[str, Any]:
-    """Open exactly the one benchmark file the manifest registers for (project, split).
+    """Open exactly one benchmark file for (project, split).
 
-    Order matters: the manifest's identity is checked first; the row is selected by (project, split)
-    before any path is resolved; a caller-supplied path must equal the registered one before it is opened;
-    sha256 is checked before decoding; project and split are checked before items are parsed.
+    diagnostic: the file the registry pins for the project, which must also be the split manifest's diagnostic row.
+    No path argument is accepted. held_out: needs allow_held_out AND an explicit held_out_file, which must be the
+    file the manifest's held_out row names (issue 6727). Both are refused from the arguments alone before anything
+    is opened. _read_registered checks identity before the open and sha256 before the parse. The embedded split,
+    project and source hash are checked before the items are used.
     """
     if split not in VALID_SPLITS:
         raise SplitReadScopeError(f"invalid split {split!r}")
-    if split == "held_out" and not allow_held_out:
-        raise SplitReadScopeError("held_out access requires an explicit allow_held_out / --allow-held-out")
-    manifest = load_split_manifest(manifest_path, expected_manifest_sha256)
+    if split == "diagnostic":
+        if held_out_file is not None:
+            raise SplitReadScopeError("diagnostic mode takes no file path; it opens only the registered file")
+        pinned = registry.diagnostic.get(project)
+        if pinned is None:
+            raise SplitReadScopeError(f"no diagnostic file registered for project {project!r}")
+    else:
+        if not allow_held_out:
+            raise SplitReadScopeError("held_out access requires an explicit allow_held_out / --allow-held-out")
+        if held_out_file is None:
+            raise SplitReadScopeError("held_out access requires an explicit held-out file (--held-out-file PROJECT=PATH)")
+    manifest, _ = load_split_manifest(registry)
     entry = manifest_entry_for(manifest, project, split)
-    registered = (Path(manifest_path).resolve().parent / entry["file"]).resolve()
-    if path is not None and Path(path).resolve() != registered:
-        raise SplitReadScopeError(
-            f"{Path(path).name}: not the file registered for ({project!r}, {split!r}); refusing to open"
-        )
-    raw = registered.read_bytes()
-    if sha256_bytes(raw) != entry["sha256"] or len(raw) != entry["bytes"]:
-        raise SplitReadScopeError(f"{registered.name}: sha256 or size does not match the split manifest")
+    rel = f"{_split_dir_rel(registry)}/{entry['file']}"
+    if split == "diagnostic":
+        if (pinned.path, pinned.sha256, pinned.size) != (rel, entry["sha256"], entry["bytes"]):
+            raise SplitReadScopeError(f"{project}: the registry and the split manifest disagree; refusing to open")
+        candidate = Path(registry.root) / pinned.path
+    else:
+        candidate = Path(held_out_file)
+    raw = _read_registered(candidate, rel, entry["sha256"], entry["bytes"], registry, split=split, role="benchmark")
     data = yaml.safe_load(raw.decode("utf-8"))
+    name = posixpath.basename(rel)
     meta = data.get("split_file") if isinstance(data, dict) else None
     if not isinstance(meta, dict) or meta.get("holds_split") != split:
-        raise SplitReadScopeError(f"{registered.name}: split_file.holds_split is not {split!r}")
+        raise SplitReadScopeError(f"{name}: split_file.holds_split is not {split!r}")
     if data.get("project") != project:
-        raise SplitReadScopeError(f"{registered.name}: registered project is not {project!r}")
+        raise SplitReadScopeError(f"{name}: registered project is not {project!r}")
     if meta.get("source_sha256") != entry["source_sha256"]:
-        raise SplitReadScopeError(f"{registered.name}: source sha256 differs from the split manifest")
+        raise SplitReadScopeError(f"{name}: source sha256 differs from the split manifest")
     items = data.get("items")
     if not isinstance(items, list) or any(not isinstance(it, dict) or it.get("split") != split for it in items):
-        raise SplitReadScopeError(f"{registered.name}: contains items outside split {split!r}")
+        raise SplitReadScopeError(f"{name}: contains items outside split {split!r}")
     if len(items) != entry["item_count"] or meta.get("item_count") != len(items):
-        raise SplitReadScopeError(f"{registered.name}: item count differs from the split manifest")
+        raise SplitReadScopeError(f"{name}: item count differs from the split manifest")
     return data
+
+
+def _code_files() -> list[Path]:
+    return [
+        Path(__file__).resolve(),
+        ROOT / "scripts" / "adhoc" / "split_benchmark_by_split_20261209.py",
+        ROOT / "tests" / "test_benchmark_split_read_scope.py",
+    ]
+
+
+def _protected_dirs(registry: BenchmarkRegistry) -> set[str]:
+    return {os.path.realpath(Path(reg.root) / d) for reg in (REGISTRY, registry) for d in reg.protected_dirs}
+
+
+def _inside(real: str, dirs: set[str]) -> bool:
+    return any(real == d or real.startswith(d.rstrip(os.sep) + os.sep) for d in dirs)
+
+
+def refuse_benchmark_alias(path: Path, registry: BenchmarkRegistry = REGISTRY) -> None:
+    """Refuse a non-benchmark input (a live record, provenance, gate or transcript file) before it is opened when it
+    is a symlink or its realpath is inside a benchmark directory (issue 6729). A hard link cannot be seen this way."""
+    p = os.fspath(path)
+    if os.path.islink(p):
+        raise SplitReadScopeError(f"{os.path.basename(p)}: is a symlink; refusing to read")
+    if _inside(os.path.realpath(p), _protected_dirs(registry)):
+        raise SplitReadScopeError(f"{os.path.basename(p)}: resolves inside a benchmark directory; refusing to read")
+
+
+def check_output_destination(dest: Path, registry: BenchmarkRegistry = REGISTRY, inputs: Any = ()) -> None:
+    """Refuse an output path that resolves to or inside a benchmark directory, or to a registered input, a given
+    input or a code file the freeze records (issue 6729). Called before anything is read or created."""
+    real = os.path.realpath(os.fspath(dest))
+    files = {_registered_real(reg, f.path) for reg in (REGISTRY, registry) for f in (reg.split_manifest, *reg.diagnostic.values())}
+    files |= {os.path.realpath(os.fspath(p)) for p in (*_code_files(), *inputs)}
+    if _inside(real, _protected_dirs(registry)) or real in files:
+        raise SplitReadScopeError(f"{os.path.basename(real)}: output would overwrite a benchmark input or code file")
+
+
+def write_output(dest: Path, data: bytes) -> None:
+    """Write a new temporary file beside dest and rename it over dest: an existing dest is replaced, never truncated
+    in place, so a hard link at dest cannot carry the write into another file."""
+    dest = Path(dest)
+    tmp = dest.with_name(f".{dest.name}.{os.getpid()}.tmp")
+    with open(tmp, "xb") as fh:
+        fh.write(data)
+    os.replace(tmp, dest)
 
 
 def merge_split_benchmarks(parts: list[dict[str, Any]]) -> dict[str, Any]:
@@ -497,24 +646,19 @@ def verify_benchmark_file(
     project: str,
     dataset_slots: set[str],
     requested_split: str = "diagnostic",
-    manifest_path: Path | None = None,
-    allow_held_out: bool = False,
     *,
-    path: Path | None = None,
-    expected_manifest_sha256: str = SPLIT_MANIFEST_SHA256,
+    allow_held_out: bool = False,
+    held_out_file: Path | None = None,
+    registry: BenchmarkRegistry = REGISTRY,
 ) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
-    """Verify the one benchmark file registered for (project, split); see read_split_benchmark.
-
-    `path`, when given, must be the registered file (it is compared, not opened, before the read).
-    """
+    """Verify the one benchmark file for (project, split); see read_split_benchmark for what may be opened."""
     errors: list[str] = []
     data = read_split_benchmark(
         project,
         requested_split,
-        manifest_path or (SPLIT_DIR / SPLIT_MANIFEST_NAME),
-        path=path,
+        held_out_file=held_out_file,
         allow_held_out=allow_held_out,
-        expected_manifest_sha256=expected_manifest_sha256,
+        registry=registry,
     )
     proj = data.get("project")
     name = f"{project}.{requested_split}"
@@ -1193,29 +1337,31 @@ def _rel_to_root(p: Path) -> str:
 
 def write_split_freeze_manifest(
     out_path: Path,
-    manifest_path: Path,
     manifest: dict[str, Any],
     manifest_raw: bytes,
     used: list[tuple[str, str]],
-    scores_out: Path | None,
+    scores: tuple[Path, bytes] | None = None,
+    registry: BenchmarkRegistry = REGISTRY,
 ) -> dict[str, Any]:
-    """Freeze manifest for a split-file run (issue 6713).
+    """Freeze manifest for a split-file run (issues 6713, 6729).
 
-    Opens only code (this verifier, the splitter, the read-scope test), the optional scores file and the
-    pinned git authorities. The split manifest bytes were already read and hash-checked; the split files
-    and the mixed sources are recorded from the hashes the split manifest holds, and are NOT opened here.
+    Records: the split manifest (bytes already read and checked), the split files this run read and the mixed sources
+    (both from the hashes the split manifest holds; not opened here), the code files, the three pinned authorities
+    (from git), and the scores output from the bytes this run wrote (scores = (path, bytes)); an existing file at that
+    path is never opened.
     """
     entries: list[dict[str, Any]] = [{
-        "path": _rel_to_root(manifest_path),
+        "path": registry.split_manifest.path,
         "source": "working_tree",
         "bytes": len(manifest_raw),
         "sha256": sha256_bytes(manifest_raw),
     }]
+    split_dir = _split_dir_rel(registry)
     sources: dict[str, str] = {}
     for proj, sp in sorted(set(used)):
         e = manifest_entry_for(manifest, proj, sp)
         entries.append({
-            "path": _rel_to_root(Path(manifest_path).resolve().parent / e["file"]),
+            "path": f"{split_dir}/{e['file']}",
             "source": "split_manifest_record",
             "project": proj,
             "split": sp,
@@ -1230,15 +1376,19 @@ def write_split_freeze_manifest(
             "source": "recorded_in_split_manifest_not_opened",
             "sha256": sha,
         })
-    code = [Path(__file__), ROOT / "scripts" / "adhoc" / "split_benchmark_by_split_20261209.py"]
-    code.append(ROOT / "tests" / "test_benchmark_split_read_scope.py")
-    if scores_out is not None and Path(scores_out).exists():
-        code.append(Path(scores_out))
-    for p in code:
+    for p in _code_files():
         if not p.exists():
             continue
         raw = p.read_bytes()
         entries.append({"path": _rel_to_root(p), "source": "working_tree", "bytes": len(raw), "sha256": sha256_bytes(raw)})
+    if scores is not None:
+        scores_path, scores_raw = scores
+        entries.append({
+            "path": _rel_to_root(scores_path),
+            "source": "written_by_this_run",
+            "bytes": len(scores_raw),
+            "sha256": sha256_bytes(scores_raw),
+        })
     for rel in sorted(PINNED_AUTHORITIES):
         raw = git_show_strict(MAIN_COMMIT, rel)
         entries.append({
@@ -1258,7 +1408,7 @@ def write_split_freeze_manifest(
         "splits_recorded": sorted({sp for _, sp in used}),
         "files": entries,
     }
-    Path(out_path).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_output(out_path, (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("utf-8"))
     return result
 
 
@@ -1275,13 +1425,21 @@ def parse_project_paths(pairs: list[str] | None) -> dict[str, Path]:
 def load_verified_benchmarks(
     projects: list[str],
     splits: tuple[str, ...],
-    manifest_path: Path,
     dataset_slots: set[str],
     held_out_files: dict[str, Path],
     allow_held_out: bool,
-    expected_manifest_sha256: str = SPLIT_MANIFEST_SHA256,
+    registry: BenchmarkRegistry = REGISTRY,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any], list[str]]:
-    """Load and verify per-split files. A row is selected by (project, split); only requested splits are touched."""
+    """Load and verify per-split files; only the requested splits are touched.
+
+    held_out needs allow_held_out and an explicit file for every project, refused before anything is opened (issue 6727).
+    """
+    if "held_out" in splits:
+        if not allow_held_out:
+            raise SplitReadScopeError("held_out access requires an explicit allow_held_out / --allow-held-out")
+        missing = sorted(set(projects) - set(held_out_files))
+        if missing:
+            raise SplitReadScopeError(f"held_out access requires an explicit held-out file for {missing}")
     benchmarks: dict[str, dict[str, Any]] = {}
     summaries: dict[str, Any] = {}
     errors: list[str] = []
@@ -1293,16 +1451,14 @@ def load_verified_benchmarks(
                 proj,
                 dataset_slots,
                 sp,
-                manifest_path,
-                allow_held_out,
-                path=held_out_files.get(proj) if sp == "held_out" else None,
-                expected_manifest_sha256=expected_manifest_sha256,
+                allow_held_out=allow_held_out,
+                held_out_file=held_out_files[proj] if sp == "held_out" else None,
+                registry=registry,
             )
             errors.extend(errs)
             parts.append(data)
             proj_summaries[sp] = summ
         benchmarks[proj] = merge_split_benchmarks(parts)
-        first = proj_summaries[splits[0]]
         summaries[proj] = {
             "project": proj,
             "splits_loaded": list(splits),
@@ -1317,19 +1473,15 @@ def load_verified_benchmarks(
     return benchmarks, summaries, errors
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, registry: BenchmarkRegistry | None = None) -> int:
+    """CLI. Diagnostic mode takes project names only; the files come from REGISTRY. `registry` is for tests."""
+    registry = REGISTRY if registry is None else registry
     ap = argparse.ArgumentParser(description="Verify and pre-score Recall Benchmark v1 from per-split files.")
-    ap.add_argument("--split-manifest", type=Path, default=SPLIT_DIR / SPLIT_MANIFEST_NAME)
-    ap.add_argument(
-        "--split-manifest-sha256",
-        default=SPLIT_MANIFEST_SHA256,
-        help="Pinned sha256 of the split manifest (default: the registered one); checked before decoding.",
-    )
     ap.add_argument(
         "--projects",
         nargs="+",
         default=None,
-        help="Projects to verify and score (default: every project the split manifest declares).",
+        help="Projects to verify and score (default: every project with a registered diagnostic file).",
     )
     ap.add_argument(
         "--splits",
@@ -1346,41 +1498,55 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PROJECT=PATH",
         help="Held-out split file for a project (required for each project when held_out is requested).",
     )
-    ap.add_argument("--out", type=Path, default=None, help="Output JSON path for pre-scores.")
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Output JSON path for pre-scores. Refused inside a benchmark directory or on a registered input or code file.",
+    )
     ap.add_argument(
         "--write-manifest",
         type=Path,
         default=None,
-        help="Write a SHA-256 freeze manifest of the split manifest, the split files this run read (hashes from the "
-        "split manifest), the scripts and the pinned authorities. Never opens a mixed or unrequested split file.",
+        help="Write a SHA-256 freeze manifest: the split manifest, the split files this run read and the mixed "
+        "sources (hashes from the split manifest; not opened), the code files, the pinned authorities and the "
+        "scores this run wrote. Refused where --out is refused, and equal to --out.",
     )
     args = ap.parse_args(argv)
     splits = tuple(dict.fromkeys(args.splits))
-    held_out_files = parse_project_paths(args.held_out_file)
-    # Decide held_out authority before any benchmark file is touched.
+    try:
+        held_out_files = parse_project_paths(args.held_out_file)
+    except SplitReadScopeError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+    # Decide held_out authority from the arguments alone, before any file is touched.
     if "held_out" in splits and not args.allow_held_out:
         print("REFUSED: held_out requires --allow-held-out", file=sys.stderr)
         return 2
     if "held_out" not in splits and (held_out_files or args.allow_held_out):
         print("REFUSED: --held-out-file / --allow-held-out given but held_out was not requested", file=sys.stderr)
         return 2
-
+    projects = list(dict.fromkeys(args.projects)) if args.projects else sorted(registry.diagnostic)
+    if "diagnostic" in splits:
+        unknown = sorted(set(projects) - set(registry.diagnostic))
+        if unknown:
+            print(f"REFUSED: no diagnostic file registered for {unknown}", file=sys.stderr)
+            return 2
+    if "held_out" in splits:
+        missing = sorted(set(projects) - set(held_out_files))
+        extra = sorted(set(held_out_files) - set(projects))
+        if missing or extra:
+            print(f"REFUSED: --held-out-file missing for {missing} / given for unrequested {extra}", file=sys.stderr)
+            return 2
+    dests = [d for d in (args.out, args.write_manifest) if d is not None]
     try:
-        manifest, manifest_raw = load_split_manifest_bytes(args.split_manifest, args.split_manifest_sha256)
+        for d in dests:
+            check_output_destination(d, registry, inputs=held_out_files.values())
+        if len(dests) == 2 and os.path.realpath(dests[0]) == os.path.realpath(dests[1]):
+            raise SplitReadScopeError("--out and --write-manifest name the same file")
     except SplitReadScopeError as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2
-    declared = manifest_projects(manifest)
-    projects = args.projects or declared
-    unknown = sorted(set(projects) - set(declared))
-    if unknown:
-        print(f"REFUSED: projects not declared in the split manifest: {unknown}", file=sys.stderr)
-        return 2
-    if "held_out" in splits:
-        missing = sorted(set(projects) - set(held_out_files))
-        if missing:
-            print(f"REFUSED: --held-out-file missing for {missing}", file=sys.stderr)
-            return 2
 
     auth_errors = verify_pinned_authorities()
     if auth_errors:
@@ -1390,10 +1556,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     dataset_slots = load_dataset_slots()
-    verified_benchmarks, verification_summaries, all_errors = load_verified_benchmarks(
-        projects, splits, args.split_manifest, dataset_slots, held_out_files, args.allow_held_out,
-        args.split_manifest_sha256,
-    )
+    try:
+        manifest, manifest_raw = load_split_manifest(registry)
+        verified_benchmarks, verification_summaries, all_errors = load_verified_benchmarks(
+            projects, splits, dataset_slots, held_out_files, args.allow_held_out, registry
+        )
+    except SplitReadScopeError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
 
     if all_errors:
         print(f"BENCHMARK VERIFICATION FAILED ({len(all_errors)} errors):", file=sys.stderr)
@@ -1435,15 +1605,23 @@ def main(argv: list[str] | None = None) -> int:
                     f"ref_ok={str(res['referent_consistent']):5s} | " + " || ".join(parts)
                 )
 
+    scores_raw: bytes | None = None
     if args.out is not None:
+        scores_raw = (json.dumps(scores, indent=2, sort_keys=True) + "\n").encode("utf-8")
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(scores, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        print(f"\nWrote pre-score diagnostics to {args.out} ({args.out.stat().st_size} bytes)")
+        write_output(args.out, scores_raw)
+        print(f"\nWrote pre-score diagnostics to {args.out} ({len(scores_raw)} bytes)")
 
     if args.write_manifest is not None:
         used = [(proj, sp) for proj in projects for sp in splits]
+        args.write_manifest.parent.mkdir(parents=True, exist_ok=True)
         m = write_split_freeze_manifest(
-            args.write_manifest, args.split_manifest, manifest, manifest_raw, used, args.out
+            args.write_manifest,
+            manifest,
+            manifest_raw,
+            used,
+            scores=(args.out, scores_raw) if scores_raw is not None else None,
+            registry=registry,
         )
         print(f"Wrote freeze manifest to {args.write_manifest} ({len(m['files'])} files)")
 
