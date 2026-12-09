@@ -721,9 +721,21 @@ test_the_transcript_gate_fails_a_call_naming_the_study_corpus = pytest.mark.para
     ("Read", {"file_path": "/elsewhere/checkout/data/preprocessed/chunks/SAMPLE_chunks.yaml"}),
     ("Bash", {"command": "head -50 data/preprocessed/source_manifest.yaml"}),
     ("Grep", {"pattern": "consent", "path": "data/preprocessed/individual"}),
+    ("Write", {"file_path": "data/preprocessed/concatenated/SAMPLE_preprocessed.txt", "content": "x"}),
+    ("Glob", {"pattern": "data/preprocessed/chunks/*.yaml"}),
     # Not the study corpus, but a file the observer would credit to the bundle by its name.
     ("Read", {"file_path": "/elsewhere/SAMPLE_preprocessed.txt"}),
 ])(test_the_transcript_gate_fails_a_call_naming_the_study_corpus)
+
+
+def test_the_transcript_gate_ignores_a_study_path_mentioned_in_written_content(tmp_path):
+    """A report may name a study path in prose; only the fields that say what a call opens count."""
+    prose = "The playbook default data/preprocessed/concatenated/ was replaced by the release bundle."
+    done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}),
+                    ("Write", {"file_path": "data/d4d_concatenated/x/SAMPLE_report.md", "content": prose}),
+                    ("Edit", {"file_path": "data/d4d_concatenated/x/SAMPLE_report.md",
+                              "old_string": "a", "new_string": prose}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
 
 
 def test_the_transcript_gate_counts_reads_of_the_selected_bundle_by_its_exact_path(tmp_path):

@@ -547,7 +547,11 @@ for line in open(sys.argv[1], errors="replace"):
                         else:
                             other_bundle_reads.append(path)
                 if not study_selected:
-                    named = [s for s in STUDY_CORPUS if s in json.dumps(b.get("input") or {})]
+                    # Only the fields that name what a call opens, lists, writes or runs: a Write's
+                    # or an Edit's content may mention a study path in prose without reading it.
+                    fields = " ".join(str(v) for k, v in (b.get("input") or {}).items()
+                                      if k in ("file_path", "path", "pattern", "glob", "command", "notebook_path"))
+                    named = [s for s in STUDY_CORPUS if s in fields]
                     if named:
                         study_calls.append("%s: %s" % (name, ", ".join(named)))
                 if name == "Bash" and " provenance record " in str((b.get("input") or {}).get("command", "")):
