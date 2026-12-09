@@ -111,7 +111,9 @@ def main():
             on_disk = ", ".join("%s %s" % (what, "exists" if os.path.exists(os.path.join(root, path)) else "MISSING (judged by the fallback)")
                                 for what, path in inputs)
             done = subprocess.run([args.python, "-", str(stream), model, series, args.manifest, bundle, root, chunks,
-                                   args.method, label], input=code, capture_output=True, text=True, cwd=root,
+                                   args.method, label,
+                                   ".temp/launch/%s_%s.md" % (project, label),
+                                   ".temp/launch/%s_%s.render_spec.json" % (project, label)], input=code, capture_output=True, text=True, cwd=root,
                                   env=env, timeout=600)
             out = done.stdout.splitlines()
             verdict = next((line for line in out if line.startswith("TRANSCRIPT: ")), "TRANSCRIPT: (no verdict, exit %d)" % done.returncode)

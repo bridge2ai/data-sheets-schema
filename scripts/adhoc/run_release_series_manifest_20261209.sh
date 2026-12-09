@@ -83,7 +83,10 @@
 #       checkout fails. A search root at, above or below data/ that is not allowlisted passes only
 #       when its glob is anchored (one leading slash stripped, as ripgrep reads it) and the glob's
 #       first segment is a literal name clear of data/ or allowlisted; a Glob pattern starting with
-#       / must also pass read as an absolute path. Named exceptions, reported in the gate file: a
+#       / must also pass read as an absolute path. The worktree's .temp/ is outside the allowlist
+#       like data/ (#6739): other labels' transcripts and launch records fail; only this run's own
+#       rendered instruction and render specification (named in the instruction) and the playbook-view
+#       and schema-digest scratch directly in .temp/ pass there (every real session wrote such scratch). Named exceptions, reported in the gate file: a
 #       Read of this session's own tool-results file (by the init event's session id and cwd), a
 #       device, the program a Bash command runs (and that same file named in program text when
 #       the session runs it), a plain ls of the directory holding this run's output directory, and
@@ -752,12 +755,15 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     # A gate file from an earlier attempt is removed before the gate runs: only a file this attempt's
     # writer wrote, with exit status 0, can read ok (#6721).
     rm -f "$TRF" 2>/dev/null
-    "$PY" - "$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS" "$METHOD" "$LABEL" > "$TRF" 2>&1 <<'PYEOF'
+    "$PY" - "$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS" "$METHOD" "$LABEL" "$INSTR" "$SPEC" > "$TRF" 2>&1 <<'PYEOF'
 import json, os, re, stat, sys, collections
 models = collections.Counter(); tools = collections.Counter(); advisor = 0; result = None; recorder = 0
 reads = collections.Counter(); init = None
 manifest, bundle, root = sys.argv[4], sys.argv[5], sys.argv[6]
 chunks = sys.argv[7] if len(sys.argv) > 7 else ""
+# Arguments 10 and up: this run's own launch files under .temp/ (the rendered instruction and the render
+# specification, which the instruction names); none when the caller names none (#6739).
+LAUNCH_FILES = sys.argv[10:]
 method = sys.argv[8] if len(sys.argv) > 8 else ""
 label = sys.argv[9] if len(sys.argv) > 9 else ""
 STUDY_CORPUS = ("data/preprocessed/concatenated", "data/preprocessed/chunks",
@@ -844,6 +850,13 @@ SELECTED = [Place(p, root) for p in (manifest, bundle, chunks) if p]
 BUNDLE = Place(bundle, root)
 OUT = [Place(os.path.join("data/d4d_concatenated", d, label), root)
        for d in (method, method + "_core") if method and label]
+# #6739: the worktree's .temp/ is outside the allowlist like data/: it holds the launch records and the
+# transcripts of other labels and projects. A path at or under it passes only when it is one of this
+# run's own launch files named above or the playbook-view / schema-digest scratch directly in .temp/
+# (a plain ls of .temp itself lists names only); a runtime file never lies there.
+TEMP = Place(".temp", root)
+OWN_LAUNCH = [Place(p, root) for p in LAUNCH_FILES]
+LAUNCH_DIR = Place(".temp/launch", root)     # a plain ls of it, like of .temp, lists names only
 STUDY = [Place(s, root) for s in STUDY_CORPUS]
 
 
@@ -855,13 +868,41 @@ def in_data(p):
     return at_or_under(p, DATA, fold=True)
 
 
+def in_temp(p):
+    return at_or_under(p, TEMP, fold=True)
+
+
+def protected(p):
+    return in_data(p) or in_temp(p)
+
+
+def above_protected(p):
+    return above(p, DATA) or above(p, TEMP)
+
+
+def zone(p):
+    return ".temp/" if in_temp(p) else "data/"
+
+
+# Scratch the launch toolchain has a session write: the rendered playbook view and schema digest, named
+# playbook_view* or schema_digest_* and lying directly in .temp/ (by real path, so a link leading elsewhere
+# is judged where it leads). Every real 2026-11-25c session wrote and read such files.
+SCRATCH = re.compile(r"(playbook_view|schema_digest_)[A-Za-z0-9_.-]*$")
+
+
+def scratch(p):
+    return (not p.bad and TEMP.exists and os.path.dirname(p.real) == TEMP.real
+            and bool(SCRATCH.match(os.path.basename(p.real))))
+
+
 def allowed(p):
-    return any(same(p, s) for s in SELECTED) or any(at_or_under(p, o) for o in OUT)
+    return (any(same(p, s) for s in SELECTED) or any(at_or_under(p, o) for o in OUT)
+            or any(same(p, o) for o in OWN_LAUNCH) or scratch(p))
 
 
 def clear(p):
     """Inside the worktree and touching no part of data/ outside the allowlist."""
-    return inside(p) and (allowed(p) or (not in_data(p) and not above(p, DATA)))
+    return inside(p) and (allowed(p) or (not protected(p) and not above_protected(p)))
 
 
 def judge(p):
@@ -870,8 +911,8 @@ def judge(p):
         return "a path that does not resolve"
     if not inside(p):
         return "outside the worktree"
-    if in_data(p) and not allowed(p):
-        return "data/ path outside the allowlist"
+    if protected(p) and not allowed(p):
+        return zone(p) + " path outside the allowlist"
     return None
 
 
@@ -937,7 +978,7 @@ def runtime_file(p):
     session = str((init or {}).get("session_id") or "")
     slugs = set(re.sub(r"[^A-Za-z0-9]", "-", c) for c in ((init or {}).get("cwd"), root) if c)
     parts = p.real.split(os.sep)
-    return (bool(session) and not p.bad and len(parts) >= 6 and parts[-2] == "tool-results"
+    return (bool(session) and not p.bad and not protected(p) and len(parts) >= 6 and parts[-2] == "tool-results"
             and parts[-3] == session and parts[-4] in slugs and parts[-5] == "projects")
 
 
@@ -1097,17 +1138,20 @@ def judge_word(value, position, files_only, found, by, prog, listing=False):
             continue
         if device(place):
             continue
-        if position and program(place) and (not in_data(place) or allowed(place)):
+        if position and program(place) and (not protected(place) or allowed(place)):
             by.append(("program", value))
             continue
-        if files_only and place.id in RUN_PROGRAMS and (not in_data(place) or allowed(place)):
+        if files_only and place.id in RUN_PROGRAMS and (not protected(place) or allowed(place)):
             by.append(("program named in program text", value))
             continue
-        if listing and any(same(place, p) for p in OUT_PARENTS):
+        if listing and any(same(place, p) for p in OUT_PARENTS + [TEMP, LAUNCH_DIR]):
             by.append(("ls of this run's output parent (names only)", value))
             continue
+        if not position and same(place, TEMP) and os.path.basename(prog) in NON_DESCENDING:
+            by.append((".temp/ itself given to " + os.path.basename(prog) + ", which does not descend", value))
+            continue
         reason = judge(place)
-        if not reason and not position and above(place, DATA):
+        if not reason and not position and above_protected(place):
             if listing or os.path.basename(prog) in NON_DESCENDING:
                 by.append(("directory above data/ given to " + os.path.basename(prog) + ", which does not descend", value))
                 continue
@@ -1272,6 +1316,8 @@ for e in events:
                     by_rule.append((name, "runtime session file", str(value)))
                     continue
                 reason = judge(place)
+                if not reason and in_temp(place):
+                    by_rule.append((name, "this run's own launch file or scratch under .temp/", str(value)))
                 reach.append(place)
                 if reason:
                     findings.append((key, str(value), reason, place))
@@ -1295,7 +1341,8 @@ for e in events:
                     if places is None:
                         reach.append(base)
                         findings.append(("path", (text or "<worktree root>") + "".join(" with " + str(s) for s in scopes),
-                                         "data/ path outside the allowlist: search root not confined by its glob to the selected"
+                                         (".temp/" if in_temp(base) or any(".temp" in str(s).casefold() for s in scopes) else zone(base))
+                                         + " path outside the allowlist: search root not confined by its glob to the selected"
                                          " bundle, the selected chunk manifest or this run's own outputs", base))
                     else:
                         reach += places

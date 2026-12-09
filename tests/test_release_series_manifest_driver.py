@@ -830,7 +830,7 @@ def _tree(root):
 
 
 def _gate_on(tmp_path, *calls, manifest=MANIFEST, bundle=SAMPLE_BUNDLE,
-             chunks="data/release_2026-12/SAMPLE_preprocessed_chunks.yaml", tree=True, init=None, root=None):
+             chunks="data/release_2026-12/SAMPLE_preprocessed_chunks.yaml", tree=True, init=None, root=None, launch=()):
     """The driver's transcript gate on a session that made the given calls, in a worktree at root
     (tmp_path unless given) whose files are on disk (_tree) unless tree is False: the gate decides
     by file identity, and a path that does not exist is judged by its nearest existing ancestor."""
@@ -844,7 +844,7 @@ def _gate_on(tmp_path, *calls, manifest=MANIFEST, bundle=SAMPLE_BUNDLE,
               {"type": "result", "subtype": "success", "is_error": False, "num_turns": 2, "duration_ms": 60000}]
     stream.write_text("".join(json.dumps(event) + "\n" for event in events))
     return subprocess.run([sys.executable, "-", str(stream), MODEL, SERIES, manifest, bundle, str(root), chunks,
-                           "claudecode_release", LABEL],
+                           "claudecode_release", LABEL, *launch],
                           input=_transcript_gate(), capture_output=True, text=True, timeout=60)
 
 
@@ -2420,3 +2420,97 @@ def test_the_replay_helper_runs_the_drivers_gate_text():
     spec.loader.exec_module(module)
     assert module.gate_text(RUN) == _transcript_gate()
     assert module.series_and_model(PRIOR_LABEL) == ("2026-11-25c", "claude-fable-5-2")
+
+
+# ---- follow-up to review 6 (#6739): .temp/ is outside the allowlist like data/ ----------------------
+OTHER_TRANSCRIPT = ".temp/launch/transcripts/2026-11-25c_other-label_rep9/CHORUS.stream.jsonl"
+OWN_INSTRUCTION = ".temp/launch/VOICE_PEDIATRIC_" + LABEL + ".md"
+OWN_SPEC = ".temp/launch/VOICE_PEDIATRIC_" + LABEL + ".render_spec.json"
+
+
+def _temp_tree(root):
+    _tree(root)
+    for name in (OTHER_TRANSCRIPT, OWN_INSTRUCTION, OWN_SPEC, ".temp/launch/CHORUS_other.launch.txt"):
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("synthetic\n")
+
+
+@pytest.mark.parametrize("call", [
+    ("Read", {"file_path": OTHER_TRANSCRIPT}),
+    ("Read", {"file_path": ".TEMP/launch/transcripts/2026-11-25c_other-label_rep9/CHORUS.stream.jsonl"}),
+    ("Grep", {"pattern": "x", "path": OTHER_TRANSCRIPT}),
+    ("Grep", {"pattern": "x", "path": ".temp/launch/transcripts"}),
+    ("Grep", {"pattern": "x", "path": ".temp"}),
+    ("Grep", {"pattern": "x", "glob": ".temp/launch/transcripts/*/*.jsonl"}),
+    ("Glob", {"pattern": ".temp/launch/transcripts/**/*.jsonl"}),
+    ("Read", {"file_path": ".temp/launch/CHORUS_other.launch.txt"}),
+    ("Write", {"file_path": ".temp/launch/transcripts/x.txt", "content": "x"}),
+    ("Bash", {"command": "cat " + OTHER_TRANSCRIPT}),
+    ("Bash", {"command": "ls .temp/launch/transcripts"}),
+    ("Bash", {"command": "grep -r token .temp"}),
+])
+def test_the_gate_fails_a_path_under_temp_that_is_not_this_runs_own_launch_file(tmp_path, call):
+    _temp_tree(tmp_path)
+    done = _pediatric_tree_gate(tmp_path, call, launch=(OWN_INSTRUCTION, OWN_SPEC))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (call, done.stdout + done.stderr)
+    assert ".temp/ path outside the allowlist" in done.stdout, (call, done.stdout)
+
+
+def test_the_gate_passes_this_runs_own_launch_files_and_other_work_under_the_worktree(tmp_path):
+    _temp_tree(tmp_path)
+    done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": OWN_INSTRUCTION}),
+                                ("Read", {"file_path": OWN_SPEC}),
+                                ("Bash", {"command": "cat " + OWN_INSTRUCTION}),
+                                ("Grep", {"pattern": "x", "path": "src"}), launch=(OWN_INSTRUCTION, OWN_SPEC))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    assert "this run's own launch file" in done.stdout
+
+
+def test_without_named_launch_files_nothing_under_temp_passes(tmp_path):
+    _temp_tree(tmp_path)
+    done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": OWN_INSTRUCTION}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout
+
+
+def test_a_runtime_file_lying_under_temp_is_not_the_sessions_runtime_file(tmp_path):
+    root = tmp_path / "worktree"
+    session = "0d283fee-de95-46f1-94de-0e1534c8093c"
+    slug = "".join(c if c.isalnum() else "-" for c in str(root))
+    forged = root / ".temp/projects" / slug / session / "tool-results/x.txt"
+    forged.parent.mkdir(parents=True)
+    forged.write_text("x")
+    done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": str(forged)}), root=root,
+                                init={"cwd": str(root), "session_id": session})
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout
+    assert ".temp/ path outside the allowlist" in done.stdout
+
+
+# What every real 2026-11-25c session needed under .temp/: the playbook-view scratch, and a listing of .temp.
+def test_the_gate_passes_the_playbook_view_scratch_directly_in_temp_and_a_plain_ls_of_temp(tmp_path):
+    _temp_tree(tmp_path)
+    done = _pediatric_tree_gate(tmp_path, ("Write", {"file_path": ".temp/playbook_view_VOICE_PEDIATRIC.md", "content": "x"}),
+                                ("Read", {"file_path": ".temp/playbook_view_VOICE_PEDIATRIC.md"}),
+                                ("Read", {"file_path": str(tmp_path / ".temp/playbook_view.err")}),
+                                ("Bash", {"command": "wc -l .temp/playbook_view_VOICE_PEDIATRIC.md"}),
+                                ("Bash", {"command": "ls .temp"}), ("Bash", {"command": "ls .temp/launch"}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+
+
+@pytest.mark.parametrize("call", [
+    ("Read", {"file_path": ".temp/launch/playbook_view.md"}),
+    ("Read", {"file_path": ".temp/notes.md"}),
+    ("Bash", {"command": "ls -R .temp"}),
+    ("Bash", {"command": "ls -R .temp/launch"}),
+    ("Bash", {"command": "ls .temp/launch/transcripts"}),
+    ("Bash", {"command": "cat .temp/playbook_view_link.md"}),
+    ("Read", {"file_path": ".temp/playbook_view_link.md"}),
+])
+def test_scratch_is_only_the_named_files_directly_in_temp_and_a_link_is_judged_where_it_leads(tmp_path, call):
+    _temp_tree(tmp_path)
+    (tmp_path / ".temp/launch/playbook_view.md").write_text("x")
+    link = tmp_path / ".temp/playbook_view_link.md"
+    if not link.exists():
+        link.symlink_to(tmp_path / OTHER_TRANSCRIPT)
+    done = _pediatric_tree_gate(tmp_path, call)
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (call, done.stdout + done.stderr)
