@@ -15,7 +15,7 @@
     
     
       
-        <title>Explicit direct native execution v1 - data-sheets-schema</title>
+        <title>Explicit direct native execution v1 (retired) - data-sheets-schema</title>
       
     
     
@@ -64,7 +64,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#explicit-direct-native-execution-v1" class="md-skip">
+        <a href="#explicit-direct-native-execution-v1-retired" class="md-skip">
           Skip to content
         </a>
       
@@ -97,7 +97,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Explicit direct native execution v1
+              Explicit direct native execution v1 (retired)
             
           </span>
         </div>
@@ -316,8 +316,8 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#preparation-and-supplied-authority" class="md-nav__link">
-    Preparation and supplied authority
+  <a href="#preparation-and-supplied-authority-retired" class="md-nav__link">
+    Preparation and supplied authority (retired)
   </a>
   
 </li>
@@ -330,8 +330,8 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#captured-validation-and-publication" class="md-nav__link">
-    Captured validation and publication
+  <a href="#captured-validation-and-publication-retired" class="md-nav__link">
+    Captured validation and publication (retired)
   </a>
   
 </li>
@@ -356,7 +356,13 @@
   </a>
 
 
-<h1 id="explicit-direct-native-execution-v1">Explicit direct native execution v1</h1>
+<h1 id="explicit-direct-native-execution-v1-retired">Explicit direct native execution v1 (retired)</h1>
+<p><strong>Retired.</strong> Every command of <code>data_sheets_schema.native_execution</code> now refuses
+before reading anything: <code>launch</code> since #6615, and <code>prepare</code> and <code>read-final</code>
+since #6618. Version 2 attempts are launched and read with <code>native_generation</code>;
+their registration is described in the next section. The module still
+holds helpers that version 2 imports from it. The rest of this page describes the
+version 1 flow as it worked before it was retired.</p>
 <p>This additive consumer addresses the software portion of #4334/#2427. It does
 not choose a live condition, model, runtime binary, limits, budget, auth identity,
 cohort, or launch. The shared condition decision in #3336 and an authorized
@@ -368,7 +374,19 @@ original behavior and bytes. New execution uses a distinct registration kind,
 <code>d4d_native_attribution_execution_registration</code> version 1, and the separate
 <code>data_sheets_schema.native_execution</code> module. There is no arbitrary argv option,
 public mock switch, implicit runtime discovery, retry, or resume.</p>
-<h2 id="preparation-and-supplied-authority">Preparation and supplied authority</h2>
+<h2 id="preparation-and-supplied-authority-retired">Preparation and supplied authority (retired)</h2>
+<p>Retired (#6618, owner decision 2026-12-07): the <code>prepare</code> command refuses every
+call before reading anything. In version 2, the registration that <code>prepare</code> used
+to write is produced by <code>native_shared_registration_orchestration.registration</code>
+and written by <code>scripts/native_canary_saved_step.py --step registration</code>. That
+script runs one step per call. The draft runbook
+(<code>notes/native_canary_runbook_DRAFT_20261112.md</code>, steps 5-10) orders them:
+runtime, preparation (<code>native_execution_registration_v2.prepare</code>), composition
+(<code>native_shared_controller_orchestration.compose</code>), expectation, a live
+owner-authorized <code>native_generation bound-permission-probe</code>, then registration,
+which needs that probe's result as version 1 <code>prepare</code> did. The
+<code>native_execution_registration</code> module is unchanged, because version 2 code and tests still use it. The rest of
+this section describes preparation as it worked before it was retired.</p>
 <p><code>native_execution_registration.registration(composition_path, system_path,
 permission_probe_path=..., attempt_id=..., attempt_directory=...,
 evidence_directory=..., runtime=...)</code> captures an offline proposal. The
@@ -449,10 +467,14 @@ pending/mutated artifacts, terminal evidence failure, invalid controls or a stop
 This consumer does not reuse the neutral supervisor's fixed recipe or synthetic
 accounting. Actual terminal identity, usage counters, primary/auxiliary models,
 limits, effort, cost estimate and shutdown are checked independently.</p>
-<h2 id="captured-validation-and-publication">Captured validation and publication</h2>
-<p>Since the launch was retired (#6615), only <code>read-final</code> remains of this flow.
-The capture described below ran inside the retired launch, and no remaining
-test runs the fake CLI; a completed-attempt readback is untested (#6623).</p>
+<h2 id="captured-validation-and-publication-retired">Captured validation and publication (retired)</h2>
+<p>The capture described below ran inside the launch, which was retired on
+2026-12-07 (#6615). <code>read_final()</code> and the <code>read-final</code> command now refuse every
+call before reading anything too (#6618). No saved version 1 result outside
+software tests was found in the searched roots (listed in PR 6644), so no saved
+attempt needs the reader. Version 2 attempts
+are read with <code>native_generation read-final</code>. The rest of this section describes
+the flow as it worked before it was retired.</p>
 <p>After shutdown one captured raw-byte/metadata basis feeds saved attribution,
 phase/control chronology, schema, pair, receipts, final evidence and source-read
 observation checks. The receipt gate is the existing strict implementation,
@@ -471,10 +493,12 @@ retained when any gate fails. The generated replay report is itself hash-bound.
 Durable final and publication-marker writes are exclusive; incomplete
 publication cannot be read as complete. <code>read-final --registration ...</code> verifies
 saved identities without running native/auth/provider processes or resuming.</p>
-<p>Development tests use only an ordinary Python fake CLI, fabricated review/CI/
-permission/owner records, and an explicit private observation seam. Genuine
-receipt, derive, inventory, audit, attribution, evidence and recorder helpers
-operate over synthetic text. Their success is software evidence only. No real
+<p>The development tests of this flow, removed with the launch (#6615) and the
+reader (#6618), used only
+an ordinary Python fake CLI, fabricated review/CI/permission/owner records, and
+an explicit private observation seam. Genuine receipt, derive, inventory, audit,
+attribution, evidence and recorder helpers operated over synthetic text. Their
+success was software evidence only. No real
 runtime permission, authentication or scientific result was established.</p>
 
 
