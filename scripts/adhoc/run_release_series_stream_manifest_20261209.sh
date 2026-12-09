@@ -25,9 +25,23 @@
 #       project's bundle and chunk manifest from it;
 #     - the budget check is release_series_budget_manifest_20261209.py, which scales its
 #       estimate from any finished run of the series; the predecessor's needed a finished
-#       CHORUS run and so could never start a second run of a series without CHORUS.
-#   D4D_SERIES_DRY_RUN reaches the driver unchanged; the budget check still runs before every
-#   project, dry run or not.
+#       CHORUS run and so could never start a second run of a series without CHORUS;
+#     - every project argument must match ^[A-Za-z0-9][A-Za-z0-9_]*$, and D4D_SERIES_DRY_RUN must
+#       be unset or exactly 1 (the empty string is refused), both checked before the state
+#       directory is created or anything is run (#6670, #6676);
+#     - before the first budget check and the first launch, the whole project list goes through
+#       the driver once in dry-run mode (D4D_SERIES_DRY_RUN=1, all projects in one call), so an
+#       undeclared or unsafe project, an input outside the worktree or not current, or a pass
+#       made from other inputs stops the stream before anything is spent (#6672); that dry run
+#       writes the driver's dry-run files (instructions, specifications, launch records marked
+#       DRY RUN and preflight logs) under .temp/launch, which a live run of the project replaces
+#       or, for the logs, keeps beside its own;
+#     - a project already passed is skipped only after the driver, in dry-run mode for that
+#       project, has compared the pass's launch record with the current selection (#6671);
+#     - D4D_MANIFEST is unset, as in the driver (#6673);
+#     - with D4D_SERIES_DRY_RUN=1 the budget check is not run: nothing is launched, and a dry
+#       run must not write the shared STOP file (#6676).
+#   D4D_SERIES_DRY_RUN reaches the driver unchanged.
 # Inputs:  <launch worktree> <series> <model> <effort> <replicate number> <state dir> <project> ...
 #   Environment: D4D_SERIES_MANIFEST (required; the source manifest, relative to the launch
 #   worktree, e.g. source_manifest_2026-12.yaml, passed to the driver),
@@ -44,6 +58,17 @@
 set -u
 W=${1:?launch worktree}; SERIES=${2:?series}; MODEL=${3:?model}; EFFORT=${4:?effort}; REP=${5:?replicate}; STATE=${6:?state dir}; shift 6
 [ $# -ge 1 ] || { echo "no projects given" >&2; exit 2; }
+# Every project argument is a plain token before anything is built from it (#6670).
+for P in "$@"; do
+  [[ "$P" =~ ^[A-Za-z0-9][A-Za-z0-9_]*$ ]] \
+    || { echo "STOP: a project name takes letters, digits and '_', starting with a letter or digit, not '$P'" >&2; exit 2; }
+done
+# A dry run is asked for with exactly 1; any other value, the empty string included, is refused (#6676).
+if [ -n "${D4D_SERIES_DRY_RUN+set}" ] && [ "$D4D_SERIES_DRY_RUN" != 1 ]; then
+  echo "STOP: D4D_SERIES_DRY_RUN takes 1 or is left unset, not '$D4D_SERIES_DRY_RUN'" >&2; exit 2
+fi
+DRY_RUN=${D4D_SERIES_DRY_RUN:-}
+unset D4D_MANIFEST
 HERE=$(cd "$(dirname "$0")" && pwd -P); DRIVER="$HERE/run_release_series_manifest_20261209.sh"; [ -f "$DRIVER" ] || { echo "STOP: no driver beside this script ($DRIVER)" >&2; exit 2; }; grep -q '^\[ -n "$ACCOUNT_DIR$ACCOUNT_TOKEN" \] || \[ "${D4D_SERIES_DEFAULT_LOGIN:-}" = 1 \] || ' "$DRIVER" || { echo "STOP: the driver beside this script does not have the account check this runner relies on ($DRIVER)" >&2; exit 2; }
 # The source manifest is required, with no default, and passed to the driver, which validates it in full.
 MANIFEST=${D4D_SERIES_MANIFEST:-}
@@ -53,10 +78,20 @@ CONDITION=${D4D_SERIES_CONDITION:-generic_v9}
 METHOD=${D4D_SERIES_METHOD:-claudecode_release}
 LABEL="${SERIES}_${MODEL}-claudecode-${CONDITION//_/-}_rep${REP}"
 MAX_OVERLOAD_TRIES=4
+say() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) stream rep$REP $*"; }
+# The whole list, before the first budget check and the first launch (#6672): the driver in
+# dry-run mode checks every project's name, declaration, inputs and audit, and any earlier pass,
+# and launches nothing.
+say "checking the project list with the driver in dry-run mode: $*"
+D4D_SERIES_DRY_RUN=1 D4D_SERIES_MANIFEST="$MANIFEST" bash "$DRIVER" "$W" "$SERIES" "$MODEL" "$EFFORT" "$REP" "$@"; VRC=$?
+if [ $VRC -ne 0 ]; then
+  say "the project list did not pass the driver's dry run (exit $VRC); no project started"
+  [ $VRC -eq 2 ] && exit 2
+  exit 3
+fi
 mkdir -p "$STATE" || exit 2
 STOP="$STATE/STOP"
 MINE="$STATE/stream_rep$REP.state"
-say() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) stream rep$REP $*"; }
 # True when the transcript ends in a 529 result and holds no message from the model itself.
 overloaded_before_any_turn() {
   /usr/bin/python3 - "$1" "$MODEL" <<'PYCHECK'
@@ -83,13 +118,24 @@ for P in "$@"; do
   if [ -e "$STOP" ]; then say "STOP file present ($(head -c 200 "$STOP")); not starting $P"; echo idle > "$MINE"; exit 0; fi
   FULL="$W/data/d4d_concatenated/$METHOD/$LABEL/${P}_d4d.yaml"
   GATE="$W/.temp/launch/gates/${P}_${LABEL}.txt"
-  if [ -s "$FULL" ] && [ -e "$GATE" ] && grep -q "^GATES: PASS" "$GATE"; then say "$P already passed; skipping"; continue; fi
-  BUDGET=$(/usr/bin/python3 "$HERE/release_series_budget_manifest_20261209.py" --series "$SERIES" --model "$MODEL" \
-             --condition "$CONDITION" --state-dir "$STATE" --next "$P" --rep "$REP" "${TREES[@]}"); BRC=$?
-  say "budget: $BUDGET"
-  if [ $BRC -ne 0 ]; then
-    echo "budget check before $P of rep$REP: $BUDGET" > "$STOP"
-    say "budget stop written; not starting $P"; echo idle > "$MINE"; exit 0
+  if [ -s "$FULL" ] && [ -e "$GATE" ] && grep -q "^GATES: PASS" "$GATE"; then
+    # Reused only for the inputs it was made from (#6671): the driver, in dry-run mode for this
+    # project, compares the pass's launch record with the current selection and stops if they differ.
+    D4D_SERIES_DRY_RUN=1 D4D_SERIES_MANIFEST="$MANIFEST" bash "$DRIVER" "$W" "$SERIES" "$MODEL" "$EFFORT" "$REP" "$P" \
+      || { say "$P passed under this label, but not on the selected inputs (see the driver's message above); stream stops here"; exit 3; }
+    say "$P already passed; skipping"; continue
+  fi
+  if [ "$DRY_RUN" = 1 ]; then
+    # Nothing is launched in a dry run, so it neither spends nor writes the shared STOP file (#6676).
+    say "budget: not checked (D4D_SERIES_DRY_RUN=1)"
+  else
+    BUDGET=$(/usr/bin/python3 "$HERE/release_series_budget_manifest_20261209.py" --series "$SERIES" --model "$MODEL" \
+               --condition "$CONDITION" --state-dir "$STATE" --next "$P" --rep "$REP" "${TREES[@]}"); BRC=$?
+    say "budget: $BUDGET"
+    if [ $BRC -ne 0 ]; then
+      echo "budget check before $P of rep$REP: $BUDGET" > "$STOP"
+      say "budget stop written; not starting $P"; echo idle > "$MINE"; exit 0
+    fi
   fi
   TRY=1
   while :; do

@@ -29,7 +29,21 @@
 #       the derived bundle and chunk manifest. The driver's own runs check gate passes no
 #       manifest; for a manifest at the worktree root, as source_manifest_2026-12.yaml is, both
 #       anchor the record directory at the worktree root. The render gate is inline Python, not
-#       a d4d command: it re-renders the specification the record carries and runs as before.
+#       a d4d command: it re-renders the specification the record carries and runs as before;
+#     - every project argument must match ^[A-Za-z0-9][A-Za-z0-9_]*$, checked before any path
+#       is built from it or any file opened (#6670);
+#     - the derivation resolves the manifest, the bundle and the chunk manifest to their
+#       physical targets, which must lie inside the worktree's physical root; a derived
+#       absolute path that resolves inside is spelled relative to the root (#6668; the same
+#       code as the driver's);
+#     - before any other gate of a record, the record's provenance (inputs.source_manifest,
+#       inputs.bundle_path with bundle_md5 and/or bundle_sha256, inputs.chunks) must name the
+#       selected source manifest, bundle and chunk manifest and carry their hashes; otherwise
+#       the record FAILs with the mismatch named (inputs=1) and none of its other gates runs
+#       (#6667; the same code as the driver's gate);
+#     - D4D_MANIFEST is unset, so neither the gates given --manifest nor the render gate, which
+#       takes none, can read the caller's selection (#6673). This check reads no transcript, so
+#       the driver's transcript gate on study-corpus paths (#6669) has no counterpart here.
 # Inputs:  <assembled worktree> <python of an environment with the project's dependencies>
 #          <series> <model> <replicate count> <project> ...
 #          Environment: D4D_SERIES_MANIFEST (required: the source manifest, relative to the
@@ -41,6 +55,12 @@
 set -u
 W=${1:?assembled worktree}; PY=${2:?python}; SERIES=${3:?series}; MODEL=${4:?model}; REPS=${5:?replicates}; shift 5
 [ $# -ge 1 ] || { echo "no projects given" >&2; exit 2; }
+# Every project argument is a plain token before anything is built from it (#6670).
+for P in "$@"; do
+  [[ "$P" =~ ^[A-Za-z0-9][A-Za-z0-9_]*$ ]] \
+    || { echo "STOP: a project name takes letters, digits and '_', starting with a letter or digit, not '$P'"; exit 2; }
+done
+unset D4D_MANIFEST
 CONDITION=${D4D_SERIES_CONDITION:-generic_v9}
 METHOD=${D4D_SERIES_METHOD:-claudecode_release}
 # The source manifest is required, with no default, and refused on the driver's terms.
@@ -60,11 +80,17 @@ SRC=$("$PY" -c "import data_sheets_schema.api_runner as m; print(m.__file__)")
 case "$SRC" in "$(pwd -P)"/*) ;; *) echo "STOP: the interpreter imports '$SRC', not this worktree"; exit 2;; esac
 D4D=("$PY" -m data_sheets_schema.cli)
 # Each project's bundle and chunk manifest, derived once with the driver's code (copied from
-# run_release_series_manifest_20261209.sh unchanged), before any record is checked.
+# run_release_series_manifest_20261209.sh unchanged), before any record is checked; the worktree
+# is the working directory, as the code requires.
 DERIVE_PY='
-import sys
+import os, sys
 from pathlib import Path
 manifest, project = Path(sys.argv[1]), sys.argv[2]
+root = os.path.realpath(os.getcwd())
+def inside(real):
+    return real.startswith(root + os.sep)
+if not inside(os.path.realpath(str(manifest))):
+    sys.exit("the source manifest %s resolves outside the worktree %s" % (manifest, root))
 try:
     from data_sheets_schema.registry import load_registry, select_manifest
     from data_sheets_schema.chunking import manifest_for
@@ -76,12 +102,83 @@ try:
     chunks = manifest_for(bundle, source_manifest=selected)
 except Exception as exc:
     sys.exit("the manifest could not be resolved: %s" % (getattr(exc, "message", None) or exc))
+spelled = []
 for name, path in (("bundle", bundle), ("chunk manifest", chunks)):
     text = str(path)
-    if path.is_absolute() or ".." in path.parts or "\t" in text or "\n" in text:
-        sys.exit("the derived %s %s is not a plain path relative to the worktree "
-                 "(the manifest does not resolve its corpus from the worktree root)" % (name, text))
-print("%s\t%s" % (bundle, chunks))
+    if "\t" in text or "\n" in text or (not path.is_absolute() and ".." in path.parts):
+        sys.exit("the derived %s %s is not a plain path" % (name, text))
+    real = os.path.realpath(text)
+    if not inside(real):
+        sys.exit("the derived %s %s resolves outside the worktree (to %s); every input must lie inside %s"
+                 % (name, text, real, root))
+    if not os.path.isfile(real) or os.path.getsize(real) == 0:
+        sys.exit("the derived %s %s is missing or empty" % (name, text))
+    if not path.is_absolute():
+        spelled.append(text)
+    elif ".." not in path.parts and text.startswith(root + os.sep):
+        spelled.append(text[len(root) + 1:])
+    else:
+        spelled.append(os.path.relpath(real, root))
+print("%s\t%s" % tuple(spelled))
+'
+# The record's inputs against the selection (#6667), copied from the driver unchanged and run
+# before any other gate of a record; given no audited sha256, it compares with the files here.
+RECORD_INPUTS_PY='
+import hashlib, os, sys
+record = sys.argv[1]
+names = ("source manifest", "bundle", "chunk manifest")
+selected = dict(zip(names, sys.argv[2:5]))
+audited = dict(zip(names, sys.argv[5:8]))
+try:
+    import yaml
+    with open(record, encoding="utf-8") as stream:
+        data = yaml.safe_load(stream)
+except Exception as exc:
+    print("record inputs MISMATCH: the provenance record %s could not be read: %s" % (record, exc))
+    sys.exit(1)
+inputs = data.get("inputs") if isinstance(data, dict) else None
+if not isinstance(inputs, dict):
+    print("record inputs MISMATCH: the provenance record %s has no inputs block" % record)
+    sys.exit(1)
+def block(key):
+    value = inputs.get(key)
+    return value if isinstance(value, dict) else {}
+manifest, chunks = block("source_manifest"), block("chunks")
+recorded = {
+    "source manifest": (manifest.get("path"), {"md5": manifest.get("md5"), "sha256": manifest.get("sha256")}),
+    "bundle": (inputs.get("bundle_path"), {"md5": inputs.get("bundle_md5"), "sha256": inputs.get("bundle_sha256")}),
+    "chunk manifest": (chunks.get("path"), {"md5": chunks.get("md5"), "sha256": chunks.get("sha256")}),
+}
+problems = []
+for name in names:
+    path, hashes = recorded[name]
+    want = selected[name]
+    if not (isinstance(path, str) and (path == want or (os.path.isabs(path)
+            and os.path.realpath(path) == os.path.realpath(want)))):
+        problems.append("%s: the record names %s, the selection %s" % (name, path, want))
+        continue
+    present = dict((algorithm, value) for algorithm, value in hashes.items() if value is not None)
+    if not present:
+        problems.append("%s: the record carries no md5 or sha256 of %s" % (name, want))
+        continue
+    try:
+        with open(want, "rb") as stream:
+            content = stream.read()
+    except OSError as exc:
+        problems.append("%s: the selected %s cannot be read: %s" % (name, want, exc))
+        continue
+    for algorithm in sorted(present):
+        actual = hashlib.new(algorithm, content).hexdigest()
+        if str(present[algorithm]).lower() != actual:
+            problems.append("%s: the record gives %s %s, the selected %s has %s"
+                            % (name, algorithm, present[algorithm], want, actual))
+    if audited.get(name) and hashlib.sha256(content).hexdigest() != audited[name]:
+        problems.append("%s: %s no longer has the sha256 the preflight audited (%s)" % (name, want, audited[name]))
+for problem in problems:
+    print("record inputs MISMATCH:", problem)
+if problems:
+    sys.exit(1)
+print("record inputs: the record names the selected source manifest, bundle and chunk manifest, and their bytes")
 '
 BUNDLES=(); CHUNK_MANIFESTS=()
 for P in "$@"; do
@@ -103,7 +200,16 @@ for REP in $(seq 1 "$REPS"); do
     N=$((N + 1))
     FULL="data/d4d_concatenated/$METHOD/$LABEL/${P}_d4d.yaml"
     CORE="data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_d4d_core.yaml"
-    R=""
+    # First the record's own inputs (#6667): a record made from another corpus is not checked further.
+    INPUTS=$("$PY" -c "$RECORD_INPUTS_PY" "data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_provenance.yaml" \
+               "$MANIFEST" "$BUNDLE" "$CHUNKS" 2>&1); INPUTS_RC=$?
+    if [ $INPUTS_RC -ne 0 ]; then
+      BAD=$((BAD + 1))
+      echo "FAIL $P rep$REP: inputs=$INPUTS_RC (no other gate run: the record does not name the selected inputs)"
+      printf '%s\n' "$INPUTS" | grep -v '^$' | head -8 | sed 's/^/  /'
+      continue
+    fi
+    R=" inputs=0"
     "$PY" -c 'from linkml.validator.cli import cli; cli()' -s src/data_sheets_schema/schema/data_sheets_schema_all.yaml -C Dataset "$FULL" > /dev/null 2>&1; R="$R full=$?"
     "$PY" -c 'from linkml.validator.cli import cli; cli()' -s src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml -C CoreDataset "$CORE" > /dev/null 2>&1; R="$R core=$?"
     RECEIPTS=$("${D4D[@]}" --manifest "$MANIFEST" receipts check --method "$METHOD" --label "$LABEL" \
@@ -117,7 +223,7 @@ for REP in $(seq 1 "$REPS"); do
     R="$R runs_check=$RUNS_RC"
     RENDER=$("$PY" -c "import sys; from data_sheets_schema import runs; s = runs.verify_request(sys.argv[1], sys.argv[2], sys.argv[3]); print(s[0]); sys.exit(0 if s[0] == 'match' else 1)" "$METHOD" "$LABEL" "$P" 2>&1 | tail -1); R="$R render=$RENDER"
     COUNTS=$(printf '%s\n' "$RECEIPTS" | grep -o 'chunks [0-9/]* reviewed.*slots [0-9/]* with a receipt' | head -1)
-    case "$R" in " full=0 core=0 receipts=0 scope=0 runs_check=0 render=match") VERDICT=ok;; *) VERDICT=FAIL; BAD=$((BAD + 1));; esac
+    case "$R" in " inputs=0 full=0 core=0 receipts=0 scope=0 runs_check=0 render=match") VERDICT=ok;; *) VERDICT=FAIL; BAD=$((BAD + 1));; esac
     echo "$VERDICT $P rep$REP:$R | $COUNTS"
   done
 done
