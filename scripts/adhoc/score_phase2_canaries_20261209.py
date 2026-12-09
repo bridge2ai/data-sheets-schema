@@ -349,6 +349,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--split-manifest", type=Path, default=None, help="Default: the split manifest inside --bench-root.")
     ap.add_argument(
+        "--split-manifest-sha256",
+        default=None,
+        help="Pinned sha256 of the split manifest (default: the registered one); checked before decoding.",
+    )
+    ap.add_argument(
         "--extra-live",
         action="append",
         default=None,
@@ -368,7 +373,8 @@ def main(argv: list[str] | None = None) -> int:
     dataset_slots = scorer.load_dataset_slots()
 
     manifest_path = args.split_manifest or (args.bench_root / "notes" / "v9_recall_benchmark_v1_20261202_split" / "split_manifest.json")
-    manifest = scorer.load_split_manifest(manifest_path)
+    manifest_sha = args.split_manifest_sha256 or scorer.SPLIT_MANIFEST_SHA256
+    manifest = scorer.load_split_manifest(manifest_path, manifest_sha)
     declared = scorer.manifest_projects(manifest)
     extra_live: dict[str, tuple[Path, str]] = {}
     for spec in args.extra_live or []:
@@ -385,8 +391,9 @@ def main(argv: list[str] | None = None) -> int:
     benches: dict[str, Any] = {}
     summaries: dict[str, Any] = {}
     for proj in needed:
-        path = manifest_path.resolve().parent / scorer.manifest_entry_for(manifest, proj, "diagnostic")["file"]
-        bench, errs, summ = scorer.verify_benchmark_file(path, dataset_slots, "diagnostic", manifest_path)
+        bench, errs, summ = scorer.verify_benchmark_file(
+            proj, dataset_slots, "diagnostic", manifest_path, expected_manifest_sha256=manifest_sha
+        )
         if errs:
             raise RuntimeError(f"{proj} benchmark errors: {errs}")
         benches[proj], summaries[proj] = bench, summ

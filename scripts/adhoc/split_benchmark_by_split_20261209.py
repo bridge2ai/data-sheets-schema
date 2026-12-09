@@ -18,6 +18,9 @@ Outputs: per-split YAML files and split_manifest.json in --out-dir. Stdout shows
   Every top-level field of the source (everything except items) is copied, and each
   output carries a split_file block naming the split it holds and the source sha256.
 
+Refuses (before writing) two sources with the same stem or project, and any existing destination or
+manifest (issue 6717).
+
 Serves: Issue #6551.
 Date: 2026-12-09
 """
@@ -73,6 +76,9 @@ def split_one(source: Path, out_dir: Path, frozen_sha256: str | None = None) -> 
         buckets[sp].append(item)
     header = {k: v for k, v in data.items() if k != "items"}
     out_dir.mkdir(parents=True, exist_ok=True)
+    existing = [out_dir / f"{source.stem}.{sp}.yaml" for sp in SPLITS if (out_dir / f"{source.stem}.{sp}.yaml").exists()]
+    if existing:
+        raise SplitError(f"{source.name}: destination exists, refusing to overwrite: {[p.name for p in existing]}")
     entries = []
     for sp in SPLITS:
         doc = {
@@ -109,6 +115,11 @@ def split_one(source: Path, out_dir: Path, frozen_sha256: str | None = None) -> 
 
 
 def write_manifest(out_dir: Path, entries: list[dict[str, Any]]) -> Path:
+    keys = [(e["project"], e["split"]) for e in entries]
+    if len(set(keys)) != len(keys):
+        raise SplitError("two sources declare the same project; the manifest needs one row per (project, split)")
+    if (out_dir / MANIFEST_NAME).exists():
+        raise SplitError(f"{MANIFEST_NAME} exists in {out_dir.name}, refusing to overwrite")
     manifest = {
         "split_manifest_version": SPLIT_MANIFEST_VERSION,
         "tool": TOOL_NAME,
@@ -134,6 +145,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.frozen_manifest is not None:
         fm = json.loads(args.frozen_manifest.read_text(encoding="utf-8"))
         frozen = {Path(e["path"]).name: e["sha256"] for e in fm["files"]}
+    stems = [s.stem for s in args.source]
+    if len(set(stems)) != len(stems):
+        raise SplitError(f"source stem collision: {sorted({s for s in stems if stems.count(s) > 1})}")
+    if (args.out_dir / MANIFEST_NAME).exists():
+        raise SplitError(f"{MANIFEST_NAME} exists in {args.out_dir.name}, refusing to overwrite")
     entries: list[dict[str, Any]] = []
     for src in args.source:
         if args.frozen_manifest is not None and src.name not in frozen:

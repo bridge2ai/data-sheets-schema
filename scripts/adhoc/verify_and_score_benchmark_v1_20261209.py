@@ -114,29 +114,62 @@ class SplitReadScopeError(RuntimeError):
     """Raised when a benchmark read would exceed the requested split's authority."""
 
 
-def load_split_manifest(manifest_path: Path) -> dict[str, Any]:
-    """Read the split manifest (hashes and counts only; no benchmark content)."""
-    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-    if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), list):
-        raise SplitReadScopeError(f"{manifest_path}: not a split manifest")
-    return manifest
+# Identity of the registered split manifest (issue 6714). Checked on the bytes before decoding, so a
+# benchmark file passed as the manifest is refused on its hash and name, never parsed.
+SPLIT_MANIFEST_SHA256 = "c617fdbda18436942265f6d0ca4b94f2de72453b349f907071381a98499e3fa5"
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def load_split_manifest_bytes(
+    manifest_path: Path, expected_sha256: str = SPLIT_MANIFEST_SHA256
+) -> tuple[dict[str, Any], bytes]:
+    """Read the split manifest after pinning its identity; returns (manifest, raw bytes).
+
+    Refused before any open: a path whose name is not split_manifest.json, and (for the default pin)
+    a directory other than the registered one. Refused after the read and before decoding: bytes whose
+    sha256 differs from the pin. The rows are then checked for shape; no benchmark file is opened.
+    """
+    path = Path(manifest_path)
+    if not isinstance(expected_sha256, str) or not _SHA256_RE.match(expected_sha256):
+        raise SplitReadScopeError("expected split manifest sha256 must be 64 lowercase hex characters")
+    if path.name != SPLIT_MANIFEST_NAME:
+        raise SplitReadScopeError(f"{path.name}: not the split manifest ({SPLIT_MANIFEST_NAME}); refusing to open")
+    if expected_sha256 == SPLIT_MANIFEST_SHA256 and path.resolve().parent.name != SPLIT_DIR.name:
+        raise SplitReadScopeError(f"{path.name}: not inside the registered directory {SPLIT_DIR.name}; refusing to open")
+    raw = path.read_bytes()
+    if sha256_bytes(raw) != expected_sha256:
+        raise SplitReadScopeError(f"{path.name}: sha256 does not match the pinned split manifest identity")
+    manifest = json.loads(raw.decode("utf-8"))
+    if (
+        not isinstance(manifest, dict)
+        or manifest.get("split_manifest_version") != 1
+        or not isinstance(manifest.get("files"), list)
+    ):
+        raise SplitReadScopeError(f"{path.name}: not a split manifest")
+    seen: set[tuple[str, str]] = set()
+    for e in manifest["files"]:
+        required = ("project", "split", "file", "sha256", "bytes", "item_count", "source_file", "source_sha256")
+        if not isinstance(e, dict) or any(k not in e for k in required):
+            raise SplitReadScopeError(f"{path.name}: malformed row")
+        if e["split"] not in VALID_SPLITS or Path(e["file"]).name != e["file"] or e["file"] in ("", ".", ".."):
+            raise SplitReadScopeError(f"{path.name}: malformed row for project {e['project']!r}")
+        key = (e["project"], e["split"])
+        if key in seen:
+            raise SplitReadScopeError(f"{path.name}: duplicate row for {key}")
+        seen.add(key)
+    return manifest, raw
+
+
+def load_split_manifest(manifest_path: Path, expected_sha256: str = SPLIT_MANIFEST_SHA256) -> dict[str, Any]:
+    return load_split_manifest_bytes(manifest_path, expected_sha256)[0]
 
 
 def manifest_projects(manifest: dict[str, Any]) -> list[str]:
     return sorted({e["project"] for e in manifest["files"]})
 
 
-def manifest_entry_for_path(manifest: dict[str, Any], manifest_path: Path, path: Path) -> dict[str, Any] | None:
-    """Return the manifest entry whose file is exactly this path (resolved), else None. Opens nothing."""
-    target = Path(path).resolve()
-    base = Path(manifest_path).resolve().parent
-    for entry in manifest["files"]:
-        if (base / entry["file"]).resolve() == target:
-            return entry
-    return None
-
-
 def manifest_entry_for(manifest: dict[str, Any], project: str, split: str) -> dict[str, Any]:
+    """Select the row by (project, split). Resolves and opens nothing."""
     for entry in manifest["files"]:
         if entry["project"] == project and entry["split"] == split:
             return entry
@@ -144,45 +177,47 @@ def manifest_entry_for(manifest: dict[str, Any], project: str, split: str) -> di
 
 
 def read_split_benchmark(
-    path: Path,
+    project: str,
     split: str,
     manifest_path: Path,
     *,
+    path: Path | None = None,
     allow_held_out: bool = False,
+    expected_manifest_sha256: str = SPLIT_MANIFEST_SHA256,
 ) -> dict[str, Any]:
-    """Open exactly one registered per-split benchmark file, bound to the requested split.
+    """Open exactly the one benchmark file the manifest registers for (project, split).
 
-    Order matters: every refusal that can be decided from the manifest and the path happens
-    before the benchmark file is opened, and the sha256 is checked before YAML parsing.
+    Order matters: the manifest's identity is checked first; the row is selected by (project, split)
+    before any path is resolved; a caller-supplied path must equal the registered one before it is opened;
+    sha256 is checked before decoding; project and split are checked before items are parsed.
     """
     if split not in VALID_SPLITS:
         raise SplitReadScopeError(f"invalid split {split!r}")
     if split == "held_out" and not allow_held_out:
         raise SplitReadScopeError("held_out access requires an explicit allow_held_out / --allow-held-out")
-    manifest = load_split_manifest(manifest_path)
-    entry = manifest_entry_for_path(manifest, manifest_path, path)
-    if entry is None:
+    manifest = load_split_manifest(manifest_path, expected_manifest_sha256)
+    entry = manifest_entry_for(manifest, project, split)
+    registered = (Path(manifest_path).resolve().parent / entry["file"]).resolve()
+    if path is not None and Path(path).resolve() != registered:
         raise SplitReadScopeError(
-            f"{Path(path).name}: not a file registered in the split manifest (mixed-split or unknown file refused)"
+            f"{Path(path).name}: not the file registered for ({project!r}, {split!r}); refusing to open"
         )
-    if entry["split"] != split:
-        raise SplitReadScopeError(
-            f"{Path(path).name}: registered for split {entry['split']!r}, requested {split!r}; refusing to open"
-        )
-    raw = Path(path).read_bytes()
-    if sha256_bytes(raw) != entry["sha256"]:
-        raise SplitReadScopeError(f"{Path(path).name}: sha256 does not match the split manifest")
+    raw = registered.read_bytes()
+    if sha256_bytes(raw) != entry["sha256"] or len(raw) != entry["bytes"]:
+        raise SplitReadScopeError(f"{registered.name}: sha256 or size does not match the split manifest")
     data = yaml.safe_load(raw.decode("utf-8"))
     meta = data.get("split_file") if isinstance(data, dict) else None
     if not isinstance(meta, dict) or meta.get("holds_split") != split:
-        raise SplitReadScopeError(f"{Path(path).name}: split_file.holds_split is not {split!r}")
+        raise SplitReadScopeError(f"{registered.name}: split_file.holds_split is not {split!r}")
+    if data.get("project") != project:
+        raise SplitReadScopeError(f"{registered.name}: registered project is not {project!r}")
     if meta.get("source_sha256") != entry["source_sha256"]:
-        raise SplitReadScopeError(f"{Path(path).name}: source sha256 differs from the split manifest")
+        raise SplitReadScopeError(f"{registered.name}: source sha256 differs from the split manifest")
     items = data.get("items")
     if not isinstance(items, list) or any(not isinstance(it, dict) or it.get("split") != split for it in items):
-        raise SplitReadScopeError(f"{Path(path).name}: contains items outside split {split!r}")
+        raise SplitReadScopeError(f"{registered.name}: contains items outside split {split!r}")
     if len(items) != entry["item_count"] or meta.get("item_count") != len(items):
-        raise SplitReadScopeError(f"{Path(path).name}: item count differs from the split manifest")
+        raise SplitReadScopeError(f"{registered.name}: item count differs from the split manifest")
     return data
 
 
@@ -459,25 +494,37 @@ def quote_shingles(text: str, width: int = 8) -> set[tuple[str, ...]]:
 
 
 def verify_benchmark_file(
-    path: Path,
+    project: str,
     dataset_slots: set[str],
     requested_split: str = "diagnostic",
     manifest_path: Path | None = None,
     allow_held_out: bool = False,
+    *,
+    path: Path | None = None,
+    expected_manifest_sha256: str = SPLIT_MANIFEST_SHA256,
 ) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
-    """Verify one per-split benchmark file (never a mixed-split file); see read_split_benchmark."""
+    """Verify the one benchmark file registered for (project, split); see read_split_benchmark.
+
+    `path`, when given, must be the registered file (it is compared, not opened, before the read).
+    """
     errors: list[str] = []
     data = read_split_benchmark(
-        path, requested_split, manifest_path or (SPLIT_DIR / SPLIT_MANIFEST_NAME), allow_held_out=allow_held_out
+        project,
+        requested_split,
+        manifest_path or (SPLIT_DIR / SPLIT_MANIFEST_NAME),
+        path=path,
+        allow_held_out=allow_held_out,
+        expected_manifest_sha256=expected_manifest_sha256,
     )
     proj = data.get("project")
+    name = f"{project}.{requested_split}"
 
     if data.get("benchmark_version") != 1:
-        errors.append(f"{path.name}: expected benchmark_version == 1")
+        errors.append(f"{name}: expected benchmark_version == 1")
     if data.get("pinned_main_commit") != MAIN_COMMIT:
-        errors.append(f"{path.name}: pinned_main_commit mismatch")
+        errors.append(f"{name}: pinned_main_commit mismatch")
     if data.get("pinned_pr6528_commit") != PR6528_COMMIT:
-        errors.append(f"{path.name}: pinned_pr6528_commit mismatch")
+        errors.append(f"{name}: pinned_pr6528_commit mismatch")
 
     # Verify bundle at pinned MAIN_COMMIT (immutable against future source refreshes on main)
     bmeta = data["bundle"]
@@ -1136,46 +1183,63 @@ def compute_baseline_scores(
     return scores
 
 
-def default_freeze_files(scores_out: Path | None) -> list[Path]:
-    files: list[Path] = [
-        BENCH_DIR / "BENCHMARK_SPEC.md",
-        BENCH_DIR / "README.md",
-        BENCH_DIR / "baseline_evidence.json",
-        BENCH_DIR / "chorus_adjudication_v1.yaml",
-        BENCH_DIR / "cm4ai_adjudication_v1.yaml",
-        ROOT / "scripts" / "adhoc" / "verify_phase0_baseline_evidence_20261202.py",
-        ROOT / "scripts" / "adhoc" / "verify_and_score_benchmark_v1_20261202.py",
-        ROOT / "tests" / "test_phase0_recall_benchmark_v1.py",
-    ]
-    if scores_out is not None and scores_out.exists():
-        files.append(scores_out)
-    else:
-        default_scores = BENCH_DIR / "benchmark_v1_baseline_scores.json"
-        if default_scores.exists():
-            files.append(default_scores)
-    return files
+def _rel_to_root(p: Path) -> str:
+    rp = Path(p).resolve()
+    try:
+        return str(rp.relative_to(ROOT))
+    except ValueError:
+        return rp.name
 
 
-def write_freeze_manifest(manifest_path: Path, files: list[Path]) -> dict[str, Any]:
-    entries = []
-    seen: set[str] = set()
-    for p in sorted(files, key=lambda x: str(x.resolve())):
-        rp = p.resolve()
-        rel = str(rp.relative_to(ROOT))
-        if rel in seen:
-            continue
-        seen.add(rel)
-        raw = rp.read_bytes()
+def write_split_freeze_manifest(
+    out_path: Path,
+    manifest_path: Path,
+    manifest: dict[str, Any],
+    manifest_raw: bytes,
+    used: list[tuple[str, str]],
+    scores_out: Path | None,
+) -> dict[str, Any]:
+    """Freeze manifest for a split-file run (issue 6713).
+
+    Opens only code (this verifier, the splitter, the read-scope test), the optional scores file and the
+    pinned git authorities. The split manifest bytes were already read and hash-checked; the split files
+    and the mixed sources are recorded from the hashes the split manifest holds, and are NOT opened here.
+    """
+    entries: list[dict[str, Any]] = [{
+        "path": _rel_to_root(manifest_path),
+        "source": "working_tree",
+        "bytes": len(manifest_raw),
+        "sha256": sha256_bytes(manifest_raw),
+    }]
+    sources: dict[str, str] = {}
+    for proj, sp in sorted(set(used)):
+        e = manifest_entry_for(manifest, proj, sp)
         entries.append({
-            "path": rel,
-            "source": "working_tree",
-            "bytes": len(raw),
-            "sha256": sha256_bytes(raw),
+            "path": _rel_to_root(Path(manifest_path).resolve().parent / e["file"]),
+            "source": "split_manifest_record",
+            "project": proj,
+            "split": sp,
+            "bytes": e["bytes"],
+            "sha256": e["sha256"],
+            "item_count": e["item_count"],
         })
-    for rel in sorted(PINNED_AUTHORITIES):
-        if rel in seen:
+        sources[e["source_file"]] = e["source_sha256"]
+    for name, sha in sorted(sources.items()):
+        entries.append({
+            "path": name,
+            "source": "recorded_in_split_manifest_not_opened",
+            "sha256": sha,
+        })
+    code = [Path(__file__), ROOT / "scripts" / "adhoc" / "split_benchmark_by_split_20261209.py"]
+    code.append(ROOT / "tests" / "test_benchmark_split_read_scope.py")
+    if scores_out is not None and Path(scores_out).exists():
+        code.append(Path(scores_out))
+    for p in code:
+        if not p.exists():
             continue
-        seen.add(rel)
+        raw = p.read_bytes()
+        entries.append({"path": _rel_to_root(p), "source": "working_tree", "bytes": len(raw), "sha256": sha256_bytes(raw)})
+    for rel in sorted(PINNED_AUTHORITIES):
         raw = git_show_strict(MAIN_COMMIT, rel)
         entries.append({
             "path": rel,
@@ -1184,16 +1248,18 @@ def write_freeze_manifest(manifest_path: Path, files: list[Path]) -> dict[str, A
             "bytes": len(raw),
             "sha256": sha256_bytes(raw),
         })
-    entries.sort(key=lambda e: e["path"])
-    manifest = {
+    entries.sort(key=lambda e: (e["path"], e["source"]))
+    result = {
         "benchmark_version": 1,
         "pinned_main_commit": MAIN_COMMIT,
         "pinned_pr6528_commit": PR6528_COMMIT,
         "schema_version": "3.2.1",
+        "split_manifest_sha256": sha256_bytes(manifest_raw),
+        "splits_recorded": sorted({sp for _, sp in used}),
         "files": entries,
     }
-    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return manifest
+    Path(out_path).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return result
 
 
 def parse_project_paths(pairs: list[str] | None) -> dict[str, Path]:
@@ -1213,10 +1279,9 @@ def load_verified_benchmarks(
     dataset_slots: set[str],
     held_out_files: dict[str, Path],
     allow_held_out: bool,
+    expected_manifest_sha256: str = SPLIT_MANIFEST_SHA256,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any], list[str]]:
-    """Load and verify per-split files. The held_out path is never resolved unless held_out was requested."""
-    manifest = load_split_manifest(manifest_path)
-    base = Path(manifest_path).resolve().parent
+    """Load and verify per-split files. A row is selected by (project, split); only requested splits are touched."""
     benchmarks: dict[str, dict[str, Any]] = {}
     summaries: dict[str, Any] = {}
     errors: list[str] = []
@@ -1224,12 +1289,14 @@ def load_verified_benchmarks(
         parts = []
         proj_summaries = {}
         for sp in splits:
-            if sp == "held_out":
-                path = held_out_files[proj]
-            else:
-                path = base / manifest_entry_for(manifest, proj, sp)["file"]
             data, errs, summ = verify_benchmark_file(
-                path, dataset_slots, sp, manifest_path, allow_held_out=allow_held_out
+                proj,
+                dataset_slots,
+                sp,
+                manifest_path,
+                allow_held_out,
+                path=held_out_files.get(proj) if sp == "held_out" else None,
+                expected_manifest_sha256=expected_manifest_sha256,
             )
             errors.extend(errs)
             parts.append(data)
@@ -1253,6 +1320,11 @@ def load_verified_benchmarks(
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Verify and pre-score Recall Benchmark v1 from per-split files.")
     ap.add_argument("--split-manifest", type=Path, default=SPLIT_DIR / SPLIT_MANIFEST_NAME)
+    ap.add_argument(
+        "--split-manifest-sha256",
+        default=SPLIT_MANIFEST_SHA256,
+        help="Pinned sha256 of the split manifest (default: the registered one); checked before decoding.",
+    )
     ap.add_argument(
         "--projects",
         nargs="+",
@@ -1279,7 +1351,8 @@ def main(argv: list[str] | None = None) -> int:
         "--write-manifest",
         type=Path,
         default=None,
-        help="Write frozen SHA-256 manifest JSON for benchmark artifacts, scripts, tests, and authorities.",
+        help="Write a SHA-256 freeze manifest of the split manifest, the split files this run read (hashes from the "
+        "split manifest), the scripts and the pinned authorities. Never opens a mixed or unrequested split file.",
     )
     args = ap.parse_args(argv)
     splits = tuple(dict.fromkeys(args.splits))
@@ -1292,7 +1365,11 @@ def main(argv: list[str] | None = None) -> int:
         print("REFUSED: --held-out-file / --allow-held-out given but held_out was not requested", file=sys.stderr)
         return 2
 
-    manifest = load_split_manifest(args.split_manifest)
+    try:
+        manifest, manifest_raw = load_split_manifest_bytes(args.split_manifest, args.split_manifest_sha256)
+    except SplitReadScopeError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
     declared = manifest_projects(manifest)
     projects = args.projects or declared
     unknown = sorted(set(projects) - set(declared))
@@ -1314,7 +1391,8 @@ def main(argv: list[str] | None = None) -> int:
 
     dataset_slots = load_dataset_slots()
     verified_benchmarks, verification_summaries, all_errors = load_verified_benchmarks(
-        projects, splits, args.split_manifest, dataset_slots, held_out_files, args.allow_held_out
+        projects, splits, args.split_manifest, dataset_slots, held_out_files, args.allow_held_out,
+        args.split_manifest_sha256,
     )
 
     if all_errors:
@@ -1363,8 +1441,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nWrote pre-score diagnostics to {args.out} ({args.out.stat().st_size} bytes)")
 
     if args.write_manifest is not None:
-        freeze_files = default_freeze_files(args.out)
-        m = write_freeze_manifest(args.write_manifest, freeze_files)
+        used = [(proj, sp) for proj in projects for sp in splits]
+        m = write_split_freeze_manifest(
+            args.write_manifest, args.split_manifest, manifest, manifest_raw, used, args.out
+        )
         print(f"Wrote freeze manifest to {args.write_manifest} ({len(m['files'])} files)")
 
     return 0
