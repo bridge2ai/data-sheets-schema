@@ -465,3 +465,40 @@ def test_the_assembled_check_requires_a_plain_manifest_of_the_worktree(simulatio
 test_the_assembled_check_requires_a_plain_manifest_of_the_worktree = pytest.mark.parametrize(
     "manifest", [None, "", "<absolute>", "../" + MANIFEST, "./" + MANIFEST, "missing_manifest.yaml",
                  "linked_manifest.yaml"])(test_the_assembled_check_requires_a_plain_manifest_of_the_worktree)
+
+
+# --- Budget successor (#6665): scales from any finished run, not only CHORUS ---
+
+BUDGET = ROOT / "scripts/adhoc/release_series_budget_manifest_20261209.py"
+
+
+def _budget(tmp_path, finished, *, next_project="VOICE"):
+    import json as _json
+    series, model = "2026-12-09t", "claude-fable-5-2"
+    tree = tmp_path / "tree"
+    for (rep, project), cost in finished.items():
+        folder = tree / ".temp/launch/transcripts" / f"{series}_{model}-claudecode-generic-v9_rep{rep}"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{project}.stream.jsonl").write_text(
+            _json.dumps({"type": "result", "total_cost_usd": cost, "is_error": False}) + "\n")
+    state = tmp_path / "state"
+    state.mkdir(exist_ok=True)
+    env = {"PATH": "/usr/bin:/bin", "D4D_BUDGET_BASE_PERCENT": "10", "D4D_BUDGET_POINTS_PER_USD": "1"}
+    done = subprocess.run([sys.executable, str(BUDGET), "--series", series, "--model", model,
+                           "--state-dir", str(state), "--next", next_project, "--rep", "1", str(tree)],
+                          capture_output=True, text=True, env=env, timeout=60)
+    return done.returncode, _json.loads(done.stdout)
+
+
+def test_budget_successor_scales_from_a_non_chorus_run(tmp_path):
+    code, line = _budget(tmp_path, {("1", "AI_READI"): 24.0})
+    # AI_READI is 2.4 units, so one unit is 10 USD and VOICE (1.6) is estimated at 16.
+    assert code == 0 and line["decision"] == "start"
+    assert line["fable_week_percent_now_estimate"] == 34.0
+    assert line["fable_week_percent_if_started_estimate"] == 50.0
+
+
+def test_budget_successor_still_stops_without_a_finished_run(tmp_path):
+    code, line = _budget(tmp_path, {})
+    assert code == 3 and line["decision"] == "stop"
+    assert "no finished run" in line["reason"]

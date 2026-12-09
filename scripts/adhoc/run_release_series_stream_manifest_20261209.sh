@@ -4,7 +4,7 @@
 #   manifest-driven driver run_release_series_manifest_20261209.sh, taken from the directory
 #   this script is in, with three rules the driver does not have because they span streams:
 #     - a stop file, checked before every project, ends the stream cleanly;
-#     - a budget check before every project (release_series_budget_20261125.py, beside this
+#     - a budget check before every project (release_series_budget_manifest_20261209.py, beside this
 #       script) creates that stop file when the series' estimated share of the account's weekly
 #       Fable allowance would pass the limit, so no stream starts another project;
 #     - a run that never got a model turn because the provider was overloaded (HTTP 529,
@@ -22,7 +22,10 @@
 #     - D4D_SERIES_MANIFEST is required, with no default: unset, empty, or naming no file in
 #       the launch worktree stops the stream (exit 2) before the state directory is created;
 #       otherwise it is passed to the driver, which validates it in full and derives each
-#       project's bundle and chunk manifest from it.
+#       project's bundle and chunk manifest from it;
+#     - the budget check is release_series_budget_manifest_20261209.py, which scales its
+#       estimate from any finished run of the series; the predecessor's needed a finished
+#       CHORUS run and so could never start a second run of a series without CHORUS.
 #   D4D_SERIES_DRY_RUN reaches the driver unchanged; the budget check still runs before every
 #   project, dry run or not.
 # Inputs:  <launch worktree> <series> <model> <effort> <replicate number> <state dir> <project> ...
@@ -32,7 +35,7 @@
 #   driver), D4D_SERIES_TREES (the launch worktrees of all streams, colon-separated, for the
 #   budget check), and the budget check's calibration: D4D_BUDGET_BASE_PERCENT and
 #   D4D_BUDGET_POINTS_PER_USD (both required) and D4D_BUDGET_ALREADY_COUNTED (optional); see
-#   release_series_budget_20261125.py. Without the two required values, or with a value that
+#   release_series_budget_manifest_20261209.py. Without the two required values, or with a value that
 #   is not valid, the first budget check answers stop: this script then writes the stop file,
 #   every stream ends at its next check, and the exit status is 0.
 # Outputs: the driver's outputs in the worktree; <state dir>/stream_rep<N>.state and .log;
@@ -81,7 +84,7 @@ for P in "$@"; do
   FULL="$W/data/d4d_concatenated/$METHOD/$LABEL/${P}_d4d.yaml"
   GATE="$W/.temp/launch/gates/${P}_${LABEL}.txt"
   if [ -s "$FULL" ] && [ -e "$GATE" ] && grep -q "^GATES: PASS" "$GATE"; then say "$P already passed; skipping"; continue; fi
-  BUDGET=$(/usr/bin/python3 "$HERE/release_series_budget_20261125.py" --series "$SERIES" --model "$MODEL" \
+  BUDGET=$(/usr/bin/python3 "$HERE/release_series_budget_manifest_20261209.py" --series "$SERIES" --model "$MODEL" \
              --condition "$CONDITION" --state-dir "$STATE" --next "$P" --rep "$REP" "${TREES[@]}"); BRC=$?
   say "budget: $BUDGET"
   if [ $BRC -ne 0 ]; then
