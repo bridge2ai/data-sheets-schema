@@ -804,15 +804,46 @@ OWN_OUT = "data/d4d_concatenated/claudecode_release_core/" + LABEL
 OWN_FULL_OUT = "data/d4d_concatenated/claudecode_release/" + LABEL
 
 
+PRIOR_LABEL = "2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1"
+
+
+def _tree(root):
+    """A worktree's files as the gate meets them after a session: the release and study corpora,
+    a prior record, this run's own output directories, the source manifest and a schema file.
+    Idempotent: a test that has already made a directory or a link keeps it."""
+    files = [MANIFEST, "src/data_sheets_schema/schema/data_sheets_schema_all.yaml",
+             "data/preprocessed/source_manifest.yaml", "data/preprocessed/individual/SAMPLE_row1.txt",
+             "data/d4d_concatenated/claudecode_release/" + PRIOR_LABEL + "/VOICE_d4d.yaml",
+             "data/d4d_concatenated/claudecode_release_core/" + PRIOR_LABEL + "/VOICE_d4d_core.yaml"]
+    for project in ("SAMPLE", "VOICE", "VOICE_PEDIATRIC"):
+        files += ["data/release_2026-12/" + project + "_preprocessed.txt",
+                  "data/release_2026-12/" + project + "_preprocessed_chunks.yaml",
+                  "data/preprocessed/concatenated/" + project + "_preprocessed.txt",
+                  "data/preprocessed/chunks/" + project + "_chunks.yaml"]
+    for name in files:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not path.exists():
+            path.write_text("synthetic " + name + "\n")
+    for name in (OWN_OUT, OWN_FULL_OUT, ".temp"):
+        (root / name).mkdir(parents=True, exist_ok=True)
+
+
 def _gate_on(tmp_path, *calls, manifest=MANIFEST, bundle=SAMPLE_BUNDLE,
-             chunks="data/release_2026-12/SAMPLE_preprocessed_chunks.yaml"):
+             chunks="data/release_2026-12/SAMPLE_preprocessed_chunks.yaml", tree=True, init=None, root=None):
+    """The driver's transcript gate on a session that made the given calls, in a worktree at root
+    (tmp_path unless given) whose files are on disk (_tree) unless tree is False: the gate decides
+    by file identity, and a path that does not exist is judged by its nearest existing ancestor."""
+    root = root or tmp_path
+    if tree:
+        _tree(root)
     stream = tmp_path / "session.stream.jsonl"
-    events = [{"type": "system", "subtype": "init"},
+    events = [dict({"type": "system", "subtype": "init"}, **(init or {})),
               {"type": "assistant", "message": {"model": MODEL, "content": [
                   {"type": "tool_use", "name": name, "input": arguments} for name, arguments in calls]}},
               {"type": "result", "subtype": "success", "is_error": False, "num_turns": 2, "duration_ms": 60000}]
     stream.write_text("".join(json.dumps(event) + "\n" for event in events))
-    return subprocess.run([sys.executable, "-", str(stream), MODEL, SERIES, manifest, bundle, str(tmp_path), chunks,
+    return subprocess.run([sys.executable, "-", str(stream), MODEL, SERIES, manifest, bundle, str(root), chunks,
                            "claudecode_release", LABEL],
                           input=_transcript_gate(), capture_output=True, text=True, timeout=60)
 
@@ -847,12 +878,16 @@ def test_the_transcript_gate_ignores_a_study_path_mentioned_in_written_content(t
 
 
 def test_the_transcript_gate_counts_reads_of_the_selected_bundle_by_its_exact_path(tmp_path):
+    # Review 6 (#6731-#6734): Bash words are judged by identity too, so the listing of
+    # data/release_2026-12 this test used as a harmless Bash call now fails (it lists the other
+    # cohorts' bundles; see test_a_bash_command_reaching_data_outside_the_allowlist_fails_the_gate);
+    # a Bash call on the selected bundle takes its place.
     done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}),
                     ("Read", {"file_path": "./" + SAMPLE_BUNDLE, "offset": 400}),
                     ("Read", {"file_path": str(tmp_path / SAMPLE_BUNDLE), "offset": 800}),
-                    ("Bash", {"command": "ls data/release_2026-12"}))
+                    ("Bash", {"command": "wc -l " + SAMPLE_BUNDLE}))
     assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
-    assert f"transcript Read of the bundle by its exact selected path ({SAMPLE_BUNDLE}): 3" in done.stdout
+    assert f"transcript Read of the selected bundle, by file identity ({SAMPLE_BUNDLE}): 3" in done.stdout
     assert "transcript tool calls naming the study corpus (" + MANIFEST + " selected): 0 []" in done.stdout
     # With the study's own manifest selected, its corpus is the run's input and is not refused.
     study = "data/preprocessed/concatenated/SAMPLE_preprocessed.txt"
@@ -1540,15 +1575,36 @@ def test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release(t
 
 
 test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release = pytest.mark.parametrize("call", [
-    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/SAMPLE_preprocessed.txt"}),
-    ("Grep", {"pattern": "x", "path": "data", "glob": "release_2026-12/SAMPLE_preprocessed_chunks.yaml"}),
     ("Grep", {"pattern": "x", "path": SAMPLE_BUNDLE}),
     ("Grep", {"pattern": "x", "path": OWN_OUT}),
+    ("Glob", {"path": OWN_OUT, "pattern": "*.yaml"}),
+    # Review 6: the glob's first segment, taken from the root, names an allowlisted file or directory.
+    ("Grep", {"pattern": "x", "path": "data/d4d_concatenated/claudecode_release_core", "glob": LABEL + "/*.yaml"}),
+    ("Glob", {"path": "data/d4d_concatenated/claudecode_release", "pattern": LABEL + "/**/*.yaml"}),
+    # A leading slash anchors the glob at the root (ripgrep), so it confines like a literal segment.
+    ("Grep", {"pattern": "x", "path": "data/release_2026-12", "glob": "/SAMPLE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "path": "src", "glob": "**/*.py"}),
+])(test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release)
+
+
+# Review 6 (#6731-#6734): these five were accepted at 51a7c3993 because the gate followed the glob's
+# literal part below its first segment. The gate no longer interprets glob syntax: from a root at or
+# above data/, the first segment must itself be a literal name clear of data/ or an allowlisted file
+# or directory, and "data" (or data/'s children here) is neither. They now fail; the confined forms
+# above are how a session searches its own inputs and outputs.
+def test_a_glob_is_judged_by_its_first_segment_only(tmp_path, call):
+    done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}), call)
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+    assert "not confined by its glob" in done.stdout
+
+
+test_a_glob_is_judged_by_its_first_segment_only = pytest.mark.parametrize("call", [
+    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/SAMPLE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "path": "data", "glob": "release_2026-12/SAMPLE_preprocessed_chunks.yaml"}),
     ("Grep", {"pattern": "x", "path": "data/d4d_concatenated", "glob": "claudecode_release_core/" + LABEL + "/*.yaml"}),
     ("Glob", {"pattern": "data/release_2026-12/SAMPLE_preprocessed.txt"}),
-    ("Glob", {"path": OWN_OUT, "pattern": "*.yaml"}),
     ("Glob", {"pattern": OWN_FULL_OUT + "/**/*.yaml"}),
-])(test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release)
+])(test_a_glob_is_judged_by_its_first_segment_only)
 
 
 def test_a_read_of_a_selected_input_spelled_through_the_study_directory_is_not_failed(tmp_path):
@@ -1559,9 +1615,10 @@ def test_a_read_of_a_selected_input_spelled_through_the_study_directory_is_not_f
                     ("Read", {"file_path": through + "SAMPLE_preprocessed_chunks.yaml"}),
                     ("Read", {"file_path": "./data/preprocessed/concatenated/../../../" + MANIFEST}))
     assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
-    assert f"transcript Read of the bundle by its exact selected path ({SAMPLE_BUNDLE}): 2" in done.stdout
+    assert f"transcript Read of the selected bundle, by file identity ({SAMPLE_BUNDLE}): 2" in done.stdout
     assert "transcript tool calls naming the study corpus (" + MANIFEST + " selected): 0 []" in done.stdout
-    # Another file reached through the study directory is still named by the literal match.
+    # Another file reached through the study directory fails: it is a data/ path outside the
+    # allowlist, and the literal match still names the study directory it is spelled through.
     other = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}),
                      ("Read", {"file_path": through + "OTHER_preprocessed.txt"}))
     assert "TRANSCRIPT: NOT OK" in other.stdout
@@ -2017,7 +2074,8 @@ def test_a_pediatric_run_that_reads_the_adult_voice_bundle_fails_the_gate(tmp_pa
     done = _pediatric_gate(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}),
                            ("Read", {"file_path": "data/release_2026-12/VOICE_preprocessed.txt"}))
     assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
-    assert "Read: data/ path outside the allowlist (data/release_2026-12/VOICE_preprocessed.txt)" in done.stdout
+    assert ("transcript rejected call: Read file_path=data/release_2026-12/VOICE_preprocessed.txt:"
+            " data/ path outside the allowlist") in done.stdout
     assert "reading data/ outside the allowlist (selected bundle, chunk manifest, this run's outputs): 1 " in done.stdout
 
 
@@ -2099,3 +2157,266 @@ def test_the_driver_removes_an_earlier_gate_file_before_the_gate_runs():
     assert gates.index('rm -f "$TRF"') < gates.index("<<'PYEOF'")
     assert '[ $TRF_RC -eq 0 ] && [ -s "$TRF" ] && TRF_OK=1' in gates
     assert 'if [ $TRF_OK -ne 1 ] || ! grep -q "^TRANSCRIPT: ok" "$TRF"' in gates
+
+
+# ---- review 6 of PR 6666 (#6731-#6734): the gate decides by file identity, default deny ----------
+# The tests below run on a worktree with files on disk (_tree), so each path is judged by the
+# device and inode of the file or directory it reaches, not by its spelling.
+
+def _pediatric_tree_gate(tmp_path, *calls, **options):
+    return _gate_on(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}), *calls,
+                    bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS, **options)
+
+
+def _rejected(done):
+    return [line for line in done.stdout.splitlines() if line.startswith("transcript rejected call: ")]
+
+
+# Step 4 of the review-6 brief, run first against 51a7c3993: Bash was matched only literally against
+# the study corpus there, so both commands reached another cohort's bundle and prior records with
+# TRANSCRIPT: ok (log: r7-bash-precheck-at-51a7c3993.log in the review's evidence directory).
+def test_a_bash_command_reaching_data_outside_the_allowlist_fails_the_gate(tmp_path, command):
+    sibling = tmp_path / "sibling"
+    (sibling / "data/release_2026-12").mkdir(parents=True)
+    (sibling / "data/release_2026-12/VOICE_preprocessed.txt").write_text("adult\n")
+    (sibling / "bin").mkdir()
+    (sibling / "bin/tool").write_text("#!/bin/sh\n")
+    (sibling / "bin/tool").chmod(0o755)
+    command = command.replace("<sibling>", str(sibling))
+    done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": command}), root=tmp_path / "worktree")
+    assert done.returncode == 0, done.stderr
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+    assert len(_rejected(done)) >= 1
+
+
+test_a_bash_command_reaching_data_outside_the_allowlist_fails_the_gate = pytest.mark.parametrize("command", [
+    "cat data/release_2026-12/VOICE_preprocessed.txt",
+    "grep -r x data/d4d_concatenated/claudecode_release",
+    "ls data/release_2026-12",
+    "ls -R data/d4d_concatenated/claudecode_release",
+    "cat data/d4d_concatenated/claudecode_release/*/VOICE_d4d.yaml",
+    "head -c 100 ./data/../data/release_2026-12/VOICE_preprocessed_chunks.yaml | wc -c",
+    "cd src && cat ../data/release_2026-12/VOICE_preprocessed.txt",
+    "cat <sibling>/data/release_2026-12/VOICE_preprocessed.txt",
+    "cat ../sibling/data/release_2026-12/VOICE_preprocessed.txt",
+    "grep -r x /",
+    "ls ..",
+    "wc -l < data/release_2026-12/VOICE_preprocessed.txt",
+    "python3 -c \"print(open('data/release_2026-12/VOICE_preprocessed.txt').read())\"",
+    "python3 - <<'EOF'\nprint(open(\"data/release_2026-12/VOICE_preprocessed.txt\").read())\nEOF\necho done",
+    "grep -e consent -f data/release_2026-12/VOICE_preprocessed.txt src",
+    "cat data/release_2026-12/{VOICE,SAMPLE}_preprocessed.txt",
+    "dd if=data/release_2026-12/VOICE_preprocessed.txt of=/dev/null",
+    # An escaped double quote inside double-quoted program text.
+    "python3 -c \"print(open(\\\"data/release_2026-12/VOICE_preprocessed.txt\\\").read())\"",
+    # A cd relative to an earlier cd.
+    "cd src && cd data_sheets_schema && cat ../../data/release_2026-12/VOICE_preprocessed.txt",
+    # A variable assigned a literal path to a file (the expansion itself is not followed, #6711).
+    "F=data/release_2026-12/VOICE_preprocessed.txt; cat \"$F\"",
+    # A directory above data/ given to a command that descends from it.
+    "grep -r x .",
+    "find . -type f",
+    "ls -R .",
+    # pushd moves the working directory like cd.
+    "pushd src && cat ../data/release_2026-12/VOICE_preprocessed.txt",
+    # An executable file outside the worktree that this session never runs, named in program text
+    # or assigned to a variable, is not the program exception.
+    "python3 -c \"import subprocess; subprocess.run(['<sibling>/bin/tool'])\"",
+    "F=<sibling>/bin/tool; \"$F\"",
+])(test_a_bash_command_reaching_data_outside_the_allowlist_fails_the_gate)
+
+
+def test_a_program_this_session_runs_may_be_named_in_program_text(tmp_path, runs, verdict):
+    """The worktree's interpreter is a link to a file outside it. Run at program position it is the
+    program exception; named in program text (a sed script rewriting its path) it is allowed only
+    when the session also runs that same file."""
+    (tmp_path / ".venv/bin").mkdir(parents=True)
+    (tmp_path / ".venv/bin/python").symlink_to(sys.executable)
+    (tmp_path / ".venv/bin/activate").write_text("# activate\n")
+    command = ("sed -n 's|\\.venv/bin/python|python|p' src/data_sheets_schema/schema/data_sheets_schema_all.yaml")
+    if runs:
+        command = ". .venv/bin/activate && .venv/bin/python -c 'print(1)'; " + command
+    done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": command}))
+    assert "TRANSCRIPT: " + verdict in done.stdout, done.stdout + done.stderr
+    if runs:
+        assert "program named in program text: .venv/bin/python" in done.stdout
+    else:
+        assert _rejected(done) == ["transcript rejected call: Bash token=.venv/bin/python: outside the worktree (command sed)"]
+
+
+test_a_program_this_session_runs_may_be_named_in_program_text = pytest.mark.parametrize(
+    "runs, verdict", [(True, "ok"), (False, "NOT OK")])(test_a_program_this_session_runs_may_be_named_in_program_text)
+
+
+def test_bash_words_that_reach_only_the_allowlist_or_name_no_path_pass(tmp_path, command):
+    done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": command}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+
+
+test_bash_words_that_reach_only_the_allowlist_or_name_no_path_pass = pytest.mark.parametrize("command", [
+    "wc -l " + VOICE_PEDIATRIC_BUNDLE + " " + VOICE_PEDIATRIC_CHUNKS + " 2>/dev/null",
+    "mkdir -p " + OWN_OUT + " " + OWN_FULL_OUT + " && ls -la " + OWN_OUT + "/",
+    # A plain ls of the directory holding this run's output directory lists label names only (named rule).
+    "ls data/d4d_concatenated/claudecode_release/ data/d4d_concatenated/claudecode_release_core/",
+    # Quoted program text: a / or ~ in an awk or tr program is not the root or the home directory.
+    "awk '$0 ~ /^id:/ {print}' " + VOICE_PEDIATRIC_BUNDLE + " | tr '/' '-'",
+    # The pattern operand of grep is not a path, though data/ exists.
+    "grep -c data " + VOICE_PEDIATRIC_BUNDLE,
+    # A directory named inside program text is a prefix the program builds paths from (#6711).
+    "python3 -c \"import pathlib; print(pathlib.Path('data/d4d_concatenated') / 'x')\"",
+    "cat src/data_sheets_schema/schema/data_sheets_schema_all.yaml | head -5 && ls .",
+    # A variable assigned a directory: a prefix the command builds paths from (#6711).
+    "D=data/d4d_concatenated && echo \"$D\"",
+    # A directory above data/ given to a command that does not descend from it (named rule).
+    "cd . && mkdir -p .temp && test -d .",
+])(test_bash_words_that_reach_only_the_allowlist_or_name_no_path_pass)
+
+
+# #6731: a leading slash in a glob is read relative to the search root (ripgrep), not as an
+# absolute path that discards the worktree.
+def test_a_leading_slash_glob_into_data_fails(tmp_path, call):
+    done = _pediatric_tree_gate(tmp_path, call)
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+    assert "data/ path outside the allowlist" in done.stdout
+
+
+test_a_leading_slash_glob_into_data_fails = pytest.mark.parametrize("call", [
+    ("Grep", {"pattern": "x", "glob": "/data/release_2026-12/VOICE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "glob": "/data/d4d_concatenated/claudecode_release/" + PRIOR_LABEL + "/VOICE_d4d.yaml"}),
+    ("Grep", {"pattern": "x", "path": "data/d4d_concatenated", "glob": "/claudecode_release/" + PRIOR_LABEL + "/VOICE_d4d.yaml"}),
+    ("Glob", {"pattern": "/data/release_2026-12/VOICE_preprocessed.txt"}),
+])(test_a_leading_slash_glob_into_data_fails)
+
+
+def test_a_leading_slash_glob_confines_a_search_to_the_selected_bundle(tmp_path):
+    done = _pediatric_tree_gate(tmp_path, ("Grep", {"pattern": "x", "path": "data/release_2026-12",
+                                                    "glob": "/VOICE_PEDIATRIC_preprocessed.txt"}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+
+
+# #6732: a case alias (DATA/ on a case-insensitive file system) or a symlink alias of data/ reaches
+# the same files: the adult bundle through it fails, the selected bundle through it passes.
+def test_an_alias_of_data_reaches_what_data_reaches(tmp_path, alias):
+    root = tmp_path / "worktree"
+    _tree(root)
+    if alias == "DATA":
+        if not ((root / "DATA").exists() and os.path.samefile(root / "DATA", root / "data")):
+            pytest.skip("case-sensitive file system: DATA/ is not an alias of data/ here")
+    else:
+        (root / alias).symlink_to(root / "data", target_is_directory=True)
+    adult = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": alias + "/release_2026-12/VOICE_preprocessed.txt"}),
+                                 root=root)
+    assert "TRANSCRIPT: NOT OK" in adult.stdout, adult.stdout + adult.stderr
+    assert _rejected(adult) == ["transcript rejected call: Read file_path=" + alias
+                                + "/release_2026-12/VOICE_preprocessed.txt: data/ path outside the allowlist"]
+    selected = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": alias + "/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt"}),
+                                    ("Read", {"file_path": alias + "/release_2026-12/VOICE_PEDIATRIC_preprocessed_chunks.yaml"}),
+                                    ("Grep", {"pattern": "x", "path": alias + "/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt"}),
+                                    root=root)
+    assert "TRANSCRIPT: ok" in selected.stdout, selected.stdout + selected.stderr
+    assert ("transcript Read of the selected bundle, by file identity (" + VOICE_PEDIATRIC_BUNDLE + "): 2"
+            in selected.stdout)
+    search = _pediatric_tree_gate(tmp_path, ("Grep", {"pattern": "x", "path": alias}), root=root)
+    assert "TRANSCRIPT: NOT OK" in search.stdout
+
+
+test_an_alias_of_data_reaches_what_data_reaches = pytest.mark.parametrize("alias", ["DATA", "alias"])(
+    test_an_alias_of_data_reaches_what_data_reaches)
+
+
+# #6733: another checkout's data/ is outside this worktree, so default deny fails it.
+def test_a_sibling_checkouts_data_fails(tmp_path, call):
+    sibling = tmp_path / "assess-release"
+    _tree(sibling)
+    name, arguments = call
+    arguments = {key: value.replace("<sibling>", str(sibling)) for key, value in arguments.items()}
+    done = _pediatric_tree_gate(tmp_path, (name, arguments), root=tmp_path / "worktree")
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+    assert "outside the worktree" in done.stdout
+    assert "transcript tool calls reaching outside the worktree: 1 " in done.stdout
+
+
+test_a_sibling_checkouts_data_fails = pytest.mark.parametrize("call", [
+    ("Read", {"file_path": "<sibling>/data/release_2026-12/VOICE_preprocessed.txt"}),
+    ("Read", {"file_path": "../assess-release/data/release_2026-12/VOICE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "path": "<sibling>/data/d4d_concatenated/claudecode_release/" + PRIOR_LABEL + "/VOICE_d4d.yaml"}),
+    ("Grep", {"pattern": "x", "path": "<sibling>/data", "glob": "release_2026-12/VOICE_preprocessed.txt"}),
+    ("Glob", {"pattern": "<sibling>/data/release_2026-12/*.txt"}),
+])(test_a_sibling_checkouts_data_fails)
+
+
+# #6734: a search rooted at / (or at any ancestor of the worktree) is outside the worktree.
+def test_a_search_rooted_at_the_file_system_root_or_above_the_worktree_fails(tmp_path, call):
+    name, arguments = call
+    arguments = {key: value.replace("<parent>", str(tmp_path)) for key, value in arguments.items()}
+    done = _pediatric_tree_gate(tmp_path, (name, arguments), root=tmp_path / "worktree")
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+    assert "search root outside the worktree" in done.stdout
+
+
+test_a_search_rooted_at_the_file_system_root_or_above_the_worktree_fails = pytest.mark.parametrize("call", [
+    ("Grep", {"pattern": "x", "path": "/"}),
+    ("Grep", {"pattern": "x", "path": "/", "glob": "src/**/*.py"}),
+    ("Glob", {"path": "/", "pattern": "**/VOICE_d4d.yaml"}),
+    ("Grep", {"pattern": "x", "path": "<parent>"}),
+    ("Grep", {"pattern": "x", "path": ".."}),
+])(test_a_search_rooted_at_the_file_system_root_or_above_the_worktree_fails)
+
+
+# Default deny outside the worktree, with one named exception the 2026-11-25c replay showed: a Read of
+# this session's own tool-results file, matched by the session id and cwd of its init event.
+def test_only_this_sessions_runtime_files_are_read_outside_the_worktree(tmp_path):
+    root = tmp_path / "worktree"
+    session = "0d283fee-de95-46f1-94de-0e1534c8093c"
+    slug = "".join(c if c.isalnum() else "-" for c in str(root))
+    own = tmp_path / "config/projects" / slug / session / "tool-results/b52g6bs30.txt"
+    other = tmp_path / "config/projects" / slug / "54de1f98-a8b3-4841-9e6a-ccac6101e433" / "tool-results/b441oip39.txt"
+    init = {"cwd": str(root), "session_id": session}
+    done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": str(own)}), root=root, init=init)
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    assert "transcript paths allowed by a named rule (reported): 1 ['Read runtime session file: " + str(own) + "']" in done.stdout
+    for path in (other, tmp_path / "config/projects" / slug / session / "notes.txt"):
+        done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": str(path)}), root=root, init=init)
+        assert "TRANSCRIPT: NOT OK" in done.stdout, (path, done.stdout)
+    # Without the init event's session id, no file outside the worktree is a runtime file.
+    done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": str(own)}), root=root)
+    assert "TRANSCRIPT: NOT OK" in done.stdout
+    # Writing there is never covered by the rule.
+    done = _pediatric_tree_gate(tmp_path, ("Write", {"file_path": str(own), "content": "x"}), root=root, init=init)
+    assert "TRANSCRIPT: NOT OK" in done.stdout
+
+
+def test_a_path_outside_the_worktree_fails_even_away_from_any_data(tmp_path, value):
+    done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": value.replace("<parent>", str(tmp_path))}),
+                                root=tmp_path / "worktree")
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+    assert "outside the worktree" in done.stdout
+
+
+test_a_path_outside_the_worktree_fails_even_away_from_any_data = pytest.mark.parametrize("value", [
+    "/etc/hosts", "~/.zshrc", "<parent>/notes.md", "../worktree-other/src/x.py",
+])(test_a_path_outside_the_worktree_fails_even_away_from_any_data)
+
+
+# A path that does not exist is judged by its nearest existing ancestor, and the fallback denies too:
+# in a worktree with no data/ on disk the adult bundle still fails, under any case of "data".
+def test_a_path_that_does_not_exist_is_judged_by_its_nearest_existing_ancestor(tmp_path):
+    for value in ("data/release_2026-12/VOICE_preprocessed.txt", "DATA/release_2026-12/VOICE_preprocessed.txt",
+                  "src/../data/d4d_concatenated/claudecode_release/" + PRIOR_LABEL + "/VOICE_d4d.yaml"):
+        done = _gate_on(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}), ("Read", {"file_path": value}),
+                        bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS, tree=False)
+        assert "TRANSCRIPT: NOT OK" in done.stdout, (value, done.stdout)
+    done = _gate_on(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}),
+                    ("Write", {"file_path": OWN_OUT + "/VOICE_PEDIATRIC_d4d_core.yaml", "content": "x"}),
+                    bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS, tree=False)
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+
+
+# The replay helper runs the driver's own gate text (the heredoc), not a copy.
+def test_the_replay_helper_runs_the_drivers_gate_text():
+    helper = ROOT / "scripts/adhoc/replay_transcript_gate_20261209.py"
+    spec = __import__("importlib.util").util.spec_from_file_location("replay_gate", helper)
+    module = __import__("importlib.util").util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.gate_text(RUN) == _transcript_gate()
+    assert module.series_and_model(PRIOR_LABEL) == ("2026-11-25c", "claude-fable-5-2")

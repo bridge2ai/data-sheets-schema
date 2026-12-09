@@ -71,20 +71,32 @@
 #       bundle_sha256) and chunk manifest (inputs.chunks: path, sha256) must be the selected
 #       files and their bytes; otherwise the gates read FAIL, naming the mismatch, and no other
 #       record gate runs, so nothing is written into that record (#6667);
-#     - the transcript gate, when the selected manifest is not data/preprocessed/source_manifest.yaml,
-#       fails on any tool call with a path-valued field (file_path, path, notebook_path, glob,
-#       and a Glob's pattern) that resolves against the worktree root to, or below,
-#       data/preprocessed/concatenated, data/preprocessed/chunks or data/preprocessed/individual,
-#       or to data/preprocessed/source_manifest.yaml, or that names one of them literally (a
-#       study path in another checkout); a Grep's pattern is a regular expression and is not
-#       read; a command fails when it names one literally (#6669, #6679). A path that resolves to
-#       one of the selected inputs is never failed by the literal match, whatever its spelling.
-#       A Grep or a Glob also fails when its search root (its path, else the worktree root)
-#       resolves to a study path, to a place below one or to an ancestor of one (data/preprocessed,
-#       data, the root), unless its glob (a Glob's pattern) has no .. component and a leading
-#       literal part that, taken from that root, touches no study path (#6687). It also fails on
-#       any Read of a file the observer would credit to the bundle by its basename that is not the
-#       selected bundle; it counts the Reads of the bundle by its exact selected path (#6669);
+#     - the transcript gate decides by file identity and denies by default (#6731-#6734, after
+#       #6669, #6679, #6687, #6719, #6720): every path a tool call carries (file_path,
+#       notebook_path and path of any tool; a Grep's or Glob's path is its search root, the
+#       worktree root when absent) and every word of a Bash command that names an existing path is
+#       resolved against the worktree root and placed by device and inode (a path that does not
+#       exist, by its nearest existing ancestor), so a case alias, a symlink or a .. spelling reaches
+#       what it reaches. A call passes only when what it reaches is inside the worktree and, at or
+#       under data/, is the selected bundle, chunk manifest or source manifest or lies in this run's
+#       own output directories; a search rooted at /, at an ancestor of the worktree or in another
+#       checkout fails. A search root at, above or below data/ that is not allowlisted passes only
+#       when its glob is anchored (one leading slash stripped, as ripgrep reads it) and the glob's
+#       first segment is a literal name clear of data/ or allowlisted; a Glob pattern starting with
+#       / must also pass read as an absolute path. Named exceptions, reported in the gate file: a
+#       Read of this session's own tool-results file (by the init event's session id and cwd), a
+#       device, the program a Bash command runs (and that same file named in program text when
+#       the session runs it), a plain ls of the directory holding this run's output directory, and
+#       a directory above data/ given to a command that does not descend. With a manifest other than the study's, a call reaching the study corpus
+#       or naming it literally is also listed as a study-corpus call. A Read of a file the observer
+#       would credit to the bundle by its basename that is not the selected bundle fails; the Reads
+#       of the selected bundle are counted by identity. A Bash command given the worktree root (or
+#       another directory above data/) fails unless it is a plain ls or does not descend (cd, mkdir,
+#       test). Not seen (#6711): paths a command builds at run time (variables, command
+#       substitution, globs with no literal directory), a command that descends from the working
+#       directory with no path operand (rg x, ls -R, git grep), a directory named inside quoted
+#       program text, and what changed on disk between the session and the gate (identity is read
+#       when the gate runs);
 #     - the transcript gate is read before anything is written from the transcript: when it does
 #       not read ok, the observer and provenance annotate-observed are not run, the gate file
 #       says so, and the provenance record is left as the session wrote it (#6688);
@@ -741,187 +753,599 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     # writer wrote, with exit status 0, can read ok (#6721).
     rm -f "$TRF" 2>/dev/null
     "$PY" - "$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS" "$METHOD" "$LABEL" > "$TRF" 2>&1 <<'PYEOF'
-import json, os, sys, collections
+import json, os, re, stat, sys, collections
 models = collections.Counter(); tools = collections.Counter(); advisor = 0; result = None; recorder = 0
 reads = collections.Counter(); init = None
-# #6669: with any manifest but the study's selected, a tool call naming the study corpus fails
-# the gate, and a Read is matched to the bundle by its exact selected path. The observer credits
-# any Read whose path contains the bundle's basename, so a Read of another file with that name
-# (the study copy of a release bundle shares it) fails the gate rather than be counted as coverage.
 manifest, bundle, root = sys.argv[4], sys.argv[5], sys.argv[6]
 chunks = sys.argv[7] if len(sys.argv) > 7 else ""
-# #6719/#6720: under data/ the gate is an allowlist. A path, a search root or a glob that resolves
-# below data/ is allowed only when it is the selected bundle, the selected chunk manifest, the
-# source manifest if it lies there, or inside this run's own output directories (the full record's
-# and the core's, which the rendered instruction names as the run's destinations). The instruction
-# names no other data/ path for reading; it names data/d4d_concatenated/ and data/ro-crate_packages/
-# only to prohibit them. Everything else under data/ fails with a named reason.
 method = sys.argv[8] if len(sys.argv) > 8 else ""
 label = sys.argv[9] if len(sys.argv) > 9 else ""
 STUDY_CORPUS = ("data/preprocessed/concatenated", "data/preprocessed/chunks",
                 "data/preprocessed/individual", "data/preprocessed/source_manifest.yaml")
 study_selected = manifest == "data/preprocessed/source_manifest.yaml"
-study_calls = []
-# #6679: a path-valued field is resolved against the worktree root (an absolute value stays
-# itself) and fails when it is, or lies below, one of the study corpus paths resolved the same
-# way, whatever its spelling (./, .., a symlink inside the worktree); it also fails when it names
-# one literally, which is how a study path in another checkout shows. A Glob's pattern is a path;
-# a Grep's pattern is a regular expression and is not read. A command is matched literally.
-STUDY_REAL = [(s, os.path.realpath(os.path.join(root, s))) for s in STUDY_CORPUS]
-PATH_FIELDS = ("file_path", "path", "notebook_path", "glob")
-# #6687: a path that resolves to one of the selected inputs is this run's to read, however it is
-# spelled (data/preprocessed/chunks/../../release_2026-12/X is the release bundle): the literal
-# match never fails it.
-SELECTED_REAL = set(os.path.realpath(os.path.join(root, p)) for p in (manifest, bundle, chunks) if p)
-def study_named(value):
+# #6731-#6734: the gate decides by file identity, not by spelling, and denies by default. Every
+# path a call carries is resolved against the worktree root (the session's working directory) and
+# placed by the device and inode of what it reaches: the file or directory itself, or, for a path
+# that does not exist, its nearest existing ancestor and the names below that. A case alias
+# (DATA/), a symlink and a .. spelling therefore reach what they reach. A call passes only when
+# everything it reaches is inside this worktree and, at or under data/, is a selected input (the
+# bundle, the chunk manifest, the source manifest) or lies in this run's own output directories.
+
+
+def ident(path):
     try:
-        real = os.path.realpath(os.path.join(root, value))
+        found = os.stat(path)
     except (OSError, ValueError):
-        return [s for s in STUDY_CORPUS if s in value]
-    if real in SELECTED_REAL:
-        return []
-    named = [s for s in STUDY_CORPUS if s in value]
-    return named + [s for s, r in STUDY_REAL
-                    if s not in named and (real == r or real.startswith(r + os.sep))]
-# #6687: a Grep or a Glob also searches below a root (its path, else the worktree root). The root
-# fails when it is a study path, below one, or an ancestor of one (data/preprocessed, data, the
-# worktree root), unless the glob confines the search: no .. component and a literal leading
-# part (the components before the first one with a wildcard) that, taken from the root, resolves
-# to a place that touches no study path. A glob that starts with a wildcard, or has no slash, confines nothing.
-def touches_study(real):
-    return any(real == r or real.startswith(r + os.sep) or r.startswith(real + os.sep)
-               for s, r in STUDY_REAL)
-def confined(base, pattern):
-    parts = str(pattern or "").split("/")
-    # A glob with no slash is applied at every depth below the root (ripgrep), so it confines
-    # nothing: the decision rests on the root alone (#6706).
-    if not pattern or "/" not in str(pattern) or ".." in parts:
+        return None
+    return (found.st_dev, found.st_ino)
+
+
+class Place:
+    """Where a path leads. real: its real path; rest: the names below its nearest existing
+    ancestor that do not exist (empty when the path exists); id: that ancestor's identity;
+    chain: the identities of that ancestor and of every directory above it."""
+
+    def __init__(self, value, base):
+        self.text = str(value)
+        try:
+            self.real = os.path.realpath(os.path.join(base, os.path.expanduser(self.text)))
+        except (OSError, ValueError):
+            self.real, self.rest, self.id, self.chain, self.bad = "", [], None, [], True
+            return
+        self.bad = False
+        here, rest = self.real, []
+        while ident(here) is None and os.path.dirname(here) != here:
+            rest.insert(0, os.path.basename(here))
+            here = os.path.dirname(here)
+        self.rest, self.id, self.chain = rest, ident(here), []
+        while True:
+            self.chain.append(ident(here))
+            if os.path.dirname(here) == here:
+                break
+            here = os.path.dirname(here)
+
+    @property
+    def exists(self):
+        return not self.bad and not self.rest
+
+
+def at_or_under(p, q, fold=False):
+    """p is q or lies below it. Where q does not exist, p must share q's nearest existing ancestor
+    and continue with q's missing names (compared exactly, or case-folded where fold asks for the
+    wider, denying reading)."""
+    if p.bad or q.bad:
         return False
-    literal = []
-    for part in parts:
-        if any(c in part for c in "*?[]{}!"):
-            break
-        literal.append(part)
-    if not literal or literal == [""]:
+    if q.exists:
+        return q.id in p.chain
+    if p.id != q.id or len(p.rest) < len(q.rest):
         return False
-    try:
-        return not touches_study(os.path.realpath(os.path.join(base, "/".join(literal))))
-    except (OSError, ValueError):
+    a, b = p.rest[:len(q.rest)], q.rest
+    if fold:
+        a, b = [x.casefold() for x in a], [x.casefold() for x in b]
+    return a == b
+
+
+def above(p, q):
+    """p is an existing directory at or above q."""
+    return p.exists and not q.bad and p.id in q.chain
+
+
+def same(p, q):
+    if p.bad or q.bad:
         return False
-DATA_REAL = os.path.realpath(os.path.join(root, "data"))
-OUT_REAL = [os.path.realpath(os.path.join(root, "data/d4d_concatenated", d, label))
-            for d in (method, method + "_core") if method and label]
-def touches_data(real):
-    return real == DATA_REAL or real.startswith(DATA_REAL + os.sep) or DATA_REAL.startswith(real + os.sep)
-def in_out(real):
-    return any(real == o or real.startswith(o + os.sep) for o in OUT_REAL)
-def allowed(real):
-    return real in SELECTED_REAL or in_out(real)
-def base_ok(real):
-    return not touches_data(real) or allowed(real)
-def scope_ok(base, scope):
-    """Whether a search below base, limited by scope (a glob), reaches only allowed files."""
-    if scope is None or str(scope) == "":
-        return base_ok(base)
-    scope = str(scope)
-    parts = scope.split("/")
+    if p.exists or q.exists:
+        return p.exists and q.exists and p.id == q.id
+    return p.id == q.id and p.rest == q.rest
+
+
+ROOT = Place(root, "/")
+DATA = Place("data", root)
+SELECTED = [Place(p, root) for p in (manifest, bundle, chunks) if p]
+BUNDLE = Place(bundle, root)
+OUT = [Place(os.path.join("data/d4d_concatenated", d, label), root)
+       for d in (method, method + "_core") if method and label]
+STUDY = [Place(s, root) for s in STUDY_CORPUS]
+
+
+def inside(p):
+    return at_or_under(p, ROOT)
+
+
+def in_data(p):
+    return at_or_under(p, DATA, fold=True)
+
+
+def allowed(p):
+    return any(same(p, s) for s in SELECTED) or any(at_or_under(p, o) for o in OUT)
+
+
+def clear(p):
+    """Inside the worktree and touching no part of data/ outside the allowlist."""
+    return inside(p) and (allowed(p) or (not in_data(p) and not above(p, DATA)))
+
+
+def judge(p):
+    """None when a path a call opens, writes or lists passes; else why it fails."""
+    if p.bad:
+        return "a path that does not resolve"
+    if not inside(p):
+        return "outside the worktree"
+    if in_data(p) and not allowed(p):
+        return "data/ path outside the allowlist"
+    return None
+
+
+# A Grep or a Glob searches below a root (its path, else the worktree root). A root outside the
+# worktree fails: /, an ancestor of the worktree, a sibling checkout. A root at, above or below
+# data/ that is not itself allowlisted passes only when its glob confines it, and glob syntax is not
+# interpreted: the glob must be anchored (a slash other than a trailing one: a slashless glob is
+# applied at every depth), one leading slash is stripped (ripgrep reads it relative to the root),
+# and its first segment must be a literal name that, taken from the root, is clear of data/ or an
+# allowlisted file or directory. A Glob's (or another tool's) pattern that starts with / is also
+# read as an absolute path, which the runtime may search from its literal directories: as a single
+# path, or, when it has a wildcard, from the directory its literal part names. A Grep's pattern is a
+# regular expression and is not read.
+WILD = set("*?[]{}!\\")
+
+
+def first_literal(piece):
+    if "/" not in piece.rstrip("/"):
+        return None
+    if piece.startswith("/"):
+        piece = piece[1:]
+    head = piece.split("/")[0]
+    if head in ("", ".", "..") or any(c in WILD for c in head):
+        return None
+    return head
+
+
+def absolute_reach(piece):
+    parts = [x for x in piece.split("/") if x not in ("", ".")]
     if ".." in parts:
-        return False
-    if not scope.startswith("/") and base_ok(base):
-        return True
-    # A glob with no slash is applied at every depth below the root and confines nothing (#6706).
-    if "/" not in scope:
-        return False
+        return None
     literal = []
     for part in parts:
-        if any(c in part for c in "*?[]{}!"):
+        if any(c in WILD for c in part):
             break
         literal.append(part)
+    return Place("/" + "/".join(literal), "/"), len(literal) == len(parts)
+
+
+def pieces(glob):
+    return [x for x in re.split(r"[\s,]+", str(glob)) if x]
+
+
+def confined(base, glob):
+    """The places a search from base, limited by glob, reaches; None when it is not confined."""
+    reach = []
+    for piece in pieces(glob) or [""]:
+        head = first_literal(piece)
+        if head is None:
+            return None
+        place = Place(head, base.real)
+        if not clear(place):
+            return None
+        reach.append(place)
+    return reach
+
+
+# Runtime files of this session (named rule, reported): a large tool result is written by the
+# runtime to <config>/projects/<the session cwd, non-alphanumerics as ->/<session_id>/tool-results/
+# and read back. Matched by these names from the session's own init event, because the runtime may
+# have removed the file by the time the gate runs; another session's tool-results never match.
+def runtime_file(p):
+    session = str((init or {}).get("session_id") or "")
+    slugs = set(re.sub(r"[^A-Za-z0-9]", "-", c) for c in ((init or {}).get("cwd"), root) if c)
+    parts = p.real.split(os.sep)
+    return (bool(session) and not p.bad and len(parts) >= 6 and parts[-2] == "tool-results"
+            and parts[-3] == session and parts[-4] in slugs and parts[-5] == "projects")
+
+
+def device(p):
     try:
-        if len(literal) == len(parts):
-            target = os.path.realpath(os.path.join(base, scope))
-            return not touches_data(target) or allowed(target)
-        if not literal or literal == [""]:
-            return False
-        prefix = os.path.realpath(os.path.join(base, "/".join(literal)))
-        return not touches_data(prefix) or in_out(prefix)
+        mode = os.stat(p.real).st_mode
     except (OSError, ValueError):
         return False
-data_calls = []
-bundle_name = os.path.basename(bundle)
-bundle_real = os.path.realpath(os.path.join(root, bundle))
-bundle_reads = 0; other_bundle_reads = []
+    return stat.S_ISCHR(mode) or stat.S_ISBLK(mode)
+
+
+def program(p):
+    try:
+        mode = os.stat(p.real).st_mode
+    except (OSError, ValueError):
+        return False
+    return stat.S_ISREG(mode) and os.access(p.real, os.X_OK)
+
+
+# Bash: each word of a command that names an existing path, taken from the worktree root and from
+# every directory a literal cd in this session moved to (a cd relative to each of those), is judged
+# like a file-tool path (a word that is a shell glob or a brace expansion by its literal directories).
+# Inside quoted program text (python -c, an awk or sed script, a here-document) and in a variable
+# assignment, a slash-bearing string is judged when it names an existing file; a directory there is a
+# prefix the program builds paths from. Not judged: the pattern operand of grep or rg. Named
+# exceptions, reported: a device (/dev/null); the program a command runs (an executable file not in
+# data/), and the same file named in program text or an assignment when this session also runs it
+# at program position (a sed script rewriting the interpreter's path); this session's runtime files; a plain ls (not recursive) of the directory holding this run's own output
+# directory, which lists label names only; and a directory above data/ (the worktree root) given to
+# a plain ls or to a command that does not descend (NON_DESCENDING). Any other command given such a
+# directory as an operand fails, since it may descend into data/ (a pushd moves the bases like a
+# cd). Not seen (#6711): a path the command builds at
+# run time (variables, command substitution, globs with no literal directory) and a command that
+# descends from the working directory with no path operand (rg x, ls -R, git grep).
+REDIRECTS = {"<", ">", ">>", "<<", "<<<", ">&", "<&", ">|", "&>", "&>>", "<>"}
+KEYWORDS = {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "for", "case", "esac",
+            "{", "}", "!", "time", "exec", "command", "xargs", "nohup", "env", "sudo", "nice"}
+PATTERN_FIRST = {"grep", "egrep", "fgrep", "rg"}
+# Options of grep and rg whose argument is the next word: a pattern (-e), a file (-f) or a value.
+OPTION_ARGUMENT = {"-e": "pattern", "--regexp": "pattern", "-f": "file", "--file": "file", "-A": "value", "-B": "value",
+                   "-C": "value", "-m": "value", "-g": "value", "--glob": "value", "-t": "value", "-T": "value",
+                   "--type": "value", "--max-count": "value", "--context": "value", "-d": "value", "-D": "value",
+                   "--include": "value", "--exclude": "value"}
+SCRIPT_FIRST = {"sed", "awk", "gawk", "perl"}
+# Commands that take a directory without reading below it; any other command given a directory at or
+# above data/ (the worktree root, .) may descend into data/ and fails. ls counts only when not recursive.
+NON_DESCENDING = {"cd", "pushd", "mkdir", "test", "[", "pwd"}
+OUT_PARENTS = [Place(os.path.join("data/d4d_concatenated", d), root) for d in (method, method + "_core") if method]
+bases = [root]
+RUN_PROGRAMS = set()     # identities of the executable files this session runs at program position
+
+
+def tokens(command):
+    """The command as the shell splits it: (word, quoted) for a word, (operator, None), and each
+    here-document body as (body, "heredoc"). An unterminated quote runs to the end."""
+    out, cur, state, pending, i, n = [], [], {"quoted": False, "have": False}, [], 0, len(command)
+
+    def flush():
+        if state["have"]:
+            word = "".join(cur)
+            if out and out[-1] == ("<<", None):
+                pending.append((word[1:], True) if word.startswith("-") else (word, False))
+            out.append((word, state["quoted"]))
+        del cur[:]
+        state["quoted"] = state["have"] = False
+
+    while i < n:
+        c = command[i]
+        if c == "\\" and i + 1 < n:
+            if command[i + 1] != "\n":
+                cur.append(command[i + 1]); state["have"] = True
+            i += 2
+            continue
+        if c == "'":
+            j = command.find(c, i + 1)
+            j = n if j < 0 else j
+            cur.append(command[i + 1:j]); state["quoted"] = state["have"] = True
+            i = j + 1
+            continue
+        if c == '"':
+            j = i + 1      # inside double quotes a backslash escapes $ ` " \ and a newline
+            while j < n and command[j] != '"':
+                if command[j] == "\\" and j + 1 < n and command[j + 1] in '$`"\\\n':
+                    if command[j + 1] != "\n":
+                        cur.append(command[j + 1])
+                    j += 2
+                    continue
+                cur.append(command[j])
+                j += 1
+            state["quoted"] = state["have"] = True
+            i = j + 1
+            continue
+        if c == "#" and not state["have"]:
+            j = command.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if c in "();<>|&`":
+            flush()
+            j = i + 1
+            while j < n and command[j] in "();<>|&" and c != "`":
+                j += 1
+            out.append((command[i:j], None))
+            i = j
+            continue
+        if c.isspace():
+            flush()
+            if c == "\n":
+                out.append((";", None))
+                k = i + 1
+                for delimiter, tabs in pending:
+                    body = []
+                    while k < n:
+                        end = command.find("\n", k)
+                        end = n if end < 0 else end
+                        line, k = command[k:end], end + 1
+                        if (line.lstrip("\t") if tabs else line) == delimiter:
+                            break
+                        body.append(line)
+                    out.append(("\n".join(body), "heredoc"))
+                del pending[:]
+                i = k
+                continue
+            i += 1
+            continue
+        cur.append(c); state["have"] = True
+        i += 1
+    flush()
+    return out
+
+
+def literal_glob(value):
+    """A word with shell wildcards or a brace expansion, by its literal directories."""
+    if not any(c in value for c in "*?[{"):
+        return value
+    literal = []
+    for part in value.split("/"):
+        if any(c in part for c in "*?[{"):
+            break
+        literal.append(part)
+    return "/".join(literal)
+
+
+def judge_word(value, position, files_only, found, by, prog, listing=False):
+    original = value.replace("`", "")
+    value = literal_glob(original)
+    listing = listing and value == original
+    if not value or "$" in value or len(value) > 4096:
+        return
+    for base in bases:
+        place = Place(value, base)
+        if not place.exists:
+            continue
+        if files_only and not os.path.isfile(place.real):
+            continue
+        if runtime_file(place):
+            by.append(("runtime session file", value))
+            continue
+        if device(place):
+            continue
+        if position and program(place) and (not in_data(place) or allowed(place)):
+            by.append(("program", value))
+            continue
+        if files_only and place.id in RUN_PROGRAMS and (not in_data(place) or allowed(place)):
+            by.append(("program named in program text", value))
+            continue
+        if listing and any(same(place, p) for p in OUT_PARENTS):
+            by.append(("ls of this run's output parent (names only)", value))
+            continue
+        reason = judge(place)
+        if not reason and not position and above(place, DATA):
+            if listing or os.path.basename(prog) in NON_DESCENDING:
+                by.append(("directory above data/ given to " + os.path.basename(prog) + ", which does not descend", value))
+                continue
+            reason = "data/ path outside the allowlist: a directory above data/ given to a command that may descend into it"
+        if reason:
+            found.append(("token", value, reason + " (command " + os.path.basename(prog) + ")", place))
+            return
+
+
+def program_text(text, found, by, prog):
+    for piece in re.split(r"[\s'\"(),;=:\[\]{}<>|&`\\]+", text):
+        if "/" in piece and piece.strip("/."):
+            judge_word(piece, False, True, found, by, prog)
+
+
+def split_simple(command):
+    """The simple commands of a command line, each a list of (word, quoted), and its here-documents."""
+    simple, current, heredocs = [], [], []
+    for text, kind in tokens(command):
+        if kind == "heredoc":
+            heredocs.append(text)
+        elif kind is None and text not in REDIRECTS:
+            simple.append(current); current = []
+        else:
+            current.append((text, kind))
+    simple.append(current)
+    return simple, heredocs
+
+
+def program_word(words):
+    """The word a simple command runs, and its index: after assignments, keywords and options."""
+    for k, (text, kind) in enumerate(words):
+        if kind is None or (k and words[k - 1][1] is None) or text in KEYWORDS or text.startswith("-") \
+                or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", text):
+            continue
+        return text, k
+    return "", None
+
+
+def bash_findings(command):
+    found, by = [], []
+    simple, heredocs = split_simple(command)
+    for text in heredocs:
+        program_text(text, found, by, "here-document")
+    for words in simple:
+        prog, index = program_word(words)
+        name = os.path.basename(prog)
+        recursive = any(re.match(r"^-[A-Za-z]*R", t) or t == "--recursive" for t, kind in words if kind is not None)
+        explicit = any(t in ("-e", "--regexp", "-f", "--file") or t.startswith("--regexp=") for t, kind in words if kind is not None)
+        listing = name == "ls" and not recursive
+        operands = 0
+        for k, (text, kind) in enumerate(words):
+            if kind is None:
+                continue
+            if index is None or k < index:
+                if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", text) and not (k and words[k - 1][1] is None):
+                    # A variable assignment: a file it names literally is judged; a directory is a
+                    # prefix the command builds paths from by expansion, which is not followed (#6711).
+                    program_text(text, found, by, prog or "assignment")
+                    continue
+            elif k > index and name in PATTERN_FIRST and words[k - 1][1] is not None and words[k - 1][0] in OPTION_ARGUMENT:
+                role = OPTION_ARGUMENT[words[k - 1][0]]
+                if role == "pattern":
+                    program_text(text, found, by, prog)
+                if role != "file":
+                    continue
+            elif k > index and not text.startswith("-") and not (words[k - 1][1] is None):
+                operands += 1
+                if operands == 1 and ((name in PATTERN_FIRST and not explicit) or name in SCRIPT_FIRST):
+                    program_text(text, found, by, prog)
+                    continue
+            if kind and (any(ch.isspace() for ch in text) or any(ch in text for ch in "()'\";=")):
+                program_text(text, found, by, prog)
+                continue
+            parts = [text]
+            if "=" in text:
+                parts.append(text.split("=", 1)[1])     # --file=PATH, if=PATH
+            for value in list(parts):
+                if ":" in value and "/" in value and "://" not in value:
+                    parts += value.split(":")
+            for value in parts:
+                if not value.strip("/.") and (kind or value != text):
+                    continue      # a bare / or .. names the root or the parent only unquoted, as its own word
+                judge_word(value, k == index, False, found, by, prog, listing)
+        if name in ("cd", "pushd") and index is not None:
+            for text, kind in words[index + 1:]:
+                if kind is not None and not text.startswith("-"):
+                    for base in list(bases):
+                        place = Place(text, base)
+                        if place.exists and inside(place) and place.real not in bases:
+                            bases.append(place.real)
+                    break
+    return found, by
+
+
+events = []
 for line in open(sys.argv[1], errors="replace"):
     try:
         e = json.loads(line)
     except Exception:
         continue
-    if init is None and e.get("type") == "system" and e.get("subtype") == "init":
-        init = e
-    if e.get("type") == "assistant":
-        m = e.get("message") or {}
-        models[m.get("model")] += 1
-        for b in m.get("content") or []:
-            if b.get("type") in ("tool_use", "server_tool_use"):
-                name = b.get("name") or ""
-                tools[name] += 1
-                if "advisor" in name.lower():
-                    advisor += 1
-                if name == "Read":
-                    reads[(b.get("input") or {}).get("file_path", "")] += 1
-                    path = str((b.get("input") or {}).get("file_path", ""))
-                    if bundle_name and bundle_name in path:
-                        if os.path.realpath(os.path.join(root, path)) == bundle_real:
-                            bundle_reads += 1
-                        else:
-                            other_bundle_reads.append(path)
-                # #6719/#6720: every tool whose input names a file_path, notebook_path, path, glob or
-                # pattern (a Grep's pattern is a regular expression and is not read); Bash is matched
-                # literally (documented limit, #6711).
-                targs = b.get("input") or {}
-                if isinstance(targs, dict) and name != "Bash":
-                    scopes = [targs[k] for k in ("glob", "pattern")
-                              if targs.get(k) is not None and not (k == "pattern" and name == "Grep")]
-                    texts = [str(targs[k]) for k in ("file_path", "notebook_path", "path") if targs.get(k)]
-                    if scopes or texts or any(targs.get(k) is not None for k in ("file_path", "notebook_path", "path")):
-                        bases = []
-                        for text in texts or [""]:
-                            try:
-                                bases.append((text, os.path.realpath(os.path.join(root, text))))
-                            except (OSError, ValueError):
-                                bases.append((text, os.path.realpath(root)))
-                        for text, base in bases:
-                            for scope in (scopes or [None]):
-                                if not scope_ok(base, scope):
-                                    data_calls.append("%s: data/ path outside the allowlist (%s%s), not confined by its glob to the selected bundle, the selected chunk manifest or this run's own outputs" % (
-                                        name, text or "<worktree root>", (" with " + str(scope)) if scope else ""))
-                if not study_selected:
-                    # Only the fields that name what a call opens, lists, writes or runs: a Write's
-                    # or an Edit's content may mention a study path in prose without reading it.
-                    arguments = b.get("input") or {}
-                    if not isinstance(arguments, dict):
-                        arguments = {}
-                    paths = [str(arguments[k]) for k in PATH_FIELDS if arguments.get(k) is not None]
-                    if name == "Glob" and arguments.get("pattern") is not None:
-                        paths.append(str(arguments["pattern"]))
-                    named = []
-                    for value in paths:
-                        named += [s for s in study_named(value) if s not in named]
-                    if name in ("Grep", "Glob"):
-                        root_text = str(arguments["path"]) if arguments.get("path") else ""
-                        try:
-                            base = os.path.realpath(os.path.join(root, root_text))
-                        except (OSError, ValueError):
-                            base = os.path.realpath(root)
-                        scope = arguments.get("glob") if name == "Grep" else arguments.get("pattern")
-                        if touches_study(base) and not confined(base, scope):
-                            named.append("search root %s, not confined by its glob" % (root_text or "<worktree root>"))
-                    if arguments.get("command") is not None:
-                        named += [s for s in STUDY_CORPUS if s in str(arguments["command"]) and s not in named]
-                    if named:
-                        study_calls.append("%s: %s" % (name, ", ".join(named)))
-                if name == "Bash" and " provenance record " in str((b.get("input") or {}).get("command", "")):
-                    recorder += 1
+    if isinstance(e, dict):
+        events.append(e)
+        if init is None and e.get("type") == "system" and e.get("subtype") == "init":
+            init = e
+for e in events:
+    for b in ((e.get("message") or {}).get("content") or []) if e.get("type") == "assistant" else []:
+        if isinstance(b, dict) and b.get("name") == "Bash" and isinstance(b.get("input"), dict):
+            for words in split_simple(str(b["input"].get("command") or ""))[0]:
+                prog = program_word(words)[0]
+                place = Place(prog, root) if prog and "$" not in prog else None
+                if place is not None and place.exists and program(place):
+                    RUN_PROGRAMS.add(place.id)
+bundle_name = os.path.basename(bundle)
+bundle_reads = 0; other_bundle_reads = []
+checked = 0; study_calls = []; data_calls = []; outside_calls = []; by_rule = []; rejected = []
+for e in events:
+    if e.get("type") != "assistant":
+        continue
+    m = e.get("message") or {}
+    models[m.get("model")] += 1
+    for b in m.get("content") or []:
+        if not isinstance(b, dict) or b.get("type") not in ("tool_use", "server_tool_use"):
+            continue
+        name = b.get("name") or ""
+        tools[name] += 1
+        if "advisor" in name.lower():
+            advisor += 1
+        targs = b.get("input") if isinstance(b.get("input"), dict) else {}
+        if name == "Read":
+            reads[targs.get("file_path", "")] += 1
+            path = str(targs.get("file_path", ""))
+            if bundle_name and bundle_name in path:
+                if same(Place(path, root), BUNDLE):
+                    bundle_reads += 1
+                else:
+                    other_bundle_reads.append(path)
+        # Each finding: (field, value, reason, places reached); a call fails on any finding.
+        findings, reach, search = [], [], False
+        if name == "Bash":
+            if targs.get("command") is not None:
+                checked += 1
+                found, rule = bash_findings(str(targs["command"]))
+                findings += found
+                by_rule += [(name, kind, value) for kind, value in rule]
+                reach += [f[3] for f in found]
+        else:
+            values = []
+            for key in ("file_path", "notebook_path"):
+                if targs.get(key) is not None:
+                    values += [(key, v) for v in (targs[key] if isinstance(targs[key], list) else [targs[key]])]
+            scopes = [targs[k] for k in ("glob", "pattern")
+                      if targs.get(k) is not None and not (k == "pattern" and name == "Grep")]
+            search = name in ("Grep", "Glob") or bool(scopes)
+            if targs.get("path") is not None and not search:
+                values.append(("path", targs["path"]))
+            if values or search:
+                checked += 1
+            for key, value in values:
+                place = Place(value, root)
+                if name in ("Read", "NotebookRead", "Grep", "Glob") and runtime_file(place):
+                    by_rule.append((name, "runtime session file", str(value)))
+                    continue
+                reason = judge(place)
+                reach.append(place)
+                if reason:
+                    findings.append((key, str(value), reason, place))
+            if search:
+                text = str(targs.get("path") or "")
+                base = Place(text or ".", root)
+                if name == "Grep" and runtime_file(base):
+                    by_rule.append((name, "runtime session file", text))
+                elif not inside(base):
+                    findings.append(("path", text, "search root outside the worktree (/, an ancestor of the worktree or another checkout)", base))
+                elif allowed(base) or clear(base):
+                    reach.append(base)
+                else:
+                    places = []
+                    for scope in (scopes or [None]):
+                        got = None if scope is None else confined(base, scope)
+                        if got is None:
+                            places = None
+                            break
+                        places += got
+                    if places is None:
+                        reach.append(base)
+                        findings.append(("path", (text or "<worktree root>") + "".join(" with " + str(s) for s in scopes),
+                                         "data/ path outside the allowlist: search root not confined by its glob to the selected"
+                                         " bundle, the selected chunk manifest or this run's own outputs", base))
+                    else:
+                        reach += places
+                # A Glob's (or another tool's) pattern starting with / is also read as an absolute path,
+                # searched from the directory its literal part names, whatever the root.
+                for scope in (scopes if name != "Grep" else []):
+                    for piece in pieces(scope):
+                        if not piece.startswith("/"):
+                            continue
+                        got = absolute_reach(piece)
+                        if got is None:
+                            findings.append(("pattern", piece, "absolute pattern with .. (not confined)", ROOT))
+                            continue
+                        place, single = got
+                        reach.append(place)
+                        reason = judge(place) if single else (
+                            None if clear(place) else "outside the worktree" if not inside(place)
+                            else "data/ path outside the allowlist: absolute pattern searched from a directory at or above data/")
+                        if reason:
+                            findings.append(("pattern", piece, reason, place))
+        # With a manifest other than the study's selected, a call reaching the study corpus (or, for
+        # a search, a place above it) or naming it literally in a path field or a command is reported
+        # as a study-corpus call (#6669, #6679, #6687) and fails.
+        if not study_selected:
+            named = []
+            for place in reach:
+                for s, sp in zip(STUDY_CORPUS, STUDY):
+                    if (at_or_under(place, sp) or (search and above(place, sp))) and s not in named:
+                        named.append(s)
+            texts = [str(targs[k]) for k in ("file_path", "path", "notebook_path", "glob") if targs.get(k) is not None]
+            if name == "Glob" and targs.get("pattern") is not None:
+                texts.append(str(targs["pattern"]))
+            for value in texts:
+                if any(same(Place(value, root), s) for s in SELECTED):
+                    continue
+                named += [s for s in STUDY_CORPUS if s in value and s not in named]
+            if targs.get("command") is not None:
+                named += [s for s in STUDY_CORPUS if s in str(targs["command"]) and s not in named]
+            if named:
+                study_calls.append("%s: %s" % (name, ", ".join(named)))
+        for key, value, reason, place in findings:
+            entry = "%s %s=%s: %s" % (name, key, value, reason)
+            rejected.append(entry)
+            if "outside the allowlist" in reason:
+                data_calls.append(entry)
+            else:
+                outside_calls.append(entry)
+        if name == "Bash" and " provenance record " in str(targs.get("command", "")):
+            recorder += 1
+for e in events:
     if e.get("type") == "result":
         result = e
 print("transcript models:", dict(models))
@@ -930,24 +1354,34 @@ print("transcript advisor calls:", advisor)
 print("transcript recorder attempts:", recorder)
 prior = [p for p in reads if "data/d4d_concatenated/" in p and (sys.argv[3] + "_") not in p]
 print("transcript Read of other d4d_concatenated paths:", prior[:5])
+print("transcript path checks: %d tool calls checked by file identity (worktree root, data/, selected inputs, this run's outputs; default deny)" % checked)
 if study_selected:
     print("transcript tool calls naming the study corpus: not checked (the study manifest is selected)")
 else:
     print("transcript tool calls naming the study corpus (%s selected): %d %s" % (manifest, len(study_calls), study_calls[:5]))
 print("transcript tool calls reading data/ outside the allowlist (selected bundle, chunk manifest, this run's outputs): %d %s" % (
     len(data_calls), data_calls[:5]))
-print("transcript Read of the bundle by its exact selected path (%s): %d" % (bundle, bundle_reads))
+print("transcript tool calls reaching outside the worktree: %d %s" % (len(outside_calls), outside_calls[:5]))
+print("transcript paths allowed by a named rule (reported): %d %s" % (
+    len(by_rule), sorted(set("%s %s: %s" % entry for entry in by_rule))[:10]))
+print("transcript Read of the selected bundle, by file identity (%s): %d" % (bundle, bundle_reads))
 print("transcript Read of other files the observer would credit to the bundle (%s):" % bundle_name,
       other_bundle_reads[:5])
+for entry in rejected:
+    print("transcript rejected call:", entry)
 if result is None:
     print("transcript result: MISSING")
 else:
     print("transcript result:", result.get("subtype"), "| is_error", result.get("is_error"),
           "| turns", result.get("num_turns"), "| minutes", round((result.get("duration_ms") or 0) / 60000, 1),
           "| models used", list((result.get("modelUsage") or {}).keys()))
-ok = (result is not None and result.get("subtype") == "success" and not result.get("is_error")
-      and advisor == 0 and set(models) <= {sys.argv[2], "<synthetic>"} and not prior
-      and not study_calls and not other_bundle_reads and not data_calls)
+criteria = [("result", result is not None and result.get("subtype") == "success" and not result.get("is_error")),
+            ("advisor", advisor == 0), ("models", set(models) <= {sys.argv[2], "<synthetic>"}),
+            ("prior record Read", not prior), ("study corpus", not study_calls),
+            ("bundle name", not other_bundle_reads), ("data/ allowlist", not data_calls),
+            ("outside the worktree", not outside_calls)]
+print("transcript failing criteria:", [k for k, v in criteria if not v])
+ok = all(v for k, v in criteria)
 print("TRANSCRIPT:", "ok" if ok else "NOT OK")
 # Reported only; these lines change no PASS/FAIL (review 2 of PR #6325, SF1). The selected
 # account's configuration directory decides which memory, skills, agents, plugins and allow
