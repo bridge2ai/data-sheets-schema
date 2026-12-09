@@ -43,10 +43,7 @@ _COMMON_CHECKS = tuple('Python 3.12 / API case ' + name for name in (
         'native-failure-10', 'native-failure-11', 'native-failure-12',
         'native-failure-13', 'native-failure-14', 'native-failure-15',
         'native-failure-16', 'native-failure-17',
-        'native-capacity-01',
-        'native-capacity-02',
-        'native-capacity-03',
-        'native-capacity-04',
+        # #6619: native-capacity-01 to -04 went with the v1 launch (#6615).
         'native-capacity-05',
         'native-capacity-06',
         'native-capacity-07',
@@ -124,12 +121,8 @@ def required_checks(event):
         raise ValueError('CI workflow event must be pull_request, push or workflow_dispatch')
     pull = event == 'pull_request'
     # D147 (2026-11-13): twelve PR shards, eight main/manual; native cases main/manual only.
-    # #6615 (2026-12-07): native-capacity-01 to -04 ran v1-launch tests; the v1 launch is
-    # retired and those jobs are gone. _COMMON_CHECKS still names them; this drops them.
-    retired = {'Python 3.12 / native case native-capacity-0' + n for n in '1234'}
     return (tuple(f'Python 3.12 / shard {n}' for n in range(1, 13 if pull else 9))
-            + tuple(n for n in _COMMON_CHECKS if n not in retired
-                    and not (pull and n.startswith('Python 3.12 / native case ')))
+            + tuple(n for n in _COMMON_CHECKS if not (pull and n.startswith('Python 3.12 / native case ')))
             + (('large-files',) if pull else _LONG_CHECKS + ('schema-examples (3.12)',)))
 
 
