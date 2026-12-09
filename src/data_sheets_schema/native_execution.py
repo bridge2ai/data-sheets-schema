@@ -61,9 +61,11 @@ def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    # The retired commands declare no options and ignore any they are given, so
-    # every invocation that names a retired command prints the retirement message
-    # (#6648, #6656); -h still prints help, which says the command is retired.
+    # The retired commands declare no options. Help is printed only for exactly
+    # `-h`/`--help` or a retired command followed by exactly one of them; every
+    # other invocation refuses with exit 2 (#6699, #6700). When the arguments name
+    # exactly one distinct retired command its message is printed, otherwise (none
+    # or several, as with an option value that equals a command name) all three are.
     for name, text in (
             ('prepare', 'retired (#6618): refuses every call; version 2: '
                         'scripts/native_canary_saved_step.py --step registration'),
@@ -72,15 +74,12 @@ def main(argv=None):
         commands.add_parser(name, help=text, description=text)
     tokens = sys.argv[1:] if argv is None else list(argv)
     retired = {'prepare': RETIRED_PREPARE, 'launch': RETIRED_LAUNCH, 'read-final': RETIRED_READ_FINAL}
-    named = [token for token in tokens if token in retired]
-    if named and not any(token in ('-h', '--help') for token in tokens):
-        # Any other spelling (an option with a value before the command, `--help=1`)
-        # still names a retired command, so it gets the retirement message (#6662).
-        print(f'native execution refused: ValueError: {retired[named[0]]}', file=sys.stderr)
-        return 2
-    args, _ignored = parser.parse_known_args(tokens)
-    refusal = retired[args.command]
-    print(f'native execution refused: ValueError: {refusal}', file=sys.stderr)
+    helps = ('-h', '--help')
+    if tokens in ([h] for h in helps) or (len(tokens) == 2 and tokens[0] in retired and tokens[1] in helps):
+        parser.parse_args(tokens)  # prints help and exits 0
+    named = {token for token in tokens if token in retired}
+    for name in (sorted(named) if len(named) == 1 else retired):
+        print(f'native execution refused: ValueError: {retired[name]}', file=sys.stderr)
     return 2
 
 

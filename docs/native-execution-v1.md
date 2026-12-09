@@ -3,8 +3,8 @@
 **Retired.** Every command of `data_sheets_schema.native_execution` now refuses
 before reading anything: `launch` since #6615, and `prepare` and `read-final`
 since #6618. Version 2 attempts are launched and read with `native_generation`;
-their registration is described in the next section. The module still
-holds helpers that version 2 imports from it. The rest of this page describes the
+their registration is described in the next section. Version 2's helpers now live in
+`native_shared_execution_support.py`. The rest of this page describes the
 version 1 flow as it worked before it was retired.
 
 This additive consumer addresses the software portion of #4334/#2427. It does

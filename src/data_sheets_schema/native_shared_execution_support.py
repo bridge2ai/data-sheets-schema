@@ -31,7 +31,7 @@ def _now():
 
 
 def _probe_runtime(value):
-    """Only called by explicitly authorized launch; no secret output is stored."""
+    """Bound into the v2 execution effects by native_shared_execution_orchestration; no secret output is stored."""
     runtime, env = value['runtime'], value['environment']
     executable = runtime['executable']['path']
     # The subprocess API is a private test seam; there is no public mock route.
