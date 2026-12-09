@@ -21,6 +21,7 @@ from scripts.adhoc import compare_pr6510_d128_successor_20261202 as successor_pr
 from scripts.adhoc import compare_pr6557_d128_successor_20261204 as successor_pr6557
 from scripts.adhoc import compare_pr6519_d128_successor_20261204 as successor_pr6519
 from scripts.adhoc import compare_pr6698_d128_successor_20261209 as successor_pr6698
+from scripts.adhoc import compare_pr6619_d128_successor_20261209 as successor_pr6619
 from tests.test_native_u5_scanner_comparison import require_scanner_inventory
 
 
@@ -60,6 +61,11 @@ PR6519_SUCCESSOR_SHA256 = 'bd711387a3176765473d14d334271ee39d6df7330b8b2e6b92678
 PR6698_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6698_successor.json')
 # Filled only after independent review of the complete PR6698 successor ledger.
 PR6698_SUCCESSOR_SHA256 = 'e4207eea17c7c2205537bf84bd2cab79606ecfa5801a29a40765e3baf4f0aa2e'
+# A seventh successor, chained after the PR6698 one (issue 6619; the lead's brief of 2026-12-09 reports the
+# owner's approval by name): the scanner's v3 copy of _COMMON_CHECKS loses four names; no array changes.
+PR6619_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6619_successor.json')
+# Filled only after independent review of the complete issue 6619 successor ledger.
+PR6619_SUCCESSOR_SHA256 = None
 
 
 def encoded(value):
@@ -222,6 +228,13 @@ def test_d128_final_composition_has_only_the_finite_approved_scanner_differences
                                                       PR6698_SUCCESSOR_SHA256, approval(), chained_after)
         active_fixture_sha = PR6698_SUCCESSOR_SHA256
         chain_helper = successor_pr6698
+    if PR6619_SUCCESSOR_SHA256 is not None:
+        require(PR6698_SUCCESSOR_SHA256 is not None, 'the issue 6619 successor is chained after the PR6698 one')
+        chained_after = approved
+        approved = successor_pr6619.require_successor(PR6619_SUCCESSOR_FIXTURE.read_bytes(),
+                                                      PR6619_SUCCESSOR_SHA256, approval(), chained_after)
+        active_fixture_sha = PR6619_SUCCESSOR_SHA256
+        chain_helper = successor_pr6619
     candidate_head = inputs.git('rev-parse', '--verify', 'HEAD^{commit}').decode().strip()
     exports = tmp_path / 'exports'
     exports.mkdir()
@@ -249,7 +262,8 @@ def test_d128_final_composition_has_only_the_finite_approved_scanner_differences
                               if PR6510_SUCCESSOR_SHA256 is None else 'PR6510_D128_SUCCESSOR'
                               if PR6557_SUCCESSOR_SHA256 is None else 'PR6557_D128_SUCCESSOR'
                               if PR6519_SUCCESSOR_SHA256 is None else 'PR6519_D128_SUCCESSOR'
-                              if PR6698_SUCCESSOR_SHA256 is None else 'PR6698_D128_SUCCESSOR'),
+                              if PR6698_SUCCESSOR_SHA256 is None else 'PR6698_D128_SUCCESSOR'
+                              if PR6619_SUCCESSOR_SHA256 is None else 'PR6619_D128_SUCCESSOR'),
                     baseline=BASELINE, candidate=candidate_head,
                     approved_reference_candidate=approved['reference_candidate']['commit'],
                     approval_fixture_sha256=active_fixture_sha,
