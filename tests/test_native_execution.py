@@ -7,6 +7,7 @@ not evidence authorizing any real launch. Every generation helper is genuine.
 from copy import deepcopy
 from dataclasses import replace
 import builtins
+import io
 from pathlib import Path
 import subprocess
 import sys
@@ -103,7 +104,10 @@ def case(tmp_path,monkeypatch):
 def no_io(monkeypatch):
     # #6702: a refusal must not run a subprocess or open any file.
     def trap(*a,**k):pytest.fail('a retired command reached a subprocess or a file open')
-    for owner,name in ((subprocess,'run'),(subprocess,'Popen'),(builtins,'open')):monkeypatch.setattr(owner,name,trap)
+    # #6723: Path reads reach io.open, so trap that and the pathlib read and write methods too.
+    for owner,name in ((subprocess,'run'),(subprocess,'Popen'),(builtins,'open'),(io,'open'),(Path,'open'),
+                       (Path,'read_bytes'),(Path,'read_text'),(Path,'write_bytes'),(Path,'write_text')):
+        monkeypatch.setattr(owner,name,trap)
 
 
 def test_v1_launch_is_retired_and_refuses_before_any_effect(case,monkeypatch,no_io):
@@ -167,6 +171,7 @@ ALL_THREE=''.join('native execution refused: ValueError: '+m+'\n' for m in
 
 @pytest.mark.parametrize('args,expected',[
     (['--composition','launch','prepare'],ALL_THREE),
+    (['--composition','prepare','prepare'],'native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'),
     (['bogus','--x','prepare'],'native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'),
     (['--composition','x','prepare','--','-h'],'native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'),
     (['prepare','--hel'],'native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'),

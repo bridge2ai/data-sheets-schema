@@ -33,11 +33,20 @@ def definitions(text):
 old = definitions(subprocess.run(['git', 'show', f'{BASE}:{OLD_PATH}'], capture_output=True,
                                  text=True, check=True).stdout)
 new = definitions(open(NEW_PATH, encoding='utf-8').read())
+# #6725: the seven moved names must exist on both sides, and the destination must hold exactly them.
+EXPECTED = {'UNASSESSED', '_mkdir_durable', '_now', '_platform', '_probe_runtime', '_signals',
+            'expected_runtime_observation'}
 bad = 0
-for name in sorted(new):
-    if name not in old:
-        print(f'NEW-ONLY   {name}')
-        continue
+for name in sorted(EXPECTED - set(old)):
+    print(f'MISSING-IN-BASE   {name}')
+    bad += 1
+for name in sorted(EXPECTED - set(new)):
+    print(f'MISSING-IN-NEW    {name}')
+    bad += 1
+for name in sorted(set(new) - EXPECTED):
+    print(f'EXTRA-IN-NEW      {name}')
+    bad += 1
+for name in sorted(EXPECTED & set(old) & set(new)):
     same = old[name] == new[name]
     bad += not same
     print(f"{'SAME' if same else 'DIFFERENT':10} {name}")
