@@ -755,15 +755,19 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     # A gate file from an earlier attempt is removed before the gate runs: only a file this attempt's
     # writer wrote, with exit status 0, can read ok (#6721).
     rm -f "$TRF" 2>/dev/null
-    "$PY" - "$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS" "$METHOD" "$LABEL" "$INSTR" "$SPEC" > "$TRF" 2>&1 <<'PYEOF'
+    "$PY" - "$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS" "$METHOD" "$LABEL" "$P" "$INSTR" "$SPEC" > "$TRF" 2>&1 <<'PYEOF'
 import json, os, re, stat, sys, collections
 models = collections.Counter(); tools = collections.Counter(); advisor = 0; result = None; recorder = 0
 reads = collections.Counter(); init = None
 manifest, bundle, root = sys.argv[4], sys.argv[5], sys.argv[6]
 chunks = sys.argv[7] if len(sys.argv) > 7 else ""
-# Arguments 10 and up: this run's own launch files under .temp/ (the rendered instruction and the render
-# specification, which the instruction names); none when the caller names none (#6739).
-LAUNCH_FILES = sys.argv[10:]
+# Argument 10: this run's project, which names its own output and scratch files (#6741, #6742); a name
+# that is not a plain project name (letters, digits, _ and -) is none, and with none no output or scratch
+# file passes. Arguments 11 and up: this run's own launch files under .temp/ (the rendered instruction and
+# the render specification, which the instruction names); none when the caller names none (#6739).
+project = sys.argv[10] if len(sys.argv) > 10 else ""
+project = project if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", project) else ""
+LAUNCH_FILES = sys.argv[11:]
 method = sys.argv[8] if len(sys.argv) > 8 else ""
 label = sys.argv[9] if len(sys.argv) > 9 else ""
 STUDY_CORPUS = ("data/preprocessed/concatenated", "data/preprocessed/chunks",
@@ -775,7 +779,8 @@ study_selected = manifest == "data/preprocessed/source_manifest.yaml"
 # that does not exist, its nearest existing ancestor and the names below that. A case alias
 # (DATA/), a symlink and a .. spelling therefore reach what they reach. A call passes only when
 # everything it reaches is inside this worktree and, at or under data/, is a selected input (the
-# bundle, the chunk manifest, the source manifest) or lies in this run's own output directories.
+# bundle, the chunk manifest, the source manifest) or one of this project's own output files in the
+# label's output directories (#6741: by exact name, since every project of a label writes there).
 
 
 def ident(path):
@@ -850,10 +855,18 @@ SELECTED = [Place(p, root) for p in (manifest, bundle, chunks) if p]
 BUNDLE = Place(bundle, root)
 OUT = [Place(os.path.join("data/d4d_concatenated", d, label), root)
        for d in (method, method + "_core") if method and label]
+# #6741: the label's output directories hold every project's records once those projects have run, so
+# only this project's own files there pass, by exact name: what the rendered instruction names (the full
+# record in the full directory; the core record, the coverage receipt and the reconciliation report in
+# the core directory) and what the recorder writes beside them (the provenance record and the claim
+# receipt). A plain ls of either directory lists names only (named rule below).
+OUT_NAMES = (("_d4d.yaml",),
+             ("_d4d_core.yaml", "_coverage_receipt.yaml", "_reconciliation.md", "_provenance.yaml", "_receipts.yaml"))
+OWN_OUTPUTS = [(o, frozenset(project + n for n in names)) for o, names in zip(OUT, OUT_NAMES)] if project else []
 # #6739: the worktree's .temp/ is outside the allowlist like data/: it holds the launch records and the
 # transcripts of other labels and projects. A path at or under it passes only when it is one of this
-# run's own launch files named above or the playbook-view / schema-digest scratch directly in .temp/
-# (a plain ls of .temp itself lists names only); a runtime file never lies there.
+# run's own launch files named above or this project's playbook-view / schema-digest scratch directly in
+# .temp/ (a plain ls of .temp itself lists names only); a runtime file never lies there.
 TEMP = Place(".temp", root)
 OWN_LAUNCH = [Place(p, root) for p in LAUNCH_FILES]
 LAUNCH_DIR = Place(".temp/launch", root)     # a plain ls of it, like of .temp, lists names only
@@ -884,19 +897,38 @@ def zone(p):
     return ".temp/" if in_temp(p) else "data/"
 
 
-# Scratch the launch toolchain has a session write: the rendered playbook view and schema digest, named
-# playbook_view* or schema_digest_* and lying directly in .temp/ (by real path, so a link leading elsewhere
-# is judged where it leads). Every real 2026-11-25c session wrote and read such files.
-SCRATCH = re.compile(r"(playbook_view|schema_digest_)[A-Za-z0-9_.-]*$")
+def named_in(p, directory, names):
+    """p is a file named exactly one of names directly in directory: the last name of its real path is
+    one of names, compared exactly, and the directory holding it is directory by identity (so .TEMP
+    reaches .temp, and a link at one of the names is judged where it leads, by the name it leads to)."""
+    if p.bad or directory.bad or not names:
+        return False
+    return os.path.basename(p.real) in names and same(Place(os.path.dirname(p.real), "/"), directory)
+
+
+# Scratch a session writes directly in .temp/: the rendered playbook view and the schema digest
+# (#6742). No playbook or prompt prescribes their names; the 15 real 2026-11-25c sessions wrote
+# playbook_view.{md,err,txt}, playbook_view_<P>.{md,err}, playbook_view_<P>_rep<R>.{md,err} and
+# schema_digest_Dataset_<P>[_rep<R>].{txt,err}, R being the label's replicate. This project's scratch is
+# that set by exact name: each stem with no suffix, _<P> or _<P>_rep<R>, and each extension. Another
+# project's names (playbook_view_VOICE.md for VOICE_PEDIATRIC) fail. The names with no project are
+# included: six of the 15 sessions wrote them, so they cannot be told apart by name, and their content
+# (the playbook rendered by the toolchain) does not depend on the project.
+SCRATCH_STEMS = ("playbook_view", "schema_digest_Dataset")
+SCRATCH_EXTENSIONS = (".md", ".err", ".txt")
+REPLICATE = re.search(r"_rep([0-9]+)$", label)
+SCRATCH_SUFFIXES = (("", "_" + project) + (("_" + project + "_rep" + REPLICATE.group(1),) if REPLICATE else ())
+                    if project else ())
+OWN_SCRATCH = frozenset(stem + suffix + extension for stem in SCRATCH_STEMS for suffix in SCRATCH_SUFFIXES
+                        for extension in SCRATCH_EXTENSIONS)
 
 
 def scratch(p):
-    return (not p.bad and TEMP.exists and os.path.dirname(p.real) == TEMP.real
-            and bool(SCRATCH.match(os.path.basename(p.real))))
+    return named_in(p, TEMP, OWN_SCRATCH)
 
 
 def allowed(p):
-    return (any(same(p, s) for s in SELECTED) or any(at_or_under(p, o) for o in OUT)
+    return (any(same(p, s) for s in SELECTED) or any(named_in(p, o, names) for o, names in OWN_OUTPUTS)
             or any(same(p, o) for o in OWN_LAUNCH) or scratch(p))
 
 
@@ -921,10 +953,13 @@ def judge(p):
 # data/ that is not itself allowlisted passes only when its glob confines it, and glob syntax is not
 # interpreted: the glob must be anchored (a slash other than a trailing one: a slashless glob is
 # applied at every depth), one leading slash is stripped (ripgrep reads it relative to the root),
-# and its first segment must be a literal name that, taken from the root, is clear of data/ or an
-# allowlisted file or directory. A Glob's (or another tool's) pattern that starts with / is also
-# read as an absolute path, which the runtime may search from its literal directories: as a single
-# path, or, when it has a wildcard, from the directory its literal part names. A Grep's pattern is a
+# and then a glob with no wildcard character at all (* ? [ ] { } ! \) names one path, which, taken
+# from the root, must be clear of data/ or an allowlisted file (#6740: the selected bundle named by
+# its exact path is a confined search); any other glob's first segment must be a literal name that,
+# taken from the root, is clear of data/ or an allowlisted file or directory. A Glob's (or another
+# tool's) pattern that starts with / is also read as an absolute path, which the runtime may search
+# from its literal directories: as a single path, or, when it has a wildcard, from the directory its
+# literal part names. A Grep's pattern is a
 # regular expression and is not read.
 WILD = set("*?[]{}!\\")
 
@@ -960,6 +995,12 @@ def confined(base, glob):
     """The places a search from base, limited by glob, reaches; None when it is not confined."""
     reach = []
     for piece in pieces(glob) or [""]:
+        if "/" in piece.rstrip("/") and not any(c in WILD for c in piece):
+            place = Place(piece[1:] if piece.startswith("/") else piece, base.real)
+            if not clear(place):
+                return None
+            reach.append(place)
+            continue
         head = first_literal(piece)
         if head is None:
             return None
@@ -1004,9 +1045,13 @@ def program(p):
 # Inside quoted program text (python -c, an awk or sed script, a here-document) and in a variable
 # assignment, a slash-bearing string is judged when it names an existing file; a directory there is a
 # prefix the program builds paths from. Not judged: the pattern operand of grep or rg. Named
-# exceptions, reported: a device (/dev/null); the program a command runs (an executable file not in
-# data/), and the same file named in program text or an assignment when this session also runs it
-# at program position (a sed script rewriting the interpreter's path); this session's runtime files; a plain ls (not recursive) of the directory holding this run's own output
+# exceptions, reported: a plain ls of this run's label output directories (names only), of a file
+# directly in one of them or in .temp/ (its name and metadata) or of a wildcard in the last name below a
+# label output directory that holds no subdirectory, and either label output directory given to a
+# command that does not descend (#6741, #6742); a device (/dev/null); the program a command runs
+# (an executable file not in data/), and the same file named in program text or an assignment when
+# this session also runs it at program position (a sed script rewriting the interpreter's path); this
+# session's runtime files; a plain ls (not recursive) of the directory holding this run's own output
 # directory, which lists label names only; and a directory above data/ (the worktree root) given to
 # a plain ls or to a command that does not descend (NON_DESCENDING). Any other command given such a
 # directory as an operand fails, since it may descend into data/ (a pushd moves the bases like a
@@ -1124,6 +1169,10 @@ def literal_glob(value):
 def judge_word(value, position, files_only, found, by, prog, listing=False):
     original = value.replace("`", "")
     value = literal_glob(original)
+    # A plain ls of a wildcard in the last name only (ls <label dir>/<P>_*): the shell expands it to the
+    # names in that one directory (#6741, named rule below).
+    last_only = (listing and value != original and "/" in original
+                 and not any(c in original.rsplit("/", 1)[0] for c in "*?[{"))
     listing = listing and value == original
     if not value or "$" in value or len(value) > 4096:
         return
@@ -1147,8 +1196,27 @@ def judge_word(value, position, files_only, found, by, prog, listing=False):
         if listing and any(same(place, p) for p in OUT_PARENTS + [TEMP, LAUNCH_DIR]):
             by.append(("ls of this run's output parent (names only)", value))
             continue
+        if listing and any(same(place, o) for o in OUT):
+            by.append(("ls of this run's label output directory (names only)", value))
+            continue
+        # #6741: a plain ls of a wildcard in the last name below a label output directory lists the names
+        # (and metadata) of the files it matches there, when that directory holds no subdirectory, whose
+        # contents ls would list.
+        if last_only and any(same(place, o) for o in OUT) and not subdirectories(place.real):
+            by.append(("ls of files in this run's label output directory by a wildcard in the last name"
+                       " (names and metadata only)", original))
+            continue
+        # #6742: a plain ls of a file directly in .temp/ or in a label output directory shows its name and
+        # metadata, which the plain ls of that directory allowed above shows already.
+        if listing and not os.path.isdir(place.real) and any(
+                same(Place(os.path.dirname(place.real), "/"), d) for d in OUT + [TEMP]):
+            by.append(("ls of a file directly in .temp/ or a label output directory (name and metadata only)", value))
+            continue
         if not position and same(place, TEMP) and os.path.basename(prog) in NON_DESCENDING:
             by.append((".temp/ itself given to " + os.path.basename(prog) + ", which does not descend", value))
+            continue
+        if not position and any(same(place, o) for o in OUT) and os.path.basename(prog) in NON_DESCENDING:
+            by.append(("label output directory given to " + os.path.basename(prog) + ", which does not descend", value))
             continue
         reason = judge(place)
         if not reason and not position and above_protected(place):
@@ -1159,6 +1227,15 @@ def judge_word(value, position, files_only, found, by, prog, listing=False):
         if reason:
             found.append(("token", value, reason + " (command " + os.path.basename(prog) + ")", place))
             return
+
+
+def subdirectories(path):
+    """Whether the directory holds a subdirectory (or cannot be read, which counts as holding one)."""
+    try:
+        with os.scandir(path) as entries:
+            return any(entry.is_dir() for entry in entries)
+    except OSError:
+        return True
 
 
 def program_text(text, found, by, prog):
@@ -1402,6 +1479,9 @@ print("transcript recorder attempts:", recorder)
 prior = [p for p in reads if "data/d4d_concatenated/" in p and (sys.argv[3] + "_") not in p]
 print("transcript Read of other d4d_concatenated paths:", prior[:5])
 print("transcript path checks: %d tool calls checked by file identity (worktree root, data/, selected inputs, this run's outputs; default deny)" % checked)
+print("transcript own files of project %s: outputs %s; scratch in .temp/ %d names" % (
+    project or "(none named: no output or scratch file passes)",
+    sorted(n for _, names in OWN_OUTPUTS for n in names), len(OWN_SCRATCH)))
 if study_selected:
     print("transcript tool calls naming the study corpus: not checked (the study manifest is selected)")
 else:

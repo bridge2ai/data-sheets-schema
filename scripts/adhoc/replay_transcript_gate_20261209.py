@@ -15,9 +15,11 @@ Inputs: --case REP ROOT TRANSCRIPT_DIR (repeatable; the label is the directory n
 driver writes it), --projects (the transcripts are <PROJECT>.stream.jsonl), the selected source
 manifest and the bundle and chunk manifest it selects for each project (defaults: the layout
 data/preprocessed/{source_manifest.yaml,concatenated/<P>_preprocessed.txt,chunks/<P>_chunks.yaml});
---selected-project judges every transcript against one project's inputs (a negative control).
+--selected-project judges every transcript against one project's inputs and gives the gate that
+project's name, so its own output and scratch files are that project's (a negative control).
 Output: the table at --out (and on stdout).
-Serves: PR 6666 review 6, issues 6731-6734 (the gate decides by file identity). 2026-12-09.
+Serves: PR 6666 review 6, issues 6731-6734 (the gate decides by file identity); review 7, issues
+6740-6742 (the gate is given the project, argument 10). 2026-12-09.
 """
 
 import argparse
@@ -111,7 +113,7 @@ def main():
             on_disk = ", ".join("%s %s" % (what, "exists" if os.path.exists(os.path.join(root, path)) else "MISSING (judged by the fallback)")
                                 for what, path in inputs)
             done = subprocess.run([args.python, "-", str(stream), model, series, args.manifest, bundle, root, chunks,
-                                   args.method, label,
+                                   args.method, label, selected,
                                    ".temp/launch/%s_%s.md" % (project, label),
                                    ".temp/launch/%s_%s.render_spec.json" % (project, label)], input=code, capture_output=True, text=True, cwd=root,
                                   env=env, timeout=600)
@@ -123,7 +125,7 @@ def main():
             launch, launch_transcripts, runtime = session_facts(stream)
             touched += launch_transcripts > 0
             rows.append("\n".join([
-                "%s %s  label %s  model %s  series %s  selected inputs of %s" % (project, rep, label, model, series, selected),
+                "%s %s  label %s  model %s  series %s  selected inputs and gate project %s" % (project, rep, label, model, series, selected),
                 "  inputs on disk: " + on_disk,
                 "  calls checked: " + pick("transcript path checks:").split(" tool calls")[0],
                 "  verdict: %s   failing criteria: %s" % (verdict[len("TRANSCRIPT: "):], pick("transcript failing criteria:")),

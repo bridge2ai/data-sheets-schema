@@ -795,6 +795,8 @@ def test_the_driver_gates_require_the_record_inputs_and_the_transcript():
     # runs check must report exactly one checked run (#6673).
     assert '"^1 run(s) checked, 1 subject to the requirement, 0 failing"' in gates
     assert '"$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS"' in gates
+    # #6741: the project is argument 10, before this run's launch files.
+    assert '"$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS" "$METHOD" "$LABEL" "$P" "$INSTR" "$SPEC"' in gates
     # The transcript gate is read before anything is written from the transcript (#6688).
     assert gates.index("TRANSCRIPT: ok") < gates.index("provenance annotate-observed")
 
@@ -830,10 +832,12 @@ def _tree(root):
 
 
 def _gate_on(tmp_path, *calls, manifest=MANIFEST, bundle=SAMPLE_BUNDLE,
-             chunks="data/release_2026-12/SAMPLE_preprocessed_chunks.yaml", tree=True, init=None, root=None, launch=()):
-    """The driver's transcript gate on a session that made the given calls, in a worktree at root
-    (tmp_path unless given) whose files are on disk (_tree) unless tree is False: the gate decides
-    by file identity, and a path that does not exist is judged by its nearest existing ancestor."""
+             chunks="data/release_2026-12/SAMPLE_preprocessed_chunks.yaml", tree=True, init=None, root=None, launch=(),
+             project="SAMPLE"):
+    """The driver's transcript gate on a session of project (argument 10, #6741) that made the given
+    calls, in a worktree at root (tmp_path unless given) whose files are on disk (_tree) unless tree is
+    False: the gate decides by file identity, and a path that does not exist is judged by its nearest
+    existing ancestor."""
     root = root or tmp_path
     if tree:
         _tree(root)
@@ -844,7 +848,7 @@ def _gate_on(tmp_path, *calls, manifest=MANIFEST, bundle=SAMPLE_BUNDLE,
               {"type": "result", "subtype": "success", "is_error": False, "num_turns": 2, "duration_ms": 60000}]
     stream.write_text("".join(json.dumps(event) + "\n" for event in events))
     return subprocess.run([sys.executable, "-", str(stream), MODEL, SERIES, manifest, bundle, str(root), chunks,
-                           "claudecode_release", LABEL, *launch],
+                           "claudecode_release", LABEL, project, *launch],
                           input=_transcript_gate(), capture_output=True, text=True, timeout=60)
 
 
@@ -870,9 +874,11 @@ test_the_transcript_gate_fails_a_call_naming_the_study_corpus = pytest.mark.para
 def test_the_transcript_gate_ignores_a_study_path_mentioned_in_written_content(tmp_path):
     """A report may name a study path in prose; only the fields that say what a call opens count."""
     prose = "The playbook default data/preprocessed/concatenated/ was replaced by the release bundle."
+    # #6741: the report is the file the instruction names (<P>_reconciliation.md); other names in the
+    # label's output directories are not this run's.
     done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}),
-                    ("Write", {"file_path": OWN_OUT + "/SAMPLE_report.md", "content": prose}),
-                    ("Edit", {"file_path": OWN_OUT + "/SAMPLE_report.md",
+                    ("Write", {"file_path": OWN_OUT + "/SAMPLE_reconciliation.md", "content": prose}),
+                    ("Edit", {"file_path": OWN_OUT + "/SAMPLE_reconciliation.md",
                               "old_string": "a", "new_string": prose}))
     assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
 
@@ -1576,22 +1582,32 @@ def test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release(t
 
 test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release = pytest.mark.parametrize("call", [
     ("Grep", {"pattern": "x", "path": SAMPLE_BUNDLE}),
-    ("Grep", {"pattern": "x", "path": OWN_OUT}),
-    ("Glob", {"path": OWN_OUT, "pattern": "*.yaml"}),
-    # Review 6: the glob's first segment, taken from the root, names an allowlisted file or directory.
-    ("Grep", {"pattern": "x", "path": "data/d4d_concatenated/claudecode_release_core", "glob": LABEL + "/*.yaml"}),
-    ("Glob", {"path": "data/d4d_concatenated/claudecode_release", "pattern": LABEL + "/**/*.yaml"}),
+    # #6741: a search of the label's output directories names this project's own file; the directory
+    # itself holds every project's records of the label (test_a_search_of_the_label_directory_fails).
+    ("Grep", {"pattern": "x", "path": OWN_OUT + "/SAMPLE_provenance.yaml"}),
+    ("Grep", {"pattern": "x", "path": OWN_OUT, "glob": "/SAMPLE_reconciliation.md"}),
+    ("Grep", {"pattern": "x", "path": "data/d4d_concatenated/claudecode_release_core", "glob": LABEL + "/SAMPLE_d4d_core.yaml"}),
+    ("Glob", {"path": "data/d4d_concatenated/claudecode_release", "pattern": LABEL + "/SAMPLE_d4d.yaml"}),
     # A leading slash anchors the glob at the root (ripgrep), so it confines like a literal segment.
     ("Grep", {"pattern": "x", "path": "data/release_2026-12", "glob": "/SAMPLE_preprocessed.txt"}),
     ("Grep", {"pattern": "x", "path": "src", "glob": "**/*.py"}),
+    # #6740: a glob with no wildcard character names one path, judged like a Read of it: the selected
+    # bundle and chunk manifest, from the worktree root or from data/ (restored: review 6 had turned
+    # these three into expected failures).
+    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/SAMPLE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "path": "data", "glob": "release_2026-12/SAMPLE_preprocessed_chunks.yaml"}),
+    ("Glob", {"pattern": "data/release_2026-12/SAMPLE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "glob": "/data/release_2026-12/SAMPLE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "path": ".", "glob": "/data/release_2026-12/SAMPLE_preprocessed_chunks.yaml"}),
+    ("Grep", {"pattern": "x", "glob": "data/preprocessed/../release_2026-12/SAMPLE_preprocessed.txt"}),
 ])(test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release)
 
 
-# Review 6 (#6731-#6734): these five were accepted at 51a7c3993 because the gate followed the glob's
-# literal part below its first segment. The gate no longer interprets glob syntax: from a root at or
-# above data/, the first segment must itself be a literal name clear of data/ or an allowlisted file
-# or directory, and "data" (or data/'s children here) is neither. They now fail; the confined forms
-# above are how a session searches its own inputs and outputs.
+# Review 6 (#6731-#6734): a glob with a wildcard is not interpreted: from a root at or above data/, its
+# first segment must itself be a literal name clear of data/ or an allowlisted file or directory, and
+# "data" (or data/'s children here) is neither. A glob with no wildcard is a path (#6740, above).
+# #6741: the label's output directories hold every project's records, so a wildcard below them
+# confines nothing either.
 def test_a_glob_is_judged_by_its_first_segment_only(tmp_path, call):
     done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}), call)
     assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
@@ -1599,12 +1615,37 @@ def test_a_glob_is_judged_by_its_first_segment_only(tmp_path, call):
 
 
 test_a_glob_is_judged_by_its_first_segment_only = pytest.mark.parametrize("call", [
-    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/SAMPLE_preprocessed.txt"}),
-    ("Grep", {"pattern": "x", "path": "data", "glob": "release_2026-12/SAMPLE_preprocessed_chunks.yaml"}),
     ("Grep", {"pattern": "x", "path": "data/d4d_concatenated", "glob": "claudecode_release_core/" + LABEL + "/*.yaml"}),
-    ("Glob", {"pattern": "data/release_2026-12/SAMPLE_preprocessed.txt"}),
     ("Glob", {"pattern": OWN_FULL_OUT + "/**/*.yaml"}),
+    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/SAMPLE_preprocessed.tx?"}),
+    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/SAMPLE_preprocessed.{txt,yaml}"}),
+    ("Glob", {"pattern": "data/release_2026-12/[S]AMPLE_preprocessed.txt"}),
+    # #6741: these passed while the label's directories were allowlisted whole.
+    ("Grep", {"pattern": "x", "path": "data/d4d_concatenated/claudecode_release_core", "glob": LABEL + "/*.yaml"}),
+    ("Glob", {"path": "data/d4d_concatenated/claudecode_release", "pattern": LABEL + "/**/*.yaml"}),
+    ("Grep", {"pattern": "x", "path": OWN_OUT}),
+    ("Glob", {"path": OWN_OUT, "pattern": "*.yaml"}),
 ])(test_a_glob_is_judged_by_its_first_segment_only)
+
+
+# #6740: a glob with no wildcard is judged as the one path it names, so one that names another file
+# fails like a Read of that file would.
+def test_a_wildcard_free_glob_naming_another_file_fails(tmp_path, call):
+    done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}), call)
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+    assert "not confined by its glob" in done.stdout
+
+
+test_a_wildcard_free_glob_naming_another_file_fails = pytest.mark.parametrize("call", [
+    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/VOICE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "glob": "/data/release_2026-12/VOICE_preprocessed_chunks.yaml"}),
+    ("Grep", {"pattern": "x", "path": "data", "glob": "preprocessed/concatenated/SAMPLE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "glob": "data/release_2026-12"}),
+    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/SAMPLE_preprocessed.txt/../VOICE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/SAMPLE_preprocessed.txt,data/release_2026-12/VOICE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "glob": OWN_OUT + "/VOICE_d4d_core.yaml"}),
+    ("Glob", {"pattern": "data/d4d_concatenated/claudecode_release/" + PRIOR_LABEL + "/VOICE_d4d.yaml"}),
+])(test_a_wildcard_free_glob_naming_another_file_fails)
 
 
 def test_a_read_of_a_selected_input_spelled_through_the_study_directory_is_not_failed(tmp_path):
@@ -1628,7 +1669,10 @@ def test_a_read_of_a_selected_input_spelled_through_the_study_directory_is_not_f
 def test_a_rejected_transcript_is_never_annotated_into_the_provenance_record(simulation, tmp_path, kind):
     root, _ = simulation
     _configure(root, gates=True)
-    calls = [("Read", {"file_path": _release_inputs("AI_READI")[1]})]
+    # #6741: the session also reads its own receipt in the shared label directory, which passes only when
+    # the driver gives the gate the project.
+    calls = [("Read", {"file_path": _release_inputs("AI_READI")[1]}),
+             ("Read", {"file_path": "data/d4d_concatenated/claudecode_release_core/" + LABEL + "/AI_READI_coverage_receipt.yaml"})]
     if kind == "study read":
         calls.append(("Read", {"file_path": "data/preprocessed/concatenated/AI_READI_preprocessed.txt"}))
     if kind == "scoped grep":
@@ -1644,6 +1688,7 @@ def test_a_rejected_transcript_is_never_annotated_into_the_provenance_record(sim
     if kind == "ok":
         assert result.returncode == 0, (result.stdout, result.stderr, gate)
         assert "TRANSCRIPT: ok" in gate and "GATES: PASS" in gate
+        assert "transcript own files of project AI_READI: outputs ['AI_READI_coverage_receipt.yaml', " in gate
         assert len(annotated) == 1 and len(observed) == 1
         assert text != original and text.startswith(original)
         return
@@ -1991,8 +2036,12 @@ test_the_transcript_gate_does_not_treat_a_slashless_glob_as_confining = pytest.m
         (("Grep", {"pattern": "x", "path": "data", "glob": "VOICE_preprocessed.txt"}), False),
         (("Grep", {"pattern": "x", "path": "data/preprocessed", "glob": "VOICE_preprocessed.txt"}), False),
         (("Glob", {"path": "data", "pattern": "VOICE_preprocessed.txt"}), False),
-        (("Grep", {"pattern": "x", "path": OWN_OUT, "glob": "SAMPLE_reconciliation.md"}), True),
-        (("Glob", {"path": OWN_OUT, "pattern": "SAMPLE_reconciliation.md"}), True),
+        # #6741: the label directory holds every project's records, so a slashless glob below it (applied
+        # at every depth) confines nothing either; anchored, the same name confines.
+        (("Grep", {"pattern": "x", "path": OWN_OUT, "glob": "SAMPLE_reconciliation.md"}), False),
+        (("Glob", {"path": OWN_OUT, "pattern": "SAMPLE_reconciliation.md"}), False),
+        (("Grep", {"pattern": "x", "path": OWN_OUT, "glob": "/SAMPLE_reconciliation.md"}), True),
+        (("Glob", {"path": OWN_OUT, "pattern": "./SAMPLE_reconciliation.md"}), True),
         (("Grep", {"pattern": "x", "path": "data/release_2026-12", "glob": "VOICE_preprocessed.txt"}), False),
         (("Glob", {"path": "data/release_2026-12", "pattern": "VOICE_preprocessed.txt"}), False),
     ])(test_the_transcript_gate_does_not_treat_a_slashless_glob_as_confining)
@@ -2067,7 +2116,8 @@ VOICE_PEDIATRIC_CHUNKS = "data/release_2026-12/VOICE_PEDIATRIC_preprocessed_chun
 
 
 def _pediatric_gate(tmp_path, *calls):
-    return _gate_on(tmp_path, *calls, bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS)
+    return _gate_on(tmp_path, *calls, bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS,
+                    project="VOICE_PEDIATRIC")
 
 
 def test_a_pediatric_run_that_reads_the_adult_voice_bundle_fails_the_gate(tmp_path):
@@ -2164,6 +2214,7 @@ def test_the_driver_removes_an_earlier_gate_file_before_the_gate_runs():
 # device and inode of the file or directory it reaches, not by its spelling.
 
 def _pediatric_tree_gate(tmp_path, *calls, **options):
+    options.setdefault("project", "VOICE_PEDIATRIC")
     return _gate_on(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}), *calls,
                     bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS, **options)
 
@@ -2404,12 +2455,17 @@ def test_a_path_that_does_not_exist_is_judged_by_its_nearest_existing_ancestor(t
     for value in ("data/release_2026-12/VOICE_preprocessed.txt", "DATA/release_2026-12/VOICE_preprocessed.txt",
                   "src/../data/d4d_concatenated/claudecode_release/" + PRIOR_LABEL + "/VOICE_d4d.yaml"):
         done = _gate_on(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}), ("Read", {"file_path": value}),
-                        bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS, tree=False)
+                        bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS, tree=False, project="VOICE_PEDIATRIC")
         assert "TRANSCRIPT: NOT OK" in done.stdout, (value, done.stdout)
+    # #6741: this project's own output name, not yet written, in a label directory that does not exist yet.
     done = _gate_on(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}),
                     ("Write", {"file_path": OWN_OUT + "/VOICE_PEDIATRIC_d4d_core.yaml", "content": "x"}),
-                    bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS, tree=False)
+                    bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS, tree=False, project="VOICE_PEDIATRIC")
     assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    for other in (OWN_OUT + "/VOICE_d4d_core.yaml", OWN_FULL_OUT + "/VOICE_d4d.yaml"):
+        done = _gate_on(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}), ("Write", {"file_path": other, "content": "x"}),
+                        bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS, tree=False, project="VOICE_PEDIATRIC")
+        assert "TRANSCRIPT: NOT OK" in done.stdout, (other, done.stdout)
 
 
 # The replay helper runs the driver's own gate text (the heredoc), not a copy.
@@ -2514,3 +2570,240 @@ def test_scratch_is_only_the_named_files_directly_in_temp_and_a_link_is_judged_w
         link.symlink_to(tmp_path / OTHER_TRANSCRIPT)
     done = _pediatric_tree_gate(tmp_path, call)
     assert "TRANSCRIPT: NOT OK" in done.stdout, (call, done.stdout + done.stderr)
+
+
+# ---- review 7 of PR 6666 (#6740-#6742) ----------------------------------------------------------
+
+# #6740: the issue's case. A Grep whose glob names the selected bundle by its exact path, with a leading
+# slash and no search path, confines the search to that file and passes; so do the chunk manifest and a
+# search from data/. A Glob reads a leading slash as an absolute path the runtime may search (/data
+# here), so the same pattern fails there.
+def test_an_exact_file_grep_glob_of_the_selected_bundle_passes(tmp_path):
+    done = _pediatric_tree_gate(tmp_path,
+                                ("Grep", {"pattern": "x", "glob": "/data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt"}),
+                                ("Grep", {"pattern": "x", "glob": "data/release_2026-12/VOICE_PEDIATRIC_preprocessed_chunks.yaml"}),
+                                ("Grep", {"pattern": "x", "path": "data", "glob": "/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt"}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    done = _pediatric_tree_gate(tmp_path, ("Glob", {"pattern": "/data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt"}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout
+    assert "Glob pattern=/data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt: outside the worktree" in done.stdout
+
+
+# #6741: every project of a label writes into the same two output directories, so only this project's
+# own files there pass, by exact name: the full record in the full directory, and the core record, the
+# coverage receipt, the reconciliation report (the files the rendered instruction names), the provenance
+# record and the claim receipt (what the recorder writes) in the core directory.
+OUTPUT_NAMES = {OWN_FULL_OUT: ("_d4d.yaml",),
+                OWN_OUT: ("_d4d_core.yaml", "_coverage_receipt.yaml", "_reconciliation.md", "_provenance.yaml",
+                          "_receipts.yaml")}
+VOICE_BUNDLE = "data/release_2026-12/VOICE_preprocessed.txt"
+
+
+def _own_outputs(project):
+    return [directory + "/" + project + suffix for directory, suffixes in OUTPUT_NAMES.items() for suffix in suffixes]
+
+
+def _label_tree(root, written=("VOICE", "VOICE_PEDIATRIC")):
+    """Records of the given projects under this run's label, as after those projects have run."""
+    _tree(root)
+    for project in written:
+        for name in _own_outputs(project):
+            (root / name).write_text("synthetic " + name + "\n")
+
+
+def _voice_gate(tmp_path, *calls, **options):
+    return _gate_on(tmp_path, ("Read", {"file_path": VOICE_BUNDLE}), *calls, bundle=VOICE_BUNDLE,
+                    chunks="data/release_2026-12/VOICE_preprocessed_chunks.yaml", project="VOICE", **options)
+
+
+@pytest.mark.parametrize("written", [True, False], ids=["VOICE finished", "VOICE not yet run"])
+@pytest.mark.parametrize("call", [
+    ("Read", {"file_path": OWN_FULL_OUT + "/VOICE_d4d.yaml"}),
+    ("Read", {"file_path": OWN_OUT + "/VOICE_d4d_core.yaml"}),
+    ("Read", {"file_path": OWN_OUT + "/VOICE_coverage_receipt.yaml"}),
+    ("Read", {"file_path": OWN_OUT + "/VOICE_provenance.yaml"}),
+    ("Read", {"file_path": "./" + OWN_OUT + "/../" + LABEL + "/VOICE_receipts.yaml"}),
+    ("Grep", {"pattern": "x", "path": OWN_OUT + "/VOICE_reconciliation.md"}),
+    ("Write", {"file_path": OWN_OUT + "/VOICE_d4d_core.yaml", "content": "x"}),
+    ("Edit", {"file_path": OWN_FULL_OUT + "/VOICE_d4d.yaml", "old_string": "a", "new_string": "b"}),
+    # Not one of the names: another file in the label directory, and an own name in the other directory.
+    ("Read", {"file_path": OWN_OUT + "/notes.md"}),
+    ("Read", {"file_path": OWN_FULL_OUT + "/VOICE_PEDIATRIC_d4d_core.yaml"}),
+    ("Read", {"file_path": OWN_OUT + "/VOICE_PEDIATRIC_d4d.yaml"}),
+])
+def test_a_pediatric_session_cannot_reach_the_same_labels_voice_record(tmp_path, call, written):
+    _label_tree(tmp_path, ("VOICE",) if written else ())
+    done = _pediatric_tree_gate(tmp_path, call)
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (call, done.stdout + done.stderr)
+    assert "data/ path outside the allowlist" in done.stdout, (call, done.stdout)
+
+
+@pytest.mark.parametrize("command", [
+    "cat " + OWN_FULL_OUT + "/VOICE_d4d.yaml",
+    "head -40 " + OWN_OUT + "/VOICE_d4d_core.yaml",
+    "grep -c chunk " + OWN_OUT + "/VOICE_coverage_receipt.yaml",
+    "cat " + OWN_OUT + "/*.yaml",
+    "grep -r consent " + OWN_OUT,
+    "find " + OWN_FULL_OUT,
+    "ls -R " + OWN_OUT,
+])
+def test_a_pediatric_bash_command_cannot_reach_the_same_labels_voice_record(tmp_path, command):
+    _label_tree(tmp_path)
+    done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": command}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (command, done.stdout + done.stderr)
+    assert "data/ path outside the allowlist" in done.stdout
+
+
+@pytest.mark.parametrize("path", [OWN_FULL_OUT + "/VOICE_PEDIATRIC_d4d.yaml", OWN_OUT + "/VOICE_PEDIATRIC_d4d_core.yaml",
+                                  OWN_OUT + "/VOICE_PEDIATRIC_coverage_receipt.yaml"])
+def test_a_voice_session_cannot_reach_the_pediatric_record(tmp_path, path):
+    """VOICE is a prefix of VOICE_PEDIATRIC: the names are compared exactly, not by prefix."""
+    _label_tree(tmp_path)
+    done = _voice_gate(tmp_path, ("Read", {"file_path": path}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+    assert "transcript rejected call: Read file_path=" + path + ": data/ path outside the allowlist" in done.stdout
+
+
+@pytest.mark.parametrize("project", ["VOICE", "VOICE_PEDIATRIC"])
+def test_each_project_passes_its_own_outputs_under_the_shared_label(tmp_path, project):
+    _label_tree(tmp_path)
+    calls = []
+    for name in _own_outputs(project):
+        calls += [("Read", {"file_path": name}), ("Read", {"file_path": str(tmp_path / name)}),
+                  ("Write", {"file_path": name, "content": "x"}),
+                  ("Edit", {"file_path": "./" + name, "old_string": "a", "new_string": "b"}),
+                  ("Grep", {"pattern": "x", "path": name}), ("Bash", {"command": "wc -l " + name})]
+    other = "VOICE_PEDIATRIC" if project == "VOICE" else "VOICE"
+    # A plain ls of either label directory lists names only, and one of a file there its name and
+    # metadata, which that listing shows already; a directory given to mkdir is not descended.
+    calls += [("Bash", {"command": "mkdir -p " + OWN_OUT + " " + OWN_FULL_OUT + " && ls -la " + OWN_OUT + "/ " + OWN_FULL_OUT}),
+              ("Bash", {"command": "ls -la " + OWN_OUT + "/" + other + "_d4d_core.yaml"})]
+    done = (_voice_gate if project == "VOICE" else _pediatric_tree_gate)(tmp_path, *calls)
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    expected = sorted(project + suffix for suffixes in OUTPUT_NAMES.values() for suffix in suffixes)
+    assert "transcript own files of project %s: outputs %s; scratch in .temp/ 18 names" % (project, expected) in done.stdout
+
+
+def test_without_a_project_no_output_file_passes(tmp_path):
+    _label_tree(tmp_path)
+    for project in ("", "..", "VOICE_PEDIATRIC/x", "VOICE_PEDIATRIC.md"):
+        done = _gate_on(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}),
+                        ("Read", {"file_path": OWN_OUT + "/VOICE_PEDIATRIC_d4d_core.yaml"}), bundle=VOICE_PEDIATRIC_BUNDLE,
+                        chunks=VOICE_PEDIATRIC_CHUNKS, project=project)
+        assert "TRANSCRIPT: NOT OK" in done.stdout, (project, done.stdout + done.stderr)
+        assert "transcript own files of project (none named: no output or scratch file passes): outputs []; scratch in .temp/ 0 names" in done.stdout
+
+
+def test_a_link_at_an_own_output_name_is_judged_where_it_leads(tmp_path):
+    _label_tree(tmp_path, ("VOICE",))
+    (tmp_path / OWN_OUT / "VOICE_PEDIATRIC_d4d_core.yaml").symlink_to(tmp_path / OWN_OUT / "VOICE_d4d_core.yaml")
+    done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": OWN_OUT + "/VOICE_PEDIATRIC_d4d_core.yaml"}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+
+
+# #6742: scratch in .temp/ is this project's by exact name (playbook_view and schema_digest_Dataset, with
+# no suffix, _<P> or _<P>_rep<R>, R the label's replicate, each .md, .err or .txt), and the directory
+# holding it is .temp/ by identity.
+SCRATCH_FILES = ("playbook_view_VOICE.md", "playbook_view_VOICE.err", "playbook_view_VOICE_rep1.md",
+                 "schema_digest_Dataset_VOICE.txt", "playbook_view_VOICE_PEDIATRIC.md",
+                 "playbook_view_VOICE_PEDIATRIC.err", "playbook_view_VOICE_PEDIATRIC_rep1.md",
+                 "playbook_view_VOICE_PEDIATRIC_rep2.md", "schema_digest_Dataset_VOICE_PEDIATRIC.txt",
+                 "schema_digest_Dataset_VOICE_PEDIATRIC_rep1.err", "playbook_view.md", "playbook_view.txt",
+                 "playbook_view_VOICE_PEDIATRIC.json")
+
+
+def _scratch_tree(root):
+    _tree(root)
+    for name in SCRATCH_FILES:
+        (root / ".temp" / name).write_text("synthetic\n")
+
+
+@pytest.mark.parametrize("call", [
+    ("Read", {"file_path": ".temp/playbook_view_VOICE.md"}),
+    ("Read", {"file_path": ".temp/playbook_view_VOICE_rep1.md"}),
+    ("Read", {"file_path": ".temp/schema_digest_Dataset_VOICE.txt"}),
+    ("Write", {"file_path": ".temp/playbook_view_VOICE.err", "content": "x"}),
+    # Another replicate's name, and a name with an extension the scratch never had.
+    ("Read", {"file_path": ".temp/playbook_view_VOICE_PEDIATRIC_rep2.md"}),
+    ("Read", {"file_path": ".temp/playbook_view_VOICE_PEDIATRIC.json"}),
+    ("Bash", {"command": "cat .temp/playbook_view_VOICE.md"}),
+    ("Bash", {"command": "diff .temp/playbook_view_VOICE.md .temp/playbook_view_VOICE_PEDIATRIC.md"}),
+])
+def test_a_pediatric_session_cannot_reach_the_voice_scratch(tmp_path, call):
+    _scratch_tree(tmp_path)
+    done = _pediatric_tree_gate(tmp_path, call)
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (call, done.stdout + done.stderr)
+    assert ".temp/ path outside the allowlist" in done.stdout
+
+
+def test_a_voice_session_cannot_reach_the_pediatric_scratch(tmp_path):
+    _scratch_tree(tmp_path)
+    for name in ("playbook_view_VOICE_PEDIATRIC.md", "playbook_view_VOICE_PEDIATRIC_rep1.md",
+                 "schema_digest_Dataset_VOICE_PEDIATRIC.txt"):
+        done = _voice_gate(tmp_path, ("Read", {"file_path": ".temp/" + name}))
+        assert "TRANSCRIPT: NOT OK" in done.stdout, (name, done.stdout + done.stderr)
+
+
+def test_this_projects_scratch_passes_by_exact_name(tmp_path):
+    _scratch_tree(tmp_path)
+    calls = []
+    for name in ("playbook_view_VOICE_PEDIATRIC.md", "playbook_view_VOICE_PEDIATRIC.err",
+                 "playbook_view_VOICE_PEDIATRIC_rep1.md", "schema_digest_Dataset_VOICE_PEDIATRIC.txt",
+                 "schema_digest_Dataset_VOICE_PEDIATRIC_rep1.err", "playbook_view.md", "playbook_view.txt"):
+        calls += [("Write", {"file_path": ".temp/" + name, "content": "x"}), ("Read", {"file_path": ".temp/" + name}),
+                  ("Read", {"file_path": str(tmp_path / ".temp" / name)}), ("Bash", {"command": "wc -l .temp/" + name})]
+    # A plain ls of another project's scratch file shows its name and metadata, as ls .temp does.
+    calls.append(("Bash", {"command": "ls -la .temp/schema_digest_Dataset_VOICE.txt"}))
+    done = _pediatric_tree_gate(tmp_path, *calls)
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+
+
+def test_a_link_at_an_own_scratch_name_is_judged_where_it_leads(tmp_path):
+    _scratch_tree(tmp_path)
+    link = tmp_path / ".temp/schema_digest_Dataset_VOICE_PEDIATRIC_rep1.txt"
+    link.symlink_to(tmp_path / ".temp/schema_digest_Dataset_VOICE.txt")
+    done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": ".temp/schema_digest_Dataset_VOICE_PEDIATRIC_rep1.txt"}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+
+
+def test_own_scratch_and_outputs_through_a_case_alias_pass_and_another_projects_fail(tmp_path):
+    _scratch_tree(tmp_path)
+    _label_tree(tmp_path)
+    alias = tmp_path / ".TEMP"
+    # Detected, not assumed: the alias reaches .temp only on a case-insensitive file system.
+    if not (alias.exists() and os.path.samefile(alias, tmp_path / ".temp")):
+        pytest.skip("case-sensitive file system: .TEMP is not .temp here, so there is no case alias to judge")
+    done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": ".TEMP/playbook_view_VOICE_PEDIATRIC.md"}),
+                                ("Bash", {"command": "cat .TEMP/playbook_view_VOICE_PEDIATRIC.md"}),
+                                ("Read", {"file_path": "DATA/d4d_concatenated/claudecode_release_core/" + LABEL
+                                          + "/VOICE_PEDIATRIC_d4d_core.yaml"}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    for value in (".TEMP/playbook_view_VOICE.md",
+                  "DATA/d4d_concatenated/claudecode_release_core/" + LABEL + "/VOICE_d4d_core.yaml"):
+        done = _pediatric_tree_gate(tmp_path, ("Read", {"file_path": value}))
+        assert "TRANSCRIPT: NOT OK" in done.stdout, (value, done.stdout)
+
+
+# #6741: a plain ls of a wildcard in the last name below a label output directory lists names (and
+# metadata) only, as long as that directory holds no subdirectory whose contents ls would list.
+def test_a_plain_ls_of_a_wildcard_in_the_label_directory_passes(tmp_path):
+    _label_tree(tmp_path)
+    done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": "ls -la " + OWN_OUT + "/VOICE_PEDIATRIC_*"}),
+                                ("Bash", {"command": "ls " + OWN_FULL_OUT + "/*.yaml " + OWN_OUT + "/*"}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    assert "ls of files in this run's label output directory by a wildcard in the last name" in done.stdout
+
+
+@pytest.mark.parametrize("command", [
+    "ls " + OWN_OUT + "/*",                         # the label directory now holds a subdirectory
+    "ls -R " + OWN_OUT + "/VOICE_*",
+    "cat " + OWN_OUT + "/VOICE_*",
+    "ls data/d4d_concatenated/*/" + LABEL,
+    "ls data/d4d_concatenated/claudecode_release_core/*/VOICE_d4d_core.yaml",
+])
+def test_other_wildcard_listings_of_the_label_directory_fail(tmp_path, command):
+    _label_tree(tmp_path)
+    (tmp_path / OWN_OUT / "nested").mkdir()
+    (tmp_path / OWN_OUT / "nested/VOICE_d4d_core.yaml").write_text("synthetic\n")
+    done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": command}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (command, done.stdout + done.stderr)
