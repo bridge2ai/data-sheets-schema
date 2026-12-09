@@ -100,6 +100,13 @@
 #       directory with no path operand (rg x, ls -R, git grep), a directory named inside quoted
 #       program text, and what changed on disk between the session and the gate (identity is read
 #       when the gate runs);
+#     - no false rejects of compliant calls (#6746-#6748): the search text of grep, egrep, fgrep, rg,
+#       ag and git grep is not a path (neither for identity nor for the study-corpus match); an rg
+#       directory operand passes when its -g/--glob values are wildcard-free anchored paths that are
+#       allowlisted or clear of data/ and .temp/, from the operand and from the working directory; and
+#       this project's scratch directly in .temp/ also passes by a name carrying the project's name as
+#       a delimited token (not part of a longer registered name, no other project's name, no other
+#       replicate) or because this session created the file earlier (Write, redirection or tee);
 #     - the transcript gate is read before anything is written from the transcript: when it does
 #       not read ok, the observer and provenance annotate-observed are not run, the gate file
 #       says so, and the provenance record is left as the session wrote it (#6688);
@@ -923,8 +930,97 @@ OWN_SCRATCH = frozenset(stem + suffix + extension for stem in SCRATCH_STEMS for 
                         for extension in SCRATCH_EXTENSIONS)
 
 
+# #6748: this project's scratch by plausible names too. A file directly in .temp/ passes when its name
+# carries this project's name as a delimited token (bounded by _ . - or an end of the name, any extension)
+# that is not part of a longer registered project name (VOICE in VOICE_PEDIATRIC), and carries no other
+# registered project's name and no other replicate's _rep<N>; and a file directly in .temp/ that this
+# session created earlier in its transcript (a Write, or a Bash > >> >| &> or tee target) passes when its
+# name carries no other registered project's name. The registry is the projects: keys of the selected
+# source manifest (not the <P>_source_dir sibling keys, which name no project); when it cannot be read,
+# or does not declare this project, neither rule applies and only the names above pass. Neither rule admits
+# a directory.
+def registered_projects():
+    try:
+        import yaml
+        with open(os.path.join(root, manifest), errors="replace") as handle:
+            data = yaml.safe_load(handle)
+    except Exception:
+        return None
+    declared = data.get("projects") if isinstance(data, dict) else None
+    if not isinstance(declared, dict):
+        return None
+    names = frozenset(str(k) for k in declared
+                      if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", str(k)) and not str(k).endswith("_source_dir"))
+    return names if project in names else None
+
+
+REGISTRY = registered_projects() if project else None
+CREATED = []     # places directly in .temp/ this session created, in transcript order (#6748)
+
+
+def occurrences(name, text):
+    """Where name lies in text as a delimited token: bounded by _ . - or an end of text."""
+    found, i = [], text.find(name)
+    while i >= 0:
+        end = i + len(name)
+        if (i == 0 or text[i - 1] in "_.-") and (end == len(text) or text[end] in "_.-"):
+            found.append(i)
+        i = text.find(name, i + 1)
+    return found
+
+
+def within_longer(name, at, text, fold=False):
+    """The occurrence of name at index at is part of an occurrence of a longer registered name (compared
+    case-folded where fold asks for it, and then name and text are folded already)."""
+    for other in REGISTRY:
+        other = other.casefold() if fold else other
+        j = other.find(name) if other != name else -1
+        while j >= 0:
+            if at - j >= 0 and text[at - j:at - j + len(other)] == other:
+                return True
+            j = other.find(name, j + 1)
+    return False
+
+
+def carries(name, text, fold=False):
+    if fold:
+        name, text = name.casefold(), text.casefold()
+    return any(not within_longer(name, at, text, fold) for at in occurrences(name, text))
+
+
+def other_project_named(text):
+    """Another registered project's name, case-folded: on a case-insensitive file system
+    .temp/playbook_view_voice.md reaches VOICE's playbook_view_VOICE.md."""
+    return any(carries(other, text, fold=True) for other in REGISTRY if other != project)
+
+
+def other_replicate(text):
+    return REPLICATE is not None and any(
+        int(m.group(1)) != int(REPLICATE.group(1))
+        for m in re.finditer(r"(?:^|(?<=[_.-]))rep([0-9]+)(?=$|[_.-])", text, re.IGNORECASE))
+
+
+def directly_in_temp(p):
+    return not p.bad and not TEMP.bad and same(Place(os.path.dirname(p.real), "/"), TEMP)
+
+
+def named_for_project(p):
+    if REGISTRY is None or not directly_in_temp(p) or os.path.isdir(p.real):
+        return False
+    name = os.path.basename(p.real)
+    return carries(project, name) and not other_project_named(name) and not other_replicate(name)
+
+
+def note_created(p):
+    """A file this session creates directly in .temp/ (a Write, or a Bash redirect or tee target); never a
+    directory (.temp/launch holds every label's launch records and transcripts)."""
+    if (REGISTRY is not None and directly_in_temp(p) and not os.path.isdir(p.real)
+            and not other_project_named(os.path.basename(p.real))):
+        CREATED.append(p)
+
+
 def scratch(p):
-    return named_in(p, TEMP, OWN_SCRATCH)
+    return named_in(p, TEMP, OWN_SCRATCH) or named_for_project(p) or any(same(p, c) for c in CREATED)
 
 
 def allowed(p):
@@ -1044,7 +1140,10 @@ def program(p):
 # like a file-tool path (a word that is a shell glob or a brace expansion by its literal directories).
 # Inside quoted program text (python -c, an awk or sed script, a here-document) and in a variable
 # assignment, a slash-bearing string is judged when it names an existing file; a directory there is a
-# prefix the program builds paths from. Not judged: the pattern operand of grep or rg. Named
+# prefix the program builds paths from. Not judged: the search text of the grep family (grep, egrep,
+# fgrep, rg, ag and git grep: the first operand when no -e/-f gives the patterns, and every -e/--regexp
+# value), which the study-corpus check leaves out too (#6746); an rg directory operand searched only
+# through wildcard-free anchored -g globs that name allowlisted or clear paths (#6747, rg_confined). Named
 # exceptions, reported: a plain ls of this run's label output directories (names only), of a file
 # directly in one of them or in .temp/ (its name and metadata) or of a wildcard in the last name below a
 # label output directory that holds no subdirectory, and either label output directory given to a
@@ -1061,12 +1160,20 @@ def program(p):
 REDIRECTS = {"<", ">", ">>", "<<", "<<<", ">&", "<&", ">|", "&>", "&>>", "<>"}
 KEYWORDS = {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "for", "case", "esac",
             "{", "}", "!", "time", "exec", "command", "xargs", "nohup", "env", "sudo", "nice"}
-PATTERN_FIRST = {"grep", "egrep", "fgrep", "rg"}
-# Options of grep and rg whose argument is the next word: a pattern (-e), a file (-f) or a value.
+# The grep family (and git grep: git with grep as its first operand): the first operand is the search
+# text unless -e/--regexp or -f/--file give the patterns, and every -e/--regexp value is search text.
+# Search text is not a path: neither the identity rule nor the study-corpus check judges it (#6746).
+PATTERN_FIRST = {"grep", "egrep", "fgrep", "rg", "ag"}
+# Options of the family whose argument is the next word: a pattern (-e), a file (-f) or a value.
 OPTION_ARGUMENT = {"-e": "pattern", "--regexp": "pattern", "-f": "file", "--file": "file", "-A": "value", "-B": "value",
                    "-C": "value", "-m": "value", "-g": "value", "--glob": "value", "-t": "value", "-T": "value",
                    "--type": "value", "--max-count": "value", "--context": "value", "-d": "value", "-D": "value",
-                   "--include": "value", "--exclude": "value"}
+                   "--include": "value", "--exclude": "value", "--iglob": "value"}
+# Options that take no argument in one member of the family though they take one in another: grep -T
+# (--initial-tab); ag has no -e or -f option (its -f follows links), and its -t and -D are flags.
+FLAG_FOR = {"grep": {"-T"}, "egrep": {"-T"}, "fgrep": {"-T"}, "ag": {"-e", "--regexp", "-f", "--file", "-t", "-D"}}
+# Redirections that create (or append to) the file they name (#6748).
+CREATING = {">", ">>", ">|", "&>", "&>>", ">&"}
 SCRIPT_FIRST = {"sed", "awk", "gawk", "perl"}
 # Commands that take a directory without reading below it; any other command given a directory at or
 # above data/ (the worktree root, .) may descend into data/ and fails. ls counts only when not recursive.
@@ -1076,21 +1183,32 @@ bases = [root]
 RUN_PROGRAMS = set()     # identities of the executable files this session runs at program position
 
 
+class Word(tuple):
+    """A (word, quoted) pair that also carries span, where the word lies in the command's text."""
+
+    def __new__(cls, pair, span):
+        self = tuple.__new__(cls, pair)
+        self.span = span
+        return self
+
+
 def tokens(command):
-    """The command as the shell splits it: (word, quoted) for a word, (operator, None), and each
-    here-document body as (body, "heredoc"). An unterminated quote runs to the end."""
-    out, cur, state, pending, i, n = [], [], {"quoted": False, "have": False}, [], 0, len(command)
+    """The command as the shell splits it: (word, quoted) for a word (a Word, with its span), (operator,
+    None), and each here-document body as (body, "heredoc"). An unterminated quote runs to the end."""
+    out, cur, state, pending, i, n = [], [], {"quoted": False, "have": False, "start": 0}, [], 0, len(command)
 
     def flush():
         if state["have"]:
             word = "".join(cur)
             if out and out[-1] == ("<<", None):
                 pending.append((word[1:], True) if word.startswith("-") else (word, False))
-            out.append((word, state["quoted"]))
+            out.append(Word((word, state["quoted"]), (state["start"], i)))
         del cur[:]
         state["quoted"] = state["have"] = False
 
     while i < n:
+        if not state["have"]:
+            state["start"] = i
         c = command[i]
         if c == "\\" and i + 1 < n:
             if command[i + 1] != "\n":
@@ -1247,13 +1365,14 @@ def program_text(text, found, by, prog):
 def split_simple(command):
     """The simple commands of a command line, each a list of (word, quoted), and its here-documents."""
     simple, current, heredocs = [], [], []
-    for text, kind in tokens(command):
+    for token in tokens(command):
+        text, kind = token
         if kind == "heredoc":
             heredocs.append(text)
         elif kind is None and text not in REDIRECTS:
             simple.append(current); current = []
         else:
-            current.append((text, kind))
+            current.append(token)     # a word keeps its span (Word)
     simple.append(current)
     return simple, heredocs
 
@@ -1268,8 +1387,122 @@ def program_word(words):
     return "", None
 
 
+def search_roles(words, index, name):
+    """The roles of the words after a grep-family program (#6746, #6747), and the values given inside an
+    option word (-fFILE, -e., --file=FILE, -gGLOB). Roles: "pattern" (search text: the first operand when
+    no -e/--regexp/-f/--file gives the patterns, and every -e/--regexp value), "file" (an -f/--file value,
+    a path), "value" (another option's value, or a file descriptor number before a redirection), "glob"
+    and "iglob" (an rg -g/--glob or --iglob value), "operand" (a path operand) and "subcommand" (the grep
+    of git grep). An option word that gives no value, a redirection target and the words of any other
+    program have none. A cluster of short options is read as getopt reads it: the first option in it that
+    takes a value takes the rest of the word, or the next word when it is last; --reg, --rege and --regex
+    are --regexp (a long option may be abbreviated). The patterns given by -e or -f make every operand,
+    wherever it stands, a path. After --, every word is an operand."""
+    roles, attached = {}, {}
+    if index is None:
+        return roles, attached
+    start, family = index, name
+    if name == "git":
+        family = None
+        for j in range(index + 1, len(words)):
+            text, kind = words[j]
+            if kind is None or (not text.startswith("-") and text != "grep"):
+                return roles, attached
+            if text == "grep":
+                roles[j], start, family = "subcommand", j, "git grep"
+                break
+        if family is None:
+            return roles, attached
+    elif name not in PATTERN_FIRST:
+        return roles, attached
+    flags = FLAG_FOR.get(family, set())
+    takes = {option: role for option, role in OPTION_ARGUMENT.items() if option not in flags}
+    if family == "rg":
+        takes.update({"-g": "glob", "--glob": "glob", "--iglob": "iglob"})
+    explicit, expect, ended, operands = False, None, False, []
+    for k in range(start + 1, len(words)):
+        text, kind = words[k]
+        if kind is None:
+            expect = "redirect"
+            continue
+        if expect == "redirect":
+            expect = None       # the redirection's target: judged like any other word
+            continue
+        if expect:
+            roles[k], expect = expect, None
+            continue
+        if re.fullmatch(r"[0-9]+", text) and k + 1 < len(words) and words[k + 1][1] is None:
+            roles[k] = "value"  # 2>/dev/null: the descriptor, not an operand
+            continue
+        if not ended and text == "--":
+            ended = True
+            continue
+        if ended or not text.startswith("-") or text == "-":
+            operands.append(k)
+            continue
+        if text.startswith("--"):
+            option, equals, value = text.partition("=")
+            if family != "ag" and len(option) >= 5 and "--regexp".startswith(option):
+                option = "--regexp"
+            role = takes.get(option)
+            if role is not None:
+                explicit = explicit or role in ("pattern", "file")
+                if equals:
+                    roles[k], attached[k] = role, value
+                else:
+                    expect = role
+            continue
+        for j in range(1, len(text)):
+            role = takes.get("-" + text[j])
+            if role is None:
+                continue
+            explicit = explicit or role in ("pattern", "file")
+            if text[j + 1:]:
+                roles[k], attached[k] = role, text[j + 1:]
+            else:
+                expect = role
+            break
+    for n, k in enumerate(operands):
+        roles[k] = "pattern" if n == 0 and not explicit else "operand"
+    return roles, attached
+
+
+def rg_confined(value, globs, iglob):
+    """#6747: a directory operand of rg whose -g/--glob values are all wildcard-free (no * ? [ ] { } ! \\)
+    and anchored (a slash other than a trailing one; one leading slash stripped), each naming, taken from
+    the operand and from every working directory of the session (ripgrep matches a glob against the path
+    from the working directory), a path that is allowlisted or clear of data/ and .temp/. A file operand
+    is searched whatever the globs say, and an --iglob (case-insensitive) confines nothing, so those are
+    judged as before."""
+    if iglob or not globs:
+        return False
+    reached = [p for p in (Place(value, base) for base in bases) if p.exists]
+    if not reached or not all(inside(p) and os.path.isdir(p.real) for p in reached):
+        return False
+    for glob in globs:
+        parts = pieces(glob)
+        if not parts:
+            return False
+        for piece in parts:
+            if "/" not in piece.rstrip("/") or any(c in WILD for c in piece):
+                return False
+            for anchor in [p.real for p in reached] + bases:
+                if not clear(Place(piece[1:] if piece.startswith("/") else piece, anchor)):
+                    return False
+    return True
+
+
+def note_created_word(value):
+    """A Bash redirection or tee target this session writes: noted where it lies directly in .temp/."""
+    if value and "$" not in value and not any(c in value for c in "*?[{`"):
+        for base in bases:
+            note_created(Place(value, base))
+
+
 def bash_findings(command):
-    found, by = [], []
+    """The findings of a Bash command, the named rules that allowed words, and the spans of its search
+    text (the grep family's patterns), which the study-corpus check leaves out (#6746)."""
+    found, by, patterns = [], [], []
     simple, heredocs = split_simple(command)
     for text in heredocs:
         program_text(text, found, by, "here-document")
@@ -1277,11 +1510,28 @@ def bash_findings(command):
         prog, index = program_word(words)
         name = os.path.basename(prog)
         recursive = any(re.match(r"^-[A-Za-z]*R", t) or t == "--recursive" for t, kind in words if kind is not None)
-        explicit = any(t in ("-e", "--regexp", "-f", "--file") or t.startswith("--regexp=") for t, kind in words if kind is not None)
         listing = name == "ls" and not recursive
+        roles, attached = search_roles(words, index, name)
+        family = name in PATTERN_FIRST or bool(roles)
+        globs = [attached.get(k, words[k][0]) for k, role in roles.items() if role == "glob"]
+        iglob = "iglob" in roles.values()
         operands = 0
         for k, (text, kind) in enumerate(words):
             if kind is None:
+                continue
+            # #6748: what this session writes directly in .temp/ is its own scratch from here on.
+            if k and words[k - 1][1] is None and words[k - 1][0] in CREATING and not re.fullmatch(r"[0-9]+|-", text):
+                note_created_word(text)
+            elif name == "tee" and index is not None and k > index and not text.startswith("-") \
+                    and words[k - 1][1] is not None:
+                note_created_word(text)
+            role = roles.get(k)
+            if role in ("pattern", "subcommand", "value", "glob", "iglob"):
+                if role == "pattern":
+                    patterns.append(words[k].span)
+                continue
+            if role == "file" and k in attached:
+                judge_word(attached[k], False, False, found, by, prog)     # -fFILE, --file=FILE
                 continue
             if index is None or k < index:
                 if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", text) and not (k and words[k - 1][1] is None):
@@ -1289,15 +1539,12 @@ def bash_findings(command):
                     # prefix the command builds paths from by expansion, which is not followed (#6711).
                     program_text(text, found, by, prog or "assignment")
                     continue
-            elif k > index and name in PATTERN_FIRST and words[k - 1][1] is not None and words[k - 1][0] in OPTION_ARGUMENT:
-                role = OPTION_ARGUMENT[words[k - 1][0]]
-                if role == "pattern":
-                    program_text(text, found, by, prog)
-                if role != "file":
-                    continue
-            elif k > index and not text.startswith("-") and not (words[k - 1][1] is None):
+            elif role == "operand" and name == "rg" and rg_confined(text, globs, iglob):
+                by.append(("search root confined by wildcard-free rg globs naming allowlisted or clear paths", text))
+                continue
+            elif not family and k > index and not text.startswith("-") and not (words[k - 1][1] is None):
                 operands += 1
-                if operands == 1 and ((name in PATTERN_FIRST and not explicit) or name in SCRIPT_FIRST):
+                if operands == 1 and name in SCRIPT_FIRST:
                     program_text(text, found, by, prog)
                     continue
             if kind and (any(ch.isspace() for ch in text) or any(ch in text for ch in "()'\";=")):
@@ -1321,7 +1568,7 @@ def bash_findings(command):
                         if place.exists and inside(place) and place.real not in bases:
                             bases.append(place.real)
                     break
-    return found, by
+    return found, by, patterns
 
 
 events = []
@@ -1367,11 +1614,14 @@ for e in events:
                 else:
                     other_bundle_reads.append(path)
         # Each finding: (field, value, reason, places reached); a call fails on any finding.
-        findings, reach, search = [], [], False
+        findings, reach, search, patterns = [], [], False, []
+        # #6748: a file this session's Write creates directly in .temp/ is its own scratch from here on.
+        if name == "Write" and isinstance(targs.get("file_path"), str):
+            note_created(Place(targs["file_path"], root))
         if name == "Bash":
             if targs.get("command") is not None:
                 checked += 1
-                found, rule = bash_findings(str(targs["command"]))
+                found, rule, patterns = bash_findings(str(targs["command"]))
                 findings += found
                 by_rule += [(name, kind, value) for kind, value in rule]
                 reach += [f[3] for f in found]
@@ -1457,7 +1707,11 @@ for e in events:
                     continue
                 named += [s for s in STUDY_CORPUS if s in value and s not in named]
             if targs.get("command") is not None:
-                named += [s for s in STUDY_CORPUS if s in str(targs["command"]) and s not in named]
+                # The grep family's search text names nothing it reads (#6746): left out of the match.
+                command = str(targs["command"])
+                for start, end in sorted(patterns, reverse=True):
+                    command = command[:start] + " " * (end - start) + command[end:]
+                named += [s for s in STUDY_CORPUS if s in command and s not in named]
             if named:
                 study_calls.append("%s: %s" % (name, ", ".join(named)))
         for key, value, reason, place in findings:
@@ -1482,6 +1736,11 @@ print("transcript path checks: %d tool calls checked by file identity (worktree 
 print("transcript own files of project %s: outputs %s; scratch in .temp/ %d names" % (
     project or "(none named: no output or scratch file passes)",
     sorted(n for _, names in OWN_OUTPUTS for n in names), len(OWN_SCRATCH)))
+print("transcript scratch of project %s by its name or by this session's own writes (#6748): %s" % (
+    project or "(none named)",
+    "off (no registry: the selected manifest could not be read or does not declare this project)" if REGISTRY is None
+    else "registry %s; files this session created directly in .temp/: %s" % (
+        sorted(REGISTRY), sorted(set(os.path.basename(c.real) for c in CREATED)))))
 if study_selected:
     print("transcript tool calls naming the study corpus: not checked (the study manifest is selected)")
 else:

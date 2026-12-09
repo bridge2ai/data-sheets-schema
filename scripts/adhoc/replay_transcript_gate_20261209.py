@@ -5,8 +5,8 @@ Purpose: run the transcript gate of scripts/adhoc/run_release_series_manifest_20
 same Python text the driver feeds to its interpreter after a session (taken from the driver's
 heredoc, as the tests take it), over stream-json transcripts of earlier sessions, each judged
 against its own worktree, and write one table row per transcript: project, replicate, label,
-calls checked, verdict, failing criteria, paths allowed by a named rule, and every rejected call
-(tool, path field, reason). Per transcript it also counts, from the transcript itself, the tool
+calls checked, verdict, failing criteria, paths allowed by a named rule, and every rejected path
+finding (tool, path field, reason; one call can contribute several). Per transcript it also counts, from the transcript itself, the tool
 calls that mention .temp/launch and .temp/launch/transcripts, and says for each Read of a
 tool-results file whether an earlier tool result in the same session named that path (a boolean).
 Nothing is launched and no transcript content is printed: the gate prints tool names, path-like
@@ -133,7 +133,7 @@ def main():
                 "  selected bundle Reads (by identity): " + pick("transcript Read of the selected bundle, by file identity (%s):" % bundle),
                 "  tool calls mentioning .temp/launch: %d (.temp/launch/transcripts: %d)" % (launch, launch_transcripts),
                 "  Reads of a tool-results file named by an earlier tool result: %s" % (runtime or "none"),
-                "  rejected calls: %d" % len(rejected)] + ["    - " + r for r in rejected]
+                "  rejected path findings (one call can contribute several): %d" % len(rejected)] + ["    - " + r for r in rejected]
                 + (["  gate stderr: " + done.stderr.strip()[-400:]] if done.stderr.strip() else [])))
     summary = ("transcripts replayed: %d; TRANSCRIPT: ok %d; NOT OK %d; sessions with a tool call mentioning"
                " .temp/launch/transcripts: %d" % (total, passed, total - passed, touched))

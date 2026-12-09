@@ -807,6 +807,9 @@ OWN_FULL_OUT = "data/d4d_concatenated/claudecode_release/" + LABEL
 
 
 PRIOR_LABEL = "2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1"
+# The selected manifest declares the projects: the gate reads its registry there (#6748).
+REGISTRY_MANIFEST = "# synthetic " + MANIFEST + "\nprojects:\n" + "".join(
+    "  %s: []\n" % p for p in ("AI_READI", "CHORUS", "CM4AI", "SAMPLE", "VOICE", "VOICE_PEDIATRIC"))
 
 
 def _tree(root):
@@ -826,14 +829,14 @@ def _tree(root):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists():
-            path.write_text("synthetic " + name + "\n")
+            path.write_text(REGISTRY_MANIFEST if name == MANIFEST else "synthetic " + name + "\n")
     for name in (OWN_OUT, OWN_FULL_OUT, ".temp"):
         (root / name).mkdir(parents=True, exist_ok=True)
 
 
 def _gate_on(tmp_path, *calls, manifest=MANIFEST, bundle=SAMPLE_BUNDLE,
              chunks="data/release_2026-12/SAMPLE_preprocessed_chunks.yaml", tree=True, init=None, root=None, launch=(),
-             project="SAMPLE"):
+             project="SAMPLE", label=LABEL, model=MODEL, series=SERIES):
     """The driver's transcript gate on a session of project (argument 10, #6741) that made the given
     calls, in a worktree at root (tmp_path unless given) whose files are on disk (_tree) unless tree is
     False: the gate decides by file identity, and a path that does not exist is judged by its nearest
@@ -843,12 +846,12 @@ def _gate_on(tmp_path, *calls, manifest=MANIFEST, bundle=SAMPLE_BUNDLE,
         _tree(root)
     stream = tmp_path / "session.stream.jsonl"
     events = [dict({"type": "system", "subtype": "init"}, **(init or {})),
-              {"type": "assistant", "message": {"model": MODEL, "content": [
+              {"type": "assistant", "message": {"model": model, "content": [
                   {"type": "tool_use", "name": name, "input": arguments} for name, arguments in calls]}},
               {"type": "result", "subtype": "success", "is_error": False, "num_turns": 2, "duration_ms": 60000}]
     stream.write_text("".join(json.dumps(event) + "\n" for event in events))
-    return subprocess.run([sys.executable, "-", str(stream), MODEL, SERIES, manifest, bundle, str(root), chunks,
-                           "claudecode_release", LABEL, project, *launch],
+    return subprocess.run([sys.executable, "-", str(stream), model, series, manifest, bundle, str(root), chunks,
+                           "claudecode_release", label, project, *launch],
                           input=_transcript_gate(), capture_output=True, text=True, timeout=60)
 
 
@@ -2723,9 +2726,9 @@ def _scratch_tree(root):
     ("Read", {"file_path": ".temp/playbook_view_VOICE_rep1.md"}),
     ("Read", {"file_path": ".temp/schema_digest_Dataset_VOICE.txt"}),
     ("Write", {"file_path": ".temp/playbook_view_VOICE.err", "content": "x"}),
-    # Another replicate's name, and a name with an extension the scratch never had.
+    # Another replicate's name. (#6748 moved playbook_view_VOICE_PEDIATRIC.json, a name with an extension
+    # the scratch never had, to the passing names: this project's name as a token, any extension.)
     ("Read", {"file_path": ".temp/playbook_view_VOICE_PEDIATRIC_rep2.md"}),
-    ("Read", {"file_path": ".temp/playbook_view_VOICE_PEDIATRIC.json"}),
     ("Bash", {"command": "cat .temp/playbook_view_VOICE.md"}),
     ("Bash", {"command": "diff .temp/playbook_view_VOICE.md .temp/playbook_view_VOICE_PEDIATRIC.md"}),
 ])
@@ -2807,3 +2810,356 @@ def test_other_wildcard_listings_of_the_label_directory_fail(tmp_path, command):
     (tmp_path / OWN_OUT / "nested/VOICE_d4d_core.yaml").write_text("synthetic\n")
     done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": command}))
     assert "TRANSCRIPT: NOT OK" in done.stdout, (command, done.stdout + done.stderr)
+
+
+# ---- review 8 of PR 6666 (#6746-#6748): no false rejects of a compliant session --------------------
+PLAYBOOK = ".claude/commands/d4d-full-core.md"
+SCHEMA = "src/data_sheets_schema/schema/data_sheets_schema_all.yaml"
+
+
+def _with_playbook(root):
+    _tree(root)
+    (root / PLAYBOOK).parent.mkdir(parents=True, exist_ok=True)
+    (root / PLAYBOOK).write_text("synthetic playbook naming data/preprocessed/chunks/{PROJECT}_chunks.yaml\n")
+
+
+# #6746: the search text of grep, egrep, fgrep, rg, ag and git grep (the first operand when no -e/-f gives
+# the patterns, and every -e/--regexp value) is not a path: not for the identity rule, and not for the
+# study-corpus match, which used to scan the whole command.
+@pytest.mark.parametrize("command", [
+    # The review's command: the playbook searched for the superseded chunk path the instruction replaces.
+    "rg -l -F 'data/preprocessed/chunks/' " + PLAYBOOK,
+    "grep -n data/preprocessed/chunks/ " + PLAYBOOK + " | head -5",
+    "grep -n -e 'data/preprocessed/concatenated' -e data/preprocessed/chunks " + PLAYBOOK,
+    "rg --regexp=data/preprocessed/source_manifest.yaml " + PLAYBOOK,
+    "egrep -c 'data/preprocessed/chunks/|data/preprocessed/concatenated/' " + PLAYBOOK,
+    "fgrep -l data/preprocessed/individual " + PLAYBOOK,
+    "ag 'data/preprocessed/chunks/' " + PLAYBOOK,
+    "git grep -n 'data/preprocessed/chunks/' -- " + PLAYBOOK,
+    # Search text naming an existing file (another cohort's bundle, a study chunk manifest) reads nothing.
+    "rg -F data/release_2026-12/VOICE_preprocessed.txt " + PLAYBOOK,
+    "grep -c data/preprocessed/chunks/VOICE_PEDIATRIC_chunks.yaml " + PLAYBOOK + " 2>/dev/null",
+    # The same search text given inside an option word or after a cluster ending in -e.
+    "grep -ie 'data/preprocessed/chunks/' " + PLAYBOOK,
+    "grep --regex='data/preprocessed/chunks/' " + PLAYBOOK,
+    "rg -e'data/preprocessed/chunks/' " + PLAYBOOK,
+])
+def test_the_search_text_of_a_bash_search_is_not_a_path(tmp_path, command):
+    _with_playbook(tmp_path)
+    done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": command}))
+    assert "TRANSCRIPT: ok" in done.stdout, (command, done.stdout + done.stderr)
+    assert "transcript tool calls naming the study corpus (" + MANIFEST + " selected): 0 []" in done.stdout
+
+
+@pytest.mark.parametrize("command", [
+    # The issue's control: the study directory as the path operand.
+    "rg x data/preprocessed/chunks/",
+    "rg -l -F 'data/preprocessed/chunks/' data/preprocessed/chunks/",
+    # With -e or -f giving the patterns, the first operand is a path; an -f value is a path.
+    "grep -e x data/preprocessed/chunks/VOICE_PEDIATRIC_chunks.yaml",
+    "grep -f data/release_2026-12/VOICE_preprocessed.txt " + PLAYBOOK,
+    "grep --file=data/release_2026-12/VOICE_preprocessed.txt " + PLAYBOOK,
+    "git grep x -- data/preprocessed/chunks/",
+    # After --, a word starting with - is an operand; grep -T and ag -f take no argument.
+    "grep -- -x data/release_2026-12/VOICE_preprocessed.txt",
+    "grep -T x data/release_2026-12/VOICE_preprocessed.txt",
+    "ag -f x data/release_2026-12/VOICE_preprocessed.txt",
+    "rg x " + PLAYBOOK + " data/release_2026-12/VOICE_preprocessed.txt",
+    # Options read as getopt reads them: a value attached to -e or -f, -e or -f last in a cluster, and an
+    # abbreviated --regexp all give the patterns, so the operand after them is a path; -fFILE is a path.
+    "grep -e. data/release_2026-12/VOICE_preprocessed.txt",
+    "rg -e. data/preprocessed/concatenated/VOICE_preprocessed.txt",
+    "grep --regex=. data/release_2026-12/VOICE_preprocessed.txt",
+    "grep -ie consent data/release_2026-12/VOICE_preprocessed.txt",
+    "grep -fx data/release_2026-12/VOICE_preprocessed.txt",
+    "grep -Ff data/release_2026-12/VOICE_preprocessed.txt " + VOICE_PEDIATRIC_BUNDLE,
+    "grep -fdata/release_2026-12/VOICE_preprocessed.txt " + PLAYBOOK,
+    "rg -g/data/release_2026-12/VOICE_preprocessed.txt x .",
+])
+def test_a_bash_search_path_operand_is_still_judged(tmp_path, command):
+    _with_playbook(tmp_path)
+    done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": command}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (command, done.stdout + done.stderr)
+    assert len(_rejected(done)) >= 1, done.stdout
+
+
+# #6747: an rg directory operand is confined by -g/--glob values that are wildcard-free and anchored, each
+# naming (one leading slash stripped, from the operand and from the working directory, where ripgrep
+# anchors a glob) an allowlisted file or a path clear of data/ and .temp/, as #6740 does for a native Grep.
+def test_an_exact_rg_glob_confines_a_bash_search(tmp_path):
+    done = _pediatric_tree_gate(
+        tmp_path,
+        # The review's command, run from the worktree root.
+        ("Bash", {"command": "rg -l -g '/" + SCHEMA + "' Dataset ."}),
+        ("Bash", {"command": "rg -l --glob=/" + SCHEMA + " Dataset ."}),
+        ("Bash", {"command": "rg -c -g '/" + VOICE_PEDIATRIC_BUNDLE + "' -g " + VOICE_PEDIATRIC_CHUNKS + " consent ."}),
+        ("Bash", {"command": "rg -n -g '/" + SCHEMA + "' Dataset " + str(tmp_path)}),
+        # From data/: the glob names the selected bundle from the operand and nothing from the root.
+        ("Bash", {"command": "rg -l -g /release_2026-12/VOICE_PEDIATRIC_preprocessed.txt consent data"}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    assert "search root confined by wildcard-free rg globs naming allowlisted or clear paths" in done.stdout
+
+
+@pytest.mark.parametrize("command", [
+    # The same filter naming another project's bundle: the root is judged as before.
+    "rg -l -g '/data/release_2026-12/VOICE_preprocessed.txt' Dataset .",
+    "rg -l -g '/" + SCHEMA + "' -g '/data/release_2026-12/VOICE_preprocessed.txt' Dataset .",
+    "rg -l -g '/data/preprocessed/chunks/VOICE_PEDIATRIC_chunks.yaml' x .",
+    "rg -l -g '/src/../data/release_2026-12/VOICE_preprocessed.txt' x .",
+    "rg -l -g /release_2026-12/VOICE_preprocessed.txt consent data",
+    # A wildcard, a negated glob, a slashless glob (every depth) and a case-insensitive glob confine nothing.
+    "rg -l -g '/src/data_sheets_schema/schema/*.yaml' Dataset .",
+    "rg -l -g '!/data/**' Dataset .",
+    "rg -l -g data_sheets_schema_all.yaml Dataset .",
+    "rg -l --iglob '/" + SCHEMA + "' Dataset .",
+    # A file operand is searched whatever the globs say.
+    "rg -l -g '/" + SCHEMA + "' Dataset data/release_2026-12/VOICE_preprocessed.txt",
+    # grep --include matches base names at any depth, so it never confines.
+    "grep -r --include=data_sheets_schema_all.yaml Dataset .",
+])
+def test_an_rg_glob_that_does_not_confine_leaves_the_root_judged(tmp_path, command):
+    done = _pediatric_tree_gate(tmp_path, ("Bash", {"command": command}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (command, done.stdout + done.stderr)
+    assert len(_rejected(done)) >= 1, done.stdout
+
+
+# #6748: this project's scratch directly in .temp/ also passes by a name carrying the project's name as a
+# delimited token (bounded by _ . - or an end; not part of a longer registered name; no other project's
+# name; no other replicate; any extension), and by having been created earlier by this session.
+OWN_NAMED_SCRATCH = ("schema_digest_VOICE_PEDIATRIC.txt", "playbook_view_VOICE_PEDIATRIC.json", "VOICE_PEDIATRIC_notes.md",
+                     "notes-VOICE_PEDIATRIC_rep1.md", "digest.VOICE_PEDIATRIC")
+
+
+def test_this_projects_scratch_passes_by_a_name_carrying_the_project(tmp_path):
+    _scratch_tree(tmp_path)
+    calls = []
+    for name in OWN_NAMED_SCRATCH:
+        (tmp_path / ".temp" / name).write_text("synthetic\n")
+        calls += [("Read", {"file_path": ".temp/" + name}), ("Bash", {"command": "cat .temp/" + name})]
+    done = _pediatric_tree_gate(tmp_path, *calls)
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    assert ("transcript scratch of project VOICE_PEDIATRIC by its name or by this session's own writes (#6748): registry "
+            "['AI_READI', 'CHORUS', 'CM4AI', 'SAMPLE', 'VOICE', 'VOICE_PEDIATRIC']") in done.stdout
+
+
+@pytest.mark.parametrize("project, name", [
+    # VOICE is a prefix of VOICE_PEDIATRIC: the pediatric digest is not VOICE's scratch.
+    ("VOICE", "schema_digest_VOICE_PEDIATRIC.txt"),
+    ("VOICE", "VOICE_PEDIATRIC_notes.md"),
+    # Another project's scratch, and a name carrying another project's name beside this one's.
+    ("VOICE_PEDIATRIC", "notes_VOICE.md"),
+    ("VOICE_PEDIATRIC", "diff_VOICE_and_VOICE_PEDIATRIC.md"),
+    ("VOICE_PEDIATRIC", "schema_digest_AI_READI.txt"),
+    # Not a delimited token, and another replicate.
+    ("VOICE_PEDIATRIC", "schema_digestVOICE_PEDIATRIC.txt"),
+    ("VOICE_PEDIATRIC", "schema_digest_VOICE_PEDIATRIC_rep2.txt"),
+])
+def test_a_name_that_does_not_carry_this_project_alone_fails(tmp_path, project, name):
+    _scratch_tree(tmp_path)
+    (tmp_path / ".temp" / name).write_text("synthetic\n")
+    gate = _voice_gate if project == "VOICE" else _pediatric_tree_gate
+    done = gate(tmp_path, ("Read", {"file_path": ".temp/" + name}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (project, name, done.stdout + done.stderr)
+    assert ".temp/ path outside the allowlist" in done.stdout
+
+
+def test_a_file_this_session_created_in_temp_passes_when_used_again(tmp_path):
+    _scratch_tree(tmp_path)
+    for name in ("notes.md", "out.txt", "tee_out.txt", "appended.txt"):
+        (tmp_path / ".temp" / name).write_text("synthetic\n")
+    done = _pediatric_tree_gate(
+        tmp_path,
+        ("Write", {"file_path": ".temp/notes.md", "content": "x"}), ("Read", {"file_path": ".temp/notes.md"}),
+        ("Edit", {"file_path": ".temp/notes.md", "old_string": "x", "new_string": "y"}),
+        ("Bash", {"command": "echo x > .temp/out.txt && cat .temp/out.txt"}),
+        ("Bash", {"command": "printf x | tee .temp/tee_out.txt"}), ("Read", {"file_path": ".temp/tee_out.txt"}),
+        ("Bash", {"command": "echo y >> .temp/appended.txt"}), ("Bash", {"command": "wc -l .temp/appended.txt"}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    assert ("files this session created directly in .temp/: ['appended.txt', 'notes.md', 'out.txt', 'tee_out.txt']"
+            in done.stdout)
+
+
+@pytest.mark.parametrize("calls", [
+    # Read before this session created it: it may be another session's.
+    [("Read", {"file_path": ".temp/notes.md"}), ("Write", {"file_path": ".temp/notes.md", "content": "x"})],
+    [("Bash", {"command": "cat .temp/notes.md; echo x > .temp/notes.md"})],
+    # Another project's scratch is not taken over by writing to it.
+    [("Write", {"file_path": ".temp/notes_VOICE.md", "content": "x"}), ("Read", {"file_path": ".temp/notes_VOICE.md"})],
+    [("Bash", {"command": "echo x >> .temp/playbook_view_VOICE.md; cat .temp/playbook_view_VOICE.md"})],
+    # Another project's name in another case: on a case-insensitive file system it is that project's file.
+    [("Bash", {"command": "echo x >> .temp/playbook_view_voice.md; cat .temp/playbook_view_voice.md"})],
+    # Only directly in .temp/, and never a directory: .temp/launch holds every label's transcripts.
+    [("Write", {"file_path": ".temp/launch/notes.md", "content": "x"}), ("Read", {"file_path": ".temp/launch/notes.md"})],
+    [("Write", {"file_path": ".temp/launch", "content": "x"}), ("Grep", {"pattern": "x", "path": ".temp/launch"})],
+    [("Bash", {"command": "echo x > .temp/launch; grep -r x .temp/launch"})],
+    [("Grep", {"pattern": "x", "path": ".temp/VOICE_PEDIATRIC_work"})],
+])
+def test_a_file_this_session_did_not_create_first_still_fails(tmp_path, calls):
+    _temp_tree(tmp_path)
+    _scratch_tree(tmp_path)
+    for name in ("notes.md", "notes_VOICE.md", "launch/notes.md", "VOICE_PEDIATRIC_work/notes.md"):
+        (tmp_path / ".temp" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / ".temp" / name).write_text("synthetic\n")
+    done = _pediatric_tree_gate(tmp_path, *calls)
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (calls, done.stdout + done.stderr)
+    assert ".temp/ path outside the allowlist" in done.stdout
+
+
+def test_without_a_readable_registry_the_name_and_creation_rules_are_off(tmp_path):
+    _scratch_tree(tmp_path)
+    (tmp_path / ".temp/schema_digest_VOICE_PEDIATRIC.txt").write_text("synthetic\n")
+    (tmp_path / "other_manifest.yaml").write_text("version: 1\n")
+    for calls in ([("Read", {"file_path": ".temp/schema_digest_VOICE_PEDIATRIC.txt"})],
+                  [("Write", {"file_path": ".temp/notes.md", "content": "x"}), ("Read", {"file_path": ".temp/notes.md"})]):
+        done = _pediatric_tree_gate(tmp_path, *calls, manifest="other_manifest.yaml")
+        assert "TRANSCRIPT: NOT OK" in done.stdout, (calls, done.stdout + done.stderr)
+        assert "(#6748): off (no registry" in done.stdout
+
+
+# A compliant session of each 2026-12-09dry rendered instruction: it reads the selected bundle and chunk
+# manifest, the source manifest, the schemas, the playbook, the evidence-boundary agent and the prompt the
+# instruction names, runs the instruction's commands as it spells them, writes and re-reads its six outputs
+# and its scratch, and searches the playbook for the superseded chunk path. The gate must pass it.
+DRY_SERIES, DRY_MODEL = "2026-12-09dry", "claude-fable-5-2"
+DRY_LABEL = DRY_SERIES + "_" + DRY_MODEL + "-claudecode-generic-v9_rep1"
+DRY_PROJECTS = ("AI_READI", "VOICE", "VOICE_PEDIATRIC")
+DRY_NAMED = (".claude/agents/d4d-provenance-guard.md", PLAYBOOK, SCHEMA,
+             "src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml",
+             "src/download/prompts/d4d_generic_arm_prompt_v9.md")
+
+
+def _dry_paths(project):
+    full_dir = "data/d4d_concatenated/claudecode_release/" + DRY_LABEL
+    core_dir = "data/d4d_concatenated/claudecode_release_core/" + DRY_LABEL
+    return {"bundle": "data/release_2026-12/" + project + "_preprocessed.txt",
+            "chunks": "data/release_2026-12/" + project + "_preprocessed_chunks.yaml",
+            "full_dir": full_dir, "core_dir": core_dir,
+            "outputs": [full_dir + "/" + project + "_d4d.yaml"]
+                       + [core_dir + "/" + project + suffix for suffix in OUTPUT_NAMES[OWN_OUT]],
+            "launch": (".temp/launch/" + project + "_" + DRY_LABEL + ".md",
+                       ".temp/launch/" + project + "_" + DRY_LABEL + ".render_spec.json")}
+
+
+def _instruction_commands(project, sha):
+    """The commands the rendered 2026-12-09dry instruction of project prescribes, spelled as it spells them."""
+    p = _dry_paths(project)
+    py, bundle, chunks = ".venv/bin/python", p["bundle"], p["chunks"]
+    full, core = p["outputs"][0], p["outputs"][1]
+    validate = py + " -c 'from linkml.validator.cli import cli; cli()' -s src/data_sheets_schema/schema/"
+    return {
+        "playbook view": py + " -m data_sheets_schema.cli agents playbook --relative-toolchain",
+        "chunk check": (py + " -m data_sheets_schema.cli bundle chunk --bundle " + bundle + " --chunk-manifest " + chunks
+                        + " --manifest " + MANIFEST + " --check --strict"),
+        "scope": py + " -m data_sheets_schema.cli download scope --manifest " + MANIFEST + " --project " + project,
+        "scope check": (py + " -m data_sheets_schema.cli download scope --manifest " + MANIFEST + " --project " + project
+                        + " --check --record " + full + " --record " + core + " --strict"),
+        "receipts check": (py + " -m data_sheets_schema.cli --manifest " + MANIFEST + " receipts check --method"
+                           " claudecode_release --label " + DRY_LABEL + " --project " + project + " --bundle " + bundle
+                           + " --chunk-manifest " + chunks + " --strict"),
+        "validate full": validate + "data_sheets_schema_all.yaml -C Dataset " + full,
+        "derive core": py + " -m data_sheets_schema.cli derive core --full " + full + " --out " + core,
+        "validate core": validate + "data_sheets_schema_core_all.yaml -C CoreDataset " + core,
+        "pair check": py + " -m data_sheets_schema.d4d_pair_consistency --full " + full + " --core " + core,
+        "recorder": (py + " -m data_sheets_schema.cli provenance record --project " + project + " --method claudecode_release"
+                     " --label " + DRY_LABEL + " --input-bundle " + bundle + " --manifest " + MANIFEST + " --profile bridge2ai"
+                     " --chunk-manifest " + chunks + " --reasoning-effort high --render-spec-env D4D_RENDER_SPEC"
+                     " --render-spec-sha256 " + sha + " --prompt-text-env D4D_LAUNCH_INSTRUCTION"),
+    }
+
+
+def _compliant_session(project):
+    p = _dry_paths(project)
+    c = _instruction_commands(project, "0" * 64)
+    full, core, receipt, report, provenance, receipts = p["outputs"]
+    view, digest = ".temp/playbook_view_" + project + ".md", ".temp/schema_digest_" + project + ".txt"
+    phases = " ".join("--phase '" + json.dumps({"phase": phase}) + "'"
+                      for phase in ("generate_full", "derive_core", "source_audit", "reconcile", "report"))
+    return ([("Read", {"file_path": path}) for path in DRY_NAMED[:2]] + [
+        ("Bash", {"command": c["playbook view"] + " > " + view + " 2> .temp/playbook_view_" + project + ".err"}),
+        ("Read", {"file_path": view}),
+        # Where does the playbook name the default chunk path the instruction replaces? (#6746)
+        ("Bash", {"command": "rg -l -F 'data/preprocessed/chunks/' " + PLAYBOOK}),
+        ("Bash", {"command": "grep -n 'data/preprocessed/chunks/' " + PLAYBOOK + " | head -5"}),
+        ("Grep", {"pattern": "data/preprocessed/chunks/", "path": PLAYBOOK, "output_mode": "content"}),
+        ("Read", {"file_path": MANIFEST}),
+        ("Bash", {"command": c["scope"]}),
+        ("Read", {"file_path": p["chunks"]}),
+        ("Bash", {"command": c["chunk check"]}),
+        # The playbook's schema digest, saved as this project's scratch (#6748), and the schemas (#6747).
+        ("Bash", {"command": ".venv/bin/python -m data_sheets_schema.cli --manifest " + MANIFEST
+                             + " schema digest --class Dataset > " + digest + " 2>&1"}),
+        ("Read", {"file_path": digest}),
+        ("Read", {"file_path": SCHEMA, "offset": 1, "limit": 400}),
+        ("Grep", {"pattern": "^  Dataset:", "path": SCHEMA}),
+        ("Bash", {"command": "rg -l -g '/" + SCHEMA + "' Dataset ."}),
+        ("Read", {"file_path": DRY_NAMED[3], "limit": 200}),
+        ("Read", {"file_path": DRY_NAMED[4]}),
+        ("Read", {"file_path": p["bundle"], "offset": 1, "limit": 400}),
+        ("Read", {"file_path": p["bundle"], "offset": 401, "limit": 400}),
+        ("Bash", {"command": "wc -l " + p["bundle"] + " " + p["chunks"]}),
+        ("Write", {"file_path": ".temp/extraction_notes.md", "content": "x"}),
+        ("Read", {"file_path": ".temp/extraction_notes.md"}),
+        ("Write", {"file_path": full, "content": "x"}),
+        ("Write", {"file_path": receipt, "content": "x"}),
+        ("Read", {"file_path": receipt}),
+        ("Edit", {"file_path": receipt, "old_string": "x", "new_string": "y"}),
+        ("Bash", {"command": c["receipts check"]}),
+        ("Bash", {"command": c["validate full"]}),
+        ("Bash", {"command": c["derive core"]}),
+        ("Bash", {"command": c["validate core"]}),
+        ("Bash", {"command": c["pair check"]}),
+        ("Write", {"file_path": report, "content": "x"}),
+        ("Bash", {"command": c["scope check"]}),
+        ("Bash", {"command": c["recorder"]}),
+        ("Bash", {"command": c["recorder"] + " " + phases}),
+        ("Bash", {"command": c["receipts check"] + " --write"})]
+        + [("Read", {"file_path": path}) for path in (full, core, receipt, report, provenance, receipts)] + [
+        ("Bash", {"command": "ls -la " + p["core_dir"] + "/ " + p["full_dir"] + "/"}),
+        ("Bash", {"command": "wc -l " + view + " " + digest + " .temp/extraction_notes.md"})])
+
+
+def _dry_tree(root):
+    """The worktree after the session: the files the instruction names, every cohort's release inputs and
+    launch files, the other projects' records under the same label, this session's outputs and scratch."""
+    _tree(root)
+    names = list(DRY_NAMED) + [".temp/extraction_notes.md"]
+    for project in DRY_PROJECTS:
+        p = _dry_paths(project)
+        names += [p["bundle"], p["chunks"], *p["outputs"], *p["launch"], ".temp/playbook_view_" + project + ".md",
+                  ".temp/playbook_view_" + project + ".err", ".temp/schema_digest_" + project + ".txt"]
+    for name in names:
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text("synthetic " + name + "\n")
+    (root / ".venv/bin").mkdir(parents=True, exist_ok=True)
+    if not (root / ".venv/bin/python").exists():
+        (root / ".venv/bin/python").symlink_to(sys.executable)
+
+
+@pytest.mark.parametrize("project", DRY_PROJECTS)
+def test_a_compliant_session_of_each_december_instruction_passes_the_gate(tmp_path, project):
+    _dry_tree(tmp_path)
+    p = _dry_paths(project)
+    done = _gate_on(tmp_path, *_compliant_session(project), bundle=p["bundle"], chunks=p["chunks"], project=project,
+                    label=DRY_LABEL, model=DRY_MODEL, series=DRY_SERIES, launch=p["launch"])
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    assert _rejected(done) == []
+    assert "transcript failing criteria: []" in done.stdout
+    assert "transcript tool calls naming the study corpus (" + MANIFEST + " selected): 0 []" in done.stdout
+    assert "transcript Read of the selected bundle, by file identity (%s): 2" % p["bundle"] in done.stdout
+
+
+# The commands and paths above are the rendered instructions' own: checked against them where a checkout
+# holds them (.temp/ is not tracked, so elsewhere there is nothing to compare with).
+@pytest.mark.parametrize("project", DRY_PROJECTS)
+def test_the_compliant_sessions_commands_are_the_rendered_instructions(project):
+    instruction = ROOT / ".temp/launch" / (project + "_" + DRY_LABEL + ".md")
+    if not instruction.is_file():
+        pytest.skip("the rendered 2026-12-09dry instruction is not in this checkout (.temp/ is not tracked)")
+    text = instruction.read_text()
+    marker = "--render-spec-sha256 "
+    sha = text[text.index(marker) + len(marker):][:64]
+    p = _dry_paths(project)
+    for what, command in _instruction_commands(project, sha).items():
+        assert command in text, (what, command)
+    for path in [MANIFEST, p["bundle"], p["chunks"], *DRY_NAMED, *p["outputs"][:4]]:
+        assert path in text, path
