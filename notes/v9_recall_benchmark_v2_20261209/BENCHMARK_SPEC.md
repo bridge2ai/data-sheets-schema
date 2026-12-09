@@ -1,6 +1,6 @@
 # Source-backed recall benchmark v2: AI-READI and VOICE validation on the December 2026 documents
 
-**Date:** 2026-12-09 (revision 3, after review rounds 1 and 2: #6753–#6764, #6765–#6768)
+**Date:** 2026-12-09 (revision 4, after review rounds 1 to 3: #6753–#6764, #6765–#6768, #6769, #6770)
 **Status:** protocol draft. It contains no benchmark items and no facts about either dataset. Section 10 lists the owner decisions it needs before the key build starts.
 **Lineage:** benchmark v1 (`notes/v9_recall_benchmark_v1_20261202/`, PR #6533), the held-out read-scope fix #6551 (PR #6712), the release-series driver (PR #6666), and the owner decision of 2026-12-09 that AI-READI and VOICE arms are validation-only, under a new benchmark version pinned to the December documents.
 
@@ -73,7 +73,7 @@ Keys are adjudicated only against these bytes, read from main at `47498a53d`. Th
 
 ## 5. Verifier and scorer
 
-The verifier and split manifest are built in a **verifier PR** that merges before the blind build. The scoring entry point, neutral-view script and rubric come in the freeze PR (#6757, #6766). Every fixture is invented: the records, the items and the expected answers. No fixture is drawn from either project's keys, so fixtures can be public (#6755).
+The verifier and the split-manifest *format*, with an invented test manifest, are built in a **verifier PR** that merges before the blind build. The populated split manifest, which pins each key file's sha256 and size, is written in the freeze PR from the bytes that passed the final verification (#6770). The scoring entry point, neutral-view script and rubric come in the freeze PR (#6757, #6766). Every fixture is invented: the records, the items and the expected answers. The verifier PR's cases and expected answers are chosen by a fresh session that is blind to target outputs and is not the key builder or reviewer. The lead implements them mechanically (#6753). No fixture is drawn from either project's keys, so fixtures can be public (#6755).
 
 - **v2 verifier:**
   - checks verbatim quotes and line spans;
@@ -120,18 +120,18 @@ Rules:
   - **Neutral view:** a custodian script, not the adjudicator, prepares a neutral view of each record. It strips the `#` header fields (`Arm`, `Model`, `Agent runtime`, `Prompt` and the rest), the paths and the labels, and keeps the disposition-relevant content.
   - **Mapping:** the mapping from neutral id to roster entry stays sealed until all adjudications are written.
   - **Pre-scores:** if the adjudicator also receives the machine pre-scores, they are given under neutral ids only, without `record_path` or arm grouping (#6760).
-- **Defects** (#6761, #6768): the originals are locked first: every pre-score, every selected adjudication and every refusal or terminal status, per record digest and instrument version, committed with their hashes. A defect found later is filed as an issue. Only after every original is locked may an independent reviewer authorize an erratum that can be checked against the source. The erratum gets a version and is applied to every affected record, beside the originals. Keys are never edited to fit a result. A reading informed by the outputs belongs to a successor condition, not an erratum.
+- **Defects** (#6761, #6768, #6769): the originals are locked first. Every roster entry's outcome is locked by roster entry and instrument version: its pre-score, its selected adjudication, or its refusal or terminal status. The lock is the sha256 of the outcome itself, plus the full record's sha256 when a record exists, committed together. A defect found later is filed as an issue. Only after every original is locked may an independent reviewer authorize an erratum that can be checked against the source. The erratum gets a version and is applied to every affected record, beside the originals. Keys are never edited to fit a result. A reading informed by the outputs belongs to a successor condition, not an erratum.
 
 ## 8. Sequence
 
 1. This spec merges.
-2. **Verifier PR:** the v2 verifier and split-manifest format, tested on invented fixtures.
+2. **Verifier PR:** the v2 verifier and the split-manifest format, with an invented test manifest, tested on invented fixtures.
 3. The blind build happens in its workspace, with an audited log. The builder runs the merged verifier; the lead sees exit codes and counts only.
 4. The blind key review happens, and the builder answers it. The verifier is rerun on the final keys and sweep, and the freeze hashes are of the bytes that passed (#6766).
 5. **Freeze PR:**
    - the scoring entry point, fixtures, neutral-view script and rubric;
    - the frozen referent identities, the reduced rulings copy and the roster;
-   - a freeze manifest with the sha256 of every key file and every authority.
+   - the populated split manifest and a freeze manifest, with the sha256 of every key file and every authority.
 
    The key files themselves go into custody under decision 2, not into the repository. The repository is public.
 6. Runs, starting with the canary, all under roster labels. Each transcript is also checked for the custody location.
