@@ -2511,6 +2511,10 @@ def _temp_tree(root):
 ])
 def test_the_gate_fails_a_path_under_temp_that_is_not_this_runs_own_launch_file(tmp_path, call):
     _temp_tree(tmp_path)
+    # The .TEMP case is an alias only on a case-insensitive file system; detected, not assumed (CI is Linux).
+    if ".TEMP/" in str(call) and not ((tmp_path / ".TEMP").exists()
+                                      and os.path.samefile(tmp_path / ".TEMP", tmp_path / ".temp")):
+        pytest.skip("case-sensitive file system: .TEMP is not .temp here, so there is no case alias to judge")
     done = _pediatric_tree_gate(tmp_path, call, launch=(OWN_INSTRUCTION, OWN_SPEC))
     assert "TRANSCRIPT: NOT OK" in done.stdout, (call, done.stdout + done.stderr)
     assert ".temp/ path outside the allowlist" in done.stdout, (call, done.stdout)
@@ -3000,6 +3004,12 @@ def test_a_file_this_session_did_not_create_first_still_fails(tmp_path, calls):
     for name in ("notes.md", "notes_VOICE.md", "launch/notes.md", "VOICE_PEDIATRIC_work/notes.md"):
         (tmp_path / ".temp" / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / ".temp" / name).write_text("synthetic\n")
+    # playbook_view_voice.md is VOICE's file only where case is ignored; on a case-sensitive file system
+    # (CI is Linux) it is a new file this session created, which the creation rule rightly lets it read.
+    lower = tmp_path / ".temp/playbook_view_voice.md"
+    if "playbook_view_voice.md" in str(calls) and not (
+            lower.exists() and os.path.samefile(lower, tmp_path / ".temp/playbook_view_VOICE.md")):
+        pytest.skip("case-sensitive file system: playbook_view_voice.md is not VOICE's file here")
     done = _pediatric_tree_gate(tmp_path, *calls)
     assert "TRANSCRIPT: NOT OK" in done.stdout, (calls, done.stdout + done.stderr)
     assert ".temp/ path outside the allowlist" in done.stdout
