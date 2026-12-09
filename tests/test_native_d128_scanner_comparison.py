@@ -59,7 +59,7 @@ PR6519_SUCCESSOR_SHA256 = 'bd711387a3176765473d14d334271ee39d6df7330b8b2e6b92678
 # "yes"): one hit removed by the retirement of the version 1 native residue (#6618 part 2), nothing else.
 PR6698_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6698_successor.json')
 # Filled only after independent review of the complete PR6698 successor ledger.
-PR6698_SUCCESSOR_SHA256 = None
+PR6698_SUCCESSOR_SHA256 = 'e4207eea17c7c2205537bf84bd2cab79606ecfa5801a29a40765e3baf4f0aa2e'
 
 
 def encoded(value):
