@@ -1892,3 +1892,104 @@ def test_a_project_given_twice_is_refused_before_anything_runs(simulation, tmp_p
         assert result.returncode == 2, (result.stdout, result.stderr)
         assert "STOP: the project AI_READI is given more than once" in result.stdout + result.stderr
     assert _events(root) == [] and not (root / ".temp").exists() and not state.exists()
+
+
+# ---- review 4 of PR 6666 (#6705-#6709) ----------------------------------------------------
+
+# #6705: the launch record states the hash of the text actually delivered.
+def test_the_launch_record_states_the_hash_of_the_delivered_prompt_text(simulation, tmp_path):
+    root, _ = simulation
+    result = _run(simulation, "AI_READI", D4D_SERIES_DRY_RUN=None, **_live_account(tmp_path))
+    instruction = root / ".temp/launch" / ("AI_READI_" + LABEL + ".md")
+    delivered = [row["arguments"][-1] for row in _events(root)
+                 if row["event"] == "claude" and "-p" in row["arguments"]]
+    assert len(delivered) == 1, (result.stdout, result.stderr)
+    # The text the session was sent is the file without its trailing newline; the file ends in one.
+    assert instruction.read_bytes().endswith(b"\n") and delivered[0] == instruction.read_text().rstrip("\n")
+    sha = hashlib.sha256(delivered[0].encode()).hexdigest()
+    assert sha != _sha256(instruction)
+    record = (root / ".temp/launch" / ("AI_READI_" + LABEL + ".launch.txt")).read_text()
+    assert "instruction_sha256: " + _sha256(instruction) + " " in record
+    line = [row for row in record.splitlines() if row.startswith("delivered_prompt_sha256: ")]
+    assert len(line) == 1 and line[0].startswith("delivered_prompt_sha256: " + sha + " ")
+    assert "without its trailing newline" in line[0]
+
+
+# #6706: a glob with no slash is applied at every depth, so it confines nothing.
+def test_the_transcript_gate_does_not_treat_a_slashless_glob_as_confining(tmp_path, call, ok):
+    done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}), call)
+    if ok:
+        assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    else:
+        assert "TRANSCRIPT: NOT OK" in done.stdout
+        assert "not confined by its glob" in done.stdout
+
+
+test_the_transcript_gate_does_not_treat_a_slashless_glob_as_confining = pytest.mark.parametrize(
+    "call, ok", [
+        (("Grep", {"pattern": "x", "path": "data", "glob": "VOICE_preprocessed.txt"}), False),
+        (("Grep", {"pattern": "x", "path": "data/preprocessed", "glob": "VOICE_preprocessed.txt"}), False),
+        (("Glob", {"path": "data", "pattern": "VOICE_preprocessed.txt"}), False),
+        (("Grep", {"pattern": "x", "path": "data/release_2026-12", "glob": "VOICE_preprocessed.txt"}), True),
+        (("Glob", {"path": "data/release_2026-12", "pattern": "VOICE_preprocessed.txt"}), True),
+    ])(test_the_transcript_gate_does_not_treat_a_slashless_glob_as_confining)
+
+
+# #6708: a stream started elsewhere with a relative state directory.
+def test_a_stream_started_outside_the_worktree_with_a_relative_state_directory(simulation, tmp_path):
+    root, base = simulation
+    _finished_run_to_scale_from(root)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    env = {**base, "D4D_BUDGET_BASE_PERCENT": "0", "D4D_BUDGET_POINTS_PER_USD": "1",
+           **_live_account(tmp_path)}
+    env = {key: value for key, value in env.items() if key != "D4D_SERIES_DRY_RUN"}
+    result = subprocess.run(["/bin/bash", str(STREAM), str(root), SERIES, MODEL, "high", "1", "state-rel", "AI_READI"],
+                            cwd=elsewhere, env=env, text=True, capture_output=True, timeout=300)
+    assert (elsewhere / "state-rel/expected-inputs_rep1.txt").is_file(), (result.stdout, result.stderr)
+    assert not (root / "state-rel").exists()
+    # The driver reached the launch with the snapshot (a fake claude that writes nothing then fails),
+    # and did not refuse the unchanged inputs.
+    assert "is not the one the stream's whole-list check saw" not in result.stdout
+    assert "AI_READI LAUNCHED" in result.stdout, (result.stdout, result.stderr)
+
+
+def test_the_driver_refuses_a_relative_snapshot_path(simulation):
+    root, _ = simulation
+    (root / "snap.txt").write_text("")
+    result = _run(simulation, "AI_READI", D4D_SERIES_EXPECT_INPUTS="snap.txt")
+    assert result.returncode == 2, (result.stdout, result.stderr)
+    assert "STOP: D4D_SERIES_EXPECT_INPUTS must be an absolute path" in result.stderr
+    assert _events(root) == []
+
+
+# #6709: a run that stops before the launch leaves no transcript to block the retry.
+def test_a_retry_after_an_unwritable_gate_destination_is_not_blocked(simulation, tmp_path):
+    root, _ = simulation
+    gates = root / ".temp/launch/gates"
+    gates.mkdir(parents=True)
+    gates.chmod(0o500)
+    try:
+        first = _run(simulation, "AI_READI", D4D_SERIES_DRY_RUN=None, **_live_account(tmp_path))
+    finally:
+        gates.chmod(0o700)
+    assert first.returncode == 3, (first.stdout, first.stderr)
+    assert "AI_READI STOP: cannot open the transcript, stderr or gate file; not launched" in first.stdout
+    transcripts = root / ".temp/launch/transcripts" / LABEL
+    assert not list(transcripts.glob("AI_READI.*")) and not list(gates.iterdir())
+    assert not [row for row in _events(root) if row["event"] == "claude" and "-p" in row["arguments"]]
+    second = _run(simulation, "AI_READI", D4D_SERIES_DRY_RUN=None, **_live_account(tmp_path))
+    assert "AI_READI LAUNCHED" in second.stdout, (second.stdout, second.stderr)
+    assert "without a passing gate file" not in second.stdout
+
+
+def test_a_transcript_gate_whose_output_cannot_be_written_is_not_a_pass(simulation, tmp_path):
+    root, _ = simulation
+    session, _, _ = _session(root, "AI_READI", [("Read", {"file_path": _release_inputs("AI_READI")[1]})])
+    _configure(root, gates=True, session=session)
+    (root / ".temp/launch/transcripts" / LABEL / "AI_READI.transcript-gate.txt").mkdir(parents=True)
+    result = _run(simulation, "AI_READI", D4D_SERIES_DRY_RUN=None, **_live_account(tmp_path))
+    gate = (root / ".temp/launch/gates" / ("AI_READI_" + LABEL + ".txt")).read_text()
+    assert result.returncode == 3, (result.stdout, result.stderr, gate)
+    assert "transcript gate wrote no output" in gate and "TRANSCRIPT: NOT OK" in gate
+    assert "GATES: FAIL" in gate and "GATES: PASS" not in gate

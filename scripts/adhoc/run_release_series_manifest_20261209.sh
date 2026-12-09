@@ -190,6 +190,9 @@ EXPECT=${D4D_SERIES_EXPECT_INPUTS:-}
 if [ -n "${D4D_SERIES_EXPECT_INPUTS+set}" ] && { [ -z "$EXPECT" ] || [ ! -f "$EXPECT" ] || [ ! -r "$EXPECT" ]; }; then
   echo "STOP: D4D_SERIES_EXPECT_INPUTS names no readable file: $EXPECT" >&2; exit 2
 fi
+# The driver changes into the worktree before it opens the file again, so a relative name would
+# name another file there (#6708): the caller states an absolute path.
+case "$EXPECT" in ""|/*) ;; *) echo "STOP: D4D_SERIES_EXPECT_INPUTS must be an absolute path, not $EXPECT" >&2; exit 2;; esac
 # No command run here inherits the caller's manifest selection (#6673): every d4d command is
 # given the manifest explicitly or reads none, as the session (env -i) does.
 unset D4D_MANIFEST
@@ -631,6 +634,9 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
   # The instruction and the specification as rendered, pinned here and compared again just before
   # the launch (#6689).
   SHA=$(shasum -a 256 "$INSTR" | cut -d' ' -f1)
+  # What the session is sent is "$(cat "$INSTR")", as in the predecessor: the file without its
+  # trailing newline(s). Its hash is stated beside the file's (#6705); the delivery itself is unchanged.
+  DELIVERED_SHA=$(printf '%s' "$(cat "$INSTR")" | shasum -a 256 | cut -d' ' -f1)
   SPEC_SHA=$(shasum -a 256 "$SPEC" | cut -d' ' -f1)
   # The launch record states the audited sha256, so the bytes are compared with them first.
   inputs_unchanged "$BUNDLE" "$B_REAL" "$B_SHA" "$CHUNKS" "$C_REAL" "$C_SHA" \
@@ -644,6 +650,7 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     echo "condition: $CONDITION   method: $METHOD   runtime: $RUNTIME   arm: baseline"
     echo "instruction: $INSTR"
     echo "instruction_sha256: $SHA ($(wc -c < "$INSTR" | tr -d ' ') bytes)"
+    echo "delivered_prompt_sha256: $DELIVERED_SHA (the text of the instruction file without its trailing newline(s), which is what \"\$(cat file)\" passes to claude, as in run_release_series_20261124.sh; the sha256 above is of the whole file)"
     echo "worktree: (the launch directory)   commit: $(git rev-parse HEAD)   tree dirty paths: $(git status --short | wc -l | tr -d ' ')"
     echo "schema: $(grep -m1 '^version:' src/data_sheets_schema/schema/data_sheets_schema.yaml)"
     echo "source manifest: $MANIFEST sha256 $MANIFEST_SHA ($(git_state "$MANIFEST"))"
@@ -687,8 +694,18 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     echo "NOT LAUNCHED: the instruction or the rendering specification changed after it was rendered and recorded" >> "$LAUNCH_RECORD"
     say "$P STOP: the instruction $INSTR or the specification $SPEC changed after it was rendered and recorded; not launched"; exit 3
   fi
-  { : > "$STREAM" && : > ".temp/launch/transcripts/$LABEL/${P}.stderr" && : > "$GATE"; } \
-    || { say "$P STOP: cannot open the transcript, stderr or gate file; not launched"; exit 3; }
+  # Opened here, before anything is spent. A file this run created is removed when one of them
+  # cannot be opened, so the retry does not find an earlier unpassed run (#6709); one that was
+  # there already is left alone.
+  ERRF=".temp/launch/transcripts/$LABEL/${P}.stderr"; CREATED=(); OPEN_OK=1
+  for f in "$STREAM" "$ERRF" "$GATE"; do
+    if [ -e "$f" ] || [ -L "$f" ]; then WAS=1; else WAS=0; fi
+    if : > "$f"; then [ $WAS -eq 0 ] && CREATED+=("$f"); else OPEN_OK=0; [ $WAS -eq 0 ] && CREATED+=("$f"); break; fi
+  done
+  if [ $OPEN_OK -ne 1 ]; then
+    [ ${#CREATED[@]} -gt 0 ] && rm -f "${CREATED[@]}"
+    say "$P STOP: cannot open the transcript, stderr or gate file; not launched (files this run created were removed)"; exit 3
+  fi
   say "$P LAUNCHED instruction $SHA"
   # The session gets a constructed environment, not the launching shell's: what a shell or
   # a parent Claude Code session exports (keys, base URLs, model and provider overrides,
@@ -710,7 +727,7 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
   /usr/bin/env -i "${LAUNCH_ENV[@]}" "$CLAUDE_BIN" -p --model "$MODEL" --effort "$EFFORT" --strict-mcp-config \
       --setting-sources project --permission-mode auto \
       --output-format stream-json --verbose "$(cat "$INSTR")" \
-      > "$STREAM" 2> ".temp/launch/transcripts/$LABEL/${P}.stderr" < /dev/null
+      > "$STREAM" 2> "$ERRF" < /dev/null
   RC=$?
   END=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
@@ -759,13 +776,15 @@ def study_named(value):
 # fails when it is a study path, below one, or an ancestor of one (data/preprocessed, data, the
 # worktree root), unless the glob confines the search: no .. component and a literal leading
 # part (the components before the first one with a wildcard) that, taken from the root, resolves
-# to a place that touches no study path. A glob that starts with a wildcard confines nothing.
+# to a place that touches no study path. A glob that starts with a wildcard, or has no slash, confines nothing.
 def touches_study(real):
     return any(real == r or real.startswith(r + os.sep) or r.startswith(real + os.sep)
                for s, r in STUDY_REAL)
 def confined(base, pattern):
     parts = str(pattern or "").split("/")
-    if not pattern or ".." in parts:
+    # A glob with no slash is applied at every depth below the root (ripgrep), so it confines
+    # nothing: the decision rests on the root alone (#6706).
+    if not pattern or "/" not in str(pattern) or ".." in parts:
         return False
     literal = []
     for part in parts:
@@ -880,7 +899,13 @@ names = ([(p.get("name") if isinstance(p, dict) else p) for p in plugins] if isi
          else "not reported")
 print("launch environment (reported only): plugin names", names)
 PYEOF
-    cat "$TRF"
+    # The gate's output file is checked before it is read: a gate that wrote nothing is not a pass (#6709).
+    TRF_RC=$?
+    if [ $TRF_RC -ne 0 ] || [ ! -s "$TRF" ]; then
+      echo "transcript gate wrote no output to $TRF (exit $TRF_RC)"; echo "TRANSCRIPT: NOT OK"
+    else
+      cat "$TRF"
+    fi
     for f in "$FULL" "$CORE" "data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_coverage_receipt.yaml" \
              "data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_reconciliation.md" \
              "data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_provenance.yaml"; do

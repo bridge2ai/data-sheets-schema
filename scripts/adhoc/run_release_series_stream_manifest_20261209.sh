@@ -11,6 +11,11 @@
 #       nothing written) is retried under the same label after its attempt files are moved
 #       out as evidence, at most MAX_OVERLOAD_TRIES times, ten minutes apart. Any other
 #       failure stops the stream; the driver already stops on a gate failure.
+#   A series' first run (the canary) must go through the driver directly, not through this
+#   stream: the budget check below scales its estimate from a finished run of the series, so on
+#   a fresh series it writes the STOP file and the stream exits 0 before its first attempt
+#   (inherited from the predecessor, and intended). Run the canary with the driver, then start
+#   the streams (#6707).
 #   No model call of its own. The series, model, effort, account and source manifest are
 #   arguments or environment, as for the driver.
 #   Successor of run_release_series_stream_20261125.sh, which is kept unchanged as the record
@@ -116,6 +121,9 @@ METHOD=${D4D_SERIES_METHOD:-claudecode_release}
 case "$SERIES$MODEL$EFFORT$REP$CONDITION$METHOD" in
   *[!A-Za-z0-9._-]*) echo "STOP: series, model, effort, replicate, condition and method take plain tokens (letters, digits, '.', '_', '-')" >&2; exit 2;;
 esac
+# The state directory is made absolute before use (#6708): the driver changes directory, so the
+# snapshot path it is given must not depend on where this stream was started.
+case "$STATE" in /*) ;; *) STATE="$PWD/$STATE";; esac
 [ -d "$W" ] || { echo "STOP: the launch worktree is not a directory: $W" >&2; exit 2; }
 W=$(cd "$W" && pwd -P) || exit 2
 HERE=$(cd "$(dirname "$0")" && pwd -P); DRIVER="$HERE/run_release_series_manifest_20261209.sh"; [ -f "$DRIVER" ] || { echo "STOP: no driver beside this script ($DRIVER)" >&2; exit 2; }; grep -q '^\[ -n "$ACCOUNT_DIR$ACCOUNT_TOKEN" \] || \[ "${D4D_SERIES_DEFAULT_LOGIN:-}" = 1 \] || ' "$DRIVER" || { echo "STOP: the driver beside this script does not have the account check this runner relies on ($DRIVER)" >&2; exit 2; }
