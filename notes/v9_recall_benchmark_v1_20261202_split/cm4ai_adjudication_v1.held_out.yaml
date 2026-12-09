@@ -1,0 +1,168 @@
+split_file:
+  holds_split: held_out
+  source_file: cm4ai_adjudication_v1.yaml
+  source_sha256: 5f9f5152184c3e0b6d58d94ca2b655d95246c238cef09e61c9fba533924f1e39
+  source_item_count: 44
+  item_count: 4
+  tool: split_benchmark_by_split_20261209.py
+benchmark_version: 1
+project: CM4AI
+pinned_main_commit: 936158f3925b4da5cb896f9d27e2c667e21f093a
+pinned_pr6528_commit: 7d9f301dd48a0314f814439cc73727027aef2b39
+bundle:
+  path: data/preprocessed/concatenated/CM4AI_preprocessed.txt
+  md5: 50037fc631eafda807e19f83f6579818
+  sha256: 5f81bb53f43f9ec6debc3ab7297bb3897d30c675888eefeaf840ebbbaca9ecc4
+  lines: 7866
+  bytes: 320799
+chunk_manifest:
+  path: data/preprocessed/chunks/CM4AI_chunks.yaml
+  sha256: 3d2d86bac4e9f89d2c6cfb6b5f5361c237995d899ecb6ae41382f82359aedde4
+  chunk_count: 28
+referent:
+  name: CM4AI (Cell Maps for Artificial Intelligence) dataset
+  id: https://cm4ai.org/
+  release: null
+  related_but_distinct: []
+schema_version: 3.2.1
+items:
+- id: CM4AI-H01
+  split: held_out
+  origin: source_first
+  historical_slot: keywords
+  historical_transition: null
+  disposition: supported_structured
+  fact_summary: June 2026 Dataverse Citation Metadata provides Subject 'Medicine, Health and Life Sciences' and controlled-vocabulary Keyword terms (e.g., AI, affinity purification, breast cancer, cardiomyocyte, paclitaxel, vorinostat, perturb-seq, protein localization, single-cell RNA sequencing, subcellular imaging) with NCIT/BAO/SWO/LOINC/CL/EFO/CHEBI/GO ontology URIs.
+  operational_status: current
+  referent_scope: release_citation_metadata
+  evidence:
+  - chunk_id: c027
+    source_id: june_2026_dataverse_release
+    lines:
+    - 7564
+    - 7578
+    quote: Subject Medicine, Health and Life Sciences Keyword AI http://purl.obolibrary.org/obo/NCIT_C16309 (NCI Thesaurus) affinity purification http://www.bioassayontology.org/bao#BAO_0002603 (BioAssay Ontology (BAO)) AP-MS http://www.ebi.ac.uk/swo/SWO_1100012 (Software Ontology) artificial intelligence http://purl.obolibrary.org/obo/NCIT_C16309 (NCI Thesaurus)
+  - chunk_id: c027
+    source_id: june_2026_dataverse_release
+    lines:
+    - 7615
+    - 7642
+    quote: paclitaxel http://purl.obolibrary.org/obo/CHEBI_45863 (Chemical Entitites of Biological Interest (CHEBI)) perturb-seq http://www.ebi.ac.uk/efo/EFO_0008860 (Experimental Factor Ontology (EFO)) perturbation sequencing http://www.ebi.ac.uk/efo/EFO_0008860 (Experimental Factor Ontology (EFO)) protein-protein interaction http://purl.obolibrary.org/obo/NCIT_C18469 (NCI Thesaurus (NCIT)) protein localization http://purl.obolibrary.org/obo/GO_0008104 (Gene Ontology (GO)) http://purl.obolibrary.org/obo/go/extensions/go-plus.owl single-cell RNA sequencing http://www.ebi.ac.uk/efo/EFO_0008913 (Experimental Factor Ontology (EFO)) scRNAseq http://www.ebi.ac.uk/efo/EFO_0008913 (Experimental Factor Ontology (EFO)) SEC-MS size exclusion chromatography subcellular imaging vorinostat http://purl.obolibrary.org/obo/CHEBI_45716 (Chemical Entitites of Biological Interest (CHEBI))
+  allowed_structured_slots:
+  - keywords
+  acceptable_prose_slots: []
+  required_qualifiers:
+  - Populate keywords directly from the Dataverse Subject/Keyword metadata block without promoting bare keyword terms into unattested prose claims (R12).
+  rationale: Unexposed disjoint held-out check for controlled-vocabulary Dataverse keywords.
+  match_spec:
+    any_terms_all_groups:
+    - - paclitaxel
+    - - vorinostat
+    - - protein localization
+      - subcellular imaging
+      - single-cell rna sequencing
+      - medicine, health and life sciences
+- id: CM4AI-H02
+  split: held_out
+  origin: source_first
+  historical_slot: data_governance
+  historical_transition: null
+  disposition: supported_prose_or_structured
+  fact_summary: CM4AI's Ethics Pillar developed a preliminary Value Repository and supported the Bridge2AI Ethics and Data Sharing Working Groups in developing a Bridge2AI Code of Conduct requiring Bridge2AI Open House participants to attest and commit prior to accessing Bridge2AI (including CM4AI) datasets.
+  operational_status: current
+  referent_scope: consortium_code_of_conduct
+  evidence:
+  - chunk_id: c012
+    source_id: biorxiv_preprint
+    lines:
+    - 3705
+    - 3711
+    quote: Preliminary work has been done to develop a first version of the Value Repository to support the establishment of these guidelines44,45. The Ethics Pillar also supported the work initiated by the Bridge2AI Ethics Working Group for supporting the Bridge2AI Data Sharing and Dissemination Working Group in developing a Code of Conduct. The Code of Conduct outlines basic requirements for participants in the Bridge2AI Open House to access B2AI data (including CM4AI datasets), to attest and commit to it prior to accessing the data.
+  allowed_structured_slots:
+  - data_governance
+  - license_and_use_terms
+  acceptable_prose_slots:
+  - data_governance
+  - license_and_use_terms
+  - description
+  - notes
+  required_qualifiers:
+  - Scope the Code of Conduct attestation requirement specifically to Bridge2AI Open House participants as stated in the May 2024 preprint.
+  rationale: Unexposed disjoint held-out check for Open House Code of Conduct and Value Repository governance context.
+  match_spec:
+    any_terms_all_groups:
+    - - code of conduct
+    - - open house
+      - value repository
+      - attest
+      - attestation
+- id: CM4AI-H03
+  split: held_out
+  origin: source_first
+  historical_slot: existing_uses
+  historical_transition: null
+  disposition: supported_structured
+  fact_summary: CM4AI's Workforce Development Module organized a March 2024 CodeFest attended by both within-project and external participants, where initial CM4AI datasets were made available alongside detailed derivation/integration tutorials.
+  operational_status: current
+  referent_scope: dataset_existing_use_event
+  evidence:
+  - chunk_id: c012
+    source_id: biorxiv_preprint
+    lines:
+    - 3713
+    - 3717
+    quote: The Workforce Development Module identified gaps in training of the functional genomic and biomedical AI/ML workforce; and led the organization of a highly successful CodeFest in March 2024, in collaboration with the Tools, Standards, Data, and Teaming Modules. The CodeFest was attended by both within-project and external participants.
+  - chunk_id: c012
+    source_id: biorxiv_preprint
+    lines:
+    - 3731
+    - 3733
+    quote: These data were also made available at our CodeFest in March 2024, accompanied by detailed tutorials explaining how the data were derived and integrated, and providing production ready software for producing the datasets.
+  allowed_structured_slots:
+  - existing_uses
+  - external_resources
+  acceptable_prose_slots:
+  - description
+  - notes
+  required_qualifiers:
+  - Scope to the March 2024 CodeFest initial data release and tutorials described in the May 2024 preprint.
+  rationale: Unexposed disjoint held-out check for a documented past dataset use event (March 2024 CodeFest) and accompanying tutorials.
+  match_spec:
+    any_terms_all_groups:
+    - - codefest
+    - - march 2024
+      - tutorials
+- id: CM4AI-H04
+  split: held_out
+  origin: source_first
+  historical_slot: distribution_formats
+  historical_transition: null
+  disposition: supported_prose_or_structured
+  fact_summary: 'University of Virginia Dataverse supports exporting CM4AI dataset metadata in nine structured formats: OAI_ORE, DataCite, OpenAIRE, Schema.org JSON-LD, DDI Codebook v2, Dublin Core, Croissant, DDI HTML Codebook, and JSON.'
+  operational_status: current
+  referent_scope: release_metadata_export
+  evidence:
+  - chunk_id: c026
+    source_id: june_2026_dataverse_release
+    lines:
+    - 7316
+    - 7325
+    quote: Export Metadata OAI_ORE DataCite OpenAIRE Schema.org JSON-LD DDI Codebook v2 Dublin Core Croissant DDI HTML Codebook JSON
+  allowed_structured_slots:
+  - distribution_formats
+  - notes
+  acceptable_prose_slots:
+  - distribution_formats
+  - notes
+  - description
+  - external_resources
+  required_qualifiers:
+  - Distinguish Dataverse metadata export formats (Croissant, DataCite, Schema.org JSON-LD, etc.) from the underlying ZIP data archives.
+  rationale: Unexposed disjoint held-out check for Dataverse metadata export formats on c026.
+  match_spec:
+    any_terms_all_groups:
+    - - croissant
+      - oai_ore
+    - - datacite
+      - dublin core
+      - schema.org json-ld
