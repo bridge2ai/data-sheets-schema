@@ -13,7 +13,7 @@ import tempfile
 from data_sheets_schema import native_shared_contract as c
 from data_sheets_schema import native_shared_stage as stage
 from data_sheets_schema.native_attempt_supervisor import durable_new, _sync_directory
-from data_sheets_schema.native_execution import _mkdir_durable
+from data_sheets_schema.native_shared_execution_support import _mkdir_durable
 from data_sheets_schema.native_shared_evidence import read_regular
 from .native_shared_publication import proposal_publications, _physical_destination
 

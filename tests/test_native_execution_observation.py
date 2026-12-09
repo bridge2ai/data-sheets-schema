@@ -4,7 +4,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from data_sheets_schema import native_execution as execute
+from data_sheets_schema import native_shared_execution_support as execute
 
 
 def observation_case(tmp_path):
