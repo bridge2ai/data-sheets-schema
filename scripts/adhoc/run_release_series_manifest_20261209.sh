@@ -76,7 +76,7 @@
 # Canary first: run one project of one replicate through this script and require
 #   "GATES: PASS" with no re-record before starting any other run. A dry run is not a canary.
 # Serves: the 2026-12 data release for AI-READI and VOICE (source_manifest_2026-12.yaml).
-#   Refs: (issue number to be added). Date: 2026-12-09.
+#   Refs #6665. Date: 2026-12-09.
 set -u
 W=${1:?worktree}; SERIES=${2:?series}; MODEL=${3:?model}; EFFORT=${4:?effort}; REP=${5:?replicate number}; shift 5
 [ $# -ge 1 ] || { echo "no projects given" >&2; exit 2; }
