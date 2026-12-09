@@ -12,6 +12,7 @@ v2 is a validation measurement. It applies the v1 instrument to two projects v1 
 - **Not exhaustive:** like v1, v2 is not exhaustive. Recall means recall on the adjudicated item set.
 - **No tuning:** v2 is not a development set. Nothing (prompt, playbook, pipeline, schema, key or scorer) changes in response to a v2 result until the whole roster (section 6) is closed and scored. After that, any change is a new condition, measured on new data. The one exception is a source-verifiable erratum under section 7. It is reported beside the original scores, never instead of them (#6768).
 - **Not certification:** v2 certifies nothing. The #6548 gates still apply to any certification claim.
+- **AI-READI mini:** AI-READI's mini version, which has its own FAIRhub record, is not captured and is out of scope (owner, 2026-12-09).
 - **VOICE_PEDIATRIC:** out of scope. It gets a new datasheet only: no arms, no items, and no pediatric record in the roster.
 - **v1 stays frozen:** v1 and its CHORUS and CM4AI items are untouched.
 
@@ -148,7 +149,11 @@ The report gives, per project, arm and replicate:
 
 Differences between arms are descriptive. A single replicate gives no estimate of variability (#6764).
 
-## 10. Owner decisions needed before the key build
+## 10. Owner decisions (answered 2026-12-09)
+
+The owner answered in the lead session at 2026-12-09T21:28Z with "approve 1–5". That accepts each recommendation below as written, and the merge of this spec once the answers were recorded here. Each later step (the verifier PR merge, the key build, the passphrase steps, the canary and the series) still needs its own word.
+
+The decisions as they were put:
 
 1. **Standard of blindness.**
    - **Detector (recommended):** fresh sessions, a workspace outside the repository, tool network off, and an audit of the commands each session ran, with any residuals named in the report. This is the standard PR #6666 accepted.
