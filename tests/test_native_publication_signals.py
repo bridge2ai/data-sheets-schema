@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from data_sheets_schema import native_execution as legacy
+from data_sheets_schema import native_shared_execution_support as legacy
 from data_sheets_schema import native_execution_orchestration as engine
 from data_sheets_schema import native_shared_contract as c
 from data_sheets_schema import native_subscription_admission as subscription

@@ -6,7 +6,10 @@ not evidence authorizing any real launch. Every generation helper is genuine.
 """
 from copy import deepcopy
 from dataclasses import replace
+import builtins
+import io
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -18,6 +21,10 @@ from data_sheets_schema import native_execution_registration as registration
 from data_sheets_schema import native_execution_authority as authority
 from tests.test_native_attempt_supervisor import make_case
 from tests.test_native_execution_permissions import fabricated_manifest
+
+# Check names of the retired v1 CI evidence fixture; the v1 module no longer carries them.
+REQUIRED_CHECKS = tuple(f'Python 3.12 / shard {n}' for n in range(1, 7)) + (
+    'Python 3.12 / offline audit and finalization', 'Python 3.12 / offline evaluation', 'test', 'large-files')
 
 
 def make_native_case(root, mode='correction', awake=False):
@@ -64,7 +71,7 @@ def make_native_case(root, mode='correction', awake=False):
     ci={**binding,'kind':'d4d_native_execution_ci','version':1,'checks':{name:{
         'head_sha':binding['source_commit'],'status':'completed','conclusion':'success',
         'details_url':'https://github.com/bridge2ai/data-sheets-schema/actions/SYNTHETIC-NOT-A-REAL-RUN'}
-        for name in execute.REQUIRED_CHECKS}}
+        for name in REQUIRED_CHECKS}}
     review_path=root/'fabricated-review.json';review_path.write_bytes(draft._encoded(review))
     ci_path=root/'fabricated-ci.json';ci_path.write_bytes(draft._encoded(ci))
     word={**binding,'kind':'d4d_native_execution_launch_authorization','version':1,
@@ -93,11 +100,19 @@ def case(tmp_path,monkeypatch):
     return make_native_case(tmp_path/'native')
 
 
-def test_v1_launch_is_retired_and_refuses_before_any_effect(case,monkeypatch):
+@pytest.fixture
+def no_io(monkeypatch):
+    # #6702: a refusal must not run a subprocess or open any file.
+    def trap(*a,**k):pytest.fail('a retired command reached a subprocess or a file open')
+    # #6723: Path reads reach io.open, so trap that and the pathlib read and write methods too.
+    for owner,name in ((subprocess,'run'),(subprocess,'Popen'),(builtins,'open'),(io,'open'),(Path,'open'),
+                       (Path,'read_bytes'),(Path,'read_text'),(Path,'write_bytes'),(Path,'write_text')):
+        monkeypatch.setattr(owner,name,trap)
+
+
+def test_v1_launch_is_retired_and_refuses_before_any_effect(case,monkeypatch,no_io):
     # #6615: the owner retired the version 1 launch route on 2026-12-07.
     def forbidden(*a,**k):pytest.fail('retired v1 launch reached a check or an effect')
-    for name in ('authorizations','_probe_runtime','durable_new','_sync_directory','_mkdir_durable'):
-        monkeypatch.setattr(execute,name,forbidden)
     monkeypatch.setattr(registration,'verified',forbidden)
     before={str(p) for p in case['root'].rglob('*')}
     with pytest.raises(ValueError) as caught:execute.launch(case['raw'],**case['kwargs'])
@@ -106,7 +121,7 @@ def test_v1_launch_is_retired_and_refuses_before_any_effect(case,monkeypatch):
     assert not (case['root']/'native-attempt').exists() and not (case['root']/'native-evidence').exists()
 
 
-def test_v1_launch_command_refuses_before_reading_any_file(tmp_path,capsys):
+def test_v1_launch_command_refuses_before_reading_any_file(tmp_path,capsys,no_io):
     argv=['launch']
     for name in ('registration','review','ci','launch-word'):argv+=['--'+name,str(tmp_path/('absent-'+name))]
     assert execute.main(argv)==2
@@ -114,11 +129,10 @@ def test_v1_launch_command_refuses_before_reading_any_file(tmp_path,capsys):
     assert list(tmp_path.iterdir())==[]
 
 
-def test_v1_prepare_command_is_retired_and_refuses_before_any_effect(tmp_path,capsys,monkeypatch):
+def test_v1_prepare_command_is_retired_and_refuses_before_any_effect(tmp_path,capsys,monkeypatch,no_io):
     # #6618: version 1 preparation is retired with the launch it prepared for.
     def forbidden(*a,**k):pytest.fail('retired v1 prepare reached a check or an effect')
     monkeypatch.setattr(registration,'write_registration',forbidden)
-    monkeypatch.setattr(execute,'_file',forbidden)
     argv=['prepare']
     for name in ('composition','system','permission-probe','runtime','attempt-id','attempt-directory',
                  'evidence-directory','output'):argv+=['--'+name,str(tmp_path/('absent-'+name))]
@@ -129,11 +143,49 @@ def test_v1_prepare_command_is_retired_and_refuses_before_any_effect(tmp_path,ca
     assert list(tmp_path.iterdir())==[]
 
 
-def test_v1_read_final_is_retired_and_refuses_before_reading(tmp_path,capsys,monkeypatch):
+@pytest.mark.parametrize('args,message',[
+    (['prepare','--help=1'],execute.RETIRED_PREPARE),
+    (['--composition','x','prepare'],execute.RETIRED_PREPARE),
+    (['--composition','x','launch','--registration','y'],execute.RETIRED_LAUNCH),
+    (['--registration','x','read-final'],execute.RETIRED_READ_FINAL),
+    (['launch','--help=1'],execute.RETIRED_LAUNCH)])
+def test_v1_retired_command_in_any_spelling_gets_its_retirement_message(args,message,capsys,no_io):
+    # #6662: a value before the command and `--help=1` are not help requests.
+    assert execute.main(args)==2
+    assert capsys.readouterr().err=='native execution refused: ValueError: '+message+'\n'
+
+
+@pytest.mark.parametrize('args,word',[([],'retired'),(['prepare'],'retired (#6618)'),
+    (['launch'],'retired (#6615)'),(['read-final'],'retired (#6618)')])
+def test_v1_help_flags_print_help_that_says_the_command_is_retired(args,word,capsys):
+    for flag in ('-h','--help'):
+        with pytest.raises(SystemExit) as caught:execute.main(args+[flag])
+        assert caught.value.code==0
+        printed=capsys.readouterr()
+        assert word in printed.out.replace('\n',' ') and printed.err==''
+
+
+ALL_THREE=''.join('native execution refused: ValueError: '+m+'\n' for m in
+                  (execute.RETIRED_PREPARE,execute.RETIRED_LAUNCH,execute.RETIRED_READ_FINAL))
+
+
+@pytest.mark.parametrize('args,expected',[
+    (['--composition','launch','prepare'],ALL_THREE),
+    (['--composition','prepare','prepare'],'native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'),
+    (['bogus','--x','prepare'],'native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'),
+    (['--composition','x','prepare','--','-h'],'native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'),
+    (['prepare','--hel'],'native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'),
+    ([],ALL_THREE)])
+def test_v1_ambiguous_or_non_help_invocations_refuse_with_exit_2(args,expected,capsys,no_io):
+    # #6699, #6700: several or no retired names print all three messages; a literal -h after -- is not help.
+    assert execute.main(args)==2
+    assert capsys.readouterr().err==expected
+
+
+def test_v1_read_final_is_retired_and_refuses_before_reading(tmp_path,capsys,monkeypatch,no_io):
     # #6618: no saved version 1 result outside software tests was found in the searched roots.
     def forbidden(*a,**k):pytest.fail('retired v1 readback reached a check or a read')
     monkeypatch.setattr(registration,'verified',forbidden)
-    monkeypatch.setattr(execute,'_file',forbidden)
     with pytest.raises(ValueError) as caught:execute.read_final(b'{}')
     assert str(caught.value)==execute.RETIRED_READ_FINAL
     for args in (['read-final','--registration',str(tmp_path/'absent-registration')],['read-final']):

@@ -7,6 +7,12 @@ import sys
 import pytest
 
 from data_sheets_schema import native_execution as old
+from data_sheets_schema import native_attribution_controller as v1_composition
+from data_sheets_schema import native_attribution_results as v1_replay
+from data_sheets_schema import native_execution_authority as v1_authority
+from data_sheets_schema import native_execution_gates as v1_gates
+from data_sheets_schema import native_execution_registration as v1_registration
+from data_sheets_schema import native_supervisor_gates as v1_shared
 from data_sheets_schema import native_execution_orchestration as engine
 from data_sheets_schema import native_execution_authority_v2 as authority
 from data_sheets_schema import native_shared_execution_orchestration as native
@@ -14,15 +20,16 @@ from data_sheets_schema import native_shared_execution_orchestration as native
 
 def legacy_contract():
     """Exercise the extracted contract without refactoring the current legacy facade."""
-    return engine.ExecutionContract(kind=old.KIND, registration=old.registration,
-        composition=old.composition, authority=old.authority, gates=old.gates,
-        replay=old.replay, shared=old.shared)
+    # The retired v1 kind literal; native_execution no longer carries it.
+    return engine.ExecutionContract(kind='d4d_native_attribution_attempt', registration=v1_registration,
+        composition=v1_composition, authority=v1_authority, gates=v1_gates,
+        replay=v1_replay, shared=v1_shared)
 
 
 def test_old_facade_keeps_current_effect_functions(monkeypatch):
     # The v1 launch is retired (#6615): it refuses before verifying anything.
     seen = []
-    monkeypatch.setattr(old.registration, 'verified', lambda raw: seen.append(raw))
+    monkeypatch.setattr(v1_registration, 'verified', lambda raw: seen.append(raw))
     with pytest.raises(ValueError) as caught:
         old.launch(b'exact registration', review_path='r', ci_path='c', launch_word_path='w')
     assert str(caught.value) == old.RETIRED_LAUNCH
@@ -206,14 +213,6 @@ def test_fixed_shared_activation_requires_new_phase_authority():
     adapter.spec.render_version=25
     with pytest.raises(ValueError):contract.activate_before_dispatch(adapter,b'foreign')
     assert calls[-1]=='phase' and b'foreign' not in calls
-
-
-def test_public_authorizations_retains_call_time_file_failure(monkeypatch):
-    error=OSError('original observation load fault')
-    monkeypatch.setattr(old,'_file',lambda *args:(_ for _ in ()).throw(error))
-    with pytest.raises(OSError) as caught:
-        old.authorizations(b'registration',{},review_path='/review',ci_path='/ci',launch_word_path='/owner')
-    assert caught.value is error
 
 
 @pytest.mark.parametrize('wire', [

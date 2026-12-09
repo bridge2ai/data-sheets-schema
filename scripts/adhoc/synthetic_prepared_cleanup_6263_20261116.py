@@ -13,7 +13,7 @@ root, scratch = map(Path, sys.argv[1:])
 sys.path[:0] = [str(root / 'src'), str(root / 'notes/matched_cborg_2026-09-13'),
                str(root / 'notes/matched_cborg_2026-09-13/native_controls')]
 from data_sheets_schema import native_prepared_worker as worker
-from data_sheets_schema.native_execution import _signals
+from data_sheets_schema.native_shared_execution_support import _signals  # import retargeted 2026-12-09 (#6618 part 2); behaviour unchanged
 from run_native_canary import execute_child
 
 ipc = scratch / 'ipc'
