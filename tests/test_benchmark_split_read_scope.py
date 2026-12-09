@@ -1,12 +1,14 @@
-"""Issue #6551 and the PR 6712 review findings (6713-6717, 6727-6729): diagnostic scoring must not open held-out data.
+"""Issue #6551, PR 6712 review findings 6713-6717, 6727-6729, 6736-6738: diagnostic scoring never opens held-out data.
 
 Offline. Synthetic benchmark items (invented text; project names are labels) quote the CHORUS bundle pinned at the
-verifier's MAIN_COMMIT, so the production modules run unpatched, the Phase 2 loader included. The open spy is an
-audit hook on the "open" event, which every route raises (builtins.open, io.open, os.open, pathlib). It is installed
-at the top of this module, before the modules under test are imported, and its log is never cleared: each test
-asserts on the slice after a mark. During each test the spy also records every lstat/stat/realpath path and the
-sha256 of every input to hashlib.sha256, json.loads and yaml.safe_load, and every subprocess argv (git show). A
-refusal test asserts on the refused path itself: never opened, its bytes never hashed and never parsed.
+verifier's MAIN_COMMIT, so the production modules run unpatched, the Phase 2 loader included. The spy is an audit
+hook on the "open" event, which every route raises (builtins.open, io.open, os.open, pathlib), and on the process
+events (subprocess.Popen, os.system, os.posix_spawn, os.exec, os.spawn), so a git show is recorded too (issue 6738).
+It is installed at the top of this module, before the modules under test are imported, and its log is never
+cleared: each test asserts on the slice after a mark. During each test the spy also records every lstat/stat/realpath
+path and the sha256 of every input to hashlib.sha256, json.loads and yaml.safe_load. A refusal test asserts on the
+refused path itself: never opened, its bytes never hashed and never parsed (the wrong-project case parses the selected
+diagnostic file before refusing it; it asserts that on the held-out files).
 """
 from __future__ import annotations
 
@@ -27,15 +29,25 @@ import yaml
 
 LOG: list[tuple[str, str]] = []  # ("open" | "meta", absolute path), ("hash" | "parse", input sha256), ("run", argv)
 _RECORDING = [False]  # on while the modules under test are imported and during each test of this module
+_RUN_EVENTS = {"subprocess.Popen": 1, "os.system": 0, "os.posix_spawn": 1, "os.exec": 1, "os.spawn": 2}  # argv index
+_ON_OPEN: dict[str, Any] = {}  # absolute path -> one-shot callback run in the hook just before that path is opened
 
 
 def _audit(event: str, args: tuple) -> None:
-    if not _RECORDING[0] or event != "open":
+    if not _RECORDING[0]:
         return
     try:
-        if args and isinstance(args[0], (str, bytes, os.PathLike)):
-            LOG.append(("open", os.path.abspath(os.fsdecode(os.fspath(args[0])))))
-    except Exception:  # an audit hook must never make the audited open fail
+        if event == "open" and args and isinstance(args[0], (str, bytes, os.PathLike)):
+            path = os.path.abspath(os.fsdecode(os.fspath(args[0])))
+            LOG.append(("open", path))
+            callback = _ON_OPEN.pop(path, None)
+            if callback is not None:  # a race staged by a test, between whatever check preceded and this open
+                callback()
+        elif event in _RUN_EVENTS:
+            argv = args[_RUN_EVENTS[event]]
+            argv = [argv] if isinstance(argv, (str, bytes, os.PathLike)) else argv
+            LOG.append(("run", " ".join(a if isinstance(a, str) else os.fsdecode(a) for a in argv)))
+    except Exception:  # an audit hook must never make the audited call fail
         pass
 
 
@@ -47,7 +59,12 @@ _REAL_LSTAT, _REAL_STAT, _REAL_REALPATH = os.lstat, os.stat, os.path.realpath
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ADHOC = ROOT / "scripts" / "adhoc"
 sys.dont_write_bytecode = True
-NAMES = ("split_benchmark_by_split_20261209", "verify_and_score_benchmark_v1_20261209", "score_phase2_canaries_20261209")
+NAMES = (
+    "split_benchmark_by_split_20261209",
+    "verify_and_score_benchmark_v1_20261209",
+    "score_phase2_canaries_20261209",
+    "compare_split_scores_to_v1_baseline_20261209",
+)
 
 _RECORDING[0] = True
 _IMPORT_START = len(LOG)
@@ -59,7 +76,7 @@ for _name in NAMES:  # loaded the way the Phase 2 production loader loads the ve
     _MODS[_name] = _mod
 _IMPORT_END = len(LOG)
 _RECORDING[0] = False
-SPLITTER, VERIFIER, PHASE2 = (_MODS[n] for n in NAMES)
+SPLITTER, VERIFIER, PHASE2, COMPARATOR = (_MODS[n] for n in NAMES)
 
 REAL_BENCH_DIRS = tuple(_REAL_REALPATH(ROOT / d) for d in (VERIFIER.BENCH_REL, VERIFIER.SPLIT_REL))
 # Real files no test may touch: the mixed benchmark files and the held-out split files (named here, never opened).
@@ -89,7 +106,7 @@ def _abs(p: Any) -> str:
 
 @pytest.fixture(autouse=True)
 def spy(monkeypatch):
-    """Per-test recording of stat/realpath paths, hash and parse inputs and subprocess argv; the hook records opens."""
+    """Per-test recording of stat/realpath paths and hash and parse inputs; the hook records opens and subprocesses."""
 
     def hashed(*a, **k):
         data = a[0] if a else k.get("data", k.get("string"))
@@ -119,21 +136,13 @@ def spy(monkeypatch):
     monkeypatch.setattr(os, "lstat", meta(_REAL_LSTAT))
     monkeypatch.setattr(os, "stat", meta(_REAL_STAT))
     monkeypatch.setattr(os.path, "realpath", meta(_REAL_REALPATH))
-    real_run = subprocess.run
-
-    def run(*a, **k):
-        argv = a[0] if a else k.get("args")
-        if isinstance(argv, (list, tuple)):
-            LOG.append(("run", " ".join(map(str, argv))))
-        return real_run(*a, **k)
-
-    monkeypatch.setattr(subprocess, "run", run)
     start = len(LOG)
     _RECORDING[0] = True
     try:
         yield
     finally:
         _RECORDING[0] = False
+        _ON_OPEN.clear()
     window = list(LOG[start:])
     touched = {v for k, v in window if k in ("open", "meta")} | opened_real(window)
     assert not touched & REAL_FORBIDDEN, "a real mixed or held-out benchmark file was touched"
@@ -303,6 +312,9 @@ def test_spy_sees_every_route_and_was_live_while_the_modules_were_imported(tmp_p
     imported = {v for k, v in LOG[_IMPORT_START:_IMPORT_END] if k == "open"}
     assert {_abs(ADHOC / f"{n}.py") for n in NAMES} <= imported  # the hook saw the imports
     assert not _under(imported, *REAL_BENCH_DIRS)  # and importing opened no benchmark file
+    # The run above was recorded by the hook (there is no per-test subprocess spy), which was live during the imports:
+    # no import ran a process naming a benchmark path (issue 6738).
+    assert not [v for k, v in LOG[_IMPORT_START:_IMPORT_END] if k == "run" and VERIFIER.BENCH_REL in v]
 
 
 # --- the registry (issue 6714) --------------------------------------------------------------------------------------
@@ -578,6 +590,95 @@ def test_freeze_records_the_bytes_written_and_never_opens_an_existing_scores_fil
     assert (entry["path"], entry["sha256"], entry["bytes"]) == ("scores.json", _digest(fresh), len(fresh))
 
 
+def test_freeze_refuses_a_symlinked_code_input_unread(tree, tmp_path, monkeypatch):
+    """Issue 6736: a code input the freeze hashes that is a link to held-out data is refused, never read."""
+    held, held_bytes = tree.path("ALPHA", "held_out"), tree.data("ALPHA", "held_out")
+    link = tmp_path / "split_benchmark_by_split_20261209.py"
+    link.symlink_to(held)
+    monkeypatch.setattr(VERIFIER, "_code_files", lambda: [link])
+    manifest, raw = VERIFIER.load_split_manifest(tree.registry)
+    frz = tmp_path / "freeze.json"
+    mark = Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="symlink"):
+        VERIFIER.write_split_freeze_manifest(frz, manifest, raw, [("ALPHA", "diagnostic")], registry=tree.registry)
+    assert_untouched(mark.snap(), held, held_bytes, meta=False)  # the link is examined, its target never opened
+    assert not frz.exists()
+
+
+def test_output_guard_compares_file_identity_on_every_write_path(real_names, tmp_path):
+    """Issue 6737: a destination that is another name for a protected file is refused by device and inode on every write
+    path: the verifier's outputs, a direct freeze call, and Phase 2's output, whose live inputs and own script are
+    protected. A hard link is such a name on any filesystem."""
+    t = real_names
+    hard = tmp_path / "hard_link.json"
+    os.link(t.manifest, hard)  # no string comparison of paths sees this as the split manifest
+    manifest, raw = VERIFIER.load_split_manifest(t.registry)
+    live = tmp_path / "live"
+    _live_dir(live, LABEL)
+    record = live / f"data/d4d_concatenated/claudecode_release/{LABEL}/CHORUS_d4d.yaml"
+    record_bytes = record.read_bytes()
+    empty = tmp_path / "empty"  # no live files: a run past a failed guard stops at its first read, before any write
+    empty.mkdir()
+    script = ADHOC / "score_phase2_canaries_20261209.py"
+    script_bytes = script.read_bytes()
+    mark = Mark()
+    assert VERIFIER.main(["--out", str(hard)], registry=t.registry) == 2
+    assert VERIFIER.main(["--write-manifest", str(hard)], registry=t.registry) == 2
+    freeze_mark = Mark()
+    for dest in (hard, t.manifest):
+        with pytest.raises(VERIFIER.SplitReadScopeError, match="overwrite"):
+            VERIFIER.write_split_freeze_manifest(dest, manifest, raw, [("CHORUS", "diagnostic")], registry=t.registry)
+        with pytest.raises(VERIFIER.SplitReadScopeError, match="overwrite"):  # the sink itself
+            VERIFIER.write_output(dest, b"replacement\n", t.registry)
+    freeze_snap = freeze_mark.snap()  # refused before a code input or a git blob was read
+    assert not [v for k, v in freeze_snap if k == "run"]
+    assert not {_REAL_REALPATH(p) for p in VERIFIER._code_files()} & opened_real(freeze_snap)
+    assert PHASE2.main(_phase2_argv(live, record), registry=t.registry) == 2
+    assert PHASE2.main(_phase2_argv(empty, script), registry=t.registry) == 2
+    snap = mark.snap()
+    assert not _under(opened_real(snap), t.root, *REAL_BENCH_DIRS)
+    for p in ("CHORUS", "CM4AI"):
+        assert_untouched(snap, t.path(p, "held_out"), t.data(p, "held_out"))
+    assert {n: (t.split / n).read_bytes() for n in t.files} == t.files and os.path.samefile(hard, t.manifest)
+    assert record.read_bytes() == record_bytes and script.read_bytes() == script_bytes
+
+
+def _case_alias(path: pathlib.Path) -> pathlib.Path | None:
+    """The path with its last component's case swapped, if that spelling names the same directory here; else None."""
+    alias = path.with_name(path.name.swapcase())
+    try:
+        return alias if alias.name != path.name and os.path.samefile(path, alias) else None
+    except OSError:
+        return None
+
+
+def test_an_alternate_case_spelling_of_the_split_directory_is_refused(real_names, tmp_path):
+    """Issue 6737: on a case-insensitive filesystem an alternate-case spelling names the split directory itself."""
+    t = real_names
+    alias = _case_alias(t.split)
+    if alias is None:
+        pytest.skip("the test filesystem is case-sensitive: an alternate-case spelling names no existing directory")
+    manifest, raw = VERIFIER.load_split_manifest(t.registry)
+    live = tmp_path / "live"
+    _live_dir(live, LABEL)
+    mark = Mark()
+    for dest in (alias / "split_manifest.json", alias / "new_scores.json", alias / "new_dir" / "scores.json"):
+        assert VERIFIER.main(["--write-manifest", str(dest)], registry=t.registry) == 2, dest.name
+        assert VERIFIER.main(["--out", str(dest)], registry=t.registry) == 2, dest.name
+        with pytest.raises(VERIFIER.SplitReadScopeError, match="overwrite"):
+            VERIFIER.write_split_freeze_manifest(dest, manifest, raw, [("CHORUS", "diagnostic")], registry=t.registry)
+        assert PHASE2.main(_phase2_argv(live, dest), registry=t.registry) == 2, dest.name
+    real_alias = _case_alias(ROOT / VERIFIER.SPLIT_REL)
+    if real_alias is not None:  # the review's case on the real tree: checked only, never written
+        with pytest.raises(VERIFIER.SplitReadScopeError, match="overwrite"):
+            VERIFIER.check_output_destination(real_alias / "split_manifest.json")
+    snap = mark.snap()
+    for p in ("CHORUS", "CM4AI"):
+        assert_untouched(snap, t.path(p, "held_out"), t.data(p, "held_out"))
+    assert sorted(p.name for p in t.split.iterdir()) == sorted(t.files)
+    assert {n: (t.split / n).read_bytes() for n in t.files} == t.files
+
+
 # --- end-to-end runs ------------------------------------------------------------------------------------------------
 
 
@@ -662,6 +763,27 @@ def test_held_out_accessed_is_derived_from_the_access_log(tree):
     assert PHASE2.access_summary(VERIFIER.ACCESS_LOG[:0])["held_out_accessed"] is False
 
 
+def test_phase2_report_says_held_out_accessed_after_an_authorised_held_out_read(real_names, tmp_path, monkeypatch):
+    """Issue 6738: the written report must say true when the process read held-out data; a constant fails here."""
+    t = real_names
+    real_load = PHASE2.load_phase0_scorer
+
+    def load_then_read_held_out(root):
+        scorer = real_load(root)  # a fresh verifier, loaded as production loads it, with an empty access log
+        scorer.read_split_benchmark(
+            "CHORUS", "held_out", held_out_file=t.path("CHORUS", "held_out"), allow_held_out=True, registry=t.registry)
+        return scorer
+
+    monkeypatch.setattr(PHASE2, "load_phase0_scorer", load_then_read_held_out)
+    live = tmp_path / "live"
+    _live_dir(live, LABEL)
+    outfile = tmp_path / "outputs" / "phase2.json"
+    assert PHASE2.main(_phase2_argv(live, outfile), registry=t.registry) == 0
+    payload = _REAL_JSON(outfile.read_text(encoding="utf-8"))
+    assert payload["held_out_accessed"] is True
+    assert t.rel(t.path("CHORUS", "held_out")) in payload["benchmark_files_read"]
+
+
 def test_phase2_refuses_live_files_and_outputs_that_alias_the_benchmark_before_any_read(real_names, tmp_path):
     t = real_names
     target, target_bytes = t.path("CHORUS", "held_out"), t.data("CHORUS", "held_out")
@@ -685,6 +807,50 @@ def test_phase2_refuses_live_files_and_outputs_that_alias_the_benchmark_before_a
     assert_untouched(snap, record, meta=False)
     assert not _under(opened_real(snap), t.root, *REAL_BENCH_DIRS)
     assert not out.exists() and not (t.split / "p2.json").exists()
+
+
+def test_phase2_live_file_swapped_after_its_check_is_refused_unparsed(real_names, tmp_path):
+    """Issue 6736: a record or provenance file replaced, between its check and its open, by a link to held-out data or
+    by another file holding its bytes. The hook stages the swap just before the open, whatever route opens the file."""
+    t = real_names
+    target, target_bytes = t.path("CHORUS", "held_out"), t.data("CHORUS", "held_out")
+    record = f"data/d4d_concatenated/claudecode_release/{LABEL}/CHORUS_d4d.yaml"
+    prov = f"data/d4d_concatenated/claudecode_release_core/{LABEL}/CHORUS_provenance.yaml"
+    cases = (
+        (record, "symlink", "is now a symlink"),
+        (prov, "symlink", "is now a symlink"),
+        (record, "rename", "replaced between"),
+    )
+    for n, (rel, how, refusal) in enumerate(cases):
+        live = tmp_path / f"live{n}"
+        _live_dir(live, LABEL)
+        victim = live / rel
+        saved = victim.with_name(victim.name + ".orig")
+        swapped: list[bool] = []
+
+        def swap(victim=victim, saved=saved, how=how, swapped=swapped):
+            if how == "symlink":
+                victim.rename(saved)
+                victim.symlink_to(target)
+            else:
+                staged = victim.with_name("staged.tmp")
+                staged.write_bytes(target_bytes)
+                os.link(victim, saved)
+                os.replace(staged, victim)
+            swapped.append(True)
+
+        _ON_OPEN[_abs(victim)] = swap
+        out = tmp_path / f"out{n}.json"
+        mark = Mark()
+        with pytest.raises(RuntimeError, match=refusal):  # O_NOFOLLOW refuses a link; fstat refuses another inode
+            PHASE2.main(_phase2_argv(live, out), registry=t.registry)
+        snap = mark.snap()
+        victim.unlink()  # restored before the assertions resolve the logged paths
+        saved.rename(victim)
+        assert swapped == [True], how
+        assert ("parse", _digest(target_bytes)) not in snap and ("hash", _digest(target_bytes)) not in snap, (rel, how)
+        assert_untouched(snap, target, target_bytes)
+        assert not out.exists()
 
 
 # --- the split tool (issues 6717, 6728) -----------------------------------------------------------------------------
@@ -756,3 +922,53 @@ def test_split_creates_exclusively_and_removes_its_own_files_after_a_race(tree, 
         SPLITTER.write_plan(out, plan)
     assert [p.name for p in out.iterdir()] == [racer.name]
     assert racer.read_bytes() == b"created by someone else\n"
+
+
+def test_split_refuses_stems_that_differ_only_in_case(tree, tmp_path):
+    """Issue 6738: on a case-insensitive filesystem such stems would collide only after writing had started."""
+    other = tmp_path / "other"
+    other.mkdir()
+    upper = other / tree.sources["ALPHA"].name.upper()
+    upper.write_bytes(tree.source_bytes["BETA"])  # another project, so only the stems collide
+    fresh = tmp_path / "fresh"
+    with pytest.raises(SPLITTER.SplitError, match="stem collision"):
+        SPLITTER.main(["--source", str(tree.sources["ALPHA"]), str(upper), "--out-dir", str(fresh)])
+    assert not fresh.exists()
+
+
+def test_split_rollback_removes_only_files_whose_inode_it_created(tree, tmp_path, monkeypatch):
+    """Issue 6738: another writer replaces an output this run created, then a later create fails; the rollback keeps
+    the replacement, because it is not the file this run created."""
+    out = tmp_path / "race2"
+    plan = SPLITTER.plan_batch(list(tree.sources.values()), out)
+    first, second = (out / name for name in list(plan["files"])[:2])
+    real_open = builtins.open
+
+    def racing_open(path, mode="r", *a, **k):
+        if pathlib.Path(path) == second:
+            staged = out / "staged.tmp"
+            staged.write_bytes(b"replacement by someone else\n")
+            os.replace(staged, first)
+            second.write_bytes(b"created by someone else\n")  # so this create fails
+        return real_open(path, mode, *a, **k)
+
+    monkeypatch.setattr(SPLITTER, "open", racing_open, raising=False)
+    with pytest.raises(FileExistsError):
+        SPLITTER.write_plan(out, plan)
+    assert sorted(p.name for p in out.iterdir()) == sorted([first.name, second.name])
+    assert first.read_bytes() == b"replacement by someone else\n"
+    assert second.read_bytes() == b"created by someone else\n"
+
+
+def test_comparator_exit_status_depends_on_the_projects_scores_only(tmp_path):
+    """Issue 6738: differing projects scores exit 1; the expected verification differences alone exit 0."""
+    base = {"projects": {"P": [1, 2]}, "verification": {"P": 1}}
+    docs = {"base": base, "same": dict(base, verification={"P": 2}), "other": dict(base, projects={"P": [1, 3]})}
+    for name, doc in docs.items():
+        (tmp_path / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")
+
+    def argv(name):
+        return ["--baseline", str(tmp_path / "base.json"), "--successor", str(tmp_path / f"{name}.json")]
+
+    assert COMPARATOR.main(argv("same")) == 0
+    assert COMPARATOR.main(argv("other")) == 1

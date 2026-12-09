@@ -13,6 +13,10 @@ Changes, Issue #6551, 2026-12-09:
   - Every live-run file it reads (record, provenance, gate, transcript) is refused when it is
     a symlink or resolves inside a benchmark directory, and --out is refused where the
     verifier refuses its outputs; all before any benchmark file is opened (issue 6729).
+    Each live file is then read through the verifier's read_input: opened without following a
+    link, and read only if the descriptor is the file its check saw (issue 6736). --out is
+    compared by device and inode with the benchmark files, every live input and this script,
+    before the run and again at the write (issue 6737).
   - "held_out_accessed" and "benchmark_files_read" in the payload are derived from the
     verifier's own access log, not written as constants.
   - Another project with a registered diagnostic file can be scored through --extra-live
@@ -50,6 +54,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import io
 import json
 import os
 import sys
@@ -102,7 +107,7 @@ def load_phase0_scorer(bench_root: Path):
     return mod
 
 
-def parse_transcript_telemetry(stream_path: Path) -> dict[str, Any]:
+def parse_transcript_telemetry(stream_text: str) -> dict[str, Any]:
     result_event = None
     digest_calls: list[dict[str, Any]] = []
     report_claims_sentinel_used = False
@@ -112,7 +117,7 @@ def parse_transcript_telemetry(stream_path: Path) -> dict[str, Any]:
     bash_calls = 0
     tool_use_by_id: dict[str, dict[str, Any]] = {}
 
-    with stream_path.open("r", encoding="utf-8", errors="replace") as fh:
+    with io.StringIO(stream_text, newline=None) as fh:
         for line in fh:
             try:
                 ev = json.loads(line)
@@ -181,8 +186,8 @@ def parse_transcript_telemetry(stream_path: Path) -> dict[str, Any]:
     }
 
 
-def summarize_provenance(prov_path: Path) -> dict[str, Any]:
-    prov = yaml.safe_load(prov_path.read_text(encoding="utf-8"))
+def summarize_provenance(prov_text: str) -> dict[str, Any]:
+    prov = yaml.safe_load(prov_text)
     rcpt = prov.get("receipts") or {}
     rcpt_chunks = rcpt.get("chunks") or {}
     rcpt_snips = rcpt.get("snippets") or {}
@@ -231,8 +236,7 @@ def summarize_provenance(prov_path: Path) -> dict[str, Any]:
     }
 
 
-def parse_gate_file(gate_path: Path) -> dict[str, Any]:
-    text = gate_path.read_text(encoding="utf-8")
+def parse_gate_file(text: str) -> dict[str, Any]:
     exits: dict[str, int] = {}
     for line in text.splitlines():
         parts = line.strip().split()
@@ -261,6 +265,12 @@ def guard_live_paths(scorer: Any, registry: Any, wdir: Path, label: str, project
         scorer.refuse_benchmark_alias(wdir / rel, registry)
 
 
+def protected_inputs(live_runs: list[tuple[Path, str, str]]) -> list[Path]:
+    """What --out must never replace (issue 6737): every live-run file this run reads, and this script."""
+    files = [wdir / rel for wdir, run_label, proj in live_runs for rel in live_paths(wdir, run_label, proj).values()]
+    return [Path(__file__), *files]
+
+
 def access_summary(access_log: list[dict[str, Any]]) -> dict[str, Any]:
     """What the verifier's access log says this run opened (issue 6729)."""
     return {
@@ -283,12 +293,14 @@ def evaluate_live_run(
     full_rel = paths["full"]
     core_rel = f"data/d4d_concatenated/claudecode_release_core/{label}/{project}_d4d_core.yaml"
     guard_live_paths(scorer, registry, wdir, label, project)
+    # Each file is read without following a link and only if it is the file its check saw (issue 6736).
+    raw = {key: scorer.read_input(wdir / rel, registry) for key, rel in paths.items()}
 
-    rec = yaml.safe_load((wdir / full_rel).read_text(encoding="utf-8"))
+    rec = yaml.safe_load(raw["full"].decode("utf-8"))
     scored = scorer.score_record(rec, bench, full_rel, splits=splits)
     slots_no_caveats = populated_top_slots(rec, exclude_caveats=True)
     slots_all = populated_top_slots(rec, exclude_caveats=False)
-    gate_info = parse_gate_file(wdir / paths["gate"])
+    gate_info = parse_gate_file(raw["gate"].decode("utf-8"))
 
     return {
         "project": project,
@@ -303,8 +315,8 @@ def evaluate_live_run(
         "top_level_slots_incl_caveats": len(slots_all),
         "populated_slots": slots_no_caveats,
         "nonempty_leaf_count": count_nonempty_leaves(rec),
-        "provenance": summarize_provenance(wdir / paths["prov"]),
-        "transcript": parse_transcript_telemetry(wdir / paths["stream"]),
+        "provenance": summarize_provenance(raw["prov"].decode("utf-8")),
+        "transcript": parse_transcript_telemetry(raw["stream"].decode("utf-8", errors="replace")),
         "diagnostic_score": scored,
     }
 
@@ -425,11 +437,12 @@ def main(argv: list[str] | None = None, *, registry: Any = None) -> int:
         (args.phase2_dir, args.phase2_label, "CM4AI"),
         *((wdir, run_label, proj) for proj, (wdir, run_label) in sorted(extra_live.items())),
     ]
-    # Every path this run reads or writes is checked before any benchmark file is opened (issue 6729).
+    # Every path this run reads or writes is checked before any benchmark file is opened (issues 6729, 6737).
+    protected = protected_inputs(live_runs)
     try:
         for wdir, run_label, proj in live_runs:
             guard_live_paths(scorer, reg, wdir, run_label, proj)
-        scorer.check_output_destination(args.out, reg)
+        scorer.check_output_destination(args.out, reg, protected)
     except scorer.SplitReadScopeError as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2
@@ -595,7 +608,7 @@ def main(argv: list[str] | None = None, *, registry: Any = None) -> int:
     payload.update(access_summary(scorer.ACCESS_LOG))
     out_raw = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    scorer.write_output(args.out, out_raw)
+    scorer.write_output(args.out, out_raw, reg, protected)
 
     # Print crisp terminal tables
     hdr = f"{'Arm':22s} {'Gate':4s} {'Slots':5s} {'Leaves':6s} {'Recall(auto)':14s} {'RevSt':5s} {'RevOth':6s} {'Abs':3s} {'Place(auto)':14s} {'Traps':5s} {'Min':5s} {'Cost$':6s} {'Den':3s} {'Receipts':>9s}"

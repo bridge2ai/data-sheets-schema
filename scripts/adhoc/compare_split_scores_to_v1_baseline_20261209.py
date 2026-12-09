@@ -7,6 +7,8 @@ Purpose: Issue #6551 acceptance check that scoring from the per-split diagnostic
 Inputs: --baseline (committed JSON), --successor (JSON written by the successor with --out).
 Outputs: stdout only: whether each top-level key and the whole projects mapping are equal,
   and the paths of any differences (never item content).
+Exit status: 0 when the projects scores are equal, 1 when they differ (issue 6738). Differences
+  elsewhere (the verification block's documented ones) are printed and do not change it.
 Date: 2026-12-09
 """
 import argparse
@@ -32,11 +34,11 @@ def diff_paths(a, b, path=""):
     return [] if a == b else [path]
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--baseline", type=Path, required=True)
     ap.add_argument("--successor", type=Path, required=True)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     a = json.loads(args.baseline.read_text(encoding="utf-8"))
     b = json.loads(args.successor.read_text(encoding="utf-8"))
     print("projects equal:", a["projects"] == b["projects"])
@@ -48,7 +50,8 @@ def main():
     print("differing paths:", len(d))
     for p in d[:40]:
         print("  ", p)
+    return 0 if a["projects"] == b["projects"] else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

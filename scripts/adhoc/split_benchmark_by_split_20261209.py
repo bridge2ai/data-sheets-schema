@@ -19,9 +19,10 @@ Outputs: per-split YAML files and split_manifest.json in --out-dir. Stdout shows
   Every top-level field of the source (everything except items) is copied, and each
   output carries a split_file block naming the split it holds and the source sha256.
 
-Validates the whole batch before writing anything: refuses two sources with the same stem or project
-and any existing destination or manifest (issues 6717, 6728). Every output is created exclusively ('xb'),
-the manifest last; if a create still fails, the files this run created are removed.
+Validates the whole batch before writing anything: refuses two sources whose stems match ignoring letter
+case, or that declare one project, and any existing destination or manifest (issues 6717, 6728, 6738).
+Every output is created exclusively ('xb'), the manifest last; if a create still fails, the files this run
+created are removed, each only while its path still names the inode this run created (issue 6738).
 
 Serves: Issue #6551.
 Date: 2026-12-09
@@ -118,13 +119,14 @@ def plan_split(source: Path, frozen_sha256: str | None = None) -> tuple[dict[str
 def plan_batch(sources: list[Path], out_dir: Path, frozen: dict[str, str] | None = None) -> dict[str, Any]:
     """Validate the whole batch and build every output in memory before anything is written (issue 6728).
 
-    Refuses: a stem collision, a source missing from the frozen manifest, two sources declaring one project, and any
-    destination (split file or manifest) that already exists. Returns {"files": {name: bytes}, "entries": [...]};
-    the manifest is the last file.
+    Refuses: a stem collision (letter case ignored, as a case-insensitive filesystem ignores it; issue 6738), a source
+    missing from the frozen manifest, two sources declaring one project, and any destination (split file or manifest)
+    that already exists. Returns {"files": {name: bytes}, "entries": [...]}; the manifest is the last file.
     """
-    stems = [s.stem for s in sources]
+    stems = [s.stem.casefold() for s in sources]
     if len(set(stems)) != len(stems):
-        raise SplitError(f"source stem collision: {sorted({s for s in stems if stems.count(s) > 1})}")
+        clashes = sorted({s for s in stems if stems.count(s) > 1})
+        raise SplitError(f"source stem collision (letter case ignored): {clashes}")
     files: dict[str, bytes] = {}
     entries: list[dict[str, Any]] = []
     for src in sources:
@@ -150,18 +152,25 @@ def plan_batch(sources: list[Path], out_dir: Path, frozen: dict[str, str] | None
 
 def write_plan(out_dir: Path, plan: dict[str, Any]) -> Path:
     """Create every planned file exclusively ('xb'), manifest last. If any create fails, remove the files this call
-    created and re-raise, so a refused batch leaves nothing behind."""
+    created and re-raise, so a refused batch leaves nothing behind. A path is removed only while it still names the
+    inode this call created; a file another writer put there since is left alone (issue 6738)."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    created: list[Path] = []
+    created: list[tuple[Path, int, int]] = []
     try:
         for name, payload in plan["files"].items():
             path = out_dir / name
             with open(path, "xb") as fh:
-                created.append(path)
+                st = os.fstat(fh.fileno())
+                created.append((path, st.st_dev, st.st_ino))
                 fh.write(payload)
     except BaseException:
-        for path in created:
-            path.unlink(missing_ok=True)
+        for path, dev, ino in created:
+            try:
+                st = os.lstat(path)
+            except OSError:
+                continue
+            if (st.st_dev, st.st_ino) == (dev, ino):
+                path.unlink(missing_ok=True)
         raise
     return out_dir / MANIFEST_NAME
 

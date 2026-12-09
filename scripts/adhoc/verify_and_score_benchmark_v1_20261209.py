@@ -18,10 +18,14 @@ Changes, Issue #6551, 2026-12-09:
   - Held-out mode needs --allow-held-out AND --held-out-file PROJECT=PATH (library:
     allow_held_out and held_out_file, issue 6727). The file must be the one the pinned
     manifest's held_out row names and is checked the same way.
-  - --out and --write-manifest are refused when they resolve to or inside a benchmark
-    directory, a registered input or a code file the freeze records, and they replace the
-    destination rather than truncate it. The freeze records the scores bytes this run
-    wrote, never a file it did not write (issue 6729).
+  - --out and --write-manifest are refused when they are, or lie inside, a benchmark
+    directory, or name a registered input or a code file the freeze records, and they replace
+    the destination rather than truncate it. The freeze records the scores bytes this run
+    wrote, never a file it did not write (issue 6729). The comparison is by device and inode,
+    not by spelling, and write_output repeats it, so every write path is guarded (issue 6737).
+  - Non-benchmark inputs (the freeze's code files, Phase 2's live-run files) are read by
+    read_input: no symlink, nothing inside a benchmark directory, opened without following a
+    link and read only if the descriptor is the file the check saw (issue 6736).
   - Cross-split line and 8-gram overlap needs both splits in one process, so it is no
     longer computed here (reported as cross_split_overlap_checked: false). Its result
     (0 overlap) was established at freeze by the 20261202 verifier; the split tool
@@ -82,6 +86,7 @@ Date: 2026-12-09 (derived from the 2026-12-02 verifier)
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -217,16 +222,34 @@ def _read_registered(
         raise SplitReadScopeError(f"{shown}: not the registered file {rel}; refusing to open")
     if st.st_size != pinned_size:
         raise SplitReadScopeError(f"{shown}: size differs from the registered size; refusing to open")
-    fd = os.open(cand, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
-    ACCESS_LOG.append({"path": rel, "split": split, "role": role})
-    with os.fdopen(fd, "rb") as fh:
-        fst = os.fstat(fh.fileno())
-        if (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino):
-            raise SplitReadScopeError(f"{shown}: replaced between the check and the open; refusing to read")
-        raw = fh.read()
+    raw = _open_checked(cand, st, shown, on_open=lambda: ACCESS_LOG.append({"path": rel, "split": split, "role": role}))
     if sha256_bytes(raw) != pinned_sha256:
         raise SplitReadScopeError(f"{shown}: sha256 does not match the registered value; not parsed")
     return raw
+
+
+def _open_checked(cand: str, st: os.stat_result, shown: str, on_open: Any = None) -> bytes:
+    """Open cand without following a link; read it only if the descriptor is the regular file lstat saw (issue 6736).
+
+    O_NOFOLLOW refuses a link at the last component. The fstat comparison (device and inode) refuses any other file the
+    name reaches by the time of the open, including one reached through a parent directory swapped after the check.
+    Known limits (accepted in PR 6712 review 3): a writer that truncates and refills this same inode between the lstat
+    and the read is not seen, because device and inode still match. A registered file's sha256 then refuses those bytes
+    before any parse; an input with no pinned hash (a live-run or code file) is read as found. A hard link to protected
+    data at an input's path is not seen either.
+    """
+    try:
+        fd = os.open(cand, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError as exc:
+        why = "is now a symlink" if exc.errno in (errno.ELOOP, errno.EMLINK) else "could not be opened"
+        raise SplitReadScopeError(f"{shown}: {why}; refusing to read") from None
+    if on_open is not None:
+        on_open()
+    with os.fdopen(fd, "rb") as fh:
+        fst = os.fstat(fh.fileno())
+        if not stat.S_ISREG(fst.st_mode) or (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino):
+            raise SplitReadScopeError(f"{shown}: replaced between the check and the open; refusing to read")
+        return fh.read()
 
 
 def _split_dir_rel(registry: BenchmarkRegistry) -> str:
@@ -332,37 +355,101 @@ def _code_files() -> list[Path]:
     ]
 
 
-def _protected_dirs(registry: BenchmarkRegistry) -> set[str]:
-    return {os.path.realpath(Path(reg.root) / d) for reg in (REGISTRY, registry) for d in reg.protected_dirs}
+def _identity(path: Any) -> tuple[int, int] | None:
+    """(device, inode) of what path names, following links; None when nothing is there."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_dev, st.st_ino
 
 
-def _inside(real: str, dirs: set[str]) -> bool:
-    return any(real == d or real.startswith(d.rstrip(os.sep) + os.sep) for d in dirs)
+def _ancestor_identities(path: Any) -> set[tuple[int, int]]:
+    """Identities of path's nearest existing ancestor and of every directory above it (issue 6737).
+
+    Each parent is taken by the kernel's own '..', and the path is not normalised lexically, so no spelling of a
+    directory (letter case, a symlink) changes the answer.
+    """
+    p = os.fspath(path)
+    p = os.path.dirname(p if os.path.isabs(p) else os.path.join(os.getcwd(), p))
+    while _identity(p) is None and os.path.dirname(p) != p:
+        p = os.path.dirname(p)
+    ids: set[tuple[int, int]] = set()
+    while (key := _identity(p)) is not None and key not in ids:
+        ids.add(key)
+        p = os.path.join(p, "..")
+    return ids
+
+
+def _protected_dir_ids(registry: BenchmarkRegistry) -> set[tuple[int, int]]:
+    return {i for reg in (REGISTRY, registry) for d in reg.protected_dirs if (i := _identity(Path(reg.root) / d))}
+
+
+def _inside_protected_dir(path: Any, registry: BenchmarkRegistry) -> bool:
+    """path is a benchmark directory or lies at any depth inside one, compared by device and inode (issue 6737)."""
+    dirs = _protected_dir_ids(registry)
+    return _identity(path) in dirs or bool(dirs & _ancestor_identities(path))
 
 
 def refuse_benchmark_alias(path: Path, registry: BenchmarkRegistry = REGISTRY) -> None:
     """Refuse a non-benchmark input (a live record, provenance, gate or transcript file) before it is opened when it
-    is a symlink or its realpath is inside a benchmark directory (issue 6729). A hard link cannot be seen this way."""
+    is a symlink or lies inside a benchmark directory (issues 6729, 6737). A hard link cannot be seen this way."""
     p = os.fspath(path)
     if os.path.islink(p):
         raise SplitReadScopeError(f"{os.path.basename(p)}: is a symlink; refusing to read")
-    if _inside(os.path.realpath(p), _protected_dirs(registry)):
+    if _inside_protected_dir(p, registry):
         raise SplitReadScopeError(f"{os.path.basename(p)}: resolves inside a benchmark directory; refusing to read")
 
 
+def read_input(path: Path, registry: BenchmarkRegistry = REGISTRY) -> bytes:
+    """Read a non-benchmark input (a live-run file, a freeze code file) through the checked open (issue 6736).
+
+    lstat must show a regular file, not a symlink, outside every benchmark directory; the open does not follow links
+    and the descriptor must be the file lstat saw. See _open_checked for the known limits.
+    """
+    p = os.fspath(path)
+    shown = os.path.basename(p)
+    try:
+        st = os.lstat(p)
+    except OSError:
+        raise SplitReadScopeError(f"{shown}: not found; refusing to read") from None
+    if stat.S_ISLNK(st.st_mode):
+        raise SplitReadScopeError(f"{shown}: is a symlink; refusing to read")
+    if not stat.S_ISREG(st.st_mode):
+        raise SplitReadScopeError(f"{shown}: not a regular file; refusing to read")
+    if _inside_protected_dir(p, registry):
+        raise SplitReadScopeError(f"{shown}: resolves inside a benchmark directory; refusing to read")
+    return _open_checked(p, st, shown)
+
+
 def check_output_destination(dest: Path, registry: BenchmarkRegistry = REGISTRY, inputs: Any = ()) -> None:
-    """Refuse an output path that resolves to or inside a benchmark directory, or to a registered input, a given
-    input or a code file the freeze records (issue 6729). Called before anything is read or created."""
-    real = os.path.realpath(os.fspath(dest))
-    files = {_registered_real(reg, f.path) for reg in (REGISTRY, registry) for f in (reg.split_manifest, *reg.diagnostic.values())}
-    files |= {os.path.realpath(os.fspath(p)) for p in (*_code_files(), *inputs)}
-    if _inside(real, _protected_dirs(registry)) or real in files:
-        raise SplitReadScopeError(f"{os.path.basename(real)}: output would overwrite a benchmark input or code file")
+    """Refuse an output path that is or lies inside a benchmark directory, or that names a registered input, a given
+    input or a code file the freeze records (issues 6729, 6737).
+
+    Compared by device and inode: the destination (when it exists) and its nearest existing ancestor and every
+    directory above it, against every protected directory and file, so no other spelling (letter case, a symlink, a
+    hard link) passes. '..' is refused, since a directory created later could change where it leads. Called before
+    anything is read or created, and again by write_output.
+    """
+    p = os.fspath(dest)
+    name = os.path.basename(p)
+    if ".." in Path(p).parts:
+        raise SplitReadScopeError(f"{name}: an output path may not contain '..'")
+    dirs = _protected_dir_ids(registry)
+    registered = [
+        Path(reg.root) / f.path for reg in (REGISTRY, registry) for f in (reg.split_manifest, *reg.diagnostic.values())
+    ]
+    files = {_identity(f) for f in (*registered, *_code_files(), *inputs)}
+    own = _identity(p)
+    if (own is not None and (own in dirs or own in files)) or dirs & _ancestor_identities(p):
+        raise SplitReadScopeError(f"{name}: output would overwrite or write inside a protected input or directory")
 
 
-def write_output(dest: Path, data: bytes) -> None:
-    """Write a new temporary file beside dest and rename it over dest: an existing dest is replaced, never truncated
-    in place, so a hard link at dest cannot carry the write into another file."""
+def write_output(dest: Path, data: bytes, registry: BenchmarkRegistry = REGISTRY, inputs: Any = ()) -> None:
+    """Check dest with check_output_destination, then write a new temporary file beside it and rename it over dest: an
+    existing dest is replaced, never truncated in place, so a hard link at dest cannot carry the write into another
+    file."""
+    check_output_destination(dest, registry, inputs)
     dest = Path(dest)
     tmp = dest.with_name(f".{dest.name}.{os.getpid()}.tmp")
     with open(tmp, "xb") as fh:
@@ -1342,14 +1429,18 @@ def write_split_freeze_manifest(
     used: list[tuple[str, str]],
     scores: tuple[Path, bytes] | None = None,
     registry: BenchmarkRegistry = REGISTRY,
+    inputs: Any = (),
 ) -> dict[str, Any]:
-    """Freeze manifest for a split-file run (issues 6713, 6729).
+    """Freeze manifest for a split-file run (issues 6713, 6729, 6736, 6737).
 
     Records: the split manifest (bytes already read and checked), the split files this run read and the mixed sources
-    (both from the hashes the split manifest holds; not opened here), the code files, the three pinned authorities
-    (from git), and the scores output from the bytes this run wrote (scores = (path, bytes)); an existing file at that
-    path is never opened.
+    (both from the hashes the split manifest holds; not opened here), the code files (read by read_input), the three
+    pinned authorities (from git), and the scores output from the bytes this run wrote (scores = (path, bytes)); an
+    existing file at that path is never opened. out_path is checked before anything is read; the scores path and
+    inputs are protected as well.
     """
+    protected = (*inputs, *([scores[0]] if scores is not None else []))
+    check_output_destination(out_path, registry, protected)
     entries: list[dict[str, Any]] = [{
         "path": registry.split_manifest.path,
         "source": "working_tree",
@@ -1377,9 +1468,9 @@ def write_split_freeze_manifest(
             "sha256": sha,
         })
     for p in _code_files():
-        if not p.exists():
+        if not os.path.lexists(p):
             continue
-        raw = p.read_bytes()
+        raw = read_input(p, registry)
         entries.append({"path": _rel_to_root(p), "source": "working_tree", "bytes": len(raw), "sha256": sha256_bytes(raw)})
     if scores is not None:
         scores_path, scores_raw = scores
@@ -1408,7 +1499,7 @@ def write_split_freeze_manifest(
         "splits_recorded": sorted({sp for _, sp in used}),
         "files": entries,
     }
-    write_output(out_path, (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    write_output(out_path, (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("utf-8"), registry, protected)
     return result
 
 
@@ -1606,24 +1697,29 @@ def main(argv: list[str] | None = None, *, registry: BenchmarkRegistry | None = 
                 )
 
     scores_raw: bytes | None = None
-    if args.out is not None:
-        scores_raw = (json.dumps(scores, indent=2, sort_keys=True) + "\n").encode("utf-8")
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        write_output(args.out, scores_raw)
-        print(f"\nWrote pre-score diagnostics to {args.out} ({len(scores_raw)} bytes)")
+    try:  # every write repeats the output check (issue 6737)
+        if args.out is not None:
+            scores_raw = (json.dumps(scores, indent=2, sort_keys=True) + "\n").encode("utf-8")
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            write_output(args.out, scores_raw, registry, held_out_files.values())
+            print(f"\nWrote pre-score diagnostics to {args.out} ({len(scores_raw)} bytes)")
 
-    if args.write_manifest is not None:
-        used = [(proj, sp) for proj in projects for sp in splits]
-        args.write_manifest.parent.mkdir(parents=True, exist_ok=True)
-        m = write_split_freeze_manifest(
-            args.write_manifest,
-            manifest,
-            manifest_raw,
-            used,
-            scores=(args.out, scores_raw) if scores_raw is not None else None,
-            registry=registry,
-        )
-        print(f"Wrote freeze manifest to {args.write_manifest} ({len(m['files'])} files)")
+        if args.write_manifest is not None:
+            used = [(proj, sp) for proj in projects for sp in splits]
+            args.write_manifest.parent.mkdir(parents=True, exist_ok=True)
+            m = write_split_freeze_manifest(
+                args.write_manifest,
+                manifest,
+                manifest_raw,
+                used,
+                scores=(args.out, scores_raw) if scores_raw is not None else None,
+                registry=registry,
+                inputs=held_out_files.values(),
+            )
+            print(f"Wrote freeze manifest to {args.write_manifest} ({len(m['files'])} files)")
+    except SplitReadScopeError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
 
     return 0
 
