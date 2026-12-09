@@ -13,8 +13,10 @@
 #   and data/preprocessed/chunks/<P>_chunks.yaml). Differences, and nothing else:
 #     - a source manifest is required (D4D_SERIES_MANIFEST, no default; environment, as the
 #       driver takes it and as this script takes its other options), refused on the driver's
-#       terms: a repository-relative path to a regular file inside the worktree, not absolute,
-#       without .. or an empty or . component, not a symlink;
+#       terms: the name of a regular file at the worktree root, a single path component, not
+#       absolute, without .. or an empty or . component, not a symlink. A nested manifest is
+#       refused, as the driver refuses it (#6680): the package anchors its inputs and its record
+#       directory at the manifest's own directory, which the driver never launches with;
 #     - before any record is checked, each project's bundle and chunk manifest are derived
 #       with the driver's own code (registry.select_manifest, Registry.bundle,
 #       chunking.manifest_for; the calls d4d prompt render --manifest makes), run with the
@@ -27,9 +29,9 @@
 #       and runs check the root one (runs check has none of its own but reads the root
 #       selection, through corpus.anchored, for the record directory); receipts check also gets
 #       the derived bundle and chunk manifest. The driver's own runs check gate passes no
-#       manifest; for a manifest at the worktree root, as source_manifest_2026-12.yaml is, both
-#       anchor the record directory at the worktree root. The render gate is inline Python, not
-#       a d4d command: it re-renders the specification the record carries and runs as before;
+#       manifest; for a manifest at the worktree root, the only kind either script accepts,
+#       both anchor the record directory at the worktree root. The render gate is inline Python,
+#       not a d4d command: it re-renders the specification the record carries and runs as before;
 #     - every project argument must match ^[A-Za-z0-9][A-Za-z0-9_]*$, checked before any path
 #       is built from it or any file opened (#6670);
 #     - the derivation resolves the manifest, the bundle and the chunk manifest to their
@@ -40,14 +42,15 @@
 #       inputs.bundle_path with bundle_md5 and/or bundle_sha256, inputs.chunks) must name the
 #       selected source manifest, bundle and chunk manifest and carry their hashes; otherwise
 #       the record FAILs with the mismatch named (inputs=1) and none of its other gates runs
-#       (#6667; the same code as the driver's gate);
+#       (#6667; the same code as the driver's gate); a selected file that resolves outside the
+#       worktree is such a mismatch too (#6685);
 #     - D4D_MANIFEST is unset, so neither the gates given --manifest nor the render gate, which
 #       takes none, can read the caller's selection (#6673). This check reads no transcript, so
 #       the driver's transcript gate on study-corpus paths (#6669) has no counterpart here.
 # Inputs:  <assembled worktree> <python of an environment with the project's dependencies>
 #          <series> <model> <replicate count> <project> ...
-#          Environment: D4D_SERIES_MANIFEST (required: the source manifest, relative to the
-#          worktree, e.g. source_manifest_2026-12.yaml), D4D_SERIES_CONDITION (default
+#          Environment: D4D_SERIES_MANIFEST (required: the file name of the source manifest at
+#          the worktree root, e.g. source_manifest_2026-12.yaml), D4D_SERIES_CONDITION (default
 #          generic_v9), D4D_SERIES_METHOD (default claudecode_release).
 # Outputs: one line per project naming its derived bundle and chunk manifest, then one line
 #          per record and check on stdout, then a total; exit 0 when all pass.
@@ -70,6 +73,7 @@ case "$MANIFEST" in /*) echo "STOP: D4D_SERIES_MANIFEST must be relative to the 
 case "/$MANIFEST/" in */../*) echo "STOP: D4D_SERIES_MANIFEST must not contain ..: $MANIFEST"; exit 2;; esac
 case "/$MANIFEST/" in *//*|*/./*) echo "STOP: D4D_SERIES_MANIFEST must be written without empty or . components: $MANIFEST"; exit 2;; esac
 case "$MANIFEST" in *[!A-Za-z0-9._/-]*) echo "STOP: D4D_SERIES_MANIFEST takes letters, digits, '.', '_', '-' and '/' only: $MANIFEST"; exit 2;; esac
+case "$MANIFEST" in */*) echo "STOP: D4D_SERIES_MANIFEST must name a file at the worktree root (one path component, no /), not $MANIFEST: the package anchors a nested manifest's inputs and outputs elsewhere"; exit 2;; esac
 cd "$W" || exit 2
 W=$(pwd -P)
 [ -e "$MANIFEST" ] || { echo "STOP: D4D_SERIES_MANIFEST names no file in the worktree: $MANIFEST"; exit 2; }
@@ -126,6 +130,7 @@ print("%s\t%s" % tuple(spelled))
 RECORD_INPUTS_PY='
 import hashlib, os, sys
 record = sys.argv[1]
+root = os.path.realpath(os.getcwd())
 names = ("source manifest", "bundle", "chunk manifest")
 selected = dict(zip(names, sys.argv[2:5]))
 audited = dict(zip(names, sys.argv[5:8]))
@@ -161,8 +166,12 @@ for name in names:
     if not present:
         problems.append("%s: the record carries no md5 or sha256 of %s" % (name, want))
         continue
+    real = os.path.realpath(want)
+    if not real.startswith(root + os.sep):
+        problems.append("%s: the selected %s resolves outside the worktree" % (name, want))
+        continue
     try:
-        with open(want, "rb") as stream:
+        with open(real, "rb") as stream:
             content = stream.read()
     except OSError as exc:
         problems.append("%s: the selected %s cannot be read: %s" % (name, want, exc))

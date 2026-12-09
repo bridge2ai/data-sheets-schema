@@ -15,7 +15,11 @@ configurable). The record gates the assembled check runs (the linkml validation 
 inline Python, 'd4d receipts check', 'd4d download scope', 'd4d runs check') are stubbed only
 when a test opts in with "gates" in simulation.json; otherwise any other d4d command fails the
 test, so a dry run of the driver must not reach the gates. A 'claude' first on PATH records any
-invocation and fails, and every test asserts it was never invoked. The stream's budget check is
+invocation and fails, and every test but one asserts it was never invoked. That one runs the
+driver without D4D_SERIES_DRY_RUN to reach the last input check before the launch (#6685): the
+same fake answers '--version' (while the launch record is written, where it can change an
+input) and records the launch, which it fails without contacting anything. Every fixture
+process records the PYTHONPATH it was given (#6681). The stream's budget check is
 release_series_budget_manifest_20261209.py, given a calibration; a dry-run stream skips it.
 The driver's gates after a session are never reached here (no session is ever started), so its
 inline Python for those gates (the record-inputs check and the transcript gate) is taken from
@@ -35,6 +39,8 @@ import sys
 
 
 def _fixture_log(event):
+    # The import path the fixture process was given: the driver passes none (#6681).
+    event.setdefault("pythonpath", os.environ.get("PYTHONPATH"))
     with Path("simulation-events.jsonl").open("a", encoding="utf-8") as stream:
         stream.write(json.dumps(event, sort_keys=True) + "\n")
 
@@ -58,6 +64,16 @@ def _mutate(config, key):
     if config.get(key):
         with Path(config[key]).open("ab") as stream:
             stream.write(b"\nchanged by the fixture\n")
+
+
+def _retarget(config, key):
+    """Replace an input with a symlink to an identical copy outside the worktree (#6685 tests)."""
+    if config.get(key):
+        path, outside = Path(config[key][0]), Path(config[key][1])
+        copy = outside / path.name
+        copy.write_bytes(path.read_bytes())
+        path.unlink()
+        path.symlink_to(copy)
 
 
 def _python_dispatch(arguments):
@@ -104,6 +120,7 @@ def _python_dispatch(arguments):
     if argv[:2] == ["prompt", "render"]:
         _fixture_log({"event": "render", "argv": argv, "d4d_manifest": selection})
         _mutate(config, "mutate_on_render")
+        _retarget(config, "retarget_on_render")
         spec = {"manifest": _option(argv, "--manifest"), "bundle": _option(argv, "--bundle"),
                 "chunk_manifest": _option(argv, "--chunk-manifest"), "fixture": "synthetic"}
         spec.update(config.get("render_spec_override", {}))
@@ -125,6 +142,14 @@ def _python_dispatch(arguments):
 
 def _provider_dispatch(arguments):
     _fixture_log({"event": "claude", "arguments": arguments})
+    if arguments == ["--version"]:
+        # Asked while the launch record is written: after the input check before that record and
+        # before the last one before the launch, so an input changed here only the last can see.
+        config = json.loads(Path("simulation.json").read_text())
+        _mutate(config, "mutate_on_version")
+        _retarget(config, "retarget_on_version")
+        print("0.0.0 (fixture claude)")
+        return 0
     print("fixture claude invoked; a dry run must never run it", file=sys.stderr)
     return 97
 
@@ -147,8 +172,8 @@ LABEL = SERIES + "_" + MODEL + "-claudecode-generic-v9_rep1"
 DECLARED = "AI_READI, CHORUS, CM4AI, VOICE, VOICE_PEDIATRIC"
 
 
-def simulation(tmp_path):
-    root = tmp_path / "worktree"
+def _simulation(tmp_path, name="worktree"):
+    root = tmp_path / name
     (root / "src").mkdir(parents=True)
     (root / "src/data_sheets_schema").symlink_to(ROOT / "src/data_sheets_schema", target_is_directory=True)
     # Copied, not linked: a standalone manifest resolves its corpus from the directory it is in,
@@ -172,6 +197,10 @@ def simulation(tmp_path):
         "D4D_SERIES_MANIFEST": MANIFEST, "D4D_SERIES_DRY_RUN": "1",
     }
     return root, environment
+
+
+def simulation(tmp_path):
+    return _simulation(tmp_path)
 
 
 simulation = pytest.fixture(simulation)
@@ -394,7 +423,8 @@ def test_the_stream_runs_the_driver_beside_it_not_the_worktrees(simulation, tmp_
     assert (_option(render, "--manifest"), _option(render, "--bundle"), _option(render, "--chunk-manifest")) \
         == (MANIFEST, "data/release_2026-12/AI_READI_preprocessed.txt",
             "data/release_2026-12/AI_READI_preprocessed_chunks.yaml")
-    assert (state / "stream_rep1.state").read_text() == "idle\n"
+    # A dry-run stream writes no state file (#6683).
+    assert not (state / "stream_rep1.state").exists()
     assert not (state / "STOP").exists()
     _assert_claude_never_invoked(root)
 
@@ -523,7 +553,7 @@ test_the_assembled_check_requires_a_plain_manifest_of_the_worktree = pytest.mark
 BUDGET = ROOT / "scripts/adhoc/release_series_budget_manifest_20261209.py"
 
 
-def _budget(tmp_path, finished, *, next_project="VOICE"):
+def _budget(tmp_path, finished, *, next_project="VOICE", archived=None, states=None, counted=None):
     import json as _json
     series, model = "2026-12-09t", "claude-fable-5-2"
     tree = tmp_path / "tree"
@@ -535,7 +565,17 @@ def _budget(tmp_path, finished, *, next_project="VOICE"):
             _json.dumps({"type": "result", "total_cost_usd": cost, "is_error": error}) + "\n")
     state = tmp_path / "state"
     state.mkdir(exist_ok=True)
+    # Archived overload attempts, at paths relative to the state directory (#6684).
+    for relative, cost in (archived or {}).items():
+        path = state / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(_json.dumps({"type": "result", "subtype": "error", "is_error": True,
+                                     "api_error_status": 529, "total_cost_usd": cost}) + "\n")
+    for rep, text in (states or {}).items():
+        (state / f"stream_rep{rep}.state").write_text(text + "\n")
     env = {"PATH": "/usr/bin:/bin", "D4D_BUDGET_BASE_PERCENT": "10", "D4D_BUDGET_POINTS_PER_USD": "1"}
+    if counted:
+        env["D4D_BUDGET_ALREADY_COUNTED"] = counted
     done = subprocess.run([sys.executable, str(BUDGET), "--series", series, "--model", model,
                            "--state-dir", str(state), "--next", next_project, "--rep", "1", str(tree)],
                           capture_output=True, text=True, env=env, timeout=60)
@@ -789,20 +829,23 @@ def test_a_release_directory_linked_outside_the_worktree_is_refused(simulation, 
     assert "records checked" not in checked.stdout
 
 
-def test_an_absolute_package_path_inside_the_worktree_is_accepted(simulation):
-    """#6668: a manifest below the root makes the package return absolute paths inside it."""
+def test_a_nested_manifest_is_refused_by_the_driver_and_the_check(simulation):
+    """#6680 (formerly accepted, #6668): for a manifest below the root the package's run
+    specification spells the inputs absolute and anchors the outputs at the manifest's directory, which the
+    renderer stub hid. Both scripts now refuse it before anything runs, though it exists."""
     root, _ = simulation
+    _configure(root, gates=True)
     below = root / "releases"
     (below / "data").mkdir(parents=True)
     shutil.copytree(root / "data/release_2026-12", below / "data/release_2026-12")
     (below / MANIFEST).write_bytes((root / MANIFEST).read_bytes())
-    result = _run(simulation, "AI_READI", D4D_SERIES_MANIFEST="releases/" + MANIFEST)
-    assert result.returncode == 0, (result.stdout, result.stderr)
-    render = next(row["argv"] for row in _events(root) if row["event"] == "render")
-    assert (_option(render, "--bundle"), _option(render, "--chunk-manifest")) == (
-        "releases/data/release_2026-12/AI_READI_preprocessed.txt",
-        "releases/data/release_2026-12/AI_READI_preprocessed_chunks.yaml")
-    _assert_claude_never_invoked(root)
+    for result in (_run(simulation, "AI_READI", D4D_SERIES_MANIFEST="releases/" + MANIFEST),
+                   _run_check(simulation, "AI_READI", D4D_SERIES_MANIFEST="releases/" + MANIFEST)):
+        assert result.returncode == 2, (result.stdout, result.stderr)
+        assert ("STOP: D4D_SERIES_MANIFEST must name a file at the worktree root (one path component, no /), not releases/"
+                + MANIFEST) in result.stdout + result.stderr
+    assert _events(root) == []
+    assert not (root / ".temp").exists()
 
 
 def test_an_absolute_bundle_outside_the_worktree_is_refused(simulation, tmp_path):
@@ -958,8 +1001,11 @@ def test_no_command_of_the_driver_reads_the_callers_manifest_selection(simulatio
     commands = [row for row in events if row["event"] in ("audit", "chunk-check", "render")]
     assert commands and all(row["d4d_manifest"] is None for row in commands)
     check = [row for row in events if row.get("kind") == "import-check"]
-    assert len(check) == 1
-    environment = check[0]["environment"]
+    # Once in the driver's own environment and once in the session's (#6681).
+    assert len(check) == 2
+    session = [row for row in check if "CLAUDE_CODE_DISABLE_ADVISOR_TOOL" in row["environment"]]
+    assert len(session) == 1
+    environment = session[0]["environment"]
     # The base environment the launch builds with env -i, not the driver's own.
     assert environment["CLAUDE_CODE_DISABLE_ADVISOR_TOOL"] == "1"
     assert environment["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"
@@ -1042,3 +1088,307 @@ def test_budget_successor_scales_from_a_project_the_table_does_not_know(tmp_path
 def test_budget_successor_estimates_an_unknown_next_project_at_the_table_maximum(tmp_path):
     code, line = _budget(tmp_path, {("1", "AI_READI"): 24.0}, next_project="NEWSET")
     assert code == 0 and line["fable_week_percent_if_started_estimate"] == 58.0
+
+
+# ---- review 2 of PR 6666 (#6678-#6685) ----------------------------------------------------
+
+def test_a_pass_from_other_inputs_listed_second_stops_before_anything_launches(simulation, earlier):
+    """#6678: the reuse check runs for every project in the all-project preflight, so VOICE (new,
+    listed first) is not rendered, recorded or launched when AI_READI, listed after it, passed on
+    other inputs or left outputs without a pass."""
+    root, _ = simulation
+    if earlier == "unpassed":
+        full = root / "data/d4d_concatenated/claudecode_release" / LABEL / "AI_READI_d4d.yaml"
+        full.parent.mkdir(parents=True)
+        full.write_text("id: synthetic\n")
+    else:
+        _passed_run(root, "AI_READI", _launch_record(root, "AI_READI", dry=(earlier == "dry run"),
+                                                     study=(earlier == "study")))
+    result = _run(simulation, "VOICE", "AI_READI")
+    renders = [_option(row["argv"], "--project") for row in _events(root) if row["event"] == "render"]
+    assert "VOICE PREFLIGHT ok" in result.stdout
+    if earlier == "same":
+        assert result.returncode == 0, (result.stdout, result.stderr)
+        assert renders == ["VOICE"]
+        assert "AI_READI SKIPPED: already run under this label with gates PASS, on the selected" in result.stdout
+    else:
+        assert result.returncode == 3, (result.stdout, result.stderr)
+        expected = ("AI_READI STOP: outputs or a transcript exist for this label without a passing gate file"
+                    if earlier == "unpassed" else
+                    "AI_READI STOP: already run under this label with gates PASS, but its launch record")
+        assert expected in result.stdout
+        assert renders == []
+        assert not (root / ".temp/launch" / ("VOICE_" + LABEL + ".launch.txt")).exists()
+        assert "VOICE DRY RUN" not in result.stdout
+    _assert_claude_never_invoked(root)
+
+
+test_a_pass_from_other_inputs_listed_second_stops_before_anything_launches = pytest.mark.parametrize(
+    "earlier", ["same", "study", "dry run", "unpassed"])(
+        test_a_pass_from_other_inputs_listed_second_stops_before_anything_launches)
+
+
+def test_the_transcript_gate_resolves_a_path_against_the_worktree(tmp_path, value):
+    """#6679: a spelling that resolves into the study corpus fails, not only the literal text."""
+    if "<link>" in value:
+        (tmp_path / "data/preprocessed/concatenated").mkdir(parents=True)
+        (tmp_path / "data/release_2026-12").mkdir(parents=True)
+        (tmp_path / "data/release_2026-12/link").symlink_to(tmp_path / "data/preprocessed/concatenated",
+                                                             target_is_directory=True)
+    value = value.replace("<root>", str(tmp_path)).replace("<link>", "data/release_2026-12/link")
+    name, field = ("Glob", "pattern") if "*" in value else ("Read", "file_path")
+    done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}), (name, {field: value}))
+    assert done.returncode == 0, done.stderr
+    assert "TRANSCRIPT: NOT OK" in done.stdout
+    assert "transcript tool calls naming the study corpus (" + MANIFEST + " selected): 1 " in done.stdout
+
+
+test_the_transcript_gate_resolves_a_path_against_the_worktree = pytest.mark.parametrize("value", [
+    "./data/preprocessed/chunks/SAMPLE_chunks.yaml",
+    # Matched by none of the four literal texts; only the resolved path finds them.
+    "data/./preprocessed/chunks/SAMPLE_chunks.yaml",
+    "data/release_2026-12/../preprocessed/concatenated/SAMPLE_preprocessed.txt",
+    "<root>/data/release_2026-12/../preprocessed/individual/SAMPLE_row1.txt",
+    "data/../data/preprocessed/source_manifest.yaml",
+    "<link>/SAMPLE_preprocessed.txt",
+    "data/./preprocessed/chunks/*.yaml",
+])(test_the_transcript_gate_resolves_a_path_against_the_worktree)
+
+
+def test_the_transcript_gate_does_not_read_a_grep_pattern_as_a_path(tmp_path):
+    """#6679: a Grep's pattern is a regular expression; searching the release manifest for the
+    study path it mentions reads nothing of the study corpus."""
+    done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}),
+                    ("Grep", {"pattern": "data/preprocessed/concatenated", "path": MANIFEST}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    assert "transcript tool calls naming the study corpus (" + MANIFEST + " selected): 0 []" in done.stdout
+
+
+def test_the_driver_runs_its_python_without_the_callers_import_path(simulation):
+    """#6681: PYTHONPATH and PYTHONHOME are unset for the driver's own Python commands, and the
+    import check runs in the driver's environment as well as the session's."""
+    root, _ = simulation
+    result = _run(simulation, "AI_READI", PYTHONPATH=str(root / "elsewhere/src"), PYTHONHOME=str(root / "elsewhere"))
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    events = _events(root)
+    python = [row for row in events if row["event"] in ("inline-python", "audit", "chunk-check", "render")]
+    assert {row["event"] for row in python} == {"inline-python", "audit", "chunk-check", "render"}
+    assert all(row["pythonpath"] is None for row in python)
+    checks = [row["environment"] for row in events if row.get("kind") == "import-check"]
+    assert len(checks) == 2
+    driver = [environment for environment in checks if "CLAUDE_CODE_DISABLE_ADVISOR_TOOL" not in environment]
+    assert len(driver) == 1 and driver[0].get("D4D_SERIES_MANIFEST") == MANIFEST
+    assert "PYTHONPATH" not in driver[0] and "PYTHONHOME" not in driver[0]
+    _assert_claude_never_invoked(root)
+
+
+def test_the_import_check_takes_the_worktree_path_as_an_argument(tmp_path):
+    """#6681: a worktree path with an apostrophe; it was spliced into the Python text."""
+    simulation = _simulation(tmp_path, name="work'tree")
+    root, _ = simulation
+    result = _run(simulation, "AI_READI")
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert len([row for row in _events(root) if row.get("kind") == "import-check"]) == 2
+    assert "AI_READI DRY RUN: not launched" in result.stdout
+    _assert_claude_never_invoked(root)
+
+
+def _overloaded_attempt(root, project):
+    """What a live attempt the provider overloaded before any model turn leaves (#6682)."""
+    stream = root / ".temp/launch/transcripts" / LABEL / (project + ".stream.jsonl")
+    stream.parent.mkdir(parents=True, exist_ok=True)
+    stream.write_text(json.dumps({"type": "system", "subtype": "init"}) + "\n"
+                      + json.dumps({"type": "result", "subtype": "error", "is_error": True,
+                                    "api_error_status": 529, "total_cost_usd": 0}) + "\n")
+    gate = root / ".temp/launch/gates" / (project + "_" + LABEL + ".txt")
+    gate.parent.mkdir(parents=True, exist_ok=True)
+    gate.write_text("Gates for an overloaded attempt\nGATES: FAIL\n")
+    (root / ".temp/launch" / (project + "_" + LABEL + ".launch.txt")).write_text("Launch record: overloaded\n")
+    return stream
+
+
+def test_a_stopped_stream_runs_nothing_before_its_dry_run(simulation, tmp_path):
+    """#6682: the STOP file is read before the whole-list dry run audits or renders anything."""
+    root, _ = simulation
+    state = tmp_path / "state"
+    state.mkdir()
+    (state / "STOP").write_text("stopped by hand\n")
+    result = _run_stream(simulation, STREAM, state, "AI_READI", "VOICE")
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert "STOP file present (stopped by hand" in result.stdout
+    assert "checking the project list" not in result.stdout
+    assert _events(root) == []
+    assert not (root / ".temp").exists()
+    assert sorted(path.name for path in state.iterdir()) == ["STOP"]
+
+
+def test_a_live_stream_archives_a_left_overload_attempt_before_its_dry_run(simulation, tmp_path):
+    """#6682: an attempt overloaded before any model turn, left by an interrupted stream, is
+    archived (to the next free attempt directory) before the whole-list dry run, which then
+    passes. No calibration, so the budget check stops the stream before any launch."""
+    root, _ = simulation
+    state = tmp_path / "state"
+    earlier = state / "overload-attempts/rep1/AI_READI-attempt1"
+    earlier.mkdir(parents=True)
+    (earlier / "AI_READI.stream.jsonl").write_text("an earlier attempt\n")
+    stream = _overloaded_attempt(root, "AI_READI")
+    text = stream.read_text()
+    result = _run_stream(simulation, STREAM, state, "AI_READI", D4D_SERIES_DRY_RUN=None,
+                         D4D_BUDGET_BASE_PERCENT=None, D4D_BUDGET_POINTS_PER_USD=None)
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    kept = state / "overload-attempts/rep1/AI_READI-attempt2"
+    assert (kept / "AI_READI.stream.jsonl").read_text() == text
+    assert (kept / ("AI_READI_" + LABEL + ".txt")).exists()
+    assert (earlier / "AI_READI.stream.jsonl").read_text() == "an earlier attempt\n"
+    assert not stream.exists()
+    assert "AI_READI: an attempt overloaded (529) before any model turn, left by an earlier stream" in result.stdout
+    assert "AI_READI DRY RUN: not launched" in result.stdout
+    assert "budget stop written; not starting AI_READI" in result.stdout
+    assert "attempt 1" not in result.stdout
+    _assert_claude_never_invoked(root)
+
+
+def test_a_dry_run_stream_moves_no_overload_attempt_and_leaves_its_project_out(simulation, tmp_path):
+    """#6682: a dry run neither archives nor stops on such an attempt; it checks the rest."""
+    root, _ = simulation
+    state = tmp_path / "state"
+    stream = _overloaded_attempt(root, "AI_READI")
+    result = _run_stream(simulation, STREAM, state, "AI_READI", "VOICE")
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert stream.exists()
+    assert not state.exists()
+    assert "AI_READI: an attempt overloaded (529) before any model turn awaits archiving" in result.stdout
+    assert "VOICE DRY RUN: not launched" in result.stdout
+    renders = [_option(row["argv"], "--project") for row in _events(root) if row["event"] == "render"]
+    assert set(renders) == {"VOICE"}
+    _assert_claude_never_invoked(root)
+
+
+def test_a_dry_run_stream_leaves_a_live_reservation_alone(simulation, tmp_path):
+    """#6683: a dry run writes nothing to the state file the budget check reads."""
+    root, _ = simulation
+    state = tmp_path / "state"
+    state.mkdir()
+    (state / "stream_rep1.state").write_text("running VOICE\n")
+    result = _run_stream(simulation, STREAM, state, "AI_READI")
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert "AI_READI DRY RUN: not launched" in result.stdout
+    assert (state / "stream_rep1.state").read_text() == "running VOICE\n"
+    assert sorted(path.name for path in state.iterdir()) == ["stream_rep1.state"]
+    _assert_claude_never_invoked(root)
+
+
+def test_budget_successor_counts_the_spend_of_archived_overload_attempts(tmp_path):
+    """#6684: archived attempts are spend, read at the stream's layout exactly, and neither scale
+    the estimate nor cancel the reservation of the retry now running."""
+    archived = {"overload-attempts/rep1/VOICE-attempt1/VOICE.stream.jsonl": 3.0,
+                "overload-attempts/rep2/VOICE-attempt3/VOICE.stream.jsonl": 0.5,
+                # Not the stream's layout: none of these is read.
+                "overload-attempts/rep1/VOICE-attempt1/CHORUS.stream.jsonl": 100.0,
+                "overload-attempts/repX/VOICE-attempt1/VOICE.stream.jsonl": 100.0,
+                "overload-attempts/rep1/VOICE.stream.jsonl": 100.0,
+                "overload-attempts/rep1/VOICE-attemptA/VOICE.stream.jsonl": 100.0}
+    code, line = _budget(tmp_path, {("1", "AI_READI"): 24.0}, archived=archived, states={"2": "running VOICE"})
+    assert code == 0 and line["decision"] == "start"
+    assert line["spent_usd_beyond_base"] == 27.5
+    assert line["overload_attempts_in_spend"] == 2 and line["overload_usd_in_spend"] == 3.5
+    assert line["finished_runs"] == 1 and line["error_runs_in_spend"] == 0
+    assert line["fable_week_percent_now_estimate"] == 37.5
+    # rep2's retry of VOICE is still reserved: 37.5 + 16 (VOICE next) + 16 (VOICE in flight).
+    assert line["in_flight_elsewhere"] == ["VOICE"]
+    assert line["fable_week_percent_if_started_estimate"] == 69.5
+    # An attempt of the run the base reading already contains came before it: not counted again.
+    code, line = _budget(tmp_path / "counted", {("1", "AI_READI"): 24.0}, counted="1:AI_READI",
+                         archived={"overload-attempts/rep1/AI_READI-attempt1/AI_READI.stream.jsonl": 2.0,
+                                   "overload-attempts/rep1/VOICE-attempt1/VOICE.stream.jsonl": 3.0})
+    assert line["spent_usd_beyond_base"] == 3.0 and line["overload_attempts_in_spend"] == 1
+
+
+def test_the_last_input_check_before_the_launch_stops_it(simulation, tmp_path, change):
+    """#6685: the check immediately before the launch, with the launch stubbed. The input is
+    changed while the launch record is written (the fake claude's --version), after every
+    earlier check: its bytes, or a symlink to an identical copy outside the worktree. Without
+    a change the stub's launch is reached; with one it is never called."""
+    root, base = simulation
+    assert shutil.which("claude", path=base["PATH"]) == str(root / "bin/claude")
+    bundle = _release_inputs("AI_READI")[1]
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _configure(root, **{"none": {}, "bytes": {"mutate_on_version": bundle},
+                        "retarget": {"retarget_on_version": [bundle, str(outside)]}}[change])
+    home, config = tmp_path / "home", tmp_path / "claude-config"
+    home.mkdir()
+    config.mkdir()
+    result = _run(simulation, "AI_READI", D4D_SERIES_DRY_RUN=None, HOME=str(home), D4D_SERIES_CONFIG_DIR=str(config))
+    calls = [row["arguments"] for row in _events(root) if row["event"] == "claude"]
+    assert ["--version"] in calls
+    launches = [arguments for arguments in calls if "-p" in arguments]
+    record = (root / ".temp/launch" / ("AI_READI_" + LABEL + ".launch.txt")).read_text()
+    # The stub's launch fails, or the check stops it: the replicate stops either way.
+    assert result.returncode == 3, (result.stdout, result.stderr)
+    if change == "none":
+        assert len(launches) == 1 and "AI_READI LAUNCHED instruction" in result.stdout
+        assert "NOT LAUNCHED" not in record
+        return
+    assert launches == [] and "LAUNCHED instruction" not in result.stdout
+    assert ("AI_READI STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see "
+            in result.stdout)
+    assert result.stdout.rstrip().endswith("; not launched")
+    last = record.rstrip("\n").splitlines()[-1]
+    assert last.startswith("NOT LAUNCHED: the source manifest, bundle or chunk manifest changed after the preflight")
+    assert {"bytes": bundle + " no longer has the sha256 audited",
+            "retarget": bundle + " resolves outside the worktree"}[change] in last
+
+
+test_the_last_input_check_before_the_launch_stops_it = pytest.mark.parametrize(
+    "change", ["none", "bytes", "retarget"])(test_the_last_input_check_before_the_launch_stops_it)
+
+
+def test_an_input_retargeted_outside_after_the_audit_stops_before_the_launch_record(simulation, tmp_path):
+    """#6685: identical bytes through a symlink leading outside the worktree are not the input
+    audited; the check before the launch record resolves the path again."""
+    root, _ = simulation
+    bundle = _release_inputs("AI_READI")[1]
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _configure(root, retarget_on_render=[bundle, str(outside)])
+    result = _run(simulation, "AI_READI")
+    assert result.returncode == 3, (result.stdout, result.stderr)
+    assert (root / bundle).is_symlink() and (root / bundle).read_bytes() == (outside / Path(bundle).name).read_bytes()
+    assert ("AI_READI STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it"
+            in result.stdout)
+    assert bundle + " resolves outside the worktree; no launch record written" in result.stdout
+    assert not (root / ".temp/launch" / ("AI_READI_" + LABEL + ".launch.txt")).exists()
+    _assert_claude_never_invoked(root)
+
+
+def test_the_record_inputs_check_refuses_a_selected_file_resolving_outside(simulation, tmp_path):
+    """#6685: the record gate reads the selected file where it resolves, which must be inside."""
+    root, _ = simulation
+    project = "AI_READI"
+    manifest, bundle, chunks = _release_inputs(project)
+    record = _write_provenance(root, project)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _retarget({"bundle": [str(root / bundle), str(outside)]}, "bundle")
+    code = _shell_string(RUN, "RECORD_INPUTS_PY")
+    done = subprocess.run([sys.executable, "-c", code, str(record), manifest, bundle, chunks],
+                          cwd=root, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 1, (done.stdout, done.stderr)
+    assert "record inputs MISMATCH: bundle: the selected " + bundle + " resolves outside the worktree" in done.stdout
+
+
+def test_an_absolute_path_a_root_manifest_declares_inside_the_worktree_is_spelled_relative(simulation):
+    """#6668, after #6680: with the manifest at the root, an absolute bundle path it declares for a
+    file inside the worktree is still accepted and spelled relative to the root."""
+    root, _ = simulation
+    manifest, bundle, chunks = _release_inputs("AI_READI")
+    text = (root / MANIFEST).read_text()
+    assert text.count("bundle: " + bundle + "\n") == 1
+    (root / MANIFEST).write_text(text.replace("bundle: " + bundle + "\n",
+                                              "bundle: " + os.path.realpath(root / bundle) + "\n"))
+    result = _run(simulation, "AI_READI")
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    render = next(row["argv"] for row in _events(root) if row["event"] == "render")
+    assert (_option(render, "--bundle"), _option(render, "--chunk-manifest")) == (bundle, chunks)
+    _assert_claude_never_invoked(root)

@@ -14,7 +14,15 @@ Differences, and nothing else:
     so the canary must finish first;
   - spend counts every result event that reports a cost, is_error or not: a session that
     failed still spent (issue 6675). Only successful runs scale the estimate or stand for
-    their project's cost, since an error result's cost is that of a partial run.
+    their project's cost, since an error result's cost is that of a partial run;
+  - spend also counts the attempts the stream archived after the provider overloaded them
+    (HTTP 529) before any model turn, read where the stream moves them, the layout
+    <state dir>/overload-attempts/rep<N>/<PROJECT>-attempt<T>/<PROJECT>.stream.jsonl and
+    nothing else (issue 6684). They count as spend only: they neither scale the estimate,
+    stand for their project's cost, nor cancel the reservation of the retry that follows.
+    An archived attempt of the run named in D4D_BUDGET_ALREADY_COUNTED is not counted
+    either: it came before that run, so the base reading already contained it. The state
+    directory is the series' own, as the STOP file and the reservations already assume.
 Known limits, inherited from the predecessor and not removed here (issue 6675):
   - two streams can both pass this check before either marks itself running (the stream
     writes "running <PROJECT>" to its state file only after the check answers start), so
@@ -52,6 +60,7 @@ import glob
 import json
 import math
 import os
+import re
 import sys
 
 def calibration():
@@ -99,6 +108,27 @@ def result_cost(path):
     return found
 
 
+def archived_attempts(state_dir):
+    """(rep, project, attempt) -> (cost, is_error) of every attempt the stream archived.
+
+    The stream's layout exactly (run_release_series_stream_manifest_20261209.sh,
+    archive_overload_attempt): <state dir>/overload-attempts/rep<N>/<PROJECT>-attempt<T>/
+    holding <PROJECT>.stream.jsonl. Issue 6684.
+    """
+    found = {}
+    for path in glob.glob(os.path.join(state_dir, "overload-attempts", "rep*", "*-attempt*", "*.stream.jsonl")):
+        attempt_dir = os.path.dirname(path)
+        project = os.path.basename(path)[:-len(".stream.jsonl")]
+        rep = re.fullmatch(r"rep([0-9]+)", os.path.basename(os.path.dirname(attempt_dir)))
+        attempt = re.fullmatch(re.escape(project) + r"-attempt([0-9]+)", os.path.basename(attempt_dir))
+        if not (re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_]*", project) and rep and attempt):
+            continue
+        cost = result_cost(path)
+        if cost is not None:
+            found[(rep.group(1), project, attempt.group(1))] = cost
+    return found
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--series", required=True)
@@ -126,8 +156,12 @@ def main():
             found = result_cost(path)
             if found is not None:
                 costs[(rep, project)] = found
-    # Every reported cost is spend, an error result's included (issue 6675).
-    spent = sum(cost for key, (cost, _) in costs.items() if key != ALREADY_COUNTED)
+    # Every reported cost is spend, an error result's included (issue 6675), and so is every
+    # archived overload attempt's (issue 6684), kept apart from costs: it is not a finished run.
+    archived = {key: cost for key, (cost, _) in archived_attempts(args.state_dir).items()
+                if key[:2] != ALREADY_COUNTED}
+    overload_spent = sum(archived.values())
+    spent = sum(cost for key, (cost, _) in costs.items() if key != ALREADY_COUNTED) + overload_spent
     errors = sum(1 for (_, error) in costs.values() if error)
     finished = {key: cost for key, (cost, error) in costs.items() if not error}
     by_project = {}
@@ -168,6 +202,8 @@ def main():
     decision = "start" if projected <= LIMIT_PERCENT else "stop"
     print(json.dumps({"decision": decision, "next": args.next_project, "rep": args.rep,
                       "finished_runs": len(finished), "error_runs_in_spend": errors,
+                      "overload_attempts_in_spend": len(archived),
+                      "overload_usd_in_spend": round(overload_spent, 2),
                       "scaled_from": scaled_from, "spent_usd_beyond_base": round(spent, 2),
                       "fable_week_percent_now_estimate": round(now, 1),
                       "in_flight_elsewhere": in_flight,

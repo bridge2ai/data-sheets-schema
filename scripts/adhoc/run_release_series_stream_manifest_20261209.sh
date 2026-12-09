@@ -40,11 +40,23 @@
 #       project, has compared the pass's launch record with the current selection (#6671);
 #     - D4D_MANIFEST is unset, as in the driver (#6673);
 #     - with D4D_SERIES_DRY_RUN=1 the budget check is not run: nothing is launched, and a dry
-#       run must not write the shared STOP file (#6676).
+#       run must not write the shared STOP file (#6676);
+#     - the STOP file is read before the whole-list dry run, so a stopped stream audits,
+#       renders and writes nothing (#6682);
+#     - an attempt that the provider overloaded (529) before any model turn, left unarchived by
+#       a stream that was interrupted, is archived before the whole-list dry run, by the code
+#       the retry branch uses, so the dry run does not stop on its transcript (#6682); a dry-run
+#       stream moves nothing and leaves such a project out of its dry run and its loop, saying
+#       so. An archived attempt goes to the next free <P>-attempt<T> directory, so a restarted
+#       stream never moves files into an earlier attempt's;
+#     - a dry-run stream writes nothing to its state file (stream_rep<N>.state), which a live
+#       stream of the same replicate may hold a reservation in and the budget check reads, and
+#       does not create the state directory (#6683).
 #   D4D_SERIES_DRY_RUN reaches the driver unchanged.
 # Inputs:  <launch worktree> <series> <model> <effort> <replicate number> <state dir> <project> ...
-#   Environment: D4D_SERIES_MANIFEST (required; the source manifest, relative to the launch
-#   worktree, e.g. source_manifest_2026-12.yaml, passed to the driver),
+#   Environment: D4D_SERIES_MANIFEST (required; the file name of the source manifest at the
+#   launch worktree's root, e.g. source_manifest_2026-12.yaml, passed to the driver, which
+#   refuses a nested one),
 #   D4D_SERIES_CONFIG_DIR, D4D_SERIES_OAUTH_TOKEN and D4D_SERIES_DEFAULT_LOGIN (read by the
 #   driver), D4D_SERIES_TREES (the launch worktrees of all streams, colon-separated, for the
 #   budget check), and the budget check's calibration: D4D_BUDGET_BASE_PERCENT and
@@ -53,7 +65,8 @@
 #   is not valid, the first budget check answers stop: this script then writes the stop file,
 #   every stream ends at its next check, and the exit status is 0.
 # Outputs: the driver's outputs in the worktree; <state dir>/stream_rep<N>.state and .log;
-#   overload evidence under <state dir>/overload-attempts/.
+#   overload evidence under <state dir>/overload-attempts/rep<N>/<PROJECT>-attempt<T>/, which
+#   release_series_budget_manifest_20261209.py reads as spend.
 # Serves:  the 2026-12 data release (source_manifest_2026-12.yaml). Refs #6665. Date: 2026-12-09.
 set -u
 W=${1:?launch worktree}; SERIES=${2:?series}; MODEL=${3:?model}; EFFORT=${4:?effort}; REP=${5:?replicate}; STATE=${6:?state dir}; shift 6
@@ -79,19 +92,13 @@ METHOD=${D4D_SERIES_METHOD:-claudecode_release}
 LABEL="${SERIES}_${MODEL}-claudecode-${CONDITION//_/-}_rep${REP}"
 MAX_OVERLOAD_TRIES=4
 say() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) stream rep$REP $*"; }
-# The whole list, before the first budget check and the first launch (#6672): the driver in
-# dry-run mode checks every project's name, declaration, inputs and audit, and any earlier pass,
-# and launches nothing.
-say "checking the project list with the driver in dry-run mode: $*"
-D4D_SERIES_DRY_RUN=1 D4D_SERIES_MANIFEST="$MANIFEST" bash "$DRIVER" "$W" "$SERIES" "$MODEL" "$EFFORT" "$REP" "$@"; VRC=$?
-if [ $VRC -ne 0 ]; then
-  say "the project list did not pass the driver's dry run (exit $VRC); no project started"
-  [ $VRC -eq 2 ] && exit 2
-  exit 3
-fi
-mkdir -p "$STATE" || exit 2
 STOP="$STATE/STOP"
 MINE="$STATE/stream_rep$REP.state"
+# This stream's reservation, which the budget check reads. A dry run writes none, so it cannot
+# erase the reservation of a live stream of the same replicate (#6683).
+mark() { [ "$DRY_RUN" = 1 ] || echo "$1" > "$MINE"; }
+# The stop file, before anything else runs, the whole-list dry run included (#6682).
+if [ -e "$STOP" ]; then say "STOP file present ($(head -c 200 "$STOP")); not starting"; exit 0; fi
 # True when the transcript ends in a 529 result and holds no message from the model itself.
 overloaded_before_any_turn() {
   /usr/bin/python3 - "$1" "$MODEL" <<'PYCHECK'
@@ -111,11 +118,62 @@ for line in open(sys.argv[1], encoding="utf-8"):
 sys.exit(0 if status == 529 and turns == 0 else 1)
 PYCHECK
 }
+# True when project $1 has, under this label, a transcript overloaded before any model turn and
+# neither record: the attempt the retry branch below archives and retries.
+recoverable_overload() {
+  local stream="$W/.temp/launch/transcripts/$LABEL/${1}.stream.jsonl"
+  [ -e "$stream" ] && overloaded_before_any_turn "$stream" \
+    && [ ! -e "$W/data/d4d_concatenated/$METHOD/$LABEL/${1}_d4d.yaml" ] \
+    && [ ! -e "$W/data/d4d_concatenated/${METHOD}_core/$LABEL/${1}_d4d_core.yaml" ]
+}
+# Moves project $1's attempt files (launch files, gate file, transcript) into the next free
+# <state dir>/overload-attempts/rep<N>/<P>-attempt<T>, named in ARCHIVED; fails when they could
+# not all be moved. The retry branch and the archiving before the dry run both use it (#6682).
+archive_overload_attempt() {
+  local T=1
+  while [ -e "$STATE/overload-attempts/rep$REP/${1}-attempt$T" ]; do T=$((T + 1)); done
+  ARCHIVED="$STATE/overload-attempts/rep$REP/${1}-attempt$T"
+  mkdir -p "$ARCHIVED" || return 1
+  mv "$W/.temp/launch/${1}_${LABEL}".* "$W/.temp/launch/gates/${1}_${LABEL}.txt" \
+     "$W/.temp/launch/transcripts/$LABEL/${1}".* "$ARCHIVED"/ 2>/dev/null
+  [ ! -e "$W/.temp/launch/transcripts/$LABEL/${1}.stream.jsonl" ] && [ ! -e "$W/.temp/launch/gates/${1}_${LABEL}.txt" ]
+}
+# An overloaded attempt an interrupted stream left behind would stop the whole-list dry run on
+# its transcript (#6682): a live stream archives it first, as the retry branch would have; a dry
+# run moves nothing and leaves the project out.
+CHECKED=()
+for P in "$@"; do
+  if recoverable_overload "$P"; then
+    if [ "$DRY_RUN" = 1 ]; then
+      say "$P: an attempt overloaded (529) before any model turn awaits archiving; a dry run moves nothing, so $P is not checked (a live stream archives it, then checks and runs $P)"
+      continue
+    fi
+    archive_overload_attempt "$P" || { say "$P: could not move the overloaded attempt's files; stopping"; exit 3; }
+    say "$P: an attempt overloaded (529) before any model turn, left by an earlier stream; attempt files kept in $ARCHIVED"
+  fi
+  CHECKED+=("$P")
+done
+# The whole list, before the first budget check and the first launch (#6672): the driver in
+# dry-run mode checks every project's name, declaration, inputs and audit, and any earlier pass,
+# and launches nothing.
+if [ ${#CHECKED[@]} -gt 0 ]; then
+  say "checking the project list with the driver in dry-run mode: ${CHECKED[*]}"
+  D4D_SERIES_DRY_RUN=1 D4D_SERIES_MANIFEST="$MANIFEST" bash "$DRIVER" "$W" "$SERIES" "$MODEL" "$EFFORT" "$REP" "${CHECKED[@]}"; VRC=$?
+  if [ $VRC -ne 0 ]; then
+    say "the project list did not pass the driver's dry run (exit $VRC); no project started"
+    [ $VRC -eq 2 ] && exit 2
+    exit 3
+  fi
+fi
+if [ "$DRY_RUN" != 1 ]; then mkdir -p "$STATE" || exit 2; fi
 IFS=: read -r -a TREES <<< "${D4D_SERIES_TREES:-$W}"
-echo idle > "$MINE"
+mark idle
 
 for P in "$@"; do
-  if [ -e "$STOP" ]; then say "STOP file present ($(head -c 200 "$STOP")); not starting $P"; echo idle > "$MINE"; exit 0; fi
+  if [ -e "$STOP" ]; then say "STOP file present ($(head -c 200 "$STOP")); not starting $P"; mark idle; exit 0; fi
+  if [ "$DRY_RUN" = 1 ] && recoverable_overload "$P"; then
+    say "$P: not checked (an overloaded attempt awaits archiving by a live stream)"; continue
+  fi
   FULL="$W/data/d4d_concatenated/$METHOD/$LABEL/${P}_d4d.yaml"
   GATE="$W/.temp/launch/gates/${P}_${LABEL}.txt"
   if [ -s "$FULL" ] && [ -e "$GATE" ] && grep -q "^GATES: PASS" "$GATE"; then
@@ -134,26 +192,21 @@ for P in "$@"; do
     say "budget: $BUDGET"
     if [ $BRC -ne 0 ]; then
       echo "budget check before $P of rep$REP: $BUDGET" > "$STOP"
-      say "budget stop written; not starting $P"; echo idle > "$MINE"; exit 0
+      say "budget stop written; not starting $P"; mark idle; exit 0
     fi
   fi
   TRY=1
   while :; do
-    echo "running $P" > "$MINE"
+    mark "running $P"
     say "$P attempt $TRY"
     D4D_SERIES_MANIFEST="$MANIFEST" bash "$DRIVER" "$W" "$SERIES" "$MODEL" "$EFFORT" "$REP" "$P"; RC=$?
-    echo idle > "$MINE"
+    mark idle
     [ $RC -eq 0 ] && break
-    STREAM="$W/.temp/launch/transcripts/$LABEL/${P}.stream.jsonl"
     # Overloaded before any model turn: a 529 result, no message from the model, nothing written.
-    if [ -e "$STREAM" ] && overloaded_before_any_turn "$STREAM" \
-       && [ ! -e "$FULL" ] && [ ! -e "$W/data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_d4d_core.yaml" ] \
-       && [ $TRY -lt $MAX_OVERLOAD_TRIES ]; then
-      KEEP="$STATE/overload-attempts/rep$REP/${P}-attempt$TRY"
-      mkdir -p "$KEEP"
-      mv "$W/.temp/launch/${P}_${LABEL}".* "$GATE" "$W/.temp/launch/transcripts/$LABEL/${P}".* "$KEEP"/ 2>/dev/null
-      if [ -e "$STREAM" ] || [ -e "$GATE" ]; then say "$P: could not move the overloaded attempt's files; stopping"; exit 3; fi
-      say "$P: provider overloaded (529) before any model turn; attempt files kept in $KEEP; retrying in 10 minutes"
+    # A dry run launches nothing and so never archives.
+    if [ "$DRY_RUN" != 1 ] && recoverable_overload "$P" && [ $TRY -lt $MAX_OVERLOAD_TRIES ]; then
+      archive_overload_attempt "$P" || { say "$P: could not move the overloaded attempt's files; stopping"; exit 3; }
+      say "$P: provider overloaded (529) before any model turn; attempt files kept in $ARCHIVED; retrying in 10 minutes"
       TRY=$((TRY + 1)); sleep 600
       if [ -e "$STOP" ]; then say "STOP file present; not retrying $P"; exit 0; fi
       continue

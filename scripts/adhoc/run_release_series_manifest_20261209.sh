@@ -8,10 +8,14 @@
 #   series it ran. That driver hardcodes the study's corpus (data/preprocessed/concatenated/
 #   <P>_preprocessed.txt, data/preprocessed/chunks/<P>_chunks.yaml and
 #   data/preprocessed/source_manifest.yaml) and renders with no --manifest. Differences:
-#     - a source manifest is required (D4D_SERIES_MANIFEST, no default): a repository-relative
-#       path to a regular file inside the worktree; an absolute path, a path with .. or with an
-#       empty or . component, a symlink and a missing file are refused, so every run names the
-#       corpus it reads;
+#     - a source manifest is required (D4D_SERIES_MANIFEST, no default): the name of a regular
+#       file at the worktree root, a single path component (#6680). The package's RunSpec spells
+#       the three input paths absolute for a manifest below the root and anchors the outputs at
+#       that manifest's own directory, which this driver could neither match nor find, so a
+#       nested manifest is refused, as are an absolute path, a path with .., /, or an empty or .
+#       component, a symlink and a missing file: every run names the corpus it reads. The study's
+#       data/preprocessed/source_manifest.yaml is nested and so refused too; the transcript gate
+#       keeps its branch for that manifest, which no run of this driver now reaches;
 #     - before the first launch, for every requested project: a project the manifest does not
 #       declare is refused; its bundle and chunk manifest are derived with the package's own
 #       resolution, the calls d4d prompt render --manifest makes (registry.select_manifest,
@@ -19,7 +23,8 @@
 #       never by a rule written here; a missing file or a derived path that resolves outside
 #       the worktree stops the replicate; d4d download audit-bundles --manifest M --project P
 #       --strict and d4d bundle chunk --check --strict on the exact bundle and chunk manifest
-#       must pass;
+#       must pass; and a populated label is decided (an earlier pass reused, or the replicate
+#       stopped), for every requested project before any project is rendered or launched (#6678);
 #     - prompt render gets --manifest, --bundle and --chunk-manifest (the instruction and the
 #       specification are byte-identical to a render given only --manifest; checked 2026-12-09),
 #       and the specification it writes must name the same three paths;
@@ -43,27 +48,37 @@
 #     - each preflight command's exit status is read directly, not grepped from a log; the
 #       sha256 of the manifest, the bundle and the chunk manifest are taken before the audit,
 #       must be unchanged after it, and are compared again before each render, before the
-#       launch record (which states them) and immediately before each launch (#6672);
+#       launch record (which states them) and immediately before each launch (#6672); each of
+#       these later checks resolves the path again, which must still lead inside the worktree
+#       and to the physical file audited, not only to equal bytes (#6685), and the record-inputs
+#       gate requires each selected file to resolve inside the worktree;
 #     - one preflight log per invocation, named with the UTC time and the process id, so an
 #       earlier one is kept, never overwritten (#6671);
 #     - a project of a populated label whose gate file reads GATES: PASS is skipped only when its
 #       launch record is a live one naming the selected source manifest, bundle and chunk
 #       manifest with the sha256 audited now; otherwise the replicate stops (exit 3) and nothing
-#       is relaunched over it (#6671);
+#       is relaunched over it (#6671). This is decided in the all-project preflight, so a
+#       project listed after one that would launch is checked before anything launches (#6678);
 #     - D4D_MANIFEST is unset for everything this script runs, so no gate inherits the caller's
 #       selection (#6673); runs check must report exactly one checked run (#6673);
 #     - the worktree-import check runs under env -i with the session's own base environment
-#       (the variables the launch sets, apart from its two D4D variables and the account's),
-#       not the driver's (#6674);
+#       (the variables the launch sets, apart from its two D4D variables and the account's)
+#       (#6674), and also in the driver's own environment, in which PYTHONPATH and PYTHONHOME
+#       are unset for every Python command this script runs; the worktree path reaches the
+#       check as an argument, never inside the Python text (#6681);
 #     - a gate reads the run's provenance record first: its recorded source manifest
 #       (inputs.source_manifest: path, md5), bundle (inputs.bundle_path, bundle_md5 and/or
 #       bundle_sha256) and chunk manifest (inputs.chunks: path, sha256) must be the selected
 #       files and their bytes; otherwise the gates read FAIL, naming the mismatch, and no other
 #       record gate runs, so nothing is written into that record (#6667);
 #     - the transcript gate, when the selected manifest is not data/preprocessed/source_manifest.yaml,
-#       fails on any tool call naming data/preprocessed/concatenated, data/preprocessed/chunks,
-#       data/preprocessed/individual or data/preprocessed/source_manifest.yaml, and on any Read
-#       of a file the observer would credit to the bundle by its basename that is not the
+#       fails on any tool call with a path-valued field (file_path, path, notebook_path, glob,
+#       and a Glob's pattern) that resolves against the worktree root to, or below,
+#       data/preprocessed/concatenated, data/preprocessed/chunks or data/preprocessed/individual,
+#       or to data/preprocessed/source_manifest.yaml, or that names one of them literally (a
+#       study path in another checkout); a Grep's pattern is a regular expression and is not
+#       read; a command fails when it names one literally (#6669, #6679). It also fails on any
+#       Read of a file the observer would credit to the bundle by its basename that is not the
 #       selected bundle; it counts the Reads of the bundle by its exact selected path (#6669).
 #   Every other behaviour and gate is the predecessor's, unchanged. Nothing here chooses the
 #   series, the model, the effort or the manifest: all four are arguments or environment.
@@ -76,8 +91,8 @@
 #   may be at an older commit than this script (for example b6d582f53, the merge of PR 6546,
 #   which carries the 2026-12 manifest and bundles but predates PR 6539): every command and
 #   option used here exists there.
-#   Environment: D4D_SERIES_MANIFEST (required): the source manifest, relative to the worktree,
-#   e.g. source_manifest_2026-12.yaml. D4D_SERIES_DRY_RUN (optional): 1 for a dry run.
+#   Environment: D4D_SERIES_MANIFEST (required): the file name of the source manifest at the
+#   worktree root, e.g. source_manifest_2026-12.yaml. D4D_SERIES_DRY_RUN (optional): 1 for a dry run.
 #   The account, one of three ways (required unless D4D_SERIES_DRY_RUN=1): D4D_SERIES_CONFIG_DIR and D4D_SERIES_OAUTH_TOKEN (the Claude Code
 #   configuration directory and the login token of the account to run on), either or both, or D4D_SERIES_DEFAULT_LOGIN=1
 #   for that directory's own login (give it per invocation, not exported for good); a canary and its series use the same. Optional: D4D_SERIES_CONDITION (default generic_v9), D4D_SERIES_METHOD
@@ -134,6 +149,10 @@ DRY_RUN=${D4D_SERIES_DRY_RUN:-}
 # No command run here inherits the caller's manifest selection (#6673): every d4d command is
 # given the manifest explicitly or reads none, as the session (env -i) does.
 unset D4D_MANIFEST
+# No Python command run here takes its import path from the caller (#6681): the session gets
+# neither variable (env -i), so the driver's own derivation, audit, render and gates must not
+# either, or they could read another checkout's package while the session reads this one.
+unset PYTHONPATH PYTHONHOME
 # The source manifest is required, with no default: a run must say which corpus it reads.
 MANIFEST=${D4D_SERIES_MANIFEST:-}
 [ -n "$MANIFEST" ] || { echo "STOP: no source manifest chosen: set D4D_SERIES_MANIFEST to the repository-relative path of the manifest this series reads, e.g. source_manifest_2026-12.yaml (there is no default)" >&2; exit 2; }
@@ -141,6 +160,11 @@ case "$MANIFEST" in /*) echo "STOP: D4D_SERIES_MANIFEST must be relative to the 
 case "/$MANIFEST/" in */../*) echo "STOP: D4D_SERIES_MANIFEST must not contain ..: $MANIFEST" >&2; exit 2;; esac
 case "/$MANIFEST/" in *//*|*/./*) echo "STOP: D4D_SERIES_MANIFEST must be written without empty or . components: $MANIFEST" >&2; exit 2;; esac
 case "$MANIFEST" in *[!A-Za-z0-9._/-]*) echo "STOP: D4D_SERIES_MANIFEST takes letters, digits, '.', '_', '-' and '/' only: $MANIFEST" >&2; exit 2;; esac
+# A file at the worktree root, one path component (#6680): for a manifest below the root the
+# package's RunSpec spells the bundle, the chunk manifest and the manifest absolute and anchors
+# the record directory at the manifest's directory, so the specification and the outputs would
+# not be the paths this driver checks and gates.
+case "$MANIFEST" in */*) echo "STOP: D4D_SERIES_MANIFEST must name a file at the worktree root (one path component, no /), not $MANIFEST: the package anchors a nested manifest's inputs and outputs elsewhere" >&2; exit 2;; esac
 CONDITION=${D4D_SERIES_CONDITION:-generic_v9}
 METHOD=${D4D_SERIES_METHOD:-claudecode_release}
 RUNTIME=${D4D_SERIES_RUNTIME:-Claude Code (release)}
@@ -172,7 +196,16 @@ D4D=("$PY" -m data_sheets_schema.cli)
 BASE_ENV=("HOME=$HOME" "PATH=$PATH" "USER=${USER:-$(id -un)}" "LOGNAME=${LOGNAME:-${USER:-$(id -un)}}"
           "SHELL=/bin/bash" "LANG=${LANG:-en_US.UTF-8}" "TMPDIR=${TMPDIR:-/tmp}"
           "CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1" "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1")
-/usr/bin/env -i "${BASE_ENV[@]}" "$PY" -c "import data_sheets_schema.api_runner as m,sys; sys.exit(0 if m.__file__.startswith('$W/') else 1)" \
+# The worktree path is an argument, never part of the Python text (#6681): a quote in the path
+# cannot change the code. Checked in the driver's own environment (PYTHONPATH and PYTHONHOME
+# unset above), where the derivation, the audit, the render and the gates run, and in the
+# session's.
+IMPORT_PY='import os, sys
+import data_sheets_schema.api_runner as m
+sys.exit(0 if m.__file__.startswith(os.path.join(sys.argv[1], "")) else 1)'
+"$PY" -c "$IMPORT_PY" "$W" \
+  || { echo "the .venv does not import this worktree's source in the driver's own environment (PYTHONPATH and PYTHONHOME unset)" >&2; exit 2; }
+/usr/bin/env -i "${BASE_ENV[@]}" "$PY" -c "$IMPORT_PY" "$W" \
   || { echo "the .venv does not import this worktree's source in the session's environment (env -i, as the launch builds it)" >&2; exit 2; }
 if [ "$DRY_RUN" = 1 ]; then
   # A dry run writes no transcript and no gate file, and neither looks up nor runs claude.
@@ -198,9 +231,10 @@ git_state() {
 # because Registry.bundle falls back to a conventional path for any name. Each derived path
 # is then resolved to its physical target, which must lie inside the worktree's physical root
 # (#6668): a relative path through a symlink, or a symlinked parent, pointing outside is
-# refused; an absolute path the package returns for a file inside (a standalone manifest below
-# the root anchors its corpus at its own directory) is accepted and spelled relative to the
-# root, as the instruction, the specification and the record need it.
+# refused; an absolute path the package returns for a file inside (one the manifest declares
+# absolute; a manifest below the root, which would make the package return them, is refused
+# above, #6680) is accepted and spelled relative to the root, as the instruction, the
+# specification and the record need it.
 DERIVE_PY='
 import os, sys
 from pathlib import Path
@@ -251,6 +285,7 @@ print("%s\t%s" % tuple(spelled))
 RECORD_INPUTS_PY='
 import hashlib, os, sys
 record = sys.argv[1]
+root = os.path.realpath(os.getcwd())
 names = ("source manifest", "bundle", "chunk manifest")
 selected = dict(zip(names, sys.argv[2:5]))
 audited = dict(zip(names, sys.argv[5:8]))
@@ -286,8 +321,12 @@ for name in names:
     if not present:
         problems.append("%s: the record carries no md5 or sha256 of %s" % (name, want))
         continue
+    real = os.path.realpath(want)
+    if not real.startswith(root + os.sep):
+        problems.append("%s: the selected %s resolves outside the worktree" % (name, want))
+        continue
     try:
-        with open(want, "rb") as stream:
+        with open(real, "rb") as stream:
             content = stream.read()
     except OSError as exc:
         problems.append("%s: the selected %s cannot be read: %s" % (name, want, exc))
@@ -305,20 +344,92 @@ if problems:
     sys.exit(1)
 print("record inputs: the record names the selected source manifest, bundle and chunk manifest, and their bytes")
 '
-# The sha256 of a file, or a failure when it cannot be read.
-sha256_of() { local out; out=$( { shasum -a 256 < "$1"; } 2>/dev/null ) || return 1; printf '%s\n' "${out%% *}"; }
-# The audited bytes, compared again before each render and each launch (#6672): the manifest,
-# the bundle $1 with sha256 $2 and the chunk manifest $3 with sha256 $4.
+# The inputs as audited and as checked later (#6672, #6685). "record ROOT PATH..." prints, per
+# path, its physical target and the sha256 of its bytes; "check ROOT [PATH TARGET SHA256]..."
+# resolves each path again and requires it to lead inside the worktree, to the same physical
+# file and to the same bytes, printing the first difference and exiting 1. Paths are relative
+# to the worktree root, which is an argument; no message names an absolute path.
+INPUTS_PY='
+import hashlib, os, sys
+mode, root, rest = sys.argv[1], os.path.realpath(sys.argv[2]), sys.argv[3:]
+def resolve(path):
+    real = os.path.realpath(os.path.join(root, path))
+    if not real.startswith(root + os.sep):
+        sys.exit("%s resolves outside the worktree" % path)
+    if "\t" in real or "\n" in real or not os.path.isfile(real):
+        sys.exit("%s does not resolve to a regular file with a plain path" % path)
+    with open(real, "rb") as stream:
+        return real, hashlib.sha256(stream.read()).hexdigest()
+if mode == "record":
+    for path in rest:
+        print("%s\t%s" % resolve(path))
+elif mode == "check" and rest and len(rest) % 3 == 0:
+    for path, target, sha in zip(rest[0::3], rest[1::3], rest[2::3]):
+        real, actual = resolve(path)
+        if real != target:
+            sys.exit("%s now resolves to another file than the one audited" % path)
+        if actual != sha:
+            sys.exit("%s no longer has the sha256 audited (%s)" % (path, sha))
+else:
+    sys.exit("usage: record ROOT PATH... | check ROOT [PATH TARGET SHA256]...")
+'
+# The audited inputs, compared again before each render and each launch (#6672), each path
+# resolved again (#6685): the manifest, then the triples given (path, physical target, sha256).
+# The first difference is left in INPUTS_PROBLEM.
 inputs_unchanged() {
-  [ "$(sha256_of "$MANIFEST")" = "$MANIFEST_SHA" ] && [ "$(sha256_of "$1")" = "$2" ] && [ "$(sha256_of "$3")" = "$4" ]
+  INPUTS_PROBLEM=$("$PY" -c "$INPUTS_PY" check "$W" "$MANIFEST" "$MANIFEST_REAL" "$MANIFEST_SHA" "$@" 2>&1)
 }
 # Whether a line of file $1 starts with the fixed text $2.
 line_starts() { LINE_START="$2" awk 'index($0, ENVIRON["LINE_START"]) == 1 { found = 1 } END { exit !found }' "$1"; }
-MANIFEST_SHA=$(sha256_of "$MANIFEST") || { say "STOP: the source manifest $MANIFEST cannot be read"; exit 3; }
+# What project $1 already has under this label, against the inputs audited now (bundle $2 with
+# sha256 $3, chunk manifest $4 with sha256 $5): "new" (no record and no transcript); "reuse" (a
+# GATES: PASS whose launch record is a live one naming the selected source manifest, bundle and
+# chunk manifest with these sha256, #6671); "other inputs" (a GATES: PASS whose launch record
+# does not); "unpassed" (a record or a transcript without a passing gate file). Decided for
+# every requested project in the preflight, before anything is launched (#6678), and again
+# before each project.
+label_state() {
+  local full="data/d4d_concatenated/$METHOD/$LABEL/${1}_d4d.yaml"
+  local core="data/d4d_concatenated/${METHOD}_core/$LABEL/${1}_d4d_core.yaml"
+  local stream=".temp/launch/transcripts/$LABEL/${1}.stream.jsonl"
+  local gate=".temp/launch/gates/${1}_${LABEL}.txt" record=".temp/launch/${1}_${LABEL}.launch.txt"
+  if [ ! -e "$full" ] && [ ! -e "$core" ] && [ ! -e "$stream" ]; then echo new; return; fi
+  if [ -e "$gate" ] && grep -q "^GATES: PASS" "$gate"; then
+    if [ -f "$record" ] && ! line_starts "$record" "DRY RUN" \
+       && line_starts "$record" "source manifest: $MANIFEST sha256 $MANIFEST_SHA (" \
+       && line_starts "$record" "bundle: $2 sha256 $3 (" \
+       && line_starts "$record" "chunk manifest: $4 sha256 $5 ("; then
+      echo reuse
+    else
+      echo "other inputs"
+    fi
+    return
+  fi
+  echo unpassed
+}
+# Stops the replicate, with the predecessor's messages, when project $1's label state $2 does
+# not allow it to go on: a pass made from other inputs, or outputs without a pass (unless
+# D4D_SERIES_CONTINUE_AFTER_GATE_FAIL=1). Bundle $3 with sha256 $4, chunk manifest $5 with $6.
+refuse_label_state() {
+  case "$2" in
+    "other inputs")
+      say "$1 STOP: already run under this label with gates PASS, but its launch record (.temp/launch/${1}_${LABEL}.launch.txt) does not name the selected inputs with the sha256 audited now (source manifest $MANIFEST $MANIFEST_SHA, bundle $3 $4, chunk manifest $5 $6); the label would mix inputs, so nothing is relaunched over it; use a new series label"
+      exit 3;;
+    unpassed)
+      if [ "${D4D_SERIES_CONTINUE_AFTER_GATE_FAIL:-}" != 1 ]; then
+        say "$1 STOP: outputs or a transcript exist for this label without a passing gate file (see .temp/launch/gates/${1}_${LABEL}.txt); use a new series label, not a rerun"
+        exit 3
+      fi;;
+  esac
+}
+MANIFEST_REC=$("$PY" -c "$INPUTS_PY" record "$W" "$MANIFEST" 2>&1) \
+  || { say "STOP: the source manifest $MANIFEST cannot be read inside the worktree: $MANIFEST_REC"; exit 3; }
+IFS=$'\t' read -r MANIFEST_REAL MANIFEST_SHA <<< "$MANIFEST_REC"
+[[ "$MANIFEST_SHA" =~ ^[0-9a-f]{64}$ ]] || { say "STOP: the source manifest $MANIFEST could not be hashed"; exit 3; }
 # One preflight log per project and invocation, never overwritten: an earlier invocation's log
 # stays as its evidence (#6671).
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$$"
-BUNDLES=(); CHUNK_MANIFESTS=(); BUNDLE_SHAS=(); CHUNK_SHAS=(); PREFLIGHTS=()
+BUNDLES=(); CHUNK_MANIFESTS=(); BUNDLE_SHAS=(); CHUNK_SHAS=(); BUNDLE_REALS=(); CHUNK_REALS=(); PREFLIGHTS=()
 for P in "$@"; do
   PRE=".temp/launch/${P}_${LABEL}.preflight.${STAMP}.txt"
   if [ -e "$PRE" ] || [ -e "$PRE.err" ]; then say "$P STOP: a preflight log named $PRE already exists; not overwriting it"; exit 3; fi
@@ -330,9 +441,13 @@ for P in "$@"; do
     || { say "$P STOP: the derivation returned no bundle and chunk manifest"; exit 3; }
   [ -s "$BUNDLE" ] && [ -s "$CHUNKS" ] || { say "$P STOP: bundle or chunk manifest missing ($BUNDLE, $CHUNKS)"; exit 3; }
   # The bytes audited are the bytes hashed: hashed before the audit, required unchanged after it,
-  # and compared again before each render and each launch (#6672).
-  B_SHA=$(sha256_of "$BUNDLE") && C_SHA=$(sha256_of "$CHUNKS") \
-    || { say "$P STOP: the bundle or chunk manifest cannot be read ($BUNDLE, $CHUNKS)"; exit 3; }
+  # and compared again before each render and each launch (#6672), with each path resolved again
+  # to the physical file recorded here (#6685).
+  REC=$("$PY" -c "$INPUTS_PY" record "$W" "$BUNDLE" "$CHUNKS" 2>&1) \
+    || { say "$P STOP: the bundle or chunk manifest cannot be read ($BUNDLE, $CHUNKS): $REC"; exit 3; }
+  { IFS=$'\t' read -r B_REAL B_SHA; IFS=$'\t' read -r C_REAL C_SHA; } <<< "$REC"
+  [[ "$B_SHA" =~ ^[0-9a-f]{64}$ ]] && [[ "$C_SHA" =~ ^[0-9a-f]{64}$ ]] \
+    || { say "$P STOP: the bundle or chunk manifest could not be hashed ($BUNDLE, $CHUNKS)"; exit 3; }
   AUDIT_RC=""; CHUNK_RC=""
   {
     echo "source manifest: $MANIFEST sha256 $MANIFEST_SHA"
@@ -352,19 +467,25 @@ for P in "$@"; do
   if [ "$AUDIT_RC" != 0 ] || [ "$CHUNK_RC" != 0 ]; then
     say "$P STOP: the bundle or chunk manifest is not current under $MANIFEST (audit-bundles exit ${AUDIT_RC:-not run}, chunk check exit ${CHUNK_RC:-not run}; see $PRE)"; exit 3
   fi
-  if [ "$(sha256_of "$BUNDLE")" != "$B_SHA" ] || [ "$(sha256_of "$CHUNKS")" != "$C_SHA" ]; then
-    say "$P STOP: the bundle or chunk manifest changed while it was audited (see $PRE)"; exit 3
+  if ! inputs_unchanged "$BUNDLE" "$B_REAL" "$B_SHA" "$CHUNKS" "$C_REAL" "$C_SHA"; then
+    say "$P STOP: the bundle or chunk manifest changed while it was audited (see $PRE): $INPUTS_PROBLEM"; exit 3
   fi
   say "$P PREFLIGHT ok: bundle $BUNDLE, chunk manifest $CHUNKS"
-  BUNDLES+=("$BUNDLE"); CHUNK_MANIFESTS+=("$CHUNKS"); BUNDLE_SHAS+=("$B_SHA"); CHUNK_SHAS+=("$C_SHA"); PREFLIGHTS+=("$PRE")
+  # An earlier run of this project under this label is decided here, before anything of any
+  # project is rendered or launched (#6678): reused only for the inputs audited now, or the
+  # replicate stops.
+  STATE_NOW=$(label_state "$P" "$BUNDLE" "$B_SHA" "$CHUNKS" "$C_SHA")
+  refuse_label_state "$P" "$STATE_NOW" "$BUNDLE" "$B_SHA" "$CHUNKS" "$C_SHA"
+  BUNDLES+=("$BUNDLE"); CHUNK_MANIFESTS+=("$CHUNKS"); BUNDLE_SHAS+=("$B_SHA"); CHUNK_SHAS+=("$C_SHA")
+  BUNDLE_REALS+=("$B_REAL"); CHUNK_REALS+=("$C_REAL"); PREFLIGHTS+=("$PRE")
 done
-[ "$(sha256_of "$MANIFEST")" = "$MANIFEST_SHA" ] \
-  || { say "STOP: the source manifest $MANIFEST changed during the preflight"; exit 3; }
+inputs_unchanged \
+  || { say "STOP: the source manifest $MANIFEST changed during the preflight: $INPUTS_PROBLEM"; exit 3; }
 
 I=0
 for P in "$@"; do
   BUNDLE=${BUNDLES[$I]}; CHUNKS=${CHUNK_MANIFESTS[$I]}; B_SHA=${BUNDLE_SHAS[$I]}; C_SHA=${CHUNK_SHAS[$I]}
-  PRE=${PREFLIGHTS[$I]}; I=$((I + 1))
+  B_REAL=${BUNDLE_REALS[$I]}; C_REAL=${CHUNK_REALS[$I]}; PRE=${PREFLIGHTS[$I]}; I=$((I + 1))
   FULL="data/d4d_concatenated/$METHOD/$LABEL/${P}_d4d.yaml"
   CORE="data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_d4d_core.yaml"
   INSTR=".temp/launch/${P}_${LABEL}.md"
@@ -372,36 +493,25 @@ for P in "$@"; do
   STREAM=".temp/launch/transcripts/$LABEL/${P}.stream.jsonl"
   GATE=".temp/launch/gates/${P}_${LABEL}.txt"
   LAUNCH_RECORD=".temp/launch/${P}_${LABEL}.launch.txt"
-  if [ -e "$FULL" ] || [ -e "$CORE" ] || [ -e "$STREAM" ]; then
-    # Never rerun into a populated label. A project that already passed is skipped; one that
-    # stopped or failed its gates stops the rerun too, so the same command run again cannot
-    # walk past it to the next project (review 3, S2).
-    if [ -e "$GATE" ] && grep -q "^GATES: PASS" "$GATE"; then
-      # A pass is reused only for the inputs it was made from (#6671): its launch record must be
-      # a live one naming the selected source manifest, bundle and chunk manifest with the sha256
-      # the preflight audited now. Otherwise the label would mix corpora, and nothing is
-      # relaunched over the earlier run.
-      if [ -f "$LAUNCH_RECORD" ] && ! line_starts "$LAUNCH_RECORD" "DRY RUN" \
-         && line_starts "$LAUNCH_RECORD" "source manifest: $MANIFEST sha256 $MANIFEST_SHA (" \
-         && line_starts "$LAUNCH_RECORD" "bundle: $BUNDLE sha256 $B_SHA (" \
-         && line_starts "$LAUNCH_RECORD" "chunk manifest: $CHUNKS sha256 $C_SHA ("; then
-        say "$P SKIPPED: already run under this label with gates PASS, on the selected source manifest, bundle and chunk manifest"
-        continue
-      fi
-      say "$P STOP: already run under this label with gates PASS, but its launch record ($LAUNCH_RECORD) does not name the selected inputs with the sha256 audited now (source manifest $MANIFEST $MANIFEST_SHA, bundle $BUNDLE $B_SHA, chunk manifest $CHUNKS $C_SHA); the label would mix inputs, so nothing is relaunched over it; use a new series label"
-      exit 3
-    fi
-    if [ "${D4D_SERIES_CONTINUE_AFTER_GATE_FAIL:-}" = 1 ]; then
+  # Never rerun into a populated label. A project that already passed is skipped, but only for
+  # the inputs it was made from (#6671); one that stopped or failed its gates stops the rerun
+  # too, so the same command run again cannot walk past it to the next project (review 3, S2).
+  # Decided in the preflight for every project (#6678) and read again here by the same code, so a
+  # project named twice is skipped the second time once it has passed, as before.
+  STATE_NOW=$(label_state "$P" "$BUNDLE" "$B_SHA" "$CHUNKS" "$C_SHA")
+  refuse_label_state "$P" "$STATE_NOW" "$BUNDLE" "$B_SHA" "$CHUNKS" "$C_SHA"
+  case "$STATE_NOW" in
+    reuse)
+      say "$P SKIPPED: already run under this label with gates PASS, on the selected source manifest, bundle and chunk manifest"
+      continue;;
+    unpassed)
       say "$P SKIPPED: outputs or a transcript exist for this label without a passing gate file; continuing because D4D_SERIES_CONTINUE_AFTER_GATE_FAIL=1"
-      continue
-    fi
-    say "$P STOP: outputs or a transcript exist for this label without a passing gate file (see $GATE); use a new series label, not a rerun"
-    exit 3
-  fi
+      continue;;
+  esac
   # Derived and audited in the preflight above; checked again here, just before rendering.
   [ -s "$BUNDLE" ] && [ -s "$CHUNKS" ] || { say "$P STOP: bundle or chunk manifest missing"; exit 3; }
-  inputs_unchanged "$BUNDLE" "$B_SHA" "$CHUNKS" "$C_SHA" \
-    || { say "$P STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see $PRE); not rendering"; exit 3; }
+  inputs_unchanged "$BUNDLE" "$B_REAL" "$B_SHA" "$CHUNKS" "$C_REAL" "$C_SHA" \
+    || { say "$P STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see $PRE): $INPUTS_PROBLEM; not rendering"; exit 3; }
   # Rendered from the worktree root with the worktree's own interpreter: the renderer spells
   # a toolchain location relative only when it lies under the launch directory (#6314).
   "${D4D[@]}" prompt render --project "$P" --label "$LABEL" \
@@ -433,8 +543,8 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
   fi
   SHA=$(shasum -a 256 "$INSTR" | cut -d' ' -f1)
   # The launch record states the audited sha256, so the bytes are compared with them first.
-  inputs_unchanged "$BUNDLE" "$B_SHA" "$CHUNKS" "$C_SHA" \
-    || { say "$P STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see $PRE); no launch record written"; exit 3; }
+  inputs_unchanged "$BUNDLE" "$B_REAL" "$B_SHA" "$CHUNKS" "$C_REAL" "$C_SHA" \
+    || { say "$P STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see $PRE): $INPUTS_PROBLEM; no launch record written"; exit 3; }
   START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   {
     [ "$DRY_RUN" = 1 ] && echo "DRY RUN: not launched (D4D_SERIES_DRY_RUN=1): everything below was prepared and checked; no session was started"
@@ -473,10 +583,11 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     say "$P DRY RUN: not launched (instruction $SHA; launch record $LAUNCH_RECORD)"
     continue
   fi
-  # Immediately before the launch, the bytes are still the audited ones (#6672).
-  if ! inputs_unchanged "$BUNDLE" "$B_SHA" "$CHUNKS" "$C_SHA"; then
-    echo "NOT LAUNCHED: the source manifest, bundle or chunk manifest changed after the preflight audited it" >> "$LAUNCH_RECORD"
-    say "$P STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see $PRE); not launched"; exit 3
+  # Immediately before the launch, the paths still lead to the audited files and bytes (#6672,
+  # #6685).
+  if ! inputs_unchanged "$BUNDLE" "$B_REAL" "$B_SHA" "$CHUNKS" "$C_REAL" "$C_SHA"; then
+    echo "NOT LAUNCHED: the source manifest, bundle or chunk manifest changed after the preflight audited it: $INPUTS_PROBLEM" >> "$LAUNCH_RECORD"
+    say "$P STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see $PRE): $INPUTS_PROBLEM; not launched"; exit 3
   fi
   say "$P LAUNCHED instruction $SHA"
   # The session gets a constructed environment, not the launching shell's: what a shell or
@@ -519,6 +630,21 @@ STUDY_CORPUS = ("data/preprocessed/concatenated", "data/preprocessed/chunks",
                 "data/preprocessed/individual", "data/preprocessed/source_manifest.yaml")
 study_selected = manifest == "data/preprocessed/source_manifest.yaml"
 study_calls = []
+# #6679: a path-valued field is resolved against the worktree root (an absolute value stays
+# itself) and fails when it is, or lies below, one of the study corpus paths resolved the same
+# way, whatever its spelling (./, .., a symlink inside the worktree); it also fails when it names
+# one literally, which is how a study path in another checkout shows. A Glob's pattern is a path;
+# a Grep's pattern is a regular expression and is not read. A command is matched literally.
+STUDY_REAL = [(s, os.path.realpath(os.path.join(root, s))) for s in STUDY_CORPUS]
+PATH_FIELDS = ("file_path", "path", "notebook_path", "glob")
+def study_named(value):
+    named = [s for s in STUDY_CORPUS if s in value]
+    try:
+        real = os.path.realpath(os.path.join(root, value))
+    except (OSError, ValueError):
+        return named
+    return named + [s for s, r in STUDY_REAL
+                    if s not in named and (real == r or real.startswith(r + os.sep))]
 bundle_name = os.path.basename(bundle)
 bundle_real = os.path.realpath(os.path.join(root, bundle))
 bundle_reads = 0; other_bundle_reads = []
@@ -549,9 +675,17 @@ for line in open(sys.argv[1], errors="replace"):
                 if not study_selected:
                     # Only the fields that name what a call opens, lists, writes or runs: a Write's
                     # or an Edit's content may mention a study path in prose without reading it.
-                    fields = " ".join(str(v) for k, v in (b.get("input") or {}).items()
-                                      if k in ("file_path", "path", "pattern", "glob", "command", "notebook_path"))
-                    named = [s for s in STUDY_CORPUS if s in fields]
+                    arguments = b.get("input") or {}
+                    if not isinstance(arguments, dict):
+                        arguments = {}
+                    paths = [str(arguments[k]) for k in PATH_FIELDS if arguments.get(k) is not None]
+                    if name == "Glob" and arguments.get("pattern") is not None:
+                        paths.append(str(arguments["pattern"]))
+                    named = []
+                    for value in paths:
+                        named += [s for s in study_named(value) if s not in named]
+                    if arguments.get("command") is not None:
+                        named += [s for s in STUDY_CORPUS if s in str(arguments["command"]) and s not in named]
                     if named:
                         study_calls.append("%s: %s" % (name, ", ".join(named)))
                 if name == "Bash" and " provenance record " in str((b.get("input") or {}).get("command", "")):
