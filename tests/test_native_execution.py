@@ -96,7 +96,7 @@ def case(tmp_path,monkeypatch):
 def test_v1_launch_is_retired_and_refuses_before_any_effect(case,monkeypatch):
     # #6615: the owner retired the version 1 launch route on 2026-12-07.
     def forbidden(*a,**k):pytest.fail('retired v1 launch reached a check or an effect')
-    for name in ('authorizations','_unchanged','_probe_runtime','durable_new','_sync_directory','_mkdir_durable'):
+    for name in ('authorizations','_probe_runtime','durable_new','_sync_directory','_mkdir_durable'):
         monkeypatch.setattr(execute,name,forbidden)
     monkeypatch.setattr(registration,'verified',forbidden)
     before={str(p) for p in case['root'].rglob('*')}
@@ -111,6 +111,34 @@ def test_v1_launch_command_refuses_before_reading_any_file(tmp_path,capsys):
     for name in ('registration','review','ci','launch-word'):argv+=['--'+name,str(tmp_path/('absent-'+name))]
     assert execute.main(argv)==2
     assert capsys.readouterr().err=='native execution refused: ValueError: '+execute.RETIRED_LAUNCH+'\n'
+    assert list(tmp_path.iterdir())==[]
+
+
+def test_v1_prepare_command_is_retired_and_refuses_before_any_effect(tmp_path,capsys,monkeypatch):
+    # #6618: version 1 preparation is retired with the launch it prepared for.
+    def forbidden(*a,**k):pytest.fail('retired v1 prepare reached a check or an effect')
+    monkeypatch.setattr(registration,'write_registration',forbidden)
+    monkeypatch.setattr(execute,'_file',forbidden)
+    argv=['prepare']
+    for name in ('composition','system','permission-probe','runtime','attempt-id','attempt-directory',
+                 'evidence-directory','output'):argv+=['--'+name,str(tmp_path/('absent-'+name))]
+    # Old full, bare and out-of-range invocations all get the retirement message (#6648).
+    for args in (argv,['prepare'],['prepare','--receipt-origin-version','2']):
+        assert execute.main(args)==2
+        assert capsys.readouterr().err=='native execution refused: ValueError: '+execute.RETIRED_PREPARE+'\n'
+    assert list(tmp_path.iterdir())==[]
+
+
+def test_v1_read_final_is_retired_and_refuses_before_reading(tmp_path,capsys,monkeypatch):
+    # #6618: no saved version 1 result outside software tests was found in the searched roots.
+    def forbidden(*a,**k):pytest.fail('retired v1 readback reached a check or a read')
+    monkeypatch.setattr(registration,'verified',forbidden)
+    monkeypatch.setattr(execute,'_file',forbidden)
+    with pytest.raises(ValueError) as caught:execute.read_final(b'{}')
+    assert str(caught.value)==execute.RETIRED_READ_FINAL
+    for args in (['read-final','--registration',str(tmp_path/'absent-registration')],['read-final']):
+        assert execute.main(args)==2
+        assert capsys.readouterr().err=='native execution refused: ValueError: '+execute.RETIRED_READ_FINAL+'\n'
     assert list(tmp_path.iterdir())==[]
 
 
