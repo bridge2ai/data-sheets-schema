@@ -737,7 +737,10 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     # The transcript gate's verdict is read before anything is written from the transcript (#6688):
     # its output goes to a file beside the transcript, then into this gate file.
     TRF=".temp/launch/transcripts/$LABEL/${P}.transcript-gate.txt"
-    "$PY" - "$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS" > "$TRF" 2>&1 <<'PYEOF'
+    # A gate file from an earlier attempt is removed before the gate runs: only a file this attempt's
+    # writer wrote, with exit status 0, can read ok (#6721).
+    rm -f "$TRF" 2>/dev/null
+    "$PY" - "$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS" "$METHOD" "$LABEL" > "$TRF" 2>&1 <<'PYEOF'
 import json, os, sys, collections
 models = collections.Counter(); tools = collections.Counter(); advisor = 0; result = None; recorder = 0
 reads = collections.Counter(); init = None
@@ -747,6 +750,14 @@ reads = collections.Counter(); init = None
 # (the study copy of a release bundle shares it) fails the gate rather than be counted as coverage.
 manifest, bundle, root = sys.argv[4], sys.argv[5], sys.argv[6]
 chunks = sys.argv[7] if len(sys.argv) > 7 else ""
+# #6719/#6720: under data/ the gate is an allowlist. A path, a search root or a glob that resolves
+# below data/ is allowed only when it is the selected bundle, the selected chunk manifest, the
+# source manifest if it lies there, or inside this run's own output directories (the full record's
+# and the core's, which the rendered instruction names as the run's destinations). The instruction
+# names no other data/ path for reading; it names data/d4d_concatenated/ and data/ro-crate_packages/
+# only to prohibit them. Everything else under data/ fails with a named reason.
+method = sys.argv[8] if len(sys.argv) > 8 else ""
+label = sys.argv[9] if len(sys.argv) > 9 else ""
 STUDY_CORPUS = ("data/preprocessed/concatenated", "data/preprocessed/chunks",
                 "data/preprocessed/individual", "data/preprocessed/source_manifest.yaml")
 study_selected = manifest == "data/preprocessed/source_manifest.yaml"
@@ -797,6 +808,46 @@ def confined(base, pattern):
         return not touches_study(os.path.realpath(os.path.join(base, "/".join(literal))))
     except (OSError, ValueError):
         return False
+DATA_REAL = os.path.realpath(os.path.join(root, "data"))
+OUT_REAL = [os.path.realpath(os.path.join(root, "data/d4d_concatenated", d, label))
+            for d in (method, method + "_core") if method and label]
+def touches_data(real):
+    return real == DATA_REAL or real.startswith(DATA_REAL + os.sep) or DATA_REAL.startswith(real + os.sep)
+def in_out(real):
+    return any(real == o or real.startswith(o + os.sep) for o in OUT_REAL)
+def allowed(real):
+    return real in SELECTED_REAL or in_out(real)
+def base_ok(real):
+    return not touches_data(real) or allowed(real)
+def scope_ok(base, scope):
+    """Whether a search below base, limited by scope (a glob), reaches only allowed files."""
+    if scope is None or str(scope) == "":
+        return base_ok(base)
+    scope = str(scope)
+    parts = scope.split("/")
+    if ".." in parts:
+        return False
+    if not scope.startswith("/") and base_ok(base):
+        return True
+    # A glob with no slash is applied at every depth below the root and confines nothing (#6706).
+    if "/" not in scope:
+        return False
+    literal = []
+    for part in parts:
+        if any(c in part for c in "*?[]{}!"):
+            break
+        literal.append(part)
+    try:
+        if len(literal) == len(parts):
+            target = os.path.realpath(os.path.join(base, scope))
+            return not touches_data(target) or allowed(target)
+        if not literal or literal == [""]:
+            return False
+        prefix = os.path.realpath(os.path.join(base, "/".join(literal)))
+        return not touches_data(prefix) or in_out(prefix)
+    except (OSError, ValueError):
+        return False
+data_calls = []
 bundle_name = os.path.basename(bundle)
 bundle_real = os.path.realpath(os.path.join(root, bundle))
 bundle_reads = 0; other_bundle_reads = []
@@ -824,6 +875,26 @@ for line in open(sys.argv[1], errors="replace"):
                             bundle_reads += 1
                         else:
                             other_bundle_reads.append(path)
+                # #6719/#6720: every tool whose input names a file_path, notebook_path, path, glob or
+                # pattern (a Grep's pattern is a regular expression and is not read); Bash is matched
+                # literally (documented limit, #6711).
+                targs = b.get("input") or {}
+                if isinstance(targs, dict) and name != "Bash":
+                    scopes = [targs[k] for k in ("glob", "pattern")
+                              if targs.get(k) is not None and not (k == "pattern" and name == "Grep")]
+                    texts = [str(targs[k]) for k in ("file_path", "notebook_path", "path") if targs.get(k)]
+                    if scopes or texts or any(targs.get(k) is not None for k in ("file_path", "notebook_path", "path")):
+                        bases = []
+                        for text in texts or [""]:
+                            try:
+                                bases.append((text, os.path.realpath(os.path.join(root, text))))
+                            except (OSError, ValueError):
+                                bases.append((text, os.path.realpath(root)))
+                        for text, base in bases:
+                            for scope in (scopes or [None]):
+                                if not scope_ok(base, scope):
+                                    data_calls.append("%s: data/ path outside the allowlist (%s%s), not confined by its glob to the selected bundle, the selected chunk manifest or this run's own outputs" % (
+                                        name, text or "<worktree root>", (" with " + str(scope)) if scope else ""))
                 if not study_selected:
                     # Only the fields that name what a call opens, lists, writes or runs: a Write's
                     # or an Edit's content may mention a study path in prose without reading it.
@@ -863,6 +934,8 @@ if study_selected:
     print("transcript tool calls naming the study corpus: not checked (the study manifest is selected)")
 else:
     print("transcript tool calls naming the study corpus (%s selected): %d %s" % (manifest, len(study_calls), study_calls[:5]))
+print("transcript tool calls reading data/ outside the allowlist (selected bundle, chunk manifest, this run's outputs): %d %s" % (
+    len(data_calls), data_calls[:5]))
 print("transcript Read of the bundle by its exact selected path (%s): %d" % (bundle, bundle_reads))
 print("transcript Read of other files the observer would credit to the bundle (%s):" % bundle_name,
       other_bundle_reads[:5])
@@ -874,7 +947,7 @@ else:
           "| models used", list((result.get("modelUsage") or {}).keys()))
 ok = (result is not None and result.get("subtype") == "success" and not result.get("is_error")
       and advisor == 0 and set(models) <= {sys.argv[2], "<synthetic>"} and not prior
-      and not study_calls and not other_bundle_reads)
+      and not study_calls and not other_bundle_reads and not data_calls)
 print("TRANSCRIPT:", "ok" if ok else "NOT OK")
 # Reported only; these lines change no PASS/FAIL (review 2 of PR #6325, SF1). The selected
 # account's configuration directory decides which memory, skills, agents, plugins and allow
@@ -901,7 +974,9 @@ print("launch environment (reported only): plugin names", names)
 PYEOF
     # The gate's output file is checked before it is read: a gate that wrote nothing is not a pass (#6709).
     TRF_RC=$?
-    if [ $TRF_RC -ne 0 ] || [ ! -s "$TRF" ]; then
+    TRF_OK=0
+    [ $TRF_RC -eq 0 ] && [ -s "$TRF" ] && TRF_OK=1
+    if [ $TRF_OK -ne 1 ]; then
       echo "transcript gate wrote no output to $TRF (exit $TRF_RC)"; echo "TRANSCRIPT: NOT OK"
     else
       cat "$TRF"
@@ -936,7 +1011,7 @@ PYEOF
         --record "$FULL" --record "$CORE" --strict 2>&1 | tail -3
       echo "scope_exit ${PIPESTATUS[0]}"
       echo "--- observed (transcript) annotation"
-      if ! grep -q "^TRANSCRIPT: ok" "$TRF"; then
+      if [ $TRF_OK -ne 1 ] || ! grep -q "^TRANSCRIPT: ok" "$TRF"; then
         # The observer credits a Read to the bundle by its basename, and the annotation writes what
         # it counted into the provenance record: a transcript the gate rejected is never measured
         # into the record (#6688).

@@ -800,6 +800,8 @@ def test_the_driver_gates_require_the_record_inputs_and_the_transcript():
 
 
 SAMPLE_BUNDLE = "data/release_2026-12/SAMPLE_preprocessed.txt"
+OWN_OUT = "data/d4d_concatenated/claudecode_release_core/" + LABEL
+OWN_FULL_OUT = "data/d4d_concatenated/claudecode_release/" + LABEL
 
 
 def _gate_on(tmp_path, *calls, manifest=MANIFEST, bundle=SAMPLE_BUNDLE,
@@ -810,7 +812,8 @@ def _gate_on(tmp_path, *calls, manifest=MANIFEST, bundle=SAMPLE_BUNDLE,
                   {"type": "tool_use", "name": name, "input": arguments} for name, arguments in calls]}},
               {"type": "result", "subtype": "success", "is_error": False, "num_turns": 2, "duration_ms": 60000}]
     stream.write_text("".join(json.dumps(event) + "\n" for event in events))
-    return subprocess.run([sys.executable, "-", str(stream), MODEL, SERIES, manifest, bundle, str(tmp_path), chunks],
+    return subprocess.run([sys.executable, "-", str(stream), MODEL, SERIES, manifest, bundle, str(tmp_path), chunks,
+                           "claudecode_release", LABEL],
                           input=_transcript_gate(), capture_output=True, text=True, timeout=60)
 
 
@@ -837,8 +840,8 @@ def test_the_transcript_gate_ignores_a_study_path_mentioned_in_written_content(t
     """A report may name a study path in prose; only the fields that say what a call opens count."""
     prose = "The playbook default data/preprocessed/concatenated/ was replaced by the release bundle."
     done = _gate_on(tmp_path, ("Read", {"file_path": SAMPLE_BUNDLE}),
-                    ("Write", {"file_path": "data/d4d_concatenated/x/SAMPLE_report.md", "content": prose}),
-                    ("Edit", {"file_path": "data/d4d_concatenated/x/SAMPLE_report.md",
+                    ("Write", {"file_path": OWN_OUT + "/SAMPLE_report.md", "content": prose}),
+                    ("Edit", {"file_path": OWN_OUT + "/SAMPLE_report.md",
                               "old_string": "a", "new_string": prose}))
     assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
 
@@ -1537,13 +1540,14 @@ def test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release(t
 
 
 test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release = pytest.mark.parametrize("call", [
-    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/*.txt"}),
-    ("Grep", {"pattern": "x", "path": "data", "glob": "release_2026-12/*.txt"}),
-    ("Grep", {"pattern": "x", "path": "data/release_2026-12"}),
+    ("Grep", {"pattern": "x", "glob": "data/release_2026-12/SAMPLE_preprocessed.txt"}),
+    ("Grep", {"pattern": "x", "path": "data", "glob": "release_2026-12/SAMPLE_preprocessed_chunks.yaml"}),
     ("Grep", {"pattern": "x", "path": SAMPLE_BUNDLE}),
-    ("Glob", {"pattern": "data/release_2026-12/*.txt"}),
-    ("Glob", {"path": "data/release_2026-12", "pattern": "*.txt"}),
-    ("Glob", {"path": "data", "pattern": "release_2026-12/**/*.txt"}),
+    ("Grep", {"pattern": "x", "path": OWN_OUT}),
+    ("Grep", {"pattern": "x", "path": "data/d4d_concatenated", "glob": "claudecode_release_core/" + LABEL + "/*.yaml"}),
+    ("Glob", {"pattern": "data/release_2026-12/SAMPLE_preprocessed.txt"}),
+    ("Glob", {"path": OWN_OUT, "pattern": "*.yaml"}),
+    ("Glob", {"pattern": OWN_FULL_OUT + "/**/*.yaml"}),
 ])(test_the_transcript_gate_accepts_a_search_the_glob_confines_to_the_release)
 
 
@@ -1930,8 +1934,10 @@ test_the_transcript_gate_does_not_treat_a_slashless_glob_as_confining = pytest.m
         (("Grep", {"pattern": "x", "path": "data", "glob": "VOICE_preprocessed.txt"}), False),
         (("Grep", {"pattern": "x", "path": "data/preprocessed", "glob": "VOICE_preprocessed.txt"}), False),
         (("Glob", {"path": "data", "pattern": "VOICE_preprocessed.txt"}), False),
-        (("Grep", {"pattern": "x", "path": "data/release_2026-12", "glob": "VOICE_preprocessed.txt"}), True),
-        (("Glob", {"path": "data/release_2026-12", "pattern": "VOICE_preprocessed.txt"}), True),
+        (("Grep", {"pattern": "x", "path": OWN_OUT, "glob": "SAMPLE_reconciliation.md"}), True),
+        (("Glob", {"path": OWN_OUT, "pattern": "SAMPLE_reconciliation.md"}), True),
+        (("Grep", {"pattern": "x", "path": "data/release_2026-12", "glob": "VOICE_preprocessed.txt"}), False),
+        (("Glob", {"path": "data/release_2026-12", "pattern": "VOICE_preprocessed.txt"}), False),
     ])(test_the_transcript_gate_does_not_treat_a_slashless_glob_as_confining)
 
 
@@ -1993,3 +1999,103 @@ def test_a_transcript_gate_whose_output_cannot_be_written_is_not_a_pass(simulati
     assert result.returncode == 3, (result.stdout, result.stderr, gate)
     assert "transcript gate wrote no output" in gate and "TRANSCRIPT: NOT OK" in gate
     assert "GATES: FAIL" in gate and "GATES: PASS" not in gate
+
+
+# ---- review 5 of PR 6666 (#6719-#6721) ----------------------------------------------------------
+
+# #6719/#6720: under data/ the transcript gate is an allowlist: the selected bundle, the selected
+# chunk manifest, the run's own output directories (the paths the rendered instruction names).
+VOICE_PEDIATRIC_BUNDLE = "data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt"
+VOICE_PEDIATRIC_CHUNKS = "data/release_2026-12/VOICE_PEDIATRIC_preprocessed_chunks.yaml"
+
+
+def _pediatric_gate(tmp_path, *calls):
+    return _gate_on(tmp_path, *calls, bundle=VOICE_PEDIATRIC_BUNDLE, chunks=VOICE_PEDIATRIC_CHUNKS)
+
+
+def test_a_pediatric_run_that_reads_the_adult_voice_bundle_fails_the_gate(tmp_path):
+    done = _pediatric_gate(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}),
+                           ("Read", {"file_path": "data/release_2026-12/VOICE_preprocessed.txt"}))
+    assert "TRANSCRIPT: NOT OK" in done.stdout, done.stdout + done.stderr
+    assert "Read: data/ path outside the allowlist (data/release_2026-12/VOICE_preprocessed.txt)" in done.stdout
+    assert "reading data/ outside the allowlist (selected bundle, chunk manifest, this run's outputs): 1 " in done.stdout
+
+
+def test_the_gate_passes_the_selected_inputs_and_the_runs_own_outputs(tmp_path):
+    done = _pediatric_gate(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}),
+                           ("Read", {"file_path": VOICE_PEDIATRIC_CHUNKS}),
+                           ("Read", {"file_path": MANIFEST}),
+                           ("Write", {"file_path": OWN_FULL_OUT + "/VOICE_PEDIATRIC_d4d.yaml", "content": "x"}),
+                           ("Write", {"file_path": OWN_OUT + "/VOICE_PEDIATRIC_d4d_core.yaml", "content": "x"}),
+                           ("Read", {"file_path": OWN_OUT + "/VOICE_PEDIATRIC_coverage_receipt.yaml"}),
+                           ("Edit", {"file_path": OWN_OUT + "/VOICE_PEDIATRIC_reconciliation.md",
+                                     "old_string": "a", "new_string": "b"}),
+                           ("Read", {"file_path": "src/data_sheets_schema/schema/data_sheets_schema_all.yaml"}),
+                           ("Grep", {"pattern": "x", "path": "src"}))
+    assert "TRANSCRIPT: ok" in done.stdout, done.stdout + done.stderr
+    assert "reading data/ outside the allowlist (selected bundle, chunk manifest, this run's outputs): 0 []" in done.stdout
+
+
+def test_the_gate_fails_every_other_data_path(tmp_path, call):
+    done = _pediatric_gate(tmp_path, ("Read", {"file_path": VOICE_PEDIATRIC_BUNDLE}), call)
+    assert "TRANSCRIPT: NOT OK" in done.stdout, (call, done.stdout + done.stderr)
+    assert "data/ path outside the allowlist" in done.stdout
+
+
+test_the_gate_fails_every_other_data_path = pytest.mark.parametrize("call", [
+    # #6720: a prior study record, searched through the run's own method directory.
+    ("Grep", {"pattern": "x", "path": "data/d4d_concatenated/claudecode_release", "glob": "VOICE_d4d.yaml"}),
+    ("Grep", {"pattern": "x", "path": "data/d4d_concatenated/claudecode_release", "glob": "*/VOICE_d4d.yaml"}),
+    ("Grep", {"pattern": "x", "path": "data/d4d_concatenated"}),
+    ("Grep", {"pattern": "x", "path": "data"}),
+    ("Grep", {"pattern": "x", "glob": "data/**/*_d4d.yaml"}),
+    ("Glob", {"pattern": "data/**/*_d4d.yaml"}),
+    ("Glob", {"path": "data", "pattern": "**/*_d4d.yaml"}),
+    ("Glob", {"pattern": "data/d4d_concatenated/*/*/VOICE_d4d.yaml"}),
+    ("Glob", {"pattern": "data/release_2026-12/*.txt"}),
+    ("Grep", {"pattern": "x", "path": "data/release_2026-12"}),
+    ("Grep", {"pattern": "x", "path": "data/release_2026-12", "glob": "*.txt"}),
+    # #6719: another bundle, the other cohort's chunk manifest, a record under another label.
+    ("Read", {"file_path": "data/release_2026-12/VOICE_preprocessed.txt"}),
+    ("Read", {"file_path": "./data/release_2026-12/VOICE_preprocessed_chunks.yaml"}),
+    ("Read", {"file_path": "data/d4d_concatenated/claudecode_release/other-label/VOICE_d4d.yaml"}),
+    ("Read", {"file_path": OWN_OUT + "/../other-label/VOICE_d4d.yaml"}),
+    ("Grep", {"pattern": "x", "path": "data/release_2026-12/VOICE_preprocessed.txt"}),
+    ("NotebookRead", {"notebook_path": "data/anything.ipynb"}),
+    ("Write", {"file_path": "data/d4d_concatenated/elsewhere/VOICE_PEDIATRIC_d4d.yaml", "content": "x"}),
+    ("SomeOtherTool", {"pattern": "data/**/*.yaml"}),
+    ("SomeOtherTool", {"path": "data", "pattern": "*.yaml"}),
+])(test_the_gate_fails_every_other_data_path)
+
+
+# #6721: the annotation decision rests on a gate file this attempt's writer wrote.
+def test_a_stale_ok_gate_file_never_permits_annotation(simulation, tmp_path):
+    root, _ = simulation
+    session, _, provenance = _session(root, "AI_READI", [("Read", {"file_path": _release_inputs("AI_READI")[1]})])
+    _configure(root, gates=True, session=session)
+    # The driver removes an earlier gate file before the gate runs; a removal that fails (a fake rm
+    # standing in for any reason it could) leaves a stale read-only ok file the writer cannot replace.
+    fake_rm = root / "bin/rm"
+    fake_rm.write_text("#!/bin/sh\ncase \"$*\" in *transcript-gate.txt*) exit 0;; esac\nexec /bin/rm \"$@\"\n")
+    fake_rm.chmod(0o700)
+    stale = root / ".temp/launch/transcripts" / LABEL / "AI_READI.transcript-gate.txt"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("TRANSCRIPT: ok\n")
+    stale.chmod(0o400)
+    result = _run(simulation, "AI_READI", D4D_SERIES_DRY_RUN=None, **_live_account(tmp_path))
+    gate = (root / ".temp/launch/gates" / ("AI_READI_" + LABEL + ".txt")).read_text()
+    events = _events(root)
+    assert result.returncode == 3, (result.stdout, result.stderr, gate)
+    assert "transcript gate wrote no output" in gate and "TRANSCRIPT: NOT OK" in gate
+    assert "observed annotation skipped: the transcript gate did not read ok" in gate
+    assert "GATES: FAIL" in gate
+    assert [row for row in events if row["event"] in ("annotate", "observer")] == []
+    stale.chmod(0o600)
+
+
+def test_the_driver_removes_an_earlier_gate_file_before_the_gate_runs():
+    text = RUN.read_text()
+    gates = text[text.index("# ---- gates"):]
+    assert gates.index('rm -f "$TRF"') < gates.index("<<'PYEOF'")
+    assert '[ $TRF_RC -eq 0 ] && [ -s "$TRF" ] && TRF_OK=1' in gates
+    assert 'if [ $TRF_OK -ne 1 ] || ! grep -q "^TRANSCRIPT: ok" "$TRF"' in gates
