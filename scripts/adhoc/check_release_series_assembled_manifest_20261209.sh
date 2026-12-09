@@ -33,7 +33,9 @@
 #       both anchor the record directory at the worktree root. The render gate is inline Python,
 #       not a d4d command: it re-renders the specification the record carries and runs as before;
 #     - every project argument must match ^[A-Za-z0-9][A-Za-z0-9_]*$, checked before any path
-#       is built from it or any file opened (#6670);
+#       is built from it or any file opened (#6670), and none may be given twice (#6696);
+#     - the interpreter's import of the package must be a physical file below the physical src of
+#       the worktree, not a string prefix of its path (#6694);
 #     - the derivation resolves the manifest, the bundle and the chunk manifest to their
 #       physical targets, which must lie inside the worktree's physical root; a derived
 #       absolute path that resolves inside is spelled relative to the root (#6668; the same
@@ -59,9 +61,14 @@ set -u
 W=${1:?assembled worktree}; PY=${2:?python}; SERIES=${3:?series}; MODEL=${4:?model}; REPS=${5:?replicates}; shift 5
 [ $# -ge 1 ] || { echo "no projects given" >&2; exit 2; }
 # Every project argument is a plain token before anything is built from it (#6670).
+SEEN=" "
 for P in "$@"; do
   [[ "$P" =~ ^[A-Za-z0-9][A-Za-z0-9_]*$ ]] \
     || { echo "STOP: a project name takes letters, digits and '_', starting with a letter or digit, not '$P'"; exit 2; }
+  case "$SEEN" in
+    *" $P "*) echo "STOP: the project $P is given more than once"; exit 2;;
+  esac
+  SEEN="$SEEN$P "
 done
 unset D4D_MANIFEST
 CONDITION=${D4D_SERIES_CONDITION:-generic_v9}
@@ -80,8 +87,10 @@ W=$(pwd -P)
 [ ! -L "$MANIFEST" ] && [ -f "$MANIFEST" ] || { echo "STOP: D4D_SERIES_MANIFEST must be a regular file, not a symlink or a directory: $MANIFEST"; exit 2; }
 case "$(cd "$(dirname "$MANIFEST")" && pwd -P)/" in "$W"/*) ;; *) echo "STOP: D4D_SERIES_MANIFEST resolves outside the worktree: $MANIFEST"; exit 2;; esac
 export PYTHONPATH="$W/src"
-SRC=$("$PY" -c "import data_sheets_schema.api_runner as m; print(m.__file__)")
-case "$SRC" in "$(pwd -P)"/*) ;; *) echo "STOP: the interpreter imports '$SRC', not this worktree"; exit 2;; esac
+# The module's physical file must lie below the physical src of this worktree (#6694): a string
+# prefix would accept a symlinked source or a stale copy installed inside the worktree's .venv.
+SRC=$("$PY" -c "import os, data_sheets_schema.api_runner as m; print(os.path.realpath(m.__file__))")
+case "$SRC" in "$W/src/"*) ;; *) echo "STOP: the interpreter imports '$SRC', not the source of this worktree ($W/src)"; exit 2;; esac
 D4D=("$PY" -m data_sheets_schema.cli)
 # Each project's bundle and chunk manifest, derived once with the driver's code (copied from
 # run_release_series_manifest_20261209.sh unchanged), before any record is checked; the worktree

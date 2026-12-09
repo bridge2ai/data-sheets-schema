@@ -77,9 +77,37 @@
 #       data/preprocessed/concatenated, data/preprocessed/chunks or data/preprocessed/individual,
 #       or to data/preprocessed/source_manifest.yaml, or that names one of them literally (a
 #       study path in another checkout); a Grep's pattern is a regular expression and is not
-#       read; a command fails when it names one literally (#6669, #6679). It also fails on any
-#       Read of a file the observer would credit to the bundle by its basename that is not the
-#       selected bundle; it counts the Reads of the bundle by its exact selected path (#6669).
+#       read; a command fails when it names one literally (#6669, #6679). A path that resolves to
+#       one of the selected inputs is never failed by the literal match, whatever its spelling.
+#       A Grep or a Glob also fails when its search root (its path, else the worktree root)
+#       resolves to a study path, to a place below one or to an ancestor of one (data/preprocessed,
+#       data, the root), unless its glob (a Glob's pattern) has no .. component and a leading
+#       literal part that, taken from that root, touches no study path (#6687). It also fails on
+#       any Read of a file the observer would credit to the bundle by its basename that is not the
+#       selected bundle; it counts the Reads of the bundle by its exact selected path (#6669);
+#     - the transcript gate is read before anything is written from the transcript: when it does
+#       not read ok, the observer and provenance annotate-observed are not run, the gate file
+#       says so, and the provenance record is left as the session wrote it (#6688);
+#     - one run of a label at a time, dry or live: .temp/launch/<label>.lock, a directory made
+#       atomically after the argument checks, removed on every exit path of the run that made it
+#       and never otherwise; a run that finds it exits 3 naming it. The instruction and the
+#       specification are pinned by sha256 when rendered and compared again immediately before the
+#       launch, which stops (exit 3) when either changed (#6689);
+#     - D4D_SERIES_EXPECT_INPUTS, optional: a file of the sha256 of the manifest and of each
+#       project's bundle and chunk manifest as a stream's whole-list dry run saw them (one
+#       tab-separated line each: manifest NAME SHA, bundle P PATH SHA, chunks P PATH SHA); the
+#       preflight refuses any difference or a project missing from it. A pass is reused only
+#       after the current files are compared with the audited hashes again (#6690);
+#     - the PREFLIGHT ok line states the sha256 of the bundle, the chunk manifest and the source
+#       manifest (the stream reads them from it);
+#     - the worktree-import check compares the physical file of the module with the physical src
+#       of the worktree, not a string prefix (#6694);
+#     - the evidence a run writes is checked: the evidence directories, the launch record, the
+#       transcript, stderr and gate files (opened before the launch), and the verdict written into
+#       the gate file; a failed write stops the replicate (exit 3, or 2 for the directories)
+#       instead of reading as success (#6695);
+#     - a project given twice is refused before anything is built (#6696), where the predecessor
+#       would have collided on its own preflight log.
 #   Every other behaviour and gate is the predecessor's, unchanged. Nothing here chooses the
 #   series, the model, the effort or the manifest: all four are arguments or environment.
 # Inputs:  <worktree> <series> <model> <effort> <replicate number> <project> [<project> ...]
@@ -93,6 +121,7 @@
 #   option used here exists there.
 #   Environment: D4D_SERIES_MANIFEST (required): the file name of the source manifest at the
 #   worktree root, e.g. source_manifest_2026-12.yaml. D4D_SERIES_DRY_RUN (optional): 1 for a dry run.
+#   D4D_SERIES_EXPECT_INPUTS (optional): the file of audited hashes a stream passes, see above.
 #   The account, one of three ways (required unless D4D_SERIES_DRY_RUN=1): D4D_SERIES_CONFIG_DIR and D4D_SERIES_OAUTH_TOKEN (the Claude Code
 #   configuration directory and the login token of the account to run on), either or both, or D4D_SERIES_DEFAULT_LOGIN=1
 #   for that directory's own login (give it per invocation, not exported for good); a canary and its series use the same. Optional: D4D_SERIES_CONDITION (default generic_v9), D4D_SERIES_METHOD
@@ -108,7 +137,9 @@
 #                                                would have been), with hashes
 #   .temp/launch/<PROJECT>_<label>.preflight.<UTC>-<pid>.txt   the derivation and the bundle
 #                                                audit, one per invocation
+#   .temp/launch/<label>.lock                           the run's lock (a directory), present while it runs
 #   .temp/launch/transcripts/<label>/<PROJECT>.stream.jsonl   the session's stream-json
+#   .temp/launch/transcripts/<label>/<PROJECT>.transcript-gate.txt   the transcript gate's output
 #   .temp/launch/gates/<PROJECT>_<label>.txt     gate results, ending "GATES: PASS" or FAIL
 #   stdout: one line per event, "<UTC> <rep> <project> <event>"
 # Stops the replicate (exit 3) when a session fails outright, so a credential or rate-limit
@@ -131,9 +162,16 @@ W=${1:?worktree}; SERIES=${2:?series}; MODEL=${3:?model}; EFFORT=${4:?effort}; R
 # Every project argument is a plain token before anything is built from it (#6670): it becomes
 # part of file names under .temp/launch and of the label's record paths, and registry
 # membership alone would admit a key with a separator.
+# A project named twice is refused (#6696): the second occurrence would collide with the first on
+# its preflight log and could never run, so the request is wrong before anything is built.
+SEEN=" "
 for P in "$@"; do
   [[ "$P" =~ ^[A-Za-z0-9][A-Za-z0-9_]*$ ]] \
     || { echo "STOP: a project name takes letters, digits and '_', starting with a letter or digit, not '$P'" >&2; exit 2; }
+  case "$SEEN" in
+    *" $P "*) echo "STOP: the project $P is given more than once" >&2; exit 2;;
+  esac
+  SEEN="$SEEN$P "
 done
 # This driver, by name and hash: it may be run against a worktree that does not contain it.
 SELF_NAME=$(basename "${BASH_SOURCE[0]}")
@@ -146,6 +184,12 @@ if [ -n "${D4D_SERIES_DRY_RUN+set}" ] && [ "$D4D_SERIES_DRY_RUN" != 1 ]; then
   echo "STOP: D4D_SERIES_DRY_RUN takes 1 or is left unset, not '$D4D_SERIES_DRY_RUN'" >&2; exit 2
 fi
 DRY_RUN=${D4D_SERIES_DRY_RUN:-}
+# The inputs a stream's whole-list dry run saw (#6690): when given, every input this run audits
+# must be the one recorded there. A file the stream wrote; this driver only reads it.
+EXPECT=${D4D_SERIES_EXPECT_INPUTS:-}
+if [ -n "${D4D_SERIES_EXPECT_INPUTS+set}" ] && { [ -z "$EXPECT" ] || [ ! -f "$EXPECT" ] || [ ! -r "$EXPECT" ]; }; then
+  echo "STOP: D4D_SERIES_EXPECT_INPUTS names no readable file: $EXPECT" >&2; exit 2
+fi
 # No command run here inherits the caller's manifest selection (#6673): every d4d command is
 # given the manifest explicitly or reads none, as the session (env -i) does.
 unset D4D_MANIFEST
@@ -199,25 +243,46 @@ BASE_ENV=("HOME=$HOME" "PATH=$PATH" "USER=${USER:-$(id -un)}" "LOGNAME=${LOGNAME
 # The worktree path is an argument, never part of the Python text (#6681): a quote in the path
 # cannot change the code. Checked in the driver's own environment (PYTHONPATH and PYTHONHOME
 # unset above), where the derivation, the audit, the render and the gates run, and in the
-# session's.
+# session's. The module's physical file must lie below the physical src of this worktree, not
+# merely under a path that spells like it (#6694): a symlinked source or a stale copy installed
+# in the .venv would pass a string-prefix test.
 IMPORT_PY='import os, sys
 import data_sheets_schema.api_runner as m
-sys.exit(0 if m.__file__.startswith(os.path.join(sys.argv[1], "")) else 1)'
+src = os.path.join(os.path.realpath(sys.argv[1]), "src", "")
+sys.exit(0 if os.path.realpath(m.__file__).startswith(src) else 1)'
 "$PY" -c "$IMPORT_PY" "$W" \
   || { echo "the .venv does not import this worktree's source in the driver's own environment (PYTHONPATH and PYTHONHOME unset)" >&2; exit 2; }
 /usr/bin/env -i "${BASE_ENV[@]}" "$PY" -c "$IMPORT_PY" "$W" \
   || { echo "the .venv does not import this worktree's source in the session's environment (env -i, as the launch builds it)" >&2; exit 2; }
+say() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) rep$REP $*"; }
+# One run of a label at a time, dry or live (#6689): a second invocation (a dry run beside a live
+# one included) would write the same instruction, specification and launch record, and the
+# launcher reopens them. The lock is a directory made atomically, removed on every exit path of
+# the run that made it and never otherwise: a lock another run made is named and left alone.
+mkdir -p .temp/launch || { echo "STOP: cannot create .temp/launch in $W" >&2; exit 2; }
+LOCK=".temp/launch/$LABEL.lock"; LOCK_HELD=0
+release_lock() {
+  if [ "$LOCK_HELD" = 1 ]; then rm -f "$LOCK/pid"; rmdir "$LOCK"; LOCK_HELD=0; fi
+}
+trap release_lock EXIT
+trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+if mkdir "$LOCK" 2>/dev/null; then
+  LOCK_HELD=1
+  echo "$$" > "$LOCK/pid" || { say "STOP: cannot write $LOCK/pid"; exit 3; }
+else
+  say "STOP: $LOCK exists: another run of the label $LABEL holds it (pid $(cat "$LOCK/pid" 2>/dev/null || echo unknown)); nothing was written; remove the directory only once no run of this label is live"
+  exit 3
+fi
 if [ "$DRY_RUN" = 1 ]; then
   # A dry run writes no transcript and no gate file, and neither looks up nor runs claude.
-  mkdir -p .temp/launch
   CLAUDE_BIN=""
 else
-  mkdir -p .temp/launch/gates ".temp/launch/transcripts/$LABEL"
+  mkdir -p .temp/launch/gates ".temp/launch/transcripts/$LABEL" \
+    || { echo "STOP: cannot create the evidence directories under .temp/launch" >&2; exit 2; }
   # The file on PATH, never a shell function or alias of the same name.
   CLAUDE_BIN=$(type -P claude) || { echo "no claude binary on PATH" >&2; exit 2; }
   case "$CLAUDE_BIN" in /*) ;; *) echo "claude does not resolve to a file path: $CLAUDE_BIN" >&2; exit 2;; esac
 fi
-say() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) rep$REP $*"; }
 git_state() {
   git ls-files --error-unmatch -- "$1" >/dev/null 2>&1 || { echo "not tracked by git"; return; }
   if git diff --quiet HEAD -- "$1" 2>/dev/null; then echo "tracked, unchanged from HEAD"; else echo "tracked, differs from HEAD"; fi
@@ -426,6 +491,17 @@ MANIFEST_REC=$("$PY" -c "$INPUTS_PY" record "$W" "$MANIFEST" 2>&1) \
   || { say "STOP: the source manifest $MANIFEST cannot be read inside the worktree: $MANIFEST_REC"; exit 3; }
 IFS=$'\t' read -r MANIFEST_REAL MANIFEST_SHA <<< "$MANIFEST_REC"
 [[ "$MANIFEST_SHA" =~ ^[0-9a-f]{64}$ ]] || { say "STOP: the source manifest $MANIFEST could not be hashed"; exit 3; }
+# The inputs a stream's whole-list dry run saw (#6690), one tab-separated line each: "manifest NAME
+# SHA256" and, per project, "bundle P PATH SHA256" and "chunks P PATH SHA256". Prints the line this
+# run must match for kind $1 (bundle or chunks) and project $2, or nothing.
+expected_line() {
+  awk -F'\t' -v kind="$1" -v name="$2" '$1 == kind && $2 == name { print $3 "\t" $4 }' "$EXPECT"
+}
+if [ -n "$EXPECT" ]; then
+  GOT=$(awk -F'\t' '$1 == "manifest" { print $2 "\t" $3 }' "$EXPECT")
+  [ "$GOT" = "$MANIFEST"$'\t'"$MANIFEST_SHA" ] \
+    || { say "STOP: the source manifest $MANIFEST (sha256 $MANIFEST_SHA) is not the one the stream's whole-list check saw ($(printf '%s' "$GOT" | tr '\t' ' ')); not running"; exit 3; }
+fi
 # One preflight log per project and invocation, never overwritten: an earlier invocation's log
 # stays as its evidence (#6671).
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$$"
@@ -470,7 +546,15 @@ for P in "$@"; do
   if ! inputs_unchanged "$BUNDLE" "$B_REAL" "$B_SHA" "$CHUNKS" "$C_REAL" "$C_SHA"; then
     say "$P STOP: the bundle or chunk manifest changed while it was audited (see $PRE): $INPUTS_PROBLEM"; exit 3
   fi
-  say "$P PREFLIGHT ok: bundle $BUNDLE, chunk manifest $CHUNKS"
+  if [ -n "$EXPECT" ]; then
+    for KIND_PATH_SHA in "bundle:$BUNDLE:$B_SHA" "chunks:$CHUNKS:$C_SHA"; do
+      KIND=${KIND_PATH_SHA%%:*}; REST=${KIND_PATH_SHA#*:}; GOT_SHA=${REST##*:}; GOT_PATH=${REST%:*}
+      WANT=$(expected_line "$KIND" "$P")
+      [ "$WANT" = "$GOT_PATH"$'\t'"$GOT_SHA" ] \
+        || { say "$P STOP: the $KIND $GOT_PATH (sha256 $GOT_SHA) is not the one the stream's whole-list check saw ($(printf '%s' "$WANT" | tr '\t' ' ')); not running"; exit 3; }
+    done
+  fi
+  say "$P PREFLIGHT ok: bundle $BUNDLE, chunk manifest $CHUNKS (bundle sha256 $B_SHA, chunk manifest sha256 $C_SHA, source manifest sha256 $MANIFEST_SHA)"
   # An earlier run of this project under this label is decided here, before anything of any
   # project is rendered or launched (#6678): reused only for the inputs audited now, or the
   # replicate stops.
@@ -496,12 +580,15 @@ for P in "$@"; do
   # Never rerun into a populated label. A project that already passed is skipped, but only for
   # the inputs it was made from (#6671); one that stopped or failed its gates stops the rerun
   # too, so the same command run again cannot walk past it to the next project (review 3, S2).
-  # Decided in the preflight for every project (#6678) and read again here by the same code, so a
-  # project named twice is skipped the second time once it has passed, as before.
+  # Decided in the preflight for every project (#6678) and read again here by the same code.
   STATE_NOW=$(label_state "$P" "$BUNDLE" "$B_SHA" "$CHUNKS" "$C_SHA")
   refuse_label_state "$P" "$STATE_NOW" "$BUNDLE" "$B_SHA" "$CHUNKS" "$C_SHA"
   case "$STATE_NOW" in
     reuse)
+      # The files are read again before a pass is reused (#6690): a pass is for the inputs as they
+      # are now, not as the preflight hashed them some projects ago.
+      inputs_unchanged "$BUNDLE" "$B_REAL" "$B_SHA" "$CHUNKS" "$C_REAL" "$C_SHA" \
+        || { say "$P STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see $PRE): $INPUTS_PROBLEM; not reusing the pass"; exit 3; }
       say "$P SKIPPED: already run under this label with gates PASS, on the selected source manifest, bundle and chunk manifest"
       continue;;
     unpassed)
@@ -541,7 +628,10 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
   if [ "$SPEC_INPUTS" != "$MANIFEST"$'\t'"$BUNDLE"$'\t'"$CHUNKS" ]; then
     say "$P STOP: the rendering specification names other inputs than the derived ones (manifest, bundle, chunk manifest: $(printf '%s' "$SPEC_INPUTS" | tr '\t' ' ' | cut -c1-300))"; exit 3
   fi
+  # The instruction and the specification as rendered, pinned here and compared again just before
+  # the launch (#6689).
   SHA=$(shasum -a 256 "$INSTR" | cut -d' ' -f1)
+  SPEC_SHA=$(shasum -a 256 "$SPEC" | cut -d' ' -f1)
   # The launch record states the audited sha256, so the bytes are compared with them first.
   inputs_unchanged "$BUNDLE" "$B_REAL" "$B_SHA" "$CHUNKS" "$C_REAL" "$C_SHA" \
     || { say "$P STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see $PRE): $INPUTS_PROBLEM; no launch record written"; exit 3; }
@@ -562,7 +652,7 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     echo "inputs: derived from the source manifest by the package (registry.select_manifest, Registry.bundle, chunking.manifest_for), audited before launch (see $PRE), and named by the rendering specification; the sha256 above are of the audited bytes, compared again before rendering, before this record and immediately before the launch"
     echo "model: $MODEL   effort: $EFFORT (CLI flags; both stated in the rendering specification, the effort asserted by the launcher)"
     echo "recorder line: complete (D4D_RENDER_SPEC and D4D_LAUNCH_INSTRUCTION); toolchain: checkout-relative"
-    echo "render specification: $SPEC sha256 $(shasum -a 256 "$SPEC" | cut -d' ' -f1)"
+    echo "render specification: $SPEC sha256 $SPEC_SHA"
     if [ "$DRY_RUN" = 1 ]; then
       echo "claude code: not looked up or run (DRY RUN)"
       echo "account: none used (DRY RUN)"
@@ -578,7 +668,8 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     echo "environment: constructed with env -i (HOME, PATH, USER, LOGNAME, SHELL, LANG, TMPDIR, the two CLAUDE_CODE_DISABLE switches, the two D4D variables, and, where the launcher was given them, the configuration directory and the token of the account); nothing else of the launching shell reaches the session"
     echo "delivery: the instruction file's text is the single prompt of a headless session (claude -p)"
     echo "launched by: $SELF_NAME (sha256 $SELF_SHA, $SELF_WHERE) $SERIES $MODEL $EFFORT $REP with D4D_SERIES_MANIFEST=$MANIFEST"
-  } > "$LAUNCH_RECORD"
+  } > "$LAUNCH_RECORD" || { say "$P STOP: could not write the launch record $LAUNCH_RECORD"; exit 3; }
+  [ -s "$LAUNCH_RECORD" ] || { say "$P STOP: the launch record $LAUNCH_RECORD is empty"; exit 3; }
   if [ "$DRY_RUN" = 1 ]; then
     say "$P DRY RUN: not launched (instruction $SHA; launch record $LAUNCH_RECORD)"
     continue
@@ -589,6 +680,15 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
     echo "NOT LAUNCHED: the source manifest, bundle or chunk manifest changed after the preflight audited it: $INPUTS_PROBLEM" >> "$LAUNCH_RECORD"
     say "$P STOP: the source manifest, bundle or chunk manifest changed after the preflight audited it (see $PRE): $INPUTS_PROBLEM; not launched"; exit 3
   fi
+  # The instruction and the specification the launch reads are the ones rendered and recorded
+  # (#6689), and the files the session's transcript and gate are written to can be opened (#6695):
+  # checked here, before anything is spent.
+  if [ "$(shasum -a 256 < "$INSTR" | cut -d' ' -f1)" != "$SHA" ] || [ "$(shasum -a 256 < "$SPEC" | cut -d' ' -f1)" != "$SPEC_SHA" ]; then
+    echo "NOT LAUNCHED: the instruction or the rendering specification changed after it was rendered and recorded" >> "$LAUNCH_RECORD"
+    say "$P STOP: the instruction $INSTR or the specification $SPEC changed after it was rendered and recorded; not launched"; exit 3
+  fi
+  { : > "$STREAM" && : > ".temp/launch/transcripts/$LABEL/${P}.stderr" && : > "$GATE"; } \
+    || { say "$P STOP: cannot open the transcript, stderr or gate file; not launched"; exit 3; }
   say "$P LAUNCHED instruction $SHA"
   # The session gets a constructed environment, not the launching shell's: what a shell or
   # a parent Claude Code session exports (keys, base URLs, model and provider overrides,
@@ -617,7 +717,10 @@ print("\t".join(str(s.get(k)) for k in ("manifest", "bundle", "chunk_manifest"))
   # ---- gates -------------------------------------------------------------------------
   {
     echo "Gates for $P $LABEL   session exit $RC   $START -> $END"
-    "$PY" - "$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" <<'PYEOF'
+    # The transcript gate's verdict is read before anything is written from the transcript (#6688):
+    # its output goes to a file beside the transcript, then into this gate file.
+    TRF=".temp/launch/transcripts/$LABEL/${P}.transcript-gate.txt"
+    "$PY" - "$STREAM" "$MODEL" "$SERIES" "$MANIFEST" "$BUNDLE" "$W" "$CHUNKS" > "$TRF" 2>&1 <<'PYEOF'
 import json, os, sys, collections
 models = collections.Counter(); tools = collections.Counter(); advisor = 0; result = None; recorder = 0
 reads = collections.Counter(); init = None
@@ -626,6 +729,7 @@ reads = collections.Counter(); init = None
 # any Read whose path contains the bundle's basename, so a Read of another file with that name
 # (the study copy of a release bundle shares it) fails the gate rather than be counted as coverage.
 manifest, bundle, root = sys.argv[4], sys.argv[5], sys.argv[6]
+chunks = sys.argv[7] if len(sys.argv) > 7 else ""
 STUDY_CORPUS = ("data/preprocessed/concatenated", "data/preprocessed/chunks",
                 "data/preprocessed/individual", "data/preprocessed/source_manifest.yaml")
 study_selected = manifest == "data/preprocessed/source_manifest.yaml"
@@ -637,14 +741,43 @@ study_calls = []
 # a Grep's pattern is a regular expression and is not read. A command is matched literally.
 STUDY_REAL = [(s, os.path.realpath(os.path.join(root, s))) for s in STUDY_CORPUS]
 PATH_FIELDS = ("file_path", "path", "notebook_path", "glob")
+# #6687: a path that resolves to one of the selected inputs is this run's to read, however it is
+# spelled (data/preprocessed/chunks/../../release_2026-12/X is the release bundle): the literal
+# match never fails it.
+SELECTED_REAL = set(os.path.realpath(os.path.join(root, p)) for p in (manifest, bundle, chunks) if p)
 def study_named(value):
-    named = [s for s in STUDY_CORPUS if s in value]
     try:
         real = os.path.realpath(os.path.join(root, value))
     except (OSError, ValueError):
-        return named
+        return [s for s in STUDY_CORPUS if s in value]
+    if real in SELECTED_REAL:
+        return []
+    named = [s for s in STUDY_CORPUS if s in value]
     return named + [s for s, r in STUDY_REAL
                     if s not in named and (real == r or real.startswith(r + os.sep))]
+# #6687: a Grep or a Glob also searches below a root (its path, else the worktree root). The root
+# fails when it is a study path, below one, or an ancestor of one (data/preprocessed, data, the
+# worktree root), unless the glob confines the search: no .. component and a literal leading
+# part (the components before the first one with a wildcard) that, taken from the root, resolves
+# to a place that touches no study path. A glob that starts with a wildcard confines nothing.
+def touches_study(real):
+    return any(real == r or real.startswith(r + os.sep) or r.startswith(real + os.sep)
+               for s, r in STUDY_REAL)
+def confined(base, pattern):
+    parts = str(pattern or "").split("/")
+    if not pattern or ".." in parts:
+        return False
+    literal = []
+    for part in parts:
+        if any(c in part for c in "*?[]{}!"):
+            break
+        literal.append(part)
+    if not literal or literal == [""]:
+        return False
+    try:
+        return not touches_study(os.path.realpath(os.path.join(base, "/".join(literal))))
+    except (OSError, ValueError):
+        return False
 bundle_name = os.path.basename(bundle)
 bundle_real = os.path.realpath(os.path.join(root, bundle))
 bundle_reads = 0; other_bundle_reads = []
@@ -684,6 +817,15 @@ for line in open(sys.argv[1], errors="replace"):
                     named = []
                     for value in paths:
                         named += [s for s in study_named(value) if s not in named]
+                    if name in ("Grep", "Glob"):
+                        root_text = str(arguments["path"]) if arguments.get("path") else ""
+                        try:
+                            base = os.path.realpath(os.path.join(root, root_text))
+                        except (OSError, ValueError):
+                            base = os.path.realpath(root)
+                        scope = arguments.get("glob") if name == "Grep" else arguments.get("pattern")
+                        if touches_study(base) and not confined(base, scope):
+                            named.append("search root %s, not confined by its glob" % (root_text or "<worktree root>"))
                     if arguments.get("command") is not None:
                         named += [s for s in STUDY_CORPUS if s in str(arguments["command"]) and s not in named]
                     if named:
@@ -738,6 +880,7 @@ names = ([(p.get("name") if isinstance(p, dict) else p) for p in plugins] if isi
          else "not reported")
 print("launch environment (reported only): plugin names", names)
 PYEOF
+    cat "$TRF"
     for f in "$FULL" "$CORE" "data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_coverage_receipt.yaml" \
              "data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_reconciliation.md" \
              "data/d4d_concatenated/${METHOD}_core/$LABEL/${P}_provenance.yaml"; do
@@ -768,6 +911,13 @@ PYEOF
         --record "$FULL" --record "$CORE" --strict 2>&1 | tail -3
       echo "scope_exit ${PIPESTATUS[0]}"
       echo "--- observed (transcript) annotation"
+      if ! grep -q "^TRANSCRIPT: ok" "$TRF"; then
+        # The observer credits a Read to the bundle by its basename, and the annotation writes what
+        # it counted into the provenance record: a transcript the gate rejected is never measured
+        # into the record (#6688).
+        echo "observed annotation skipped: the transcript gate did not read ok, so nothing from this transcript was written into the provenance record"
+        echo "observed_exit 1 (skipped: transcript gate not ok)"
+      else
       echo "observer bundle (the exact selected path): $BUNDLE sha256 $B_SHA"
       OBS=".temp/launch/transcripts/$LABEL/${P}.observed.json"
       if "$PY" scripts/agentic_observed.py --bundle "$BUNDLE" \
@@ -779,6 +929,7 @@ PYEOF
         "$PY" -c "import json,sys;d=json.load(open(sys.argv[1]));print('observed:',{k:d.get(k) for k in ('assistant_turns','output_tokens','thinking_tokens','receipt_chunks_unopened','receipt_chunks_total','bundle_lines_read','bundle_lines_total')})" "$OBS"
       else
         echo "observed_exit 1 (observer failed; see ${OBS%.json}.err)"
+      fi
       fi
       echo "--- runs check --strict"
       RUNS=$("${D4D[@]}" runs check --method "$METHOD" --label "$LABEL" --project "$P" --strict 2>&1); RUNS_RC=$?
@@ -823,16 +974,21 @@ PYEOF
         fi
       fi
     fi
-  } > "$GATE" 2>&1
+  } >> "$GATE" 2>&1
+  # The gate file was opened before the launch; a gate run that wrote nothing into it stops the
+  # replicate rather than read as a pass or a fail (#6695).
+  [ -s "$GATE" ] || { say "$P STOP: the gate file $GATE is empty or could not be written"; exit 3; }
   if grep -q "TRANSCRIPT: ok" "$GATE" && ! grep -q "FILE MISSING" "$GATE" \
      && grep -q "^record_inputs_exit 0" "$GATE" \
      && grep -q "^validate_full_exit 0" "$GATE" && grep -q "^validate_core_exit 0" "$GATE" \
      && grep -q "^receipts_exit 0" "$GATE" && grep -q "^scope_exit 0" "$GATE" \
      && grep -q "^observed_exit 0" "$GATE" && grep -q "^runs_check_exit 0" "$GATE" \
      && grep -q "^render_gate_exit 0" "$GATE" && grep -q "^absolute_path_exit 0" "$GATE"; then
-    echo "GATES: PASS" >> "$GATE"; say "$P DONE gates PASS ($START -> $END)"; GATES_FAILED=0
+    echo "GATES: PASS" >> "$GATE" || { say "$P STOP: could not write the verdict into $GATE"; exit 3; }
+    say "$P DONE gates PASS ($START -> $END)"; GATES_FAILED=0
   else
-    echo "GATES: FAIL" >> "$GATE"; say "$P DONE gates FAIL (see $GATE)"; GATES_FAILED=1
+    echo "GATES: FAIL" >> "$GATE" || { say "$P STOP: could not write the verdict into $GATE"; exit 3; }
+    say "$P DONE gates FAIL (see $GATE)"; GATES_FAILED=1
   fi
   # A session that failed outright (no success result, or no full record) stops the
   # replicate: the cause is usually credentials or a usage limit and would repeat.

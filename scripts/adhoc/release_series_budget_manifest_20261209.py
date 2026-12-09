@@ -23,6 +23,12 @@ Differences, and nothing else:
     An archived attempt of the run named in D4D_BUDGET_ALREADY_COUNTED is not counted
     either: it came before that run, so the base reading already contained it. The state
     directory is the series' own, as the STOP file and the reservations already assume.
+  - a transcript is counted once when it is seen both where the stream wrote it and where the
+    stream archived it (issue 6693): the live transcripts are read first and the archive second,
+    so a stream moving an attempt between the two reads is seen at one place or the other, never
+    at neither; when it is seen at both, the two copies carry one session id (the result
+    event's session_id) and the archived copy is dropped. A transcript whose result carries no
+    session_id cannot be matched, and is added twice if that move lands between the two reads.
 Known limits, inherited from the predecessor and not removed here (issue 6675):
   - two streams can both pass this check before either marks itself running (the stream
     writes "running <PROJECT>" to its state file only after the check answers start), so
@@ -86,7 +92,7 @@ LIMIT_PERCENT = 90.0
 
 
 def result_cost(path):
-    """(cost, is_error) of the transcript's last result event that reports a cost, or None.
+    """(cost, is_error, session id or None) of the last result event that reports a cost, or None.
 
     An error result counts: it reports what the session spent (issue 6675).
     """
@@ -102,14 +108,16 @@ def result_cost(path):
                     value = event.get("total_cost_usd")
                     if (isinstance(value, (int, float)) and not isinstance(value, bool)
                             and math.isfinite(value) and value >= 0):
-                        found = (float(value), bool(event.get("is_error")))
+                        session = event.get("session_id")
+                        found = (float(value), bool(event.get("is_error")),
+                                 session if isinstance(session, str) and session else None)
     except OSError:
         return None
     return found
 
 
 def archived_attempts(state_dir):
-    """(rep, project, attempt) -> (cost, is_error) of every attempt the stream archived.
+    """(rep, project, attempt) -> (cost, is_error, session id) of every attempt the stream archived.
 
     The stream's layout exactly (run_release_series_stream_manifest_20261209.sh,
     archive_overload_attempt): <state dir>/overload-attempts/rep<N>/<PROJECT>-attempt<T>/
@@ -149,17 +157,20 @@ def main():
         return 3
     stem = "%s_%s-claudecode-%s_rep" % (args.series, args.model, args.condition.replace("_", "-"))
     costs = {}       # (rep, project) -> (cost, is_error)
+    live_sessions = set()
     for tree in args.worktrees:
         for path in glob.glob(os.path.join(tree, ".temp/launch/transcripts", stem + "*", "*.stream.jsonl")):
             rep = os.path.basename(os.path.dirname(path))[len(stem):]
             project = os.path.basename(path)[:-len(".stream.jsonl")]
             found = result_cost(path)
             if found is not None:
-                costs[(rep, project)] = found
+                costs[(rep, project)] = found[:2]
+                if found[2]:
+                    live_sessions.add(found[2])
     # Every reported cost is spend, an error result's included (issue 6675), and so is every
     # archived overload attempt's (issue 6684), kept apart from costs: it is not a finished run.
-    archived = {key: cost for key, (cost, _) in archived_attempts(args.state_dir).items()
-                if key[:2] != ALREADY_COUNTED}
+    archived = {key: cost for key, (cost, _, session) in archived_attempts(args.state_dir).items()
+                if key[:2] != ALREADY_COUNTED and session not in live_sessions}
     overload_spent = sum(archived.values())
     spent = sum(cost for key, (cost, _) in costs.items() if key != ALREADY_COUNTED) + overload_spent
     errors = sum(1 for (_, error) in costs.values() if error)

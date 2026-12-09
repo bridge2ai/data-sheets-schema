@@ -52,7 +52,25 @@
 #     - a dry-run stream writes nothing to its state file (stream_rep<N>.state), which a live
 #       stream of the same replicate may hold a reservation in and the budget check reads, and
 #       does not create the state directory (#6683).
-#   D4D_SERIES_DRY_RUN reaches the driver unchanged.
+#     - the label's parts (series, model, effort, replicate, condition, method) are plain tokens
+#       and the manifest is refused on the driver's terms (a regular file at the worktree root,
+#       one path component, not a symlink), both before anything is moved or run (#6691);
+#     - a dry-run stream that left a project out because an overloaded attempt awaits archiving
+#       exits 3 after checking the rest, naming each such project: it validated nothing for them
+#       (#6692);
+#     - the budget check runs before every start, a retry after an overload included, the attempt
+#       just archived being spend (#6693);
+#     - the hashes of the manifest and of each project's bundle and chunk manifest, read from the
+#       PREFLIGHT lines of the whole-list dry run, are written to a snapshot (live:
+#       <state dir>/expected-inputs_rep<N>.txt; dry run: a file in the worktree's .temp/launch,
+#       removed at the end, since a dry run writes nothing to the state directory) and passed to
+#       every later driver invocation in D4D_SERIES_EXPECT_INPUTS, which refuses any difference
+#       (#6690);
+#     - an archive moves each attempt file on its own and fails on any move that fails or any file
+#       left behind; the STOP file and the state file are written with their status read (#6695);
+#     - a project given twice is refused before anything runs (#6696).
+#   D4D_SERIES_DRY_RUN reaches the driver unchanged; D4D_SERIES_EXPECT_INPUTS is the stream's own
+#   (a caller's value is dropped).
 # Inputs:  <launch worktree> <series> <model> <effort> <replicate number> <state dir> <project> ...
 #   Environment: D4D_SERIES_MANIFEST (required; the file name of the source manifest at the
 #   launch worktree's root, e.g. source_manifest_2026-12.yaml, passed to the driver, which
@@ -71,10 +89,16 @@
 set -u
 W=${1:?launch worktree}; SERIES=${2:?series}; MODEL=${3:?model}; EFFORT=${4:?effort}; REP=${5:?replicate}; STATE=${6:?state dir}; shift 6
 [ $# -ge 1 ] || { echo "no projects given" >&2; exit 2; }
-# Every project argument is a plain token before anything is built from it (#6670).
+# Every project argument is a plain token before anything is built from it (#6670), and none is
+# given twice (#6696).
+SEEN=" "
 for P in "$@"; do
   [[ "$P" =~ ^[A-Za-z0-9][A-Za-z0-9_]*$ ]] \
     || { echo "STOP: a project name takes letters, digits and '_', starting with a letter or digit, not '$P'" >&2; exit 2; }
+  case "$SEEN" in
+    *" $P "*) echo "STOP: the project $P is given more than once" >&2; exit 2;;
+  esac
+  SEEN="$SEEN$P "
 done
 # A dry run is asked for with exactly 1; any other value, the empty string included, is refused (#6676).
 if [ -n "${D4D_SERIES_DRY_RUN+set}" ] && [ "$D4D_SERIES_DRY_RUN" != 1 ]; then
@@ -82,13 +106,31 @@ if [ -n "${D4D_SERIES_DRY_RUN+set}" ] && [ "$D4D_SERIES_DRY_RUN" != 1 ]; then
 fi
 DRY_RUN=${D4D_SERIES_DRY_RUN:-}
 unset D4D_MANIFEST
+# The snapshot of audited inputs is this stream's own: the whole-list dry run below is not given
+# the caller's (#6690).
+unset D4D_SERIES_EXPECT_INPUTS
+# The label's parts are plain tokens, as the driver requires, before anything is built from them
+# or moved (#6691): recovery below builds paths from the series, the condition and the replicate.
+CONDITION=${D4D_SERIES_CONDITION:-generic_v9}
+METHOD=${D4D_SERIES_METHOD:-claudecode_release}
+case "$SERIES$MODEL$EFFORT$REP$CONDITION$METHOD" in
+  *[!A-Za-z0-9._-]*) echo "STOP: series, model, effort, replicate, condition and method take plain tokens (letters, digits, '.', '_', '-')" >&2; exit 2;;
+esac
+[ -d "$W" ] || { echo "STOP: the launch worktree is not a directory: $W" >&2; exit 2; }
+W=$(cd "$W" && pwd -P) || exit 2
 HERE=$(cd "$(dirname "$0")" && pwd -P); DRIVER="$HERE/run_release_series_manifest_20261209.sh"; [ -f "$DRIVER" ] || { echo "STOP: no driver beside this script ($DRIVER)" >&2; exit 2; }; grep -q '^\[ -n "$ACCOUNT_DIR$ACCOUNT_TOKEN" \] || \[ "${D4D_SERIES_DEFAULT_LOGIN:-}" = 1 \] || ' "$DRIVER" || { echo "STOP: the driver beside this script does not have the account check this runner relies on ($DRIVER)" >&2; exit 2; }
 # The source manifest is required, with no default, and passed to the driver, which validates it in full.
 MANIFEST=${D4D_SERIES_MANIFEST:-}
 [ -n "$MANIFEST" ] || { echo "STOP: no source manifest chosen: set D4D_SERIES_MANIFEST to the path of the manifest this series reads, relative to the launch worktree, e.g. source_manifest_2026-12.yaml (there is no default)" >&2; exit 2; }
-[ -f "$W/$MANIFEST" ] || { echo "STOP: D4D_SERIES_MANIFEST names no file in the launch worktree: $MANIFEST" >&2; exit 2; }
-CONDITION=${D4D_SERIES_CONDITION:-generic_v9}
-METHOD=${D4D_SERIES_METHOD:-claudecode_release}
+# Refused on the driver's terms before any recovery move (#6691): the name of a regular file at the
+# worktree root, a single path component, not a symlink.
+case "$MANIFEST" in /*) echo "STOP: D4D_SERIES_MANIFEST must be relative to the worktree, not absolute: $MANIFEST" >&2; exit 2;; esac
+case "/$MANIFEST/" in */../*) echo "STOP: D4D_SERIES_MANIFEST must not contain ..: $MANIFEST" >&2; exit 2;; esac
+case "/$MANIFEST/" in *//*|*/./*) echo "STOP: D4D_SERIES_MANIFEST must be written without empty or . components: $MANIFEST" >&2; exit 2;; esac
+case "$MANIFEST" in *[!A-Za-z0-9._/-]*) echo "STOP: D4D_SERIES_MANIFEST takes letters, digits, '.', '_', '-' and '/' only: $MANIFEST" >&2; exit 2;; esac
+case "$MANIFEST" in */*) echo "STOP: D4D_SERIES_MANIFEST must name a file at the worktree root (one path component, no /), not $MANIFEST" >&2; exit 2;; esac
+[ -e "$W/$MANIFEST" ] || { echo "STOP: D4D_SERIES_MANIFEST names no file in the launch worktree: $MANIFEST" >&2; exit 2; }
+[ ! -L "$W/$MANIFEST" ] && [ -f "$W/$MANIFEST" ] || { echo "STOP: D4D_SERIES_MANIFEST must be a regular file, not a symlink or a directory: $MANIFEST" >&2; exit 2; }
 LABEL="${SERIES}_${MODEL}-claudecode-${CONDITION//_/-}_rep${REP}"
 MAX_OVERLOAD_TRIES=4
 say() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) stream rep$REP $*"; }
@@ -96,7 +138,10 @@ STOP="$STATE/STOP"
 MINE="$STATE/stream_rep$REP.state"
 # This stream's reservation, which the budget check reads. A dry run writes none, so it cannot
 # erase the reservation of a live stream of the same replicate (#6683).
-mark() { [ "$DRY_RUN" = 1 ] || echo "$1" > "$MINE"; }
+mark() {
+  [ "$DRY_RUN" = 1 ] && return 0
+  echo "$1" > "$MINE" || { say "STOP: cannot write $MINE"; exit 3; }
+}
 # The stop file, before anything else runs, the whole-list dry run included (#6682).
 if [ -e "$STOP" ]; then say "STOP file present ($(head -c 200 "$STOP")); not starting"; exit 0; fi
 # True when the transcript ends in a 529 result and holds no message from the model itself.
@@ -134,18 +179,28 @@ archive_overload_attempt() {
   while [ -e "$STATE/overload-attempts/rep$REP/${1}-attempt$T" ]; do T=$((T + 1)); done
   ARCHIVED="$STATE/overload-attempts/rep$REP/${1}-attempt$T"
   mkdir -p "$ARCHIVED" || return 1
-  mv "$W/.temp/launch/${1}_${LABEL}".* "$W/.temp/launch/gates/${1}_${LABEL}.txt" \
-     "$W/.temp/launch/transcripts/$LABEL/${1}".* "$ARCHIVED"/ 2>/dev/null
-  [ ! -e "$W/.temp/launch/transcripts/$LABEL/${1}.stream.jsonl" ] && [ ! -e "$W/.temp/launch/gates/${1}_${LABEL}.txt" ]
+  # Every file is moved on its own and its status read (#6695): a move that fails stops the
+  # archive, and none of the project's attempt files may be left behind.
+  local f
+  for f in "$W/.temp/launch/${1}_${LABEL}".* "$W/.temp/launch/gates/${1}_${LABEL}.txt" \
+           "$W/.temp/launch/transcripts/$LABEL/${1}".*; do
+    if [ -e "$f" ] || [ -L "$f" ]; then mv "$f" "$ARCHIVED"/ || return 1; fi
+  done
+  for f in "$W/.temp/launch/${1}_${LABEL}".* "$W/.temp/launch/gates/${1}_${LABEL}.txt" \
+           "$W/.temp/launch/transcripts/$LABEL/${1}".*; do
+    if [ -e "$f" ] || [ -L "$f" ]; then return 1; fi
+  done
+  return 0
 }
 # An overloaded attempt an interrupted stream left behind would stop the whole-list dry run on
 # its transcript (#6682): a live stream archives it first, as the retry branch would have; a dry
 # run moves nothing and leaves the project out.
-CHECKED=()
+CHECKED=(); UNVALIDATED=()
 for P in "$@"; do
   if recoverable_overload "$P"; then
     if [ "$DRY_RUN" = 1 ]; then
       say "$P: an attempt overloaded (529) before any model turn awaits archiving; a dry run moves nothing, so $P is not checked (a live stream archives it, then checks and runs $P)"
+      UNVALIDATED+=("$P")
       continue
     fi
     archive_overload_attempt "$P" || { say "$P: could not move the overloaded attempt's files; stopping"; exit 3; }
@@ -158,16 +213,60 @@ done
 # and launches nothing.
 if [ ${#CHECKED[@]} -gt 0 ]; then
   say "checking the project list with the driver in dry-run mode: ${CHECKED[*]}"
-  D4D_SERIES_DRY_RUN=1 D4D_SERIES_MANIFEST="$MANIFEST" bash "$DRIVER" "$W" "$SERIES" "$MODEL" "$EFFORT" "$REP" "${CHECKED[@]}"; VRC=$?
+  LIST_OUT=$(D4D_SERIES_DRY_RUN=1 D4D_SERIES_MANIFEST="$MANIFEST" bash "$DRIVER" "$W" "$SERIES" "$MODEL" "$EFFORT" "$REP" "${CHECKED[@]}"); VRC=$?
+  printf '%s\n' "$LIST_OUT"
   if [ $VRC -ne 0 ]; then
     say "the project list did not pass the driver's dry run (exit $VRC); no project started"
     [ $VRC -eq 2 ] && exit 2
     exit 3
   fi
+  # The hashes that dry run audited, read from its PREFLIGHT lines, are what every later driver
+  # invocation must find (#6690): a manifest and inputs updated between projects would otherwise
+  # give one label records of two revisions, each passing every gate against its own.
+  SNAP_BODY=""; PRE_RE='^[^ ]+ rep[^ ]+ ([A-Za-z0-9_]+) PREFLIGHT ok: bundle (.+), chunk manifest (.+) \(bundle sha256 ([0-9a-f]{64}), chunk manifest sha256 ([0-9a-f]{64}), source manifest sha256 ([0-9a-f]{64})\)$'
+  MANIFEST_SNAP_SHA=""
+  for P in "${CHECKED[@]}"; do
+    FOUND=0
+    while IFS= read -r LINE; do
+      if [[ "$LINE" =~ $PRE_RE ]] && [ "${BASH_REMATCH[1]}" = "$P" ]; then
+        FOUND=1; MANIFEST_SNAP_SHA=${BASH_REMATCH[6]}
+        SNAP_BODY="$SNAP_BODY$(printf 'bundle\t%s\t%s\t%s\nchunks\t%s\t%s\t%s' "$P" "${BASH_REMATCH[2]}" "${BASH_REMATCH[4]}" "$P" "${BASH_REMATCH[3]}" "${BASH_REMATCH[5]}")"$'\n'
+      fi
+    done <<< "$LIST_OUT"
+    [ $FOUND -eq 1 ] || { say "$P: the driver's dry run reported no audited inputs for $P; no project started"; exit 3; }
+  done
+  SNAP_BODY=$(printf 'manifest\t%s\t%s\n' "$MANIFEST" "$MANIFEST_SNAP_SHA")$'\n'"$SNAP_BODY"
 fi
 if [ "$DRY_RUN" != 1 ]; then mkdir -p "$STATE" || exit 2; fi
+if [ -n "${SNAP_BODY:-}" ]; then
+  # A dry-run stream writes nothing to its state directory (#6683): its snapshot is a file beside
+  # the driver's own dry-run files, removed when the stream ends.
+  if [ "$DRY_RUN" = 1 ]; then
+    SNAP="$W/.temp/launch/$LABEL.expected-inputs.$$.txt"; trap 'rm -f "$SNAP"' EXIT
+  else
+    SNAP="$STATE/expected-inputs_rep$REP.txt"
+  fi
+  printf '%s' "$SNAP_BODY" > "$SNAP" || { say "STOP: cannot write $SNAP"; exit 3; }
+  export D4D_SERIES_EXPECT_INPUTS="$SNAP"
+fi
 IFS=: read -r -a TREES <<< "${D4D_SERIES_TREES:-$W}"
 mark idle
+
+# Whether the series may start another run of $1 (#6693): the budget check, before every start,
+# a retry after an overload included. On stop, writes the shared STOP file and returns 1.
+budget_check() {
+  if [ "$DRY_RUN" = 1 ]; then
+    # Nothing is launched in a dry run, so it neither spends nor writes the shared STOP file (#6676).
+    say "budget: not checked (D4D_SERIES_DRY_RUN=1)"; return 0
+  fi
+  BUDGET=$(/usr/bin/python3 "$HERE/release_series_budget_manifest_20261209.py" --series "$SERIES" --model "$MODEL" \
+             --condition "$CONDITION" --state-dir "$STATE" --next "$1" --rep "$REP" "${TREES[@]}"); BRC=$?
+  say "budget: $BUDGET"
+  if [ $BRC -ne 0 ]; then
+    echo "budget check before $1 of rep$REP: $BUDGET" > "$STOP" || { say "STOP: cannot write $STOP"; exit 3; }
+    say "budget stop written; not starting $1"; mark idle; return 1
+  fi
+}
 
 for P in "$@"; do
   if [ -e "$STOP" ]; then say "STOP file present ($(head -c 200 "$STOP")); not starting $P"; mark idle; exit 0; fi
@@ -183,18 +282,7 @@ for P in "$@"; do
       || { say "$P passed under this label, but not on the selected inputs (see the driver's message above); stream stops here"; exit 3; }
     say "$P already passed; skipping"; continue
   fi
-  if [ "$DRY_RUN" = 1 ]; then
-    # Nothing is launched in a dry run, so it neither spends nor writes the shared STOP file (#6676).
-    say "budget: not checked (D4D_SERIES_DRY_RUN=1)"
-  else
-    BUDGET=$(/usr/bin/python3 "$HERE/release_series_budget_manifest_20261209.py" --series "$SERIES" --model "$MODEL" \
-               --condition "$CONDITION" --state-dir "$STATE" --next "$P" --rep "$REP" "${TREES[@]}"); BRC=$?
-    say "budget: $BUDGET"
-    if [ $BRC -ne 0 ]; then
-      echo "budget check before $P of rep$REP: $BUDGET" > "$STOP"
-      say "budget stop written; not starting $P"; mark idle; exit 0
-    fi
-  fi
+  budget_check "$P" || exit 0
   TRY=1
   while :; do
     mark "running $P"
@@ -209,10 +297,16 @@ for P in "$@"; do
       say "$P: provider overloaded (529) before any model turn; attempt files kept in $ARCHIVED; retrying in 10 minutes"
       TRY=$((TRY + 1)); sleep 600
       if [ -e "$STOP" ]; then say "STOP file present; not retrying $P"; exit 0; fi
+      # The retry is a start like any other: the attempt just archived is spend (#6693).
+      budget_check "$P" || exit 0
       continue
     fi
     say "$P: driver exit $RC; stream stops here (see $GATE)"
     exit 3
   done
 done
+if [ ${#UNVALIDATED[@]} -gt 0 ]; then
+  say "DRY RUN INCOMPLETE: not validated, because an overloaded attempt awaits archiving by a live stream: ${UNVALIDATED[*]}"
+  exit 3
+fi
 say "ALL PROJECTS OF THIS STREAM FINISHED"
