@@ -355,6 +355,12 @@ def _code_files() -> list[Path]:
     ]
 
 
+def _protected_files() -> list[Path]:
+    """Files no output may replace (issue 6744): the freeze's code inputs and the Phase 2 scorer, so the shared guard
+    (--out and a direct freeze) refuses it as well as Phase 2's own guard. Not the freeze's recorded set."""
+    return [*_code_files(), ROOT / "scripts" / "adhoc" / "score_phase2_canaries_20261209.py"]
+
+
 def _identity(path: Any) -> tuple[int, int] | None:
     """(device, inode) of what path names, following links; None when nothing is there."""
     try:
@@ -439,7 +445,7 @@ def check_output_destination(dest: Path, registry: BenchmarkRegistry = REGISTRY,
     registered = [
         Path(reg.root) / f.path for reg in (REGISTRY, registry) for f in (reg.split_manifest, *reg.diagnostic.values())
     ]
-    files = {_identity(f) for f in (*registered, *_code_files(), *inputs)}
+    files = {_identity(f) for f in (*registered, *_protected_files(), *inputs)}
     own = _identity(p)
     if (own is not None and (own in dirs or own in files)) or dirs & _ancestor_identities(p):
         raise SplitReadScopeError(f"{name}: output would overwrite or write inside a protected input or directory")

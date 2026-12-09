@@ -68,6 +68,7 @@ NAMES = (
 
 _RECORDING[0] = True
 _IMPORT_START = len(LOG)
+subprocess.run([sys.executable, "-c", "pass"], check=True)  # harmless process in the import window (issue 6745)
 _MODS = {}
 for _name in NAMES:  # loaded the way the Phase 2 production loader loads the verifier: from the file, no sys.modules entry
     _spec = importlib.util.spec_from_file_location(f"read_scope_{_name}", ADHOC / f"{_name}.py")
@@ -312,6 +313,7 @@ def test_spy_sees_every_route_and_was_live_while_the_modules_were_imported(tmp_p
     imported = {v for k, v in LOG[_IMPORT_START:_IMPORT_END] if k == "open"}
     assert {_abs(ADHOC / f"{n}.py") for n in NAMES} <= imported  # the hook saw the imports
     assert not _under(imported, *REAL_BENCH_DIRS)  # and importing opened no benchmark file
+    assert ("run", f"{sys.executable} -c pass") in LOG[_IMPORT_START:_IMPORT_END]  # recording was live at import
     # The run above was recorded by the hook (there is no per-test subprocess spy), which was live during the imports:
     # no import ran a process naming a benchmark path (issue 6738).
     assert not [v for k, v in LOG[_IMPORT_START:_IMPORT_END] if k == "run" and VERIFIER.BENCH_REL in v]
@@ -643,6 +645,20 @@ def test_output_guard_compares_file_identity_on_every_write_path(real_names, tmp
     assert record.read_bytes() == record_bytes and script.read_bytes() == script_bytes
 
 
+def test_shared_guard_refuses_the_phase2_script_as_a_destination(real_names):
+    """Issue 6744: --out and a direct freeze refuse the Phase 2 script, which only Phase 2's own guard protected."""
+    t = real_names
+    script = ADHOC / "score_phase2_canaries_20261209.py"
+    before = script.read_bytes()
+    manifest, raw = VERIFIER.load_split_manifest(t.registry)
+    assert VERIFIER.main(["--out", str(script)], registry=t.registry) == 2
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="overwrite"):
+        VERIFIER.write_split_freeze_manifest(script, manifest, raw, [("CHORUS", "diagnostic")], registry=t.registry)
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="overwrite"):
+        VERIFIER.check_output_destination(script, t.registry)
+    assert script.read_bytes() == before
+
+
 def _case_alias(path: pathlib.Path) -> pathlib.Path | None:
     """The path with its last component's case swapped, if that spelling names the same directory here; else None."""
     alias = path.with_name(path.name.swapcase())
@@ -972,3 +988,7 @@ def test_comparator_exit_status_depends_on_the_projects_scores_only(tmp_path):
 
     assert COMPARATOR.main(argv("same")) == 0
     assert COMPARATOR.main(argv("other")) == 1
+    cmd = [sys.executable, str(ADHOC / f"{NAMES[3]}.py")]  # the process exit status, not the return value (issue 6745)
+    same = subprocess.run(cmd + argv("same"), capture_output=True, text=True)
+    other = subprocess.run(cmd + argv("other"), capture_output=True, text=True)
+    assert (same.returncode, other.returncode) == (0, 1), (same.stderr, other.stderr)
