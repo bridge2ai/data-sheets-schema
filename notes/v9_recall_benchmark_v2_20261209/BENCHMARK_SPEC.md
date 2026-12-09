@@ -1,22 +1,23 @@
 # Source-backed recall benchmark v2: AI-READI and VOICE validation on the December 2026 documents
 
-**Date:** 2026-12-09
-**Status:** protocol draft. It contains no benchmark items and no facts about either dataset.
-**Lineage:** benchmark v1 (`notes/v9_recall_benchmark_v1_20261202/`, PR #6533), the held-out read-scope fix #6551 (PR #6712), the release-series driver (PR #6666), and the owner decision of 2026-12-09 that AI-READI and VOICE arms are validation-only under a new benchmark version pinned to the December documents.
+**Date:** 2026-12-09 (revision 2, after review round 1: #6753–#6764)
+**Status:** protocol draft. It contains no benchmark items and no facts about either dataset. Section 10 lists the owner decisions it needs before the key build starts.
+**Lineage:** benchmark v1 (`notes/v9_recall_benchmark_v1_20261202/`, PR #6533), the held-out read-scope fix #6551 (PR #6712), the release-series driver (PR #6666), and the owner decision of 2026-12-09 that AI-READI and VOICE arms are validation-only, under a new benchmark version pinned to the December documents.
 
 ## 1. What v2 measures, and what it does not
 
-v2 is a validation measurement. It applies the v1 instrument to two projects v1 never itemized, AI_READI and VOICE, using the documents captured for their December 2026 releases. It scores each selected generated record once, against answer keys that were frozen before any of those records existed.
+v2 is a validation measurement. It applies the v1 instrument to two projects v1 never itemized, AI_READI and VOICE, using the documents captured for their December 2026 releases.
 
-- **Metrics:** the same three as v1, with the same denominators. These are supported-fact recall, structured-slot placement and negative-trap avoidance (v1 spec, sections 1 and 3).
-- **No tuning:** v2 is not a development set. No prompt, playbook, pipeline, schema or key may be changed in response to a v2 result before every selected record has been scored. After that, any change is a new condition, measured on new data.
-- **Not certification:** v2 does not certify anything. The #6548 gates still apply to any certification claim.
-- **VOICE_PEDIATRIC:** it is out of scope. It gets a new datasheet only, with no arms and no items.
+- **Metrics:** the same three as v1, with the same denominators: supported-fact recall, structured-slot placement and negative-trap avoidance (v1 spec, sections 1 and 3).
+- **Not exhaustive:** like v1, v2 is not exhaustive. Recall means recall on the adjudicated item set.
+- **No tuning:** v2 is not a development set. Nothing (prompt, playbook, pipeline, schema, key or scorer) changes in response to a v2 result until the whole roster (section 6) is closed and scored. After that, any change is a new condition, measured on new data.
+- **Not certification:** v2 certifies nothing. The #6548 gates still apply to any certification claim.
+- **VOICE_PEDIATRIC:** out of scope. It gets a new datasheet only: no arms, no items, and no pediatric record in the roster.
 - **v1 stays frozen:** v1 and its CHORUS and CM4AI items are untouched.
 
 ## 2. Pinned authorities
 
-Keys are adjudicated only against these bytes, read from main at `47498a53d`. The freeze manifest (section 7) records each one again with its source.
+Keys are adjudicated only against these bytes, read from main at `47498a53d`. The freeze manifest (section 8) records each one again.
 
 | Path | sha256 | Bytes |
 |---|---|---:|
@@ -28,90 +29,136 @@ Keys are adjudicated only against these bytes, read from main at `47498a53d`. Th
 | `src/data_sheets_schema/schema/data_sheets_schema_all.yaml` | `3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6` | 1,447,525 |
 | `notes/adjudication_rulings_2026-09-01.md` | `5124a97376f7371b09b7f0c04ba4e0e9103e5186c0b8d90f57ed4181f6e19bdb` | 14,445 |
 
-- **Schema:** release 3.3.0. Every slot named in an item must be an induced slot on `Dataset` in that schema.
-- **Referent and scope:** each project's `scope:` block in `source_manifest_2026-12.yaml` defines what the record is about and which datasets are related but distinct. The key builder reads it there. This spec does not restate it.
-- **Policies carried over from v1:** the closed disposition taxonomy (v1 spec section 3), the referent and disallowed-slot rules (v1 spec section 4, items 1, 2 and 4, applied to these projects' declared scopes), and the owner's human-subjects policy of 2026-12-02 (v1 spec section 4, item 3).
-- **Rulings file:** `notes/adjudication_rulings_2026-09-01.md` was written while adjudicating reviews of generated records, so the builder gets a redacted copy. A script removes every paragraph that names AI-READI, VOICE or either dataset's identifiers; it records the removed line ranges and hashes; and a person checks the result by counts, not by reading the removed text. The redacted copy is pinned by its own hash.
-- **Bundle pin is a scoring precondition:** a record is scored only if its provenance records the pinned bundle's sha256 and the pinned chunk manifest. Any other record is refused, not scored.
+- **Schema:** release 3.3.0. Every slot path in an item is validated component by component against the class that owns it (for example `distribution_formats[].format` against `DistributionFormat`), not only against `Dataset` (#6763).
+- **Referent and scope:** each project's `scope:` block in `source_manifest_2026-12.yaml` defines the referent and the related-but-distinct datasets. The builder reads it there; this spec does not restate it. The accepted identifier forms for each referent are frozen from that block, in the freeze manifest, with fixtures. That covers the release and project DOI forms, and the root versus nested-resource rule. The scorer compares a record's identifiers against that frozen set, not by literal equality with one string (#6762).
+- **Policies carried over from v1:** the closed disposition taxonomy (v1 spec section 3), the referent and disallowed-slot rules (v1 section 4, items 1, 2 and 4, applied to these projects' declared scopes), v1's `datasheet_metadata` schema-only evidence exception, and the owner's human-subjects policy of 2026-12-02 (v1 section 4, item 3).
+- **Rulings file:** v1 items cite `notes/adjudication_rulings_2026-09-01.md` (rulings 1 to 44), so it is part of the instrument. It was written while adjudicating reviews of generated records, so the builder gets a copy with every ruling that names AI-READI, VOICE or either dataset's identifiers removed whole. That removal is mechanical, and the removed ruling numbers and the copy's hash are recorded. Removing them cannot prove where the remaining text came from. That residual is stated in the report and falls under decision 1 (#6753).
 
 ## 3. Items
 
-- **Format:** the v1 item format. The builder gets one v1 `*.diagnostic.yaml` file as a format example, never an unsplit or held-out v1 file.
-- **Origins:** `source_first` and `negative_trap` only. No `historical_transition` items: no generated record of these projects may nominate an item.
-- **Split:** every v2 item is `split: held_out`, so the v2 key files are held-out files. They are read only through the explicit held-out path from #6551: `--allow-held-out` plus `--held-out-file PROJECT=PATH`.
+- **Format:** the v1 item format. The builder gets one pinned v1 `*.diagnostic.yaml` file as a format example, never an unsplit or held-out v1 file.
+- **Origins:** `source_first` and `negative_trap` only, enforced by the verifier. No `historical_transition`: no generated record of these projects may nominate an item.
+- **Unit:** one item per distinct fact or trap (#6758).
+  - A fact stated in several chunks is one item that cites every supporting chunk.
+  - Paraphrases of one fact are one item.
+  - Every item has a non-empty id, rationale, disposition and evidence, except where the schema-only exception applies.
+- **Split:** every v2 item is `split: held_out`. Scoring reads the key files only through the explicit #6551 held-out path: `--splits held_out --allow-held-out --held-out-file PROJECT=PATH`, in the v2 entry point (section 5).
 - **Evidence:** every quote is verbatim, after whitespace normalization, in the cited chunk and line span of the pinned bundle.
-- **Sweep rule:** every non-preamble chunk in the pinned chunk manifest gets exactly one recorded chunk disposition. Either it lists the item ids it backs, or it says `no_items` with a one-line reason. The denominator is therefore a function of the sweep, not of discretion. There are 25 chunks for AI_READI and 22 for VOICE, including each preamble.
-- **Traps:** negative traps follow the v1 categories: unsupported inference, wrong scope or referent, plans stated as current, absence written as an entry, merged entities, route-only distribution formats and admissions-only human-subjects claims. They must be grounded in the pinned bundle and the declared scope, never in what any model has written.
+- **Sweep:** every non-preamble chunk gets exactly one chunk disposition: the ids of the items it backs, or `no_items` with a one-line reason.
+  - That is 24 chunks for AI_READI and 21 for VOICE.
+  - The verifier checks the links both ways: every chunk an item cites lists that item, and every item a chunk lists cites that chunk.
+  - The sweep records coverage. The unit rule and the key review settle the denominator, which is frozen after review.
+- **Traps:** they follow the v1 categories: unsupported inference, wrong scope or referent, plans stated as current, absence written as an entry, merged entities, route-only distribution formats and admissions-only human-subjects claims. Each trap is grounded in the pinned bundle and the declared scope, never in what any model has written.
 
-## 4. Who builds the keys, and how blindness is kept
+## 4. Building and reviewing the keys
 
-- **Builder:** a fresh Codex or claude-work session that has never seen a generated AI-READI or VOICE datasheet, including the #6550 pilot records, the live pages and any review of them. The lead session is not the builder and writes no items.
-- **Workspace:** a directory outside every checkout of this repository. It holds only:
+- **Builder:** a fresh session that has never seen a generated AI-READI or VOICE datasheet, the #6550 pilot records, the live pages or any review of them. "Fresh" means a new Codex session with no resumed history, started in a workspace outside every checkout. The lead session is not the builder; it writes no items and reads none before scoring.
+- **Workspace contents:**
   - the pinned bundles and chunk manifests;
   - `source_manifest_2026-12.yaml`;
-  - the pinned merged schema;
-  - the redacted rulings file;
+  - the merged schema;
+  - the reduced rulings copy;
   - this spec and the v1 spec;
-  - one v1 diagnostic item file as a format example.
-- **Network:** off for the build, confirmed by a failed probe at the start of the session, not assumed.
+  - the format example;
+  - the v2 verifier.
+- **Network:** the model service is hosted, so the session's own model calls leave the machine. The tools the session runs have network access off, confirmed by a failed probe at the start of the session.
 - **Prompt:** this spec and the list of workspace files, nothing else.
-- **Audit:** the session log is checked mechanically for any path outside the workspace, any `data/d4d_concatenated`, `data/d4d_html`, `src/html/output` or `docs/` path, any GitHub or site URL, and any git command. Any hit voids the build.
-- **Key review:** a second fresh session, blind in the same way, reviews the items against the same workspace. It reports findings; the builder answers them. The lead runs only the mechanical verifier (section 5) and never edits an item.
+- **Audit:** the session's machine-readable event log is checked, and specifically every command it ran, not the text of its messages (#6754). Each command's path arguments are resolved and must stay inside the workspace. Any command reading outside it, any network command and any git command is a finding. A finding voids the build unless decision 1 allows it as a named residual.
+- **Verifier feedback:** the builder runs the verifier inside the workspace and reads its diagnostics there. Only the exit code and the counts leave the workspace (#6753).
+- **Key review:** a second fresh session, set up and audited the same way, reviews the items against the same workspace. It writes findings into the workspace, and the builder answers them there.
+- **Custody:** the item files, the sweep, the review findings and both session logs are item-bearing. They stay in the workspace until the freeze (section 8), when they go into custody under decision 2 (#6755).
 
 ## 5. Verifier and scorer
 
-- **Verifier:** v2 gets its own verifier, adapted from the v1 verifier and pinned to the section 2 authorities. It checks:
-  - verbatim quotes and line spans;
-  - slot validity against schema 3.3.0;
-  - the closed enums and the status rules;
-  - unique ids and non-empty rationales;
-  - that every chunk has exactly one disposition;
-  - that every item is `held_out` with `historical_transition: null`.
-- **Scorer:** the #6551 read path in a v2 entry of the registry, plus the v1 pre-scoring logic.
-  - Before freezing, it is tested on invented fixture records, never on a real record of either project.
-  - Its result is non-certifying, as in v1.
-- **What "scored once" means:**
-  - **Machine pre-score:** each selected record gets one pre-score from the frozen scorer.
-  - **Adjudication:** a fresh adjudicator who is blind to arm identity then reviews it claim by claim. The record files are relabelled with neutral ids, and the mapping is kept away from the adjudicator.
-  - **Reported score:** the adjudicated result, with the pre-score beside it.
-- **Defect rule:** if a scorer or key defect is found after scoring, it is filed as an issue. The original scores stay on record and corrected scores are reported beside them, each defect named. Keys are never edited to fit a result.
+These are built and tested in the freeze PR, on invented fixture records only, never on a real record of either project (#6757).
 
-## 6. Arms and replicates
+- **v2 verifier:**
+  - checks verbatim quotes and line spans;
+  - validates paths by owning class;
+  - checks the closed enums and the status rules;
+  - enforces the two origins, the required fields and unique, non-empty ids;
+  - checks the sweep links both ways;
+  - checks that every item is `held_out` with `historical_transition: null`.
+- **v2 split manifest:** held-out only, pinned by hash and size, with explicit projects and files and fixed per-project authority paths. It has no v1 predecessor metadata.
+- **v2 scoring entry point:**
+  - It takes the frozen roster (section 6) as input and writes one result or one recorded refusal for every roster entry.
+  - It keeps the #6551 identity checks and the hash checks done before parsing.
+  - It reuses v1's pre-scoring logic, with the frozen referent identities from section 2.
+- **Refusal precondition** (#6756): before an entry is scored, its provenance must show:
+  - `inputs.chunks.sha256` equal to the pinned chunk manifest's sha256;
+  - `inputs.bundle_md5` equal to the `bundle_md5` the pinned chunk manifest records;
+  - the source manifest it names hashing to the pin;
+  - the project equal to the roster entry's;
+  - the launch record's own sha256s for the manifest, bundle and chunk manifest agreeing with the pins.
 
-The arm list is an owner decision; see section 9.
+  Missing, conflicting or swapped evidence gives a recorded refusal and no item score.
 
-- **Launch requirements:** each arm must launch through a driver that takes the December manifest, as the PR #6666 driver does. It must not be one that hardcodes the study corpus.
-- **Bundle check:** every selected record must pass the bundle-pin precondition in section 2.
+## 6. Roster
 
-## 7. Sequence and freeze
+The roster is frozen in the freeze PR, before any scored run is launched (#6759). Each entry names:
+- the project and arm;
+- the series label, which is fresh and never used before;
+- the commit of the launch worktree;
+- the condition, model and effort;
+- the artifact scored (the full record);
+- whether it is the canary.
+
+Rules:
+- **No reused records:** runs launch through the PR #6666 driver, which takes the December manifest. An older arm runs from a worktree at an older commit that carries the December manifest. The driver documents `b6d582f53`, the merge of PR 6546, before #6539. No earlier passing label may be reused for a roster entry, even with matching input hashes.
+- **Retries:** a failed run gets a terminal status: `failed`, `refused`, or `replaced by` an entry the roster already allows.
+- **Closing:** before the keys leave custody, every entry has a final artifact digest or a terminal status.
+
+## 7. "Scored once", adjudication and defects
+
+- **Pre-score:** each roster entry gets one machine pre-score from the frozen scorer. As in v1 it is non-certifying.
+- **Adjudication (if decision 4 includes it):** a fresh adjudicator reviews each record claim by claim against the frozen key, under a claim-level rubric frozen in the freeze PR (#6760).
+  - **Neutral view:** a custodian script, not the adjudicator, prepares a neutral view of each record. It strips the `#` header fields (`Arm`, `Model`, `Agent runtime`, `Prompt` and the rest), the paths and the labels, and keeps the disposition-relevant content.
+  - **Mapping:** the mapping from neutral id to roster entry stays sealed until all adjudications are written.
+- **Defects** (#6761): one original pre-score and one original adjudication are locked per record digest and instrument version. A defect found later is filed as an issue. Only after the whole roster is closed may an independent reviewer authorize an erratum that can be checked against the source. The erratum gets a version and is applied to every affected record, beside the originals. Keys are never edited to fit a result. A reading informed by the outputs belongs to a successor condition, not an erratum.
+
+## 8. Sequence
 
 1. This spec merges.
-2. The blind build happens in its workspace. The audited session log is kept as evidence.
-3. The lead runs the verifier. Failures go back to the builder.
-4. The blind key review happens and the builder answers it.
-5. **Freeze PR:** commits the v2 verifier, scorer, fixtures, redacted rulings and a freeze manifest. The manifest records the sha256 of every key file and of every authority in section 2. The key files themselves are not in this PR; see the next step.
-6. **Sealing the keys until scoring.** The PR #6666 transcript gate protects only `data/` and `.temp/`, so a generation session could read keys under `notes/` without being caught. Until every selected record is generated:
-   - the key files stay out of every launch worktree, sealed on a separate pushed branch (see section 9);
-   - each run's transcript is checked for that branch name and the key file names.
-7. Runs, starting with the canary.
-8. **Scoring:** once all selected records exist, the key files are committed next to the freeze manifest, their hashes are verified against it, and every selected record is scored once.
+2. The blind build happens in its workspace, with an audited log.
+3. The builder runs the verifier; the lead sees exit codes and counts only.
+4. The blind key review happens, and the builder answers it.
+5. **Freeze PR:**
+   - the v2 verifier, split manifest, scoring entry point, fixtures, neutral-view script and rubric;
+   - the frozen referent identities, the reduced rulings copy and the roster;
+   - a freeze manifest with the sha256 of every key file and every authority.
 
-## 8. Reporting
+   The key files themselves go into custody under decision 2, not into the repository. The repository is public.
+6. Runs, starting with the canary, all under roster labels. Each transcript is also checked for the custody location.
+7. **Scoring:** once the roster is closed, the keys come out of custody and are verified against the freeze manifest. Every entry is scored once, then adjudicated if decision 4 includes it. The keys and the logs are then committed beside the results.
 
-The report gives, per project and per arm:
+## 9. Reporting
+
+The report gives, per project, arm and replicate:
 - the counts and the denominators;
-- the pre-score and the adjudicated score;
+- the pre-score and, where done, the adjudicated score;
 - disputed and unresolved items, kept separate;
-- any refused record, with the reason.
+- the planned, scored and refused counts, with each refusal's reason;
+- the stated residuals from decision 1.
 
-With one record per arm per project, differences are descriptive. They are not tested for significance.
+Differences between arms are descriptive. A single replicate gives no estimate of variability (#6764).
 
-## 9. Open owner decisions
+## 10. Owner decisions needed before the key build
 
-1. **Arms and replicates.** Recommendation:
-   - score the three release-series replicates per project, which use the current pipeline;
-   - score one v9-control replicate per project, which uses the pipeline before #6539.
-   - That is 8 scored records.
-   - The v8-prompt and v9+digest arms from v1 Phase 1 would each need a launcher that takes the December manifest at an older commit. Add them only if that comparison matters to you.
-2. **Sealing the keys.** Recommendation: a separate pushed branch holding only the key files, with the freeze manifest on main and a transcript check for the branch name. The alternative is a folder outside the repository. It is lost if the disk fails, and it has no remote copy.
-3. **Who builds and who reviews the keys.** Recommendation: a fresh Codex session builds them and a second fresh Codex session reviews them, both with network off. Neither runs on your personal Claude allowance.
+1. **Standard of blindness.**
+   - **Detector (recommended):** fresh sessions, a workspace outside the repository, tool network off, and an audit of the commands each session ran, with any residuals named in the report. This is the standard PR #6666 accepted.
+   - **Enforced isolation:** a container or a second macOS user, which means installing or configuring software.
+2. **Key custody.** A generation session can read any file your user account can read. Only a secret kept off this disk keeps the keys from it.
+   - **Recommendation:** encrypt the item-bearing files with a passphrase only you hold. Commit the ciphertext and the plaintext hashes. You type the passphrase once at freeze and once at scoring.
+   - The plaintext copies in the workspace are then deleted, which needs your word at the time.
+3. **Roster and timing.** Recommendation:
+   - three release-series replicates per project, current pipeline;
+   - plus one v9-control replicate per project, from `b6d582f53`;
+   - 8 entries in all, with fresh labels;
+   - the canary is the first release-series entry.
+   - Your final datasheets come from the same series, so they wait for the freeze.
+   - The v8-prompt and v9+digest arms are optional extra entries, if that comparison matters to you.
+4. **Scope of scoring.** Recommendation: the pre-score plus a blind claim-level adjudication, because the pre-score alone is lexical and non-certifying. The roles:
+   - a fresh Codex session builds the keys;
+   - a second reviews them;
+   - a third adjudicates;
+   - you authorize any erratum.
