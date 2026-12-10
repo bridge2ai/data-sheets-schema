@@ -675,16 +675,20 @@ def read_control_json(path, timeout=5):
 def wait_control_file(path, controller, timeout=20):
     """Wait until the controller has written complete JSON to path; return it."""
     deadline = time.monotonic() + timeout
+    last_error = None
     while time.monotonic() < deadline:
         if path.exists():
             try:
                 return json.loads(path.read_bytes())
-            except json.JSONDecodeError:
-                pass  # created but not yet fully written (issues 6489 and 6560)
+            except json.JSONDecodeError as error:
+                last_error = error  # created but not yet fully written (issues 6489 and 6560)
         done, status = os.waitpid(controller, os.WNOHANG)
         if done:
             raise AssertionError(f"controller exited before signal point: {os.waitstatus_to_exitcode(status)}")
         time.sleep(0.02)
+    if last_error is not None:
+        raise AssertionError(f"controller did not reach its bounded signal point: {path.name} exists "
+                             f"but never held complete JSON ({last_error})")
     raise AssertionError("controller did not reach its bounded signal point")
 
 
@@ -809,8 +813,13 @@ def test_repeat_export_signals_stop_the_stream_and_validator_group(tmp_path, sig
         elif spawned.exists():
             assert_group_stopped(read_control_json(spawned)["group"])
     finally:
+        group = None
         if spawned.exists():
-            group = read_control_json(spawned)["group"]
+            try:
+                group = read_control_json(spawned, timeout=2)["group"]
+            except (OSError, ValueError, KeyError):
+                pass  # an unreadable spawn record must not skip reaping the controller below
+        if group is not None:
             try:
                 os.killpg(group, signal.SIGKILL)
             except ProcessLookupError:
