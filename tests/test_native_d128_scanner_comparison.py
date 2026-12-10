@@ -65,7 +65,7 @@ PR6698_SUCCESSOR_SHA256 = 'e4207eea17c7c2205537bf84bd2cab79606ecfa5801a29a40765e
 # owner's approval by name): the scanner's v3 copy of _COMMON_CHECKS loses four names; no array changes.
 PR6619_SUCCESSOR_FIXTURE = FIXTURE.with_name('native_d128_pr6619_successor.json')
 # Filled only after independent review of the complete issue 6619 successor ledger.
-PR6619_SUCCESSOR_SHA256 = None
+PR6619_SUCCESSOR_SHA256 = 'b1d4b874286f5cbe53d1c4765104b28dac1e686caebc39344eba41c7f2a2bfb4'
 
 
 def encoded(value):
