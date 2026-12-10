@@ -656,15 +656,39 @@ def test_repeat_export_atomic_collision_preserves_the_other_publication(tmp_path
     assert_refused_export(fixture, existing_destination=existing)
 
 
-def wait_control_file(path, controller, timeout=20):
+def read_control_json(path, timeout=5):
+    """Read a control file that another process writes without an atomic rename.
+
+    The writer creates the file before its content is complete, so a fast reader
+    can see an empty or partial file (issues 6489 and 6560). Retry until it parses.
+    """
     deadline = time.monotonic() + timeout
+    while True:
+        try:
+            return json.loads(path.read_bytes())
+        except (FileNotFoundError, json.JSONDecodeError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+
+
+def wait_control_file(path, controller, timeout=20):
+    """Wait until the controller has written complete JSON to path; return it."""
+    deadline = time.monotonic() + timeout
+    last_error = None
     while time.monotonic() < deadline:
         if path.exists():
-            return
+            try:
+                return json.loads(path.read_bytes())
+            except json.JSONDecodeError as error:
+                last_error = error  # created but not yet fully written (issues 6489 and 6560)
         done, status = os.waitpid(controller, os.WNOHANG)
         if done:
             raise AssertionError(f"controller exited before signal point: {os.waitstatus_to_exitcode(status)}")
         time.sleep(0.02)
+    if last_error is not None:
+        raise AssertionError(f"controller did not reach its bounded signal point: {path.name} exists "
+                             f"but never held complete JSON ({last_error})")
     raise AssertionError("controller did not reach its bounded signal point")
 
 
@@ -771,9 +795,9 @@ def test_repeat_export_signals_stop_the_stream_and_validator_group(tmp_path, sig
     started = time.monotonic()
     try:
         if phase in ("before_validator", "during_validator"):
-            wait_control_file(ready, controller)
+            control = wait_control_file(ready, controller)
             if phase == "during_validator":
-                assert json.loads(ready.read_bytes())["child"] > 0
+                assert control["child"] > 0
             os.kill(controller, signum)
         assert wait_control_exit(controller) == 2
         reaped = True
@@ -787,10 +811,15 @@ def test_repeat_export_signals_stop_the_stream_and_validator_group(tmp_path, sig
         if phase == "before_validator":
             assert not spawned.exists()
         elif spawned.exists():
-            assert_group_stopped(json.loads(spawned.read_bytes())["group"])
+            assert_group_stopped(read_control_json(spawned)["group"])
     finally:
+        group = None
         if spawned.exists():
-            group = json.loads(spawned.read_bytes())["group"]
+            try:
+                group = read_control_json(spawned, timeout=2)["group"]
+            except (OSError, ValueError, KeyError):
+                pass  # an unreadable spawn record must not skip reaping the controller below
+        if group is not None:
             try:
                 os.killpg(group, signal.SIGKILL)
             except ProcessLookupError:
