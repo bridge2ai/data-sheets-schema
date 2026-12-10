@@ -331,8 +331,9 @@ v1 launch (`src/data_sheets_schema/native_execution.py`) took its roster from a
 pull-request run, which since Design B runs no native case, so the owner retired
 it on 2026-12-07 (#6615): `launch()` and the `launch` command refuse every call
 before reading anything. The four lanes that ran its tests, `native-capacity-01`
-to `native-capacity-04`, are dropped; `_COMMON_CHECKS` still names them and
-`required_checks` leaves them out. v1 preparation and readback remain until a
+to `native-capacity-04`, are dropped: `required_checks` left them out from
+#6615, and #6619 removed them from `_COMMON_CHECKS` and from the specificity
+scanner's v3 copy of that statement. v1 preparation and readback remain until a
 follow-up retires them (#6618).
 The `pull_request` refusal is unconditional. Saved readback (`_saved_authorizations` in
 `src/data_sheets_schema/native_execution_orchestration.py`) calls
