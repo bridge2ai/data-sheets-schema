@@ -466,15 +466,18 @@ restricted collection described under
 [Required long API, SG2 and native cases](#required-long-api-sg2-and-native-cases).
 `required_checks('pull_request')` omits every native case name, so it still
 matches what a PR run produces, and admission refuses `pull_request` evidence
-before checking its roster. The `_COMMON_CHECKS` and `_LONG_CHECKS` constants
-are unchanged. Since #6615 (2026-12-07) the push and manual rosters omit
-`native-capacity-01` to `native-capacity-04`: `_COMMON_CHECKS` still names
-them and `required_checks` drops them, and the collection canary moved from
-`native-capacity-02` to `native-capacity-05`. The roster edits are confined to
-function bodies, which the specificity scanner's module-shape comparison blanks;
-the canary move is a workflow edit. The current ownership audits are the dated
+before checking its roster. Since #6615 (2026-12-07) the push and manual
+rosters omit `native-capacity-01` to `native-capacity-04`, and the collection
+canary moved from `native-capacity-02` to `native-capacity-05` (a workflow
+edit). #6615 dropped the four names inside `required_checks`; #6619 then
+removed them from `_COMMON_CHECKS` itself and from the specificity scanner's
+v3 copy of that statement, so `required_checks` no longer filters them.
+`_LONG_CHECKS` is unchanged. The dated ownership audits
 `audit_stalled_admission_lanes_6458_20261206.py` and
-`audit_replacement_signal_partition_6454_20261206.py`.
+`audit_replacement_signal_partition_6454_20261206.py` compare module shape
+against their own base, so after #6619 their source-shape check reports a
+difference; the roster test, which derives check names from the workflow, is
+the current check.
 
 ## SG2 isolation and #5213 CI refresh (2026-11-05)
 
