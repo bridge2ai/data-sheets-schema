@@ -1,0 +1,273 @@
+# Benchmark v2 verifier: interface (mechanics only)
+
+**Date:** 2026-12-11. **Serves:** benchmark v2 spec section 5 and section 8 step 2 (the verifier PR).
+**Status:** draft for the verifier PR. It defines file formats, a path grammar, checks and error codes.
+It contains no benchmark items and no facts about any dataset. Which facts become items, and which
+cases and expected answers the tests use, are not decided here (spec section 4, "Discretionary choices").
+
+## 1. Where the verifier runs and what it reads
+
+- It is one file, `scripts/adhoc/verify_benchmark_v2_20261211.py`, using the Python standard library and
+  PyYAML only. It runs no git command, makes no network call and imports nothing from this repository.
+- It runs inside a workspace directory (`--workspace`, default the current directory). Every path it
+  takes is relative to the workspace; a path that resolves outside it (including through a symlink) is
+  refused.
+- It reads only:
+  - the pinned authorities it needs: each project's bundle and chunk manifest, and the merged schema;
+  - the files named on its command line (an items file and a sweep file per project, or a split manifest).
+- Authorities sit at the same relative paths in the workspace as in the repository
+  (for example `data/release_2026-12/<PROJECT>_preprocessed.txt`). Each is pinned in the verifier's
+  registry by path, sha256 and size, taken from spec section 2. Before it is parsed, an authority must be
+  a regular file, not a symlink, of the pinned size and sha256.
+- The registry can be replaced only through the library interface (tests pass a synthetic registry).
+  The command line accepts no path, hash or size override.
+
+## 2. Items file (one per project)
+
+YAML. Duplicate mapping keys anywhere in the file are an error (`E_DUPLICATE_KEY`).
+
+Top-level keys. Required: `benchmark_version` (2), `project`, `schema_version`, `pinned_authority_commit`,
+`bundle` (`path`, `sha256`, `md5`, `bytes`, `lines`), `chunk_manifest` (`path`, `sha256`, `chunk_count`),
+`items` (a list). Optional: `referent` (a mapping, not checked here), `notes` (a string).
+Any other top-level key is an error.
+
+- `project` equals the `--project` argument and is a registry project.
+- `schema_version` and `pinned_authority_commit` equal the registry's.
+- `bundle` and `chunk_manifest` equal the registry pins for that project and the bytes on disk
+  (`lines` is the bundle's line count under the chunker's rule: split on `\n`, and one trailing empty
+  string from a final newline is dropped; `chunk_count` is the number of chunks in the manifest). Line
+  numbers everywhere are 1-based under the same rule.
+
+Item keys. Required: `id`, `origin`, `split`, `disposition`, `operational_status`, `fact_summary`,
+`rationale`, `referent_scope`, `required_qualifiers`, `allowed_structured_slots`,
+`acceptable_prose_slots`, `evidence`, `historical_transition`, `historical_slot`.
+Optional: `forbidden_slots`, `disallowed_slots`, `match_spec`, `trap_spec`, `schema_evidence`,
+`resource_match_doi`, `notes`. Any other key is an error.
+
+| Rule | Code |
+|---|---|
+| `id` is a non-empty string matching `^[A-Za-z0-9][A-Za-z0-9_.-]*$` | `E_ID_MISSING` |
+| `id` is unique in the file | `E_ID_DUPLICATE` |
+| `split` is `held_out` | `E_SPLIT` |
+| `historical_transition` is null | `E_HISTORICAL_TRANSITION` |
+| `historical_slot` is null | `E_HISTORICAL_SLOT` |
+| `origin` is `source_first` or `negative_trap` | `E_ORIGIN` |
+| `disposition` is one of the eight v1 dispositions | `E_DISPOSITION` |
+| `origin: negative_trap` exactly when the disposition is `must_omit_inference` or `must_omit_wrong_scope_or_absence` | `E_ORIGIN_DISPOSITION` |
+| `operational_status` is `current`, `planned`, `in_progress`, `historical` or `unstated` | `E_OP_STATUS` |
+| `supported_conditional_on_status` has `planned`, `in_progress` or `historical` | `E_CONDITIONAL_STATUS` |
+| `supported_nested_resource` has a `resource_match_doi` that normalizes to `10.<4-9 digits>/<suffix>` | `E_RESOURCE_DOI` |
+| `fact_summary`, `rationale`, `referent_scope` are non-empty strings | `E_REQUIRED_TEXT` |
+| `required_qualifiers` and the slot lists are lists of strings; `schema_evidence` is a list or mapping | `E_FIELD_TYPE` |
+| every path in a slot list follows the path grammar (section 3) | `E_PATH_*` |
+| `disallowed_slots` shares no path with `allowed_structured_slots` or `acceptable_prose_slots` | `E_SLOT_OVERLAP` |
+| `evidence` is empty only when `referent_scope` is `datasheet_metadata` and `schema_evidence` is non-empty | `E_EVIDENCE_EMPTY` |
+| each evidence entry has exactly `source_id` (non-empty string), `chunk_id`, `lines`, `quote` | `E_EVIDENCE_KEY` |
+| `chunk_id` is a chunk of the pinned manifest | `E_CHUNK_UNKNOWN` |
+| `chunk_id` is not the preamble chunk (`source: <preamble>`) | `E_CHUNK_PREAMBLE` |
+| `lines` is two integers `[a, b]` with `1 <= a <= b` | `E_LINES_INVALID` |
+| `[a, b]` lies inside the chunk's own line range | `E_LINES_OUTSIDE_CHUNK` |
+| `quote` is a non-empty string | `E_QUOTE_EMPTY` |
+| after collapsing whitespace runs to one space and trimming, `quote` is a substring of bundle lines `a..b` joined by spaces and treated the same way | `E_QUOTE_NOT_VERBATIM` |
+| a non-trap item has `match_spec.any_terms_all_groups`: a non-empty list of non-empty lists of non-empty strings | `E_MATCH_SPEC` |
+| a trap item has a non-empty `trap_spec` mapping with valid values (below) | `E_TRAP_SPEC` |
+| `trap_spec` keys are among the six v1 keys | `E_TRAP_SPEC_KEY` |
+
+`trap_spec` values: `forbid_slot_populated` and `forbid_nested_key_populated` are lists of paths;
+`forbid_slot_values` maps a path to a non-empty list of scalars; `forbid_terms_in_slot` and
+`forbid_terms_in_nested_key` map a path to a non-empty list of non-empty strings;
+`forbid_route_only_distribution_format` is a boolean.
+
+## 3. Path grammar
+
+```
+path    := segment ("." segment)*
+segment := name | name "[]"
+name    := [a-z][a-z0-9_]*
+```
+
+A path is resolved from the class `Dataset` in the pinned merged schema, one segment at a time:
+
+| Rule | Code |
+|---|---|
+| the text matches the grammar | `E_PATH_SYNTAX` |
+| the name is an induced slot of the current class (own, `is_a` ancestors, mixins; attributes and top-level slots) | `E_PATH_UNKNOWN_SLOT` |
+| a segment that is not last has a class range (not a type or an enum) | `E_PATH_THROUGH_SCALAR` |
+| a segment that is not last carries `[]` exactly when its slot is multivalued; the last segment never does | `E_PATH_LIST_MARKER` |
+| the field's path form (below) | `E_PATH_FORM` |
+
+The next segment is resolved against the range class. A slot's range and multivalued flag come from the
+nearest definition: the class's own `slot_usage` or `attributes`, then its mixins and `is_a` ancestors in
+that order, then the top-level `slots` entry, then the schema's `default_range`.
+
+Path forms per field (they keep the v1 pre-scorer's forms for `trap_spec`):
+
+| Field | Form |
+|---|---|
+| `allowed_structured_slots`, `acceptable_prose_slots`, `forbidden_slots`, `disallowed_slots` | any path |
+| `trap_spec.forbid_slot_populated`, keys of `trap_spec.forbid_terms_in_slot` | one segment, no `[]` |
+| keys of `trap_spec.forbid_slot_values` | one or more segments, no `[]` |
+| `trap_spec.forbid_nested_key_populated`, keys of `trap_spec.forbid_terms_in_nested_key` | exactly two segments, `name[].name` |
+
+Example: `distribution_formats[].format` resolves `distribution_formats` on `Dataset` (multivalued,
+range `DistributionFormat`), then `format` on `DistributionFormat`.
+
+Note for the freeze PR: v1's pre-scorer reads bare slot names in the slot lists. A multi-segment path in a
+slot list needs scorer support there.
+
+## 4. Sweep file (one per project)
+
+```yaml
+sweep_version: 1
+project: <PROJECT>
+chunk_manifest: {path: <relative path>, sha256: <hex>}
+chunks:
+  - chunk_id: <id>
+    items: [<item id>, ...]
+    omissions:                       # optional, in either form of entry
+      - {fact: <one line>, reason: <one line>}
+  - chunk_id: <id>
+    no_items: <one line>
+notes: <string>                      # optional
+```
+
+| Rule | Code |
+|---|---|
+| top-level keys are exactly those above (`notes` optional), `sweep_version` is 1, `chunks` is a list | `E_SWEEP_FORMAT` |
+| `project` equals the items file's project | `E_SWEEP_PROJECT` |
+| `chunk_manifest` equals the registry pin | `E_SWEEP_PIN` |
+| every non-preamble chunk has an entry | `E_SWEEP_CHUNK_MISSING` |
+| no chunk has two entries | `E_SWEEP_CHUNK_DUPLICATE` |
+| every entry names a chunk of the manifest | `E_SWEEP_CHUNK_UNKNOWN` |
+| the preamble chunk has no entry | `E_SWEEP_PREAMBLE` |
+| an entry has exactly one of `items` (a non-empty list of distinct strings) and `no_items`, plus optional `omissions` | `E_SWEEP_ENTRY` |
+| `no_items` is a non-empty string without a line break | `E_SWEEP_REASON` |
+| each omission has exactly `fact` and `reason`, both non-empty strings without a line break | `E_OMISSION_FORMAT` |
+| every listed item id exists in the items file | `E_SWEEP_ITEM_UNKNOWN` |
+| every chunk an item's evidence cites lists that item | `E_LINK_NOT_LISTED` |
+| every item a chunk lists cites that chunk in its evidence | `E_LINK_NOT_CITED` |
+
+Codes are reported once per (item, chunk) pair for the two link rules.
+
+## 5. Split manifest (v2)
+
+JSON. The format is new; it carries no v1 predecessor metadata.
+
+```json
+{
+  "split_manifest_version": 2,
+  "benchmark_version": 2,
+  "pinned_authority_commit": "<40 hex>",
+  "projects": ["<PROJECT>", "..."],
+  "authorities": {
+    "schema": {"path": "...", "sha256": "...", "bytes": 0},
+    "projects": {
+      "<PROJECT>": {
+        "bundle": {"path": "...", "sha256": "...", "bytes": 0},
+        "chunk_manifest": {"path": "...", "sha256": "...", "bytes": 0}
+      }
+    }
+  },
+  "files": [
+    {"project": "<PROJECT>", "split": "held_out", "role": "items", "file": "...", "sha256": "...", "bytes": 0, "item_count": 0},
+    {"project": "<PROJECT>", "split": "held_out", "role": "sweep", "file": "...", "sha256": "...", "bytes": 0}
+  ]
+}
+```
+
+| Rule | Code |
+|---|---|
+| keys are exactly those shown (`item_count` only on `items` rows), types as shown | `E_MANIFEST_FORMAT` |
+| `split_manifest_version` is 2, `benchmark_version` is 2 | `E_MANIFEST_VERSION` |
+| no row carries `source_file`, `source_sha256`, `source_item_count` or `tool` | `E_MANIFEST_PREDECESSOR` |
+| every row's `split` is `held_out` | `E_MANIFEST_SPLIT` |
+| `projects` is a non-empty list of distinct registry projects, equal to the projects of the rows and of `authorities.projects` | `E_MANIFEST_PROJECTS` |
+| each project has exactly one `items` row and one `sweep` row | `E_MANIFEST_FILES` |
+| `pinned_authority_commit` and every authority path, sha256 and size equal the registry | `E_MANIFEST_AUTHORITY` |
+| `file` is relative, without `..` or an empty part, and stays inside the workspace | `E_MANIFEST_PATH` |
+| the file is a regular file, not a symlink, of the stated size and sha256 | `E_MANIFEST_HASH` |
+| `item_count` equals the number of items in the file | `E_MANIFEST_COUNT` |
+
+After these checks pass, each project's items and sweep files are verified as in sections 2 to 4.
+
+## 6. Authorities, files and the command line
+
+| Rule | Code |
+|---|---|
+| an authority exists, is a regular file and not a symlink | `E_AUTH_MISSING` |
+| its size and sha256 equal the pin | `E_AUTH_PIN` |
+| the chunk manifest agrees with its bundle (`bundle` is the bundle's file name; `bundle_sha256`, `bundle_md5`, `bundle_bytes`, `bundle_lines`), `chunk_count` equals its chunks, chunk ids are unique, at most one chunk is the preamble, every chunk's lines lie inside the bundle | `E_AUTH_INCONSISTENT` |
+| the schema defines `Dataset` and every range the walker meets | `E_AUTH_INCONSISTENT` |
+| an input file named on the command line exists, is a regular file, not a symlink, inside the workspace | `E_INPUT` |
+| an input file parses (YAML or JSON) to a mapping | `E_PARSE` |
+| duplicate mapping keys | `E_DUPLICATE_KEY` |
+| the diagnostics destination is inside the workspace and is not an input or an authority | `E_OUTPUT` |
+
+```
+verify_benchmark_v2_20261211.py [--workspace DIR] --project P --items REL --sweep REL --diagnostics REL
+verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnostics REL
+```
+
+- **Diagnostics** go to the `--diagnostics` file inside the workspace, one finding per line:
+  `CODE<TAB>locator<TAB>message`. They may quote item text.
+- **Summary**: standard output carries one JSON line and nothing else: the verifier version, the exit
+  code, and counts (per project: items, by disposition, quotes checked, chunks, chunks with items,
+  chunks with `no_items`, omissions; findings in total and by code). It never carries an item id, a
+  quote, a fact, a reason or a file path.
+- **Exit codes:** 0 no findings; 1 findings in the items, sweep or manifest (codes `E_` other than those
+  below); 2 the run could not verify (`E_AUTH_*`, `E_INPUT`, `E_PARSE`, `E_OUTPUT`, a usage error).
+  `E_DUPLICATE_KEY` gives exit 1 when the file still parses.
+
+## 7. Carried over from v1, and new
+
+- **Carried over:** the eight dispositions, the five operational statuses, the conditional-status rule,
+  the nested-resource DOI rule, the evidence entry shape, the verbatim-quote rule with whitespace
+  normalization, the line-span rule, `match_spec.any_terms_all_groups`, the six `trap_spec` keys, the
+  disallowed-slot overlap rule and the `datasheet_metadata` empty-evidence exception.
+- **New in v2:** `held_out` only; `historical_transition` and `historical_slot` null; two origins and their
+  pairing with trap dispositions; closed key sets; line numbering by the chunker's rule rather than
+  `str.splitlines` (they differ only on `\r` and Unicode line separators); duplicate-key detection; paths validated by owning
+  class; preamble evidence refused; the sweep and its two-way links; the v2 split manifest; workspace-only
+  reads with authorities pinned by hash and size; the split between diagnostics and a counts-only summary.
+- **Not here (freeze PR):** the scoring entry point, the neutral view, the rubric, the roster, the frozen
+  referent identities and the populated split manifest.
+
+## 8. Test fixtures (format only)
+
+The cases and their expected answers are chosen by a fresh session that is blind to target outputs and is
+neither the key builder nor the key reviewer (spec section 5). Everything in them is invented: project
+names, bundle text, chunk manifests, items, sweeps and manifests. A case may use a small invented schema in
+the merged-schema shape, or the repository's merged schema (`path: "@repo"`, copied in by the harness).
+
+```
+tests/fixtures/benchmark_v2/
+  README.md                   what each case exercises, written by the fixture session
+  cases/<case-id>/case.yaml   the case
+  cases/<case-id>/...         the case's workspace files
+```
+
+```yaml
+case_version: 1
+description: <one line>
+mode: items                    # or: manifest
+project: <PROJECT>             # items mode
+items: <relative path>         # items mode
+sweep: <relative path>         # items mode
+split_manifest: <relative path>   # manifest mode
+registry:
+  pinned_authority_commit: <40 hex>
+  schema_version: <string>
+  schema: {path: <relative path or "@repo">, sha256: auto, bytes: auto}
+  projects:
+    <PROJECT>:
+      bundle: {path: <relative path>, sha256: auto, bytes: auto}
+      chunk_manifest: {path: <relative path>, sha256: auto, bytes: auto}
+expected_exit: 0               # 0, 1 or 2
+expected_codes: {}             # exact multiset of codes, for example {E_QUOTE_NOT_VERBATIM: 1}
+```
+
+`auto` means the harness pins the file as it is in the case; an explicit value pins something else (to
+test `E_AUTH_PIN`). The harness copies each case into a temporary directory, runs the verifier's `main`
+with that registry and `--diagnostics diagnostics.tsv`, and compares the exit code and the multiset of
+codes exactly. If a case and the verifier disagree, the verifier is fixed or a finding is filed; an expected
+answer is never edited to fit the code.
