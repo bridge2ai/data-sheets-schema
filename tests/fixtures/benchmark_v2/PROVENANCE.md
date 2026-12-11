@@ -50,6 +50,14 @@ Interface edits, each stating a reading the cases did not settle or a defect the
   diagnostics fields are escaped (#6792) and written (#6783); no help option (#6791);
 - section 7: v1's DOI normalization, step for step (#6789).
 
+After the scoped re-checks of a06db4a7f (issues #6811 to #6816 and round-2 notes on #6784, #6790, #6796, #6797,
+#6798, #6799), with the 69 cases again unchanged and passing:
+
+- section 2: an unknown `--project` is `E_INPUT`, as section 6 says (#6816);
+- section 5: a duplicate key in the manifest also stops project verification (#6796);
+- section 6: an existing destination is replaced only when it is empty or a diagnostics file (#6784, #6815); the
+  temp file has a short name and mode 0600 (#6783, #6814).
+
 Not changed, pending the owner: #6804 (trap evidence), #6805 (empty trap lists), #6806 (crossed specs),
 #6807 (`.` components and symlinked directories), #6808 (code counts under structural errors). Cases for the
 fixes and for the five named codes would come from a second blind fixture session (#6809), which needs the

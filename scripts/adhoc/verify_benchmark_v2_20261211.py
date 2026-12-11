@@ -216,8 +216,8 @@ HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 PREAMBLE_SOURCE = "<preamble>"
 PREDECESSOR_KEYS = {"source_file", "source_sha256", "source_item_count", "tool"}
 SYMLINK_DIR = "a directory component is a symlink"
-# (st_dev, st_ino) of every file this run read, so the diagnostics write can refuse to replace one (issue 6784).
-_READ_IDS: set[tuple[int, int]] = set()
+# A line of a diagnostics file as this verifier writes it: a code, then two fields, no further tab (issue 6784).
+DIAG_LINE_RE = re.compile(r"(E_[A-Z_]+)\t[^\t]*\t[^\t]*")
 
 
 class Abort(Exception):
@@ -278,6 +278,10 @@ def lexical_inside(workspace: Path, rel: Any) -> Path | None:
     """The workspace path for a relative spelling, or None if the spelling could leave the workspace."""
     if not isinstance(rel, str) or not rel or rel.startswith("/") or "\\" in rel or "\x00" in rel:
         return None
+    try:
+        os.fsencode(rel)
+    except UnicodeError:
+        return None  # the filesystem cannot name it (issue 6813)
     parts = rel.split("/")
     if any(p in ("", ".", "..") for p in parts):
         return None
@@ -292,7 +296,7 @@ def no_symlink_components(workspace: Path, path: Path) -> bool:
         try:
             if stat.S_ISLNK(os.lstat(cur).st_mode):
                 return False
-        except OSError:
+        except (OSError, ValueError):
             # A missing or non-directory component: the file cannot be there, and the caller's lstat says so.
             return True
     return True
@@ -330,12 +334,16 @@ def read_regular(workspace: Path, rel: Any) -> tuple[bytes, os.stat_result] | st
     except OSError as exc:
         return f"cannot read: {exc.strerror}"
     finally:
-        os.close(fd)
-    _READ_IDS.add((fst.st_dev, fst.st_ino))
+        try:
+            os.close(fd)
+        except OSError:
+            pass
     return b"".join(chunks), fst
 
 
 MERGE_TAG = "tag:yaml.org,2002:merge"
+VALUE_TAG = "tag:yaml.org,2002:value"
+STR_TAG = "tag:yaml.org,2002:str"
 
 
 class _DupKeyLoader(yaml.SafeLoader):
@@ -360,9 +368,11 @@ class _DupKeyLoader(yaml.SafeLoader):
             for key_node, _ in node.value:
                 if key_node.tag == MERGE_TAG:
                     merges += 1
-                    if merges == 2:
+                    if merges >= 2:
                         self.duplicates.append(("<<", key_node.start_mark.line + 1))
                     continue
+                if key_node.tag == VALUE_TAG:
+                    key_node.tag = STR_TAG  # what SafeLoader.flatten_mapping does with a bare "=" key (issue 6811)
                 key = self.construct_object(key_node, deep=True)
                 try:
                     hash(key)
@@ -866,7 +876,8 @@ def check_sweep(
     if "notes" in data and not isinstance(data["notes"], str):
         f.add("E_SWEEP_FORMAT", f"{label}.notes", "notes must be a string")
     # Section 4: the sweep's project equals the items file's project (issue 6793).
-    if "project" in data and not same(data.get("project"), items_project):
+    sp = data.get("project")
+    if "project" in data and not (isinstance(sp, str) and isinstance(items_project, str) and sp == items_project):  # issue 6812
         f.add("E_SWEEP_PROJECT", f"{label}.project", "project differs from the items file")
     pin = registry.projects[project].chunk_manifest
     cmf = data.get("chunk_manifest")
@@ -989,16 +1000,21 @@ def check_manifest(
         f.add("E_MANIFEST_FORMAT", label, "top-level keys differ from the v2 format")
     if not same(m.get("split_manifest_version"), 2) or not same(m.get("benchmark_version"), 2):
         f.add("E_MANIFEST_VERSION", label, "split_manifest_version and benchmark_version must be the integer 2")
-    rows = m.get("files")
-    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+    files = m.get("files")
+    if not isinstance(files, list):
         f.add("E_MANIFEST_FORMAT", f"{label}.files", "files must be a list of mappings")
         return None
+    indexed = [(i, r) for i, r in enumerate(files) if isinstance(r, dict)]
+    rows = [r for _, r in indexed]
+    if len(rows) != len(files):
+        # Report it and go on checking the mapping rows, so every declared project's rows are still counted (issue 6790).
+        f.add("E_MANIFEST_FORMAT", f"{label}.files", "files must be a list of mappings")
     auth = m.get("authorities")
     if not (isinstance(auth, dict) and set(auth) == {"schema", "projects"} and _pin_ok(auth.get("schema")) and isinstance(auth.get("projects"), dict)
             and all(isinstance(v, dict) and set(v) == {"bundle", "chunk_manifest"} and _pin_ok(v.get("bundle")) and _pin_ok(v.get("chunk_manifest")) for v in auth["projects"].values())):
         f.add("E_MANIFEST_FORMAT", f"{label}.authorities", "authorities differ from the v2 format")
         auth = None
-    for i, r in enumerate(rows):
+    for i, r in indexed:
         loc = f"{label}.files[{i}]"
         pred = set(r) & PREDECESSOR_KEYS
         if pred:
@@ -1036,7 +1052,7 @@ def check_manifest(
                 if not same(v[role_name], {"path": pin.path, "sha256": pin.sha256, "bytes": pin.bytes}):
                     f.add("E_MANIFEST_AUTHORITY", f"{label}.authorities.projects.{p}.{role_name}", "differs from the registry")
     raws: dict[int, bytes] = {}
-    for i, r in enumerate(rows):
+    for i, r in indexed:
         loc = f"{label}.files[{i}]"
         rel = r.get("file")
         if lexical_inside(workspace, rel) is None:
@@ -1052,14 +1068,15 @@ def check_manifest(
             f.add("E_MANIFEST_HASH", f"{loc}.file", "size or sha256 differs from the row")
             continue
         raws[i] = raw
-    if any(code.startswith("E_MANIFEST_") for code, _, _ in f.rows):
+    # A duplicate key leaves the manifest ambiguous: it stops project verification too (issue 6796).
+    if any(code.startswith("E_MANIFEST_") or (code == "E_DUPLICATE_KEY" and (loc == label or loc.startswith(label + ":"))) for code, loc, _ in f.rows):
         return None
     assert isinstance(projects, list)
     out = []
     for p in projects:
-        ii = next(i for i, r in enumerate(rows) if r["project"] == p and r["role"] == "items")
-        si = next(i for i, r in enumerate(rows) if r["project"] == p and r["role"] == "sweep")
-        out.append((p, raws[ii], raws[si], rows[ii]["item_count"]))
+        ii = next(i for i, r in indexed if r["project"] == p and r["role"] == "items")
+        si = next(i for i, r in indexed if r["project"] == p and r["role"] == "sweep")
+        out.append((p, raws[ii], raws[si], files[ii]["item_count"]))
     return out
 
 
@@ -1093,13 +1110,39 @@ def load_schema(f: Findings, workspace: Path, registry: Registry) -> SchemaModel
     return SchemaModel(doc)
 
 
+def diagnostics_shaped(raw: bytes) -> bool:
+    """True when the bytes are empty or every line is a diagnostics row this verifier could have written."""
+    if not raw:
+        return True
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    if not text.endswith("\n"):
+        return False
+    for line in text[:-1].split("\n"):
+        m = DIAG_LINE_RE.fullmatch(line)
+        if not m or m.group(1) not in ALL_CODES:
+            return False
+    return True
+
+
 def output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path | str:
-    """The diagnostics path, or why it is refused.
+    """The diagnostics path, or why it is refused (issue 6784).
 
     Refused: a path that is not plain and relative, passes through or is a symlink, is not a regular file,
-    names an input, an authority or a file a split-manifest row names (by spelling or by identity), or is a
-    file this run read (issue 6784). Called before the run and again just before the write.
+    names an input, an authority or a split-manifest row's file (by spelling or by identity), or is an
+    existing file that is not empty and not a diagnostics file. The last rule protects every key, manifest
+    and authority whatever its spelling and wherever the run stopped. Called before the run and again
+    just before the write; any filesystem error is a refusal (issues 6798, 6813).
     """
+    try:
+        return _output_destination(workspace, rel, forbidden)
+    except (OSError, ValueError) as exc:
+        return f"cannot check the diagnostics path: {type(exc).__name__}"
+
+
+def _output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path | str:
     path = lexical_inside(workspace, rel)
     if path is None:
         return "diagnostics path is not a plain relative path inside the workspace"
@@ -1111,8 +1154,6 @@ def output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path 
         st: os.stat_result | None = os.lstat(path)
     except FileNotFoundError:
         st = None
-    except OSError as exc:
-        return f"cannot stat the diagnostics path: {exc.strerror}"
     if st is not None and not stat.S_ISREG(st.st_mode):
         return "diagnostics path is not a regular file"
     for other in forbidden:
@@ -1128,40 +1169,36 @@ def output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path 
                 continue
             if (ost.st_dev, ost.st_ino) == (st.st_dev, st.st_ino):
                 return "diagnostics path names an input, an authority or a manifest row's file"
-    if st is not None and (st.st_dev, st.st_ino) in _READ_IDS:
-        return "diagnostics path names a file this run read"
+    if st is not None:
+        got = read_regular(workspace, rel)
+        if isinstance(got, str):
+            return f"cannot read the existing diagnostics file: {got}"
+        if not diagnostics_shaped(got[0]):
+            return "an existing file that is not empty and not a diagnostics file is never replaced"
     return path
 
 
 def write_atomic(path: Path, data: bytes) -> str | None:
-    """Write through a new, exclusive temp file beside the destination; None on success, else why not (issue 6783)."""
-    tmp = path.with_name(f".{path.name}.tmp-{os.urandom(8).hex()}")
+    """Write through a new, exclusive temp file beside the destination; None on success, else why not.
+
+    The temp name is short and fixed in shape, so any legal destination name works (issues 6783, 6814).
+    """
     try:
+        tmp = path.with_name(f".v2diag-{os.urandom(8).hex()}.tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    except OSError as exc:
-        return f"cannot create a temporary file: {exc.strerror}"
+    except (OSError, ValueError, NotImplementedError) as exc:
+        return f"cannot create a temporary file: {type(exc).__name__}"
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
         os.replace(tmp, path)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         try:
             os.unlink(tmp)
         except OSError:
             pass
-        return f"cannot write the diagnostics: {exc.strerror}"
+        return f"cannot write the diagnostics: {type(exc).__name__}"
     return None
-
-
-def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Verify benchmark v2 items and sweep files, or a v2 split manifest.")
-    p.add_argument("--workspace", default=".")
-    p.add_argument("--project")
-    p.add_argument("--items")
-    p.add_argument("--sweep")
-    p.add_argument("--split-manifest")
-    p.add_argument("--diagnostics", required=True)
-    return p
 
 
 class _UsageError(Exception):
@@ -1173,14 +1210,22 @@ class _Parser(argparse.ArgumentParser):
         raise _UsageError(message)
 
 
+def build_parser() -> argparse.ArgumentParser:
+    # No help action: -h is a usage error, so standard output stays one JSON line (issue 6791).
+    p = _Parser(description="Verify benchmark v2 items and sweep files, or a v2 split manifest.", add_help=False)
+    p.add_argument("--workspace", default=".")
+    p.add_argument("--project")
+    p.add_argument("--items")
+    p.add_argument("--sweep")
+    p.add_argument("--split-manifest")
+    p.add_argument("--diagnostics", required=True)
+    return p
+
+
 def main(argv: list[str] | None = None, *, registry: Registry | None = None, out: Any = None) -> int:
     registry = registry or REGISTRY
     out = out or sys.stdout
-    _READ_IDS.clear()
-    # No help action: -h is a usage error, so standard output stays one JSON line (issue 6791).
-    parser = _Parser(description=build_parser().description, add_help=False)
-    for action in build_parser()._actions[1:]:
-        parser._add_action(action)
+    parser = build_parser()
     f = Findings()
     summary: dict[str, Any] = {"verifier": "benchmark_v2", "version": VERIFIER_VERSION, "projects": {}}
     try:
@@ -1219,7 +1264,7 @@ def main(argv: list[str] | None = None, *, registry: Registry | None = None, out
                 summary["projects"][project] = counts
     except Abort:
         pass
-    # Check the destination again now that the manifest's rows and every file read are known.
+    # Check the destination again now that the manifest's rows are known.
     final = output_destination(workspace, args.diagnostics, [x for x in inputs + manifest_row_files(m) if x])
     if isinstance(final, str):
         f.add("E_OUTPUT", "--diagnostics", final)

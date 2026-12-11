@@ -18,6 +18,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -133,24 +134,37 @@ def test_registry_pins_sit_under_their_project_and_role():
         assert pins.chunk_manifest.path == f"data/release_2026-12/{name}_preprocessed_chunks.yaml"
 
 
-def test_every_range_reachable_from_dataset_is_defined():
-    """The walker does not check the last segment's range (issue 6801); the pinned schema leaves nothing undefined."""
-    doc = yaml.safe_load(SCHEMA.read_text(encoding="utf-8"))
-    model = v.SchemaModel(doc)
-    todo, seen, undefined = ["Dataset"], set(), []
+def test_reachable_classes_and_ranges_match_schemaview():
+    """The walker does not check the last segment's range (issue 6801). In the pinned schema every range reachable
+    from Dataset is defined, by SchemaView's own account, and the walker reaches exactly the classes SchemaView does."""
+    from linkml_runtime.utils.schemaview import SchemaView
+
+    sv = SchemaView(str(SCHEMA))
+    classes, enums, types = set(sv.all_classes()), set(sv.all_enums()), set(sv.all_types())
+    default = (sv.schema.default_range if sv.schema else None) or "string"
+    theirs, todo, undefined = set(), ["Dataset"], []
     while todo:
         cname = todo.pop()
-        if cname in seen:
+        if cname in theirs:
             continue
-        seen.add(cname)
-        for slot, (rng, _) in model.induced(cname).items():
-            kind = model.kind(rng)
-            if kind == "unknown":
-                undefined.append((cname, slot, rng))
-            elif kind == "class":
+        theirs.add(cname)
+        for s in sv.class_induced_slots(cname):
+            rng = str(s.range or default)
+            if rng in classes:
                 todo.append(rng)
+            elif rng not in enums and rng not in types:
+                undefined.append((cname, s.name, rng))
     assert not undefined, undefined[:5]
-    assert len(seen) > 50  # positive control: the walk reached the schema's classes
+    model = v.SchemaModel(yaml.safe_load(SCHEMA.read_text(encoding="utf-8")))
+    ours, todo = set(), ["Dataset"]
+    while todo:
+        cname = todo.pop()
+        if cname in ours:
+            continue
+        ours.add(cname)
+        todo.extend(rng for rng, _ in model.induced(cname).values() if model.kind(rng) == "class")
+    assert ours == theirs
+    assert len(theirs) > 50  # positive control: the walk reached the schema's classes
 
 
 def test_doi_normalization_matches_v1():
@@ -177,12 +191,18 @@ YAML_SNIPPETS = {
     "separate mappings in a list": "l:\n- {a: 1}\n- {a: 2}\n",
     "merge list with a shared key": "m:\n  <<: [{x: 1}, {x: 2}]\n",
     "alias reused and merged": "b: &b {x: 1, y: 2}\nc: *b\nd:\n  <<: *b\n  x: 3\n",
+    "three merge keys": "m:\n  <<: {x: 1}\n  <<: {y: 2}\n  <<: {z: 3}\n",
+    "bare = key": "r: {=: amber}\n",
 }
 
 
 @pytest.mark.parametrize("name", sorted(YAML_SNIPPETS))
 def test_duplicate_key_detection_agrees_with_ruamel(name: str):
-    """Issue 6797: duplicates are judged on a mapping's own keys, before merges; ruamel.yaml is the reference."""
+    """Issue 6797: duplicates are judged on a mapping's own keys, before merges, as the Python keys PyYAML builds.
+
+    ruamel.yaml is the reference on these snippets, where its YAML 1.2 reading and PyYAML's YAML 1.1 reading
+    agree. They differ on yes/true and 010/8; there the verifier follows PyYAML, whose loading is what would
+    drop a value. Issue 6811: a bare = key must still load."""
     from ruamel.yaml import YAML
     from ruamel.yaml.constructor import DuplicateKeyError
 
@@ -229,11 +249,22 @@ def _pin(ws: Path, d: dict):
     return v.Pin(path, sha, size)
 
 
+def _no_symlinks(root: Path) -> bool:
+    if root.is_symlink():
+        return False
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        if any(os.path.islink(os.path.join(dirpath, n)) for n in dirnames + filenames):
+            return False
+    return True
+
+
 def _prepare(case_dir: Path, tmp_path: Path):
-    """Copy a case into tmp_path/ws and build its registry. Cases hold no symlinks, so setup reads nothing outside."""
+    """Copy a case into tmp_path/ws and build its registry.
+
+    The case is checked for symlinks before anything in it is read, so setup reads nothing outside it (issue 6799)."""
+    assert _no_symlinks(case_dir), "a fixture case holds a symlink"
     case = yaml.safe_load((case_dir / "case.yaml").read_text(encoding="utf-8"))
     assert case.get("case_version") == 1
-    assert not [p for p in case_dir.rglob("*") if p.is_symlink()], "a fixture case holds a symlink"
     ws = tmp_path / "ws"
     shutil.copytree(case_dir, ws)
     r = case["registry"]
@@ -264,11 +295,30 @@ def _run_case(case_dir: Path, tmp_path: Path):
     return case, ws, code, out, before, after
 
 
-def _item_files(case: dict, ws: Path) -> list[Path]:
+def _expected_counts(case: dict, ws: Path) -> dict:
+    """Per-project counts of a clean run, computed from the items, sweep and chunk manifest themselves."""
     if case["mode"] == "items":
-        return [ws / case["items"]]
-    m = json.loads((ws / case["split_manifest"]).read_text(encoding="utf-8"))
-    return [ws / r["file"] for r in m["files"] if r["role"] == "items"]
+        files = {case["project"]: (case["items"], case["sweep"])}
+    else:
+        m = json.loads((ws / case["split_manifest"]).read_text(encoding="utf-8"))
+        by = {(r["project"], r["role"]): r["file"] for r in m["files"]}
+        files = {p: (by[(p, "items")], by[(p, "sweep")]) for p in m["projects"]}
+    out = {}
+    for project, (items_rel, sweep_rel) in files.items():
+        items = yaml.safe_load((ws / items_rel).read_text(encoding="utf-8"))["items"]
+        chunks = yaml.safe_load((ws / sweep_rel).read_text(encoding="utf-8"))["chunks"]
+        cm_rel = case["registry"]["projects"][project]["chunk_manifest"]["path"]
+        manifest_chunks = yaml.safe_load((ws / cm_rel).read_text(encoding="utf-8"))["chunks"]
+        out[project] = {
+            "items": len(items),
+            "by_disposition": dict(sorted(Counter(it["disposition"] for it in items).items())),
+            "quotes_checked": sum(len(it.get("evidence") or []) for it in items),
+            "chunks": sum(1 for c in manifest_chunks if c.get("source") != v.PREAMBLE_SOURCE),
+            "chunks_with_items": sum(1 for e in chunks if "items" in e),
+            "chunks_no_items": sum(1 for e in chunks if "no_items" in e),
+            "omissions": sum(len(e.get("omissions") or []) for e in chunks),
+        }
+    return out
 
 
 @pytest.mark.parametrize("case_dir", _cases(), ids=lambda p: p.name)
@@ -277,25 +327,20 @@ def test_fixture_case(case_dir: Path, tmp_path: Path):
     summary = json.loads(out)
     got = summary["findings_by_code"]
     assert (code, got) == (case["expected_exit"], dict(case.get("expected_codes") or {})), (after or b"").decode("utf-8", "replace")
-    assert not list(ws.glob(".diagnostics.tsv.tmp-*")), "a temporary file was left behind"
+    assert not list(ws.glob(".v2diag-*")), "a temporary file was left behind"
     if "E_OUTPUT" in got:
         # A refused destination is never written: whatever was there stays byte for byte (issue 6799).
         assert after == before
         return
     assert after is not None, "the diagnostics file was not written"
     text = after.decode("utf-8")
-    rows = text.split("\n")[:-1] if text else []
+    assert text == "" or text.endswith("\n"), "the diagnostics file does not end with a newline"
+    rows = text[:-1].split("\n") if text else []
     assert all(len(row.split("\t")) == 3 for row in rows), "a diagnostics row does not have three fields"
     assert dict(Counter(row.split("\t", 1)[0] for row in rows)) == got
     if code == 0:
-        # Counts on a clean run are fixed by the files themselves.
-        items = [it for p in _item_files(case, ws) for it in yaml.safe_load(p.read_text(encoding="utf-8"))["items"]]
-        projects = summary["projects"].values()
-        assert sum(c["items"] for c in projects) == len(items)
-        assert sum(c["quotes_checked"] for c in projects) == sum(len(it.get("evidence") or []) for it in items)
-        for c in projects:
-            assert sum(c["by_disposition"].values()) == c["items"]
-            assert c["chunks_with_items"] + c["chunks_no_items"] == c["chunks"]
+        # On a clean run every count is fixed by the files themselves (issue 6799).
+        assert summary["projects"] == _expected_counts(case, ws)
 
 
 @pytest.mark.parametrize("case_dir", _cases(), ids=lambda p: p.name)
@@ -330,16 +375,44 @@ def _codes(registry, argv: list[str]):
     return code, json.loads(out)["findings_by_code"]
 
 
-def test_manifest_mode_never_overwrites_a_row_file(tmp_path: Path):
-    """Issue 6784: a diagnostics path naming a file the manifest pins is refused and the file is left as it was."""
+def test_no_workspace_file_is_ever_overwritten(tmp_path: Path):
+    """Issues 6784 and 6815: naming any existing file that is not a diagnostics file as the destination is refused,
+    whatever its spelling, and the file is left byte for byte."""
     case, ws, registry = _prepare(CASES / "clean-manifest", tmp_path)
-    m = json.loads((ws / case["split_manifest"]).read_text(encoding="utf-8"))
-    for row in m["files"]:
-        target = ws / row["file"]
+    files = sorted(p.relative_to(ws).as_posix() for p in ws.rglob("*") if p.is_file())
+    assert len(files) >= 6  # the manifest, the two rows, the bundle, the chunk manifest, the schema
+    for rel in files + ["./" + files[0]]:
+        target = ws / rel
         before = target.read_bytes()
-        assert _codes(registry, _argv(case, ws, diagnostics=row["file"])) == (2, {"E_OUTPUT": 1})
-        assert target.read_bytes() == before
-    assert _codes(registry, _argv(case, ws)) == (0, {})  # control
+        code, got = _codes(registry, _argv(case, ws, diagnostics=rel))
+        assert (code, got) == (2, {"E_OUTPUT": 1}), rel
+        assert target.read_bytes() == before, rel
+
+
+def test_an_earlier_diagnostics_file_is_replaced(tmp_path: Path):
+    """Control for the test above: a destination holding an earlier run's diagnostics is replaced."""
+    case, ws, registry = _prepare(CASES / "two-bad-quotes", tmp_path)
+    first = _codes(registry, _argv(case, ws))
+    assert first[0] == 1 and (ws / "diagnostics.tsv").stat().st_size > 0
+    assert _codes(registry, _argv(case, ws)) == first
+
+
+def test_diagnostics_fields_are_escaped(tmp_path: Path):
+    """Issue 6792: a key holding a tab, CR, LF and a Unicode line separator still gives one three-field row per finding."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    path = ws / case["items"]
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    odd = "odd" + "\t" + "key" + "\r" + "x" + "\n" + "y" + chr(0x2028) + "z"
+    data[odd] = 1
+    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    code, out = _invoke(registry, _argv(case, ws))
+    summary = json.loads(out)
+    assert code == 1 and summary["findings"] >= 1
+    text = (ws / "diagnostics.tsv").read_text(encoding="utf-8")
+    assert "\r" not in text and chr(0x2028) not in text
+    rows = text[:-1].split("\n")
+    assert len(rows) == summary["findings"]
+    assert all(len(row.split("\t")) == 3 for row in rows)
 
 
 def test_symlinked_input_is_refused(tmp_path: Path):
@@ -369,3 +442,75 @@ def test_manifest_row_through_a_symlinked_directory(tmp_path: Path):
     shutil.move(str(keys), str(outside))
     keys.symlink_to(outside, target_is_directory=True)
     assert _codes(registry, _argv(case, ws)) == (1, {"E_MANIFEST_PATH": len(m["files"])})
+
+
+def _manifest_case(tmp_path: Path):
+    case, ws, registry = _prepare(CASES / "clean-manifest", tmp_path)
+    mpath = ws / case["split_manifest"]
+    return case, ws, registry, mpath, mpath.read_text(encoding="utf-8")
+
+
+def test_a_duplicate_manifest_key_stops_project_verification(tmp_path: Path):
+    """Issue 6796: a manifest with a duplicate key verifies no project, as a wrong manifest version does."""
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    assert text.lstrip().startswith("{")
+    mpath.write_text(text.replace("{", '{"benchmark_version": 2, ', 1), encoding="utf-8")
+    code, out = _invoke(registry, _argv(case, ws))
+    summary = json.loads(out)
+    assert code == 1
+    assert summary["findings_by_code"].get("E_DUPLICATE_KEY") == 1
+    assert not summary["projects"]
+
+
+def test_a_non_mapping_row_adds_only_its_own_finding(tmp_path: Path):
+    """Issue 6790: a non-mapping element in files is reported, and the rows are still counted as for files: []."""
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    m = json.loads(text)
+    m["files"] = []
+    mpath.write_text(json.dumps(m), encoding="utf-8")
+    _, empty = _codes(registry, _argv(case, ws))
+    assert empty.get("E_MANIFEST_FILES")  # positive control
+    m["files"] = [None]
+    mpath.write_text(json.dumps(m), encoding="utf-8")
+    _, null_row = _codes(registry, _argv(case, ws))
+    assert null_row == {**empty, "E_MANIFEST_FORMAT": empty.get("E_MANIFEST_FORMAT", 0) + 1}
+
+
+def test_a_self_referential_project_does_not_crash(tmp_path: Path):
+    """Issue 6812: a project value that refers to itself is a finding, not a crash."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    for rel in (case["items"], case["sweep"]):
+        p = ws / rel
+        lines = p.read_text(encoding="utf-8").splitlines(keepends=True)
+        hits = [i for i, line in enumerate(lines) if line.startswith("project:")]
+        assert len(hits) == 1
+        lines[hits[0]] = "project: &p [*p]\n"
+        p.write_text("".join(lines), encoding="utf-8")
+    code, got = _codes(registry, _argv(case, ws))
+    assert code == 1 and got.get("E_PROJECT")
+
+
+def test_an_unencodable_row_name_does_not_crash(tmp_path: Path):
+    """Issue 6813: a row name the filesystem cannot encode is a finding, also in the final destination check."""
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    assert _codes(registry, _argv(case, ws)) == (0, {})  # leaves an earlier diagnostics file
+    m = json.loads(text)
+    m["files"] = [None, {"file": chr(0xD800)}]
+    mpath.write_text(json.dumps(m), encoding="utf-8")  # json.dumps writes the lone surrogate as an escape
+    code, out = _invoke(registry, _argv(case, ws))
+    assert code in (1, 2) and json.loads(out)["findings"] >= 1
+
+
+def test_any_legal_diagnostics_name_works(tmp_path: Path):
+    """Issue 6814: a long but legal destination name gives the same result as the default name."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    name = "q" * 236 + ".tsv"
+    assert len(name.encode()) == 240
+    assert _codes(registry, _argv(case, ws, diagnostics=name)) == _codes(registry, _argv(case, ws)) == (0, {})
+    assert (ws / name).exists()
+
+
+def test_an_overlong_diagnostics_directory_is_an_output_error(tmp_path: Path):
+    """Issue 6798: a path the filesystem refuses gives E_OUTPUT and the JSON summary, not an exception."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    assert _codes(registry, _argv(case, ws, diagnostics="q" * 600 + "/d.tsv")) == (2, {"E_OUTPUT": 1})

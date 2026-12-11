@@ -39,7 +39,7 @@ Numbers are integers wherever this document gives one (versions, sizes, line and
 allowed (issue 6782).
 
 - `benchmark_version` is 2 (`E_BENCHMARK_VERSION`).
-- `project` equals the `--project` argument and is a registry project (`E_PROJECT`).
+- `project` equals the `--project` argument (`E_PROJECT`); a `--project` outside the registry is a command-line error (`E_INPUT`, issue 6816).
 - `schema_version` and `pinned_authority_commit` equal the registry's (`E_PIN_FIELD`).
 - `bundle` and `chunk_manifest` equal the registry pins for that project and the bytes on disk (`E_PIN_FIELD`)
   (`lines` is the bundle's line count under the chunker's rule: split on `\n`, and one trailing empty
@@ -202,8 +202,8 @@ JSON. The format is new; it carries no v1 predecessor metadata.
 
 A row carrying a predecessor key is reported under both `E_MANIFEST_PREDECESSOR` and `E_MANIFEST_FORMAT`.
 After these checks pass, each project's items and sweep files are verified as in sections 2 to 4, from the
-exact bytes whose size and sha256 matched the row (issue 6785). If any check above fails, no project is
-verified (issue 6796). `item_count` needs the parsed items file, so `E_MANIFEST_COUNT` is checked then.
+exact bytes whose size and sha256 matched the row (issue 6785). If any check above fails, or the manifest
+has a duplicate key, no project is verified (issue 6796). `item_count` needs the parsed items file, so `E_MANIFEST_COUNT` is checked then.
 
 ## 6. Authorities, files and the command line
 
@@ -216,7 +216,7 @@ verified (issue 6796). `item_count` needs the parsed items file, so `E_MANIFEST_
 | an input file named on the command line exists, is a regular file, not a symlink, inside the workspace | `E_INPUT` |
 | an input file parses (YAML or JSON) to a mapping | `E_PARSE` |
 | duplicate mapping keys: a key a mapping states twice, judged on the mapping's own keys before YAML merges (a key given beside a merge overrides it; a repeated `<<` is a duplicate), and two keys that load as one value (`true` and `1`) | `E_DUPLICATE_KEY` |
-| the diagnostics destination is inside the workspace, is not a symlink, and is not an input, an authority, a file a split-manifest row names or any file the run read; it is checked before the run and again before the write | `E_OUTPUT` |
+| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names, and, if it exists, is empty or a diagnostics file (every line a known code and two more fields); it is checked before the run and again before the write | `E_OUTPUT` |
 
 ```
 verify_benchmark_v2_20261211.py [--workspace DIR] --project P --items REL --sweep REL --diagnostics REL
@@ -227,7 +227,9 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
   `CODE<TAB>locator<TAB>message`. They may quote item text. In each field a backslash and every
   non-printable character (tab and line breaks included) is written as its Python escape, so every line
   has three fields (issue 6792). The file is written through a new temporary file beside it, created
-  exclusively and never through a symlink (issue 6783).
+  exclusively, never through a symlink, with mode 0600 (issues 6783, 6814). An existing file that is not
+  empty and not a diagnostics file is never replaced, so no key, manifest or authority can be overwritten
+  whatever its spelling or wherever the run stopped (issues 6784, 6815).
 - **Summary**: standard output carries one JSON line and nothing else: the verifier version, the exit
   code, and counts (per project: items, by disposition, quotes checked, chunks, chunks with items,
   chunks with `no_items`, omissions; findings in total and by code). It never carries an item id, a
