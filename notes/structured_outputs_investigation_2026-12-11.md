@@ -317,8 +317,10 @@ re-run validation.
   limits were not applied to a small flat schema. If it works, it adds a JSON
   Schema check during generation; `linkml-validate` would still run
   afterwards. The cost is the schema in each request plus retries. It is worth one record on
-  invented input, as its own registered condition, only if repair rounds
-  prove costly.
+  invented input, as its own registered condition, only if a measured need
+  appears. None is recorded: every repair row counted in section 3 is on the
+  Claude API runtime, which `--json-schema` does not serve, and all 166
+  Claude Code-runtime records passed.
 - **(d) Keep generation as it is.** Consider strict output only for small
   fixed-shape steps whose schema fits the limits: receipt entries,
   dispositions rows, review verdicts. These are candidates, not tested.
