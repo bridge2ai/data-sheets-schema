@@ -147,7 +147,10 @@ notes: <string>                      # optional
 | every chunk an item's evidence cites lists that item | `E_LINK_NOT_LISTED` |
 | every item a chunk lists cites that chunk in its evidence | `E_LINK_NOT_CITED` |
 
-Codes are reported once per (item, chunk) pair for the two link rules.
+Codes are reported once per (item, chunk) pair for the two link rules. An evidence entry cites its chunk
+once its `chunk_id` is a known, non-preamble chunk, whatever its `lines` and `quote`; a citation reported
+as `E_CHUNK_UNKNOWN` or `E_CHUNK_PREAMBLE`, and an id reported as `E_SWEEP_ITEM_UNKNOWN`, take no part in
+the link rules.
 
 ## 5. Split manifest (v2)
 
@@ -188,6 +191,7 @@ JSON. The format is new; it carries no v1 predecessor metadata.
 | the file is a regular file, not a symlink, of the stated size and sha256 | `E_MANIFEST_HASH` |
 | `item_count` equals the number of items in the file | `E_MANIFEST_COUNT` |
 
+A row carrying a predecessor key is reported under both `E_MANIFEST_PREDECESSOR` and `E_MANIFEST_FORMAT`.
 After these checks pass, each project's items and sweep files are verified as in sections 2 to 4.
 
 ## 6. Authorities, files and the command line

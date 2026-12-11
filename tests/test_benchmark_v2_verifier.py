@@ -143,55 +143,49 @@ def _run_case(case_dir: Path, tmp_path: Path):
         argv += ["--project", case["project"], "--items", case["items"], "--sweep", case["sweep"]]
     else:
         argv += ["--split-manifest", case["split_manifest"]]
+    before = (ws / "diagnostics.tsv").read_bytes() if (ws / "diagnostics.tsv").exists() else None
     out = io.StringIO()
     code = v.main(argv, registry=registry, out=out)
-    diag = (ws / "diagnostics.tsv").read_text(encoding="utf-8") if (ws / "diagnostics.tsv").exists() else ""
+    after = (ws / "diagnostics.tsv").read_bytes() if (ws / "diagnostics.tsv").exists() else None
+    # A refused destination (E_OUTPUT) is never written; whatever was there stays as it was.
+    diag = after.decode("utf-8") if after is not None and after != before else ""
     return case, code, out.getvalue(), diag
-
-
-def _strings(obj, acc):
-    if isinstance(obj, str):
-        acc.add(obj)
-    elif isinstance(obj, dict):
-        for k, val in obj.items():
-            _strings(k, acc)
-            _strings(val, acc)
-    elif isinstance(obj, list):
-        for val in obj:
-            _strings(val, acc)
-    return acc
 
 
 @pytest.mark.parametrize("case_dir", _cases(), ids=lambda p: p.name)
 def test_fixture_case(case_dir: Path, tmp_path: Path):
     case, code, out, diag = _run_case(case_dir, tmp_path)
-    got = {}
-    for line in diag.splitlines():
-        c = line.split("\t", 1)[0]
-        got[c] = got.get(c, 0) + 1
+    summary = json.loads(out)
+    got = summary["findings_by_code"]
     assert (code, got) == (case["expected_exit"], dict(case.get("expected_codes") or {})), diag
+    if "E_OUTPUT" not in got:
+        # The diagnostics file carries the same findings, one per line.
+        in_file = {}
+        for line in diag.splitlines():
+            c = line.split("\t", 1)[0]
+            in_file[c] = in_file.get(c, 0) + 1
+        assert in_file == got
 
 
 @pytest.mark.parametrize("case_dir", _cases(), ids=lambda p: p.name)
 def test_fixture_summary_carries_counts_only(case_dir: Path, tmp_path: Path):
+    """Standard output is one JSON line whose keys come from a fixed vocabulary and whose leaves are numbers."""
     case, code, out, diag = _run_case(case_dir, tmp_path)
     lines = out.splitlines()
     assert len(lines) == 1
     summary = json.loads(lines[0])
     assert summary["exit"] == code
-    allowed = set(v.ALL_CODES) | set(case["registry"]["projects"]) | {
-        "verifier", "version", "projects", "exit", "findings", "findings_by_code", "usage_error", "benchmark_v2",
+    vocab = set(v.ALL_CODES) | set(case["registry"]["projects"]) | set(v.VALID_DISPOSITIONS) | {
+        "verifier", "version", "projects", "exit", "findings", "findings_by_code", "usage_error",
         "items", "by_disposition", "quotes_checked", "chunks", "chunks_with_items", "chunks_no_items", "omissions",
-    } | set(v.VALID_DISPOSITIONS)
-    secret = set()
-    for p in case_dir.rglob("*"):
-        if p.is_file() and p.suffix in (".yaml", ".yml", ".json") and p.name != "case.yaml":
-            try:
-                data = yaml.safe_load(p.read_text(encoding="utf-8"))
-            except Exception:
-                continue
-            _strings(data, secret)
-        if p.is_file():
-            secret.add(str(p.relative_to(case_dir)))
-    leaked = sorted(s for s in secret if len(s) >= 4 and s not in allowed and s in out)
-    assert not leaked, leaked[:5]
+    }
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for k, val in node.items():
+                assert k in vocab, (path, k)
+                walk(val, path + [k])
+        else:
+            assert path == ["verifier"] and node == "benchmark_v2" or (isinstance(node, (int, bool)) and not isinstance(node, str)), (path, node)
+
+    walk(summary, [])

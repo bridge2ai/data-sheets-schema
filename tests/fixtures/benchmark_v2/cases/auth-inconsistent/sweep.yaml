@@ -1,0 +1,15 @@
+---
+sweep_version: 1
+project: TUCKLARK
+chunk_manifest:
+  path: data/release_2026-12/TUCKLARK_preprocessed_chunks.yaml
+  sha256: b3c29aa0e091790af96a48d08c3eda0860cf2836ddb29dc23c5cf44537c283ae
+chunks:
+- chunk_id: press
+  items:
+  - rack.fold
+- chunk_id: tab
+  no_items: The tab only navigates the drawer index.
+  omissions:
+  - fact: The tab links back to the index.
+    reason: Page navigation is outside the export description.

@@ -1,0 +1,26 @@
+---
+case_version: 1
+description: The repository schema resolves distribution_formats[].format and the two-line quote matches after whitespace normalization.
+mode: items
+project: TUCKLARK
+items: items.yaml
+sweep: sweep.yaml
+registry:
+  pinned_authority_commit: 2c1e8a34d970fba601c54e7829d36bf05a8c471e
+  schema_version: 3.3.0
+  schema:
+    path: "@repo"
+    sha256: auto
+    bytes: auto
+  projects:
+    TUCKLARK:
+      bundle:
+        path: data/release_2026-12/TUCKLARK_preprocessed.txt
+        sha256: auto
+        bytes: auto
+      chunk_manifest:
+        path: data/release_2026-12/TUCKLARK_preprocessed_chunks.yaml
+        sha256: auto
+        bytes: auto
+expected_exit: 0
+expected_codes: {}

@@ -1,0 +1,27 @@
+---
+case_version: 1
+description: Only the item rationale is empty.
+mode: items
+project: TUCKLARK
+items: items.yaml
+sweep: sweep.yaml
+registry:
+  pinned_authority_commit: 2c1e8a34d970fba601c54e7829d36bf05a8c471e
+  schema_version: 0.6.2
+  schema:
+    path: src/data_sheets_schema/schema/data_sheets_schema_all.yaml
+    sha256: auto
+    bytes: auto
+  projects:
+    TUCKLARK:
+      bundle:
+        path: data/release_2026-12/TUCKLARK_preprocessed.txt
+        sha256: auto
+        bytes: auto
+      chunk_manifest:
+        path: data/release_2026-12/TUCKLARK_preprocessed_chunks.yaml
+        sha256: auto
+        bytes: auto
+expected_exit: 1
+expected_codes:
+  E_REQUIRED_TEXT: 1

@@ -1,0 +1,48 @@
+{
+  "split_manifest_version": 2,
+  "benchmark_version": 2,
+  "pinned_authority_commit": "2c1e8a34d970fba601c54e7829d36bf05a8c471e",
+  "projects": [
+    "TUCKLARK"
+  ],
+  "authorities": {
+    "schema": {
+      "path": "src/data_sheets_schema/schema/data_sheets_schema_all.yaml",
+      "sha256": "da4c091c25a9dcc5cf2eb4088f121782ec80fdc49230940e83f8e56e3555f50c",
+      "bytes": 690
+    },
+    "projects": {
+      "TUCKLARK": {
+        "bundle": {
+          "path": "data/release_2026-12/TUCKLARK_preprocessed.txt",
+          "sha256": "c1066d29b555718533cb041115757f19bcfc082670d6b616d514ab7df5135a69",
+          "bytes": 289
+        },
+        "chunk_manifest": {
+          "path": "data/release_2026-12/TUCKLARK_preprocessed_chunks.yaml",
+          "sha256": "c525993f2ca06fd6a73baa69a7ebf5760e6e3b0ffd4912f3d4125aab98ee3ce6",
+          "bytes": 819
+        }
+      }
+    }
+  },
+  "files": [
+    {
+      "project": "TUCKLARK",
+      "split": "held_out",
+      "role": "items",
+      "file": "items.yaml",
+      "sha256": "2bf5a1d4b449ca896ff27f2fca09d5ce726faf03b38b247e1759f4c574b00de9",
+      "bytes": 1171,
+      "item_count": 1
+    },
+    {
+      "project": "TUCKLARK",
+      "split": "held_out",
+      "role": "sweep",
+      "file": "sweep.yaml",
+      "sha256": "513c6021c0f57805423d66c97e17cbf1a918acf08d0773b2ef75a406fa1ebace",
+      "bytes": 426
+    }
+  ]
+}

@@ -930,7 +930,7 @@ def check_manifest(
             f.add("E_MANIFEST_PREDECESSOR", loc, f"carries v1 predecessor metadata {sorted(pred)}")
         role = r.get("role")
         want = {"project", "split", "role", "file", "sha256", "bytes"} | ({"item_count"} if role == "items" else set())
-        if (set(r) - PREDECESSOR_KEYS) != want or role not in ("items", "sweep") or not isinstance(r.get("file"), str) \
+        if set(r) != want or role not in ("items", "sweep") or not isinstance(r.get("file"), str) \
                 or not (isinstance(r.get("sha256"), str) and HEX64_RE.match(r["sha256"])) or not is_int(r.get("bytes")) \
                 or (role == "items" and not is_int(r.get("item_count"))):
             f.add("E_MANIFEST_FORMAT", loc, "row keys or types differ from the v2 format")

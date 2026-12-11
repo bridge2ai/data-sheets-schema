@@ -1,0 +1,51 @@
+---
+benchmark_version: 2
+project: TUCKLARK
+schema_version: 0.6.2
+pinned_authority_commit: 2c1e8a34d970fba601c54e7829d36bf05a8c471e
+bundle:
+  path: data/release_2026-12/TUCKLARK_preprocessed.txt
+  sha256: c1066d29b555718533cb041115757f19bcfc082670d6b616d514ab7df5135a69
+  bytes: 289
+  md5: 8c90388073759626e45fe8567853e2a3
+  lines: 9
+chunk_manifest:
+  path: data/release_2026-12/TUCKLARK_preprocessed_chunks.yaml
+  sha256: c525993f2ca06fd6a73baa69a7ebf5760e6e3b0ffd4912f3d4125aab98ee3ce6
+  chunk_count: 3
+items:
+- id: stamp-cup
+  origin: negative_trap
+  split: held_out
+  disposition: must_omit_inference
+  operational_status: unstated
+  fact_summary: A tin cup holds the spare stamp.
+  rationale: The storage place for a desk tool does not establish how the cards are packed.
+  referent_scope: dataset
+  required_qualifiers: []
+  allowed_structured_slots: []
+  acceptable_prose_slots: []
+  evidence:
+  - source_id: press-slip.tlk
+    chunk_id: press
+    lines:
+    - 6
+    - 6
+    quote: The spare stamp rests in a tin cup.
+  historical_transition: null
+  historical_slot: null
+  trap_spec:
+    forbid_slot_populated:
+    - sample_packet
+    forbid_nested_key_populated:
+    - packets[].holder
+    forbid_slot_values:
+      sample_packet.fold:
+      - tin cup
+    forbid_terms_in_slot:
+      desk_note:
+      - tin-packed
+    forbid_terms_in_nested_key:
+      packets[].fold:
+      - tin cup
+    forbid_route_only_distribution_format: occasionally

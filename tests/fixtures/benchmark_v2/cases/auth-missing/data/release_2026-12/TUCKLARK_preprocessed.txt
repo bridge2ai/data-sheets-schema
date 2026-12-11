@@ -1,0 +1,9 @@
+Tucklark drawer ledger for folded paper tiles.
+FILE: press-slip.tlk
+ROLE: sorting desk
+Rack cards leave the sorting desk in    Quillfold
+	format with one notch per strip.
+The spare stamp rests in a tin cup.
+FILE: turn-tab.tlk
+ROLE: drawer index
+Turn the tab to return to the drawer index.
