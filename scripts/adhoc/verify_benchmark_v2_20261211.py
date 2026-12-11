@@ -31,7 +31,7 @@ from typing import Any, NoReturn, TypeGuard
 
 import yaml
 
-VERIFIER_VERSION = 2
+VERIFIER_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -1223,8 +1223,21 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None, *, registry: Registry | None = None, out: Any = None) -> int:
-    registry = registry or REGISTRY
     out = out or sys.stdout
+    try:
+        return _main(argv, registry or REGISTRY, out)
+    except Exception as exc:
+        # Last resort: whatever fails, standard output still carries the one summary line, exit 2 and no
+        # diagnostics. Only the exception's type is reported; its message may quote item text (issue 6798).
+        summary = {
+            "verifier": "benchmark_v2", "version": VERIFIER_VERSION, "projects": {}, "exit": 2,
+            "findings": 0, "findings_by_code": {}, "internal_error": type(exc).__name__,
+        }
+        out.write(json.dumps(summary, sort_keys=True) + "\n")
+        return 2
+
+
+def _main(argv: list[str] | None, registry: Registry, out: Any) -> int:
     parser = build_parser()
     f = Findings()
     summary: dict[str, Any] = {"verifier": "benchmark_v2", "version": VERIFIER_VERSION, "projects": {}}

@@ -234,8 +234,11 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
   code, and counts (per project: items, by disposition, quotes checked, chunks, chunks with items,
   chunks with `no_items`, omissions; findings in total and by code). It never carries an item id, a
   quote, a fact, a reason or a file path. There is no help option: `-h` is a usage error (issue 6791).
+  If the verifier itself fails, the line carries `internal_error` (the exception's type name only), exit 2,
+  no per-project counts, and no diagnostics file is written (issue 6798).
 - **Exit codes:** 0 no findings; 1 findings in the items, sweep or manifest (codes `E_` other than those
-  below); 2 the run could not verify (`E_AUTH_*`, `E_INPUT`, `E_PARSE`, `E_OUTPUT`, a usage error).
+  below); 2 the run could not verify (`E_AUTH_*`, `E_INPUT`, `E_PARSE`, `E_OUTPUT`, a usage error, an
+  internal error).
   `E_DUPLICATE_KEY` gives exit 1 when the file still parses.
 
 ## 7. Carried over from v1, and new

@@ -194,6 +194,56 @@ YAML_SNIPPETS = {
     "three merge keys": "m:\n  <<: {x: 1}\n  <<: {y: 2}\n  <<: {z: 3}\n",
     "bare = key": "r: {=: amber}\n",
 }
+# Where YAML 1.1 (PyYAML, the verifier's loader) and YAML 1.2 (ruamel) read keys differently; count test only.
+YAML11_SNIPPETS = {
+    "yes and true": "m: {yes: a, true: b}\n",
+    "octal and decimal": "m: {010: a, 8: b}\n",
+}
+MERGE_TAG = "tag:yaml.org,2002:merge"
+
+
+def _reference_duplicate_count(text: str) -> int:
+    """Duplicates counted on PyYAML's own node graph, apart from the verifier's loader (issue 6797): in each
+    mapping node, every merge key after the first, and every stated key equal, as the Python value SafeLoader
+    builds, to an earlier stated key of the same node."""
+    loader = yaml.SafeLoader(text)
+    try:
+        root = loader.get_single_node()
+        count, seen, todo = 0, set(), [root]
+        while todo:
+            node = todo.pop()
+            if node is None or id(node) in seen:
+                continue
+            seen.add(id(node))
+            if isinstance(node, yaml.MappingNode):
+                keys, merges = [], 0
+                for k, val in node.value:
+                    todo.extend([k, val])
+                    if k.tag == MERGE_TAG:
+                        merges += 1
+                        continue
+                    key = "=" if k.tag == "tag:yaml.org,2002:value" else loader.construct_object(k, deep=True)
+                    count += any(key == other for other in keys)
+                    keys.append(key)
+                count += max(0, merges - 1)
+            elif isinstance(node, yaml.SequenceNode):
+                todo.extend(node.value)
+        return count
+    finally:
+        loader.dispose()
+
+
+@pytest.mark.parametrize("name", sorted({**YAML_SNIPPETS, **YAML11_SNIPPETS}))
+def test_duplicate_key_count_matches_a_node_reference(name: str):
+    """Issue 6797: how many duplicates, not only whether, against the reference above."""
+    text = {**YAML_SNIPPETS, **YAML11_SNIPPETS}[name]
+    _, dups = v.load_yaml(text.encode("utf-8"))
+    assert len(dups) == _reference_duplicate_count(text)
+
+
+def test_the_node_reference_counts_repeated_merges():
+    """Positive control for the reference: three merge keys are two duplicates."""
+    assert _reference_duplicate_count(YAML_SNIPPETS["three merge keys"]) == 2
 
 
 @pytest.mark.parametrize("name", sorted(YAML_SNIPPETS))
@@ -327,12 +377,14 @@ def test_fixture_case(case_dir: Path, tmp_path: Path):
     summary = json.loads(out)
     got = summary["findings_by_code"]
     assert (code, got) == (case["expected_exit"], dict(case.get("expected_codes") or {})), (after or b"").decode("utf-8", "replace")
+    assert summary["findings"] == sum(got.values())
     assert not list(ws.glob(".v2diag-*")), "a temporary file was left behind"
     if "E_OUTPUT" in got:
         # A refused destination is never written: whatever was there stays byte for byte (issue 6799).
         assert after == before
         return
     assert after is not None, "the diagnostics file was not written"
+    assert v.diagnostics_shaped(after), "the verifier could not replace its own diagnostics file"
     text = after.decode("utf-8")
     assert text == "" or text.endswith("\n"), "the diagnostics file does not end with a newline"
     rows = text[:-1].split("\n") if text else []
@@ -514,3 +566,79 @@ def test_an_overlong_diagnostics_directory_is_an_output_error(tmp_path: Path):
     """Issue 6798: a path the filesystem refuses gives E_OUTPUT and the JSON summary, not an exception."""
     case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
     assert _codes(registry, _argv(case, ws, diagnostics="q" * 600 + "/d.tsv")) == (2, {"E_OUTPUT": 1})
+
+
+def test_every_code_can_be_replaced_by_a_later_run():
+    """Issue 6784: an existing destination is replaced only when it is a diagnostics file; every code qualifies."""
+    for c in v.ALL_CODES:
+        assert v.diagnostics_shaped(f"{c}\tlocator\tmessage\n".encode()), c
+    assert not v.diagnostics_shaped(b"items: []\n")  # positive control
+
+
+def test_a_stale_schema_copy_does_not_expose_a_row_file(tmp_path: Path):
+    """Issue 6784, first route the re-checks found: the schema copy fails its pin, so the run stops before the
+    manifest is read; a row file named as the destination is still left byte for byte."""
+    case, ws, registry, _mpath, text = _manifest_case(tmp_path)
+    schema = ws / registry.schema.path
+    schema.write_bytes(schema.read_bytes() + b"# stale\n")
+    row = json.loads(text)["files"][0]["file"]
+    before = (ws / row).read_bytes()
+    code, got = _codes(registry, _argv(case, ws, diagnostics=row))
+    assert code == 2 and got.get("E_OUTPUT") == 1
+    assert (ws / row).read_bytes() == before
+
+
+def test_a_dotted_row_spelling_does_not_expose_the_row_file(tmp_path: Path):
+    """Issue 6784, second route: the manifest spells a row ./name, the destination is the plain name."""
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    m = json.loads(text)
+    row = m["files"][0]["file"]
+    m["files"][0]["file"] = "./" + row
+    mpath.write_text(json.dumps(m), encoding="utf-8")
+    before = (ws / row).read_bytes()
+    code, got = _codes(registry, _argv(case, ws, diagnostics=row))
+    assert code == 2 and got.get("E_OUTPUT") == 1
+    assert (ws / row).read_bytes() == before
+
+
+def test_an_internal_error_still_gives_one_json_line(tmp_path: Path, monkeypatch):
+    """Issue 6798: an unexpected exception gives exit 2 and the summary line, never its message, and no diagnostics."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("message that must not reach standard output")
+
+    monkeypatch.setattr(v, "load_schema", boom)
+    code, out = _invoke(registry, _argv(case, ws))
+    assert code == 2 and out.count("\n") == 1
+    summary = json.loads(out)
+    assert summary["internal_error"] == "RuntimeError" and summary["exit"] == 2
+    assert "must not" not in out
+    assert not (ws / "diagnostics.tsv").exists()
+
+
+def test_the_temp_file_is_never_opened_through_a_symlink(tmp_path: Path, monkeypatch):
+    """Issue 6783: a symlink planted at the temp file's name is refused, and nothing is written where it points."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    monkeypatch.setattr(v.os, "urandom", lambda n: bytes(n))
+    planted = ws / (".v2diag-" + "00" * 8 + ".tmp")
+    outside = tmp_path / "outside.txt"
+    planted.symlink_to(outside)
+    assert _codes(registry, _argv(case, ws)) == (2, {"E_OUTPUT": 1})
+    assert not outside.exists() and planted.is_symlink()
+
+
+def test_manifest_rows_are_read_once(tmp_path: Path, monkeypatch):
+    """Issue 6785: each row file is read once, and the bytes hashed are the bytes verified."""
+    case, ws, registry, _mpath, text = _manifest_case(tmp_path)
+    rows = [r["file"] for r in json.loads(text)["files"]]
+    calls: Counter = Counter()
+    real = v.read_regular
+
+    def counting(workspace, rel, *a, **k):
+        calls[rel] += 1
+        return real(workspace, rel, *a, **k)
+
+    monkeypatch.setattr(v, "read_regular", counting)
+    assert _codes(registry, _argv(case, ws)) == (0, {})
+    assert rows and all(calls[r] == 1 for r in rows), calls

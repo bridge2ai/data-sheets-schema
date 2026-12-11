@@ -56,7 +56,8 @@ After the scoped re-checks of a06db4a7f (issues #6811 to #6816 and round-2 notes
 - section 2: an unknown `--project` is `E_INPUT`, as section 6 says (#6816);
 - section 5: a duplicate key in the manifest also stops project verification (#6796);
 - section 6: an existing destination is replaced only when it is empty or a diagnostics file (#6784, #6815); the
-  temp file has a short name and mode 0600 (#6783, #6814).
+  temp file has a short name and mode 0600 (#6783, #6814); an internal error still gives the one
+  summary line, with `internal_error` and exit 2 (#6798). The verifier version is now 3.
 
 Not changed, pending the owner: #6804 (trap evidence), #6805 (empty trap lists), #6806 (crossed specs),
 #6807 (`.` components and symlinked directories), #6808 (code counts under structural errors). Cases for the
