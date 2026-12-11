@@ -28,3 +28,29 @@ written by a fresh Codex session; the lead copied them here unchanged (`diff -rq
   the link rules; an unknown listed id and the link rules; a predecessor key and the format rule). The
   interface now states the reading those cases expect. No expected answer was changed; one verifier rule
   (the predecessor key also failing the format rule) was changed to match its case.
+
+## After the read-only reviews of c4d82da4b (2026-12-11)
+
+Two read-only reviews (a fresh Codex session and a Claude subagent, each on an archive copy outside the
+repository) found defects that became issues #6782 to #6810. The fixes in this PR changed the verifier and
+the interface; **no case and no expected answer was changed**, and all 69 cases pass unchanged after every fix.
+
+Interface edits, each stating a reading the cases did not settle or a defect the reviews found:
+
+- section 1: the verifier assumes no concurrent writer in the workspace; a swap is left to the command audit (#6803);
+- section 2: the five codes the verifier already emitted are named (`E_TOP_KEY`, `E_ITEM_KEY`, `E_BENCHMARK_VERSION`,
+  `E_PROJECT`, `E_PIN_FIELD`; #6809); integers are integers (#6786); patterns match whole strings (#6782);
+  `referent` and `notes` are type-checked (#6787);
+- section 4: an item's citations count under its id whether or not the id passes the id rule (#6794); "line break"
+  means any character `str.splitlines` splits on (#6788); sweep `notes` is a string (#6787);
+- section 5: a symlinked directory component is a path finding (#6795); projects are verified from the hashed
+  bytes (#6785) and only when every manifest check passed (#6796); `E_MANIFEST_COUNT` is checked when the
+  items file is parsed;
+- section 6: what a duplicate key is (#6797); what the diagnostics destination may not be (#6784); how
+  diagnostics fields are escaped (#6792) and written (#6783); no help option (#6791);
+- section 7: v1's DOI normalization, step for step (#6789).
+
+Not changed, pending the owner: #6804 (trap evidence), #6805 (empty trap lists), #6806 (crossed specs),
+#6807 (`.` components and symlinked directories), #6808 (code counts under structural errors). Cases for the
+fixes and for the five named codes would come from a second blind fixture session (#6809), which needs the
+owner's word.

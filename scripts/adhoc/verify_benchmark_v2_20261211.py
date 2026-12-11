@@ -31,7 +31,7 @@ from typing import Any, NoReturn, TypeGuard
 
 import yaml
 
-VERIFIER_VERSION = 1
+VERIFIER_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -213,9 +213,11 @@ SEGMENT_RE = re.compile(r"^([a-z][a-z0-9_]*)(\[\])?$")
 DOI_PREFIX_RE = re.compile(r"^(?:(?:https?://)?(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
 DOI_CANONICAL_RE = re.compile(r"^10\.\d{4,9}/\S+$", re.IGNORECASE)
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
-HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
 PREAMBLE_SOURCE = "<preamble>"
 PREDECESSOR_KEYS = {"source_file", "source_sha256", "source_item_count", "tool"}
+SYMLINK_DIR = "a directory component is a symlink"
+# (st_dev, st_ino) of every file this run read, so the diagnostics write can refuse to replace one (issue 6784).
+_READ_IDS: set[tuple[int, int]] = set()
 
 
 class Abort(Exception):
@@ -246,6 +248,24 @@ def norm_ws(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def same(got: Any, want: Any) -> bool:
+    """Equality that also requires the JSON/YAML type: 2.0 is not 2 and true is not 1 (issue 6786)."""
+    if isinstance(want, bool) or isinstance(got, bool):
+        return isinstance(got, bool) and isinstance(want, bool) and got == want
+    if isinstance(want, int):
+        return isinstance(got, int) and got == want
+    if isinstance(want, dict):
+        return isinstance(got, dict) and set(got) == set(want) and all(same(got[k], want[k]) for k in want)
+    if isinstance(want, list):
+        return isinstance(got, list) and len(got) == len(want) and all(same(a, b) for a, b in zip(got, want))
+    return type(got) is type(want) and got == want
+
+
+def tsv_field(s: str) -> str:
+    """One diagnostics field: a backslash and every non-printable character escaped, so a row stays one line (issue 6792)."""
+    return "".join(c if c.isprintable() and c != "\\" else repr(c)[1:-1] for c in s)
+
+
 def split_lines(text: str) -> list[str]:
     """The chunker's rule (src/data_sheets_schema/chunking.py _split_lines): split on newline, drop one trailing empty."""
     lines = text.split("\n")
@@ -272,7 +292,8 @@ def no_symlink_components(workspace: Path, path: Path) -> bool:
         try:
             if stat.S_ISLNK(os.lstat(cur).st_mode):
                 return False
-        except FileNotFoundError:
+        except OSError:
+            # A missing or non-directory component: the file cannot be there, and the caller's lstat says so.
             return True
     return True
 
@@ -282,14 +303,16 @@ def read_regular(workspace: Path, rel: Any) -> tuple[bytes, os.stat_result] | st
     path = lexical_inside(workspace, rel)
     if path is None:
         return "path is not a plain relative path inside the workspace"
-    if not no_symlink_components(workspace, path):
-        return "path passes through a symlink"
+    if not no_symlink_components(workspace, path.parent):
+        return SYMLINK_DIR
     try:
         st = os.lstat(path)
     except FileNotFoundError:
         return "file not found"
+    except OSError as exc:
+        return f"cannot stat: {exc.strerror}"
     if not stat.S_ISREG(st.st_mode):
-        return "not a regular file"
+        return "not a regular file (a symlink, a directory or a special file)"
     try:
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except OSError as exc:
@@ -304,33 +327,51 @@ def read_regular(workspace: Path, rel: Any) -> tuple[bytes, os.stat_result] | st
             if not block:
                 break
             chunks.append(block)
+    except OSError as exc:
+        return f"cannot read: {exc.strerror}"
     finally:
         os.close(fd)
+    _READ_IDS.add((fst.st_dev, fst.st_ino))
     return b"".join(chunks), fst
 
 
+MERGE_TAG = "tag:yaml.org,2002:merge"
+
+
 class _DupKeyLoader(yaml.SafeLoader):
+    """safe_load, recording every mapping key that a mapping states twice (issue 6797).
+
+    Each mapping node's own pairs are checked once, before YAML merges are inlined: a key given explicitly
+    beside a merge overrides it and is not a duplicate, while a repeated merge key is. Keys are compared as
+    the Python values safe_load builds, so two spellings that become one dict key (true and 1, 1 and 1.0)
+    count as a duplicate: loading would keep only one of the values. Sets (!!set) go through the same check.
+    """
+
     def __init__(self, stream: Any) -> None:
         super().__init__(stream)
         self.duplicates: list[tuple[str, int]] = []
+        self._checked: set[int] = set()
 
-
-def _construct_mapping(loader: _DupKeyLoader, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
-    loader.flatten_mapping(node)
-    seen: set[Any] = set()
-    for key_node, _ in node.value:
-        key = loader.construct_object(key_node, deep=True)
-        try:
-            hash(key)
-        except TypeError:
-            continue
-        if key in seen:
-            loader.duplicates.append((str(key), key_node.start_mark.line + 1))
-        seen.add(key)
-    return yaml.SafeLoader.construct_mapping(loader, node, deep=deep)
-
-
-_DupKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_mapping)
+    def flatten_mapping(self, node: yaml.MappingNode) -> None:
+        if id(node) not in self._checked:
+            self._checked.add(id(node))
+            seen: set[Any] = set()
+            merges = 0
+            for key_node, _ in node.value:
+                if key_node.tag == MERGE_TAG:
+                    merges += 1
+                    if merges == 2:
+                        self.duplicates.append(("<<", key_node.start_mark.line + 1))
+                    continue
+                key = self.construct_object(key_node, deep=True)
+                try:
+                    hash(key)
+                except TypeError:
+                    continue
+                if key in seen:
+                    self.duplicates.append((str(key), key_node.start_mark.line + 1))
+                seen.add(key)
+        super().flatten_mapping(node)
 
 
 def load_yaml(raw: bytes) -> tuple[Any, list[tuple[str, int]]]:
@@ -356,11 +397,15 @@ def load_json(raw: bytes) -> tuple[Any, list[tuple[str, int]]]:
     return json.loads(raw.decode("utf-8"), object_pairs_hook=hook), dups
 
 
-def parse_input(f: Findings, workspace: Path, rel: str, label: str, kind: str = "yaml") -> tuple[dict[str, Any], bytes]:
-    got = read_regular(workspace, rel)
-    if isinstance(got, str):
-        f.fatal("E_INPUT", label, got)
-    raw, _ = got
+def parse_input(f: Findings, workspace: Path, src: str | bytes, label: str, kind: str = "yaml") -> tuple[dict[str, Any], bytes]:
+    """Parse a file named on the command line, or the exact bytes a split-manifest row pinned (issue 6785)."""
+    if isinstance(src, bytes):
+        raw = src
+    else:
+        got = read_regular(workspace, src)
+        if isinstance(got, str):
+            f.fatal("E_INPUT", label, got)
+        raw, _ = got
     try:
         data, dups = (load_json if kind == "json" else load_yaml)(raw)
     except (yaml.YAMLError, json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
@@ -473,7 +518,7 @@ def check_path(f: Findings, schema: SchemaModel, loc: str, path: Any, form: str)
     segs = path.split(".")
     parsed = []
     for s in segs:
-        m = SEGMENT_RE.match(s)
+        m = SEGMENT_RE.fullmatch(s)
         if not m:
             f.add("E_PATH_SYNTAX", loc, f"path {path!r} does not match the grammar")
             return
@@ -516,10 +561,14 @@ def check_path(f: Findings, schema: SchemaModel, loc: str, path: Any, form: str)
 
 
 def normalize_doi(raw: Any) -> str | None:
+    """v1's normalize_doi (verify_and_score_benchmark_v1_20261209.py), step for step (issue 6789)."""
     if not isinstance(raw, str):
         return None
-    s = DOI_PREFIX_RE.sub("", raw.strip())
-    return s.lower() if DOI_CANONICAL_RE.match(s) else None
+    s = norm_ws(raw).strip()
+    if not s:
+        return None
+    s = DOI_PREFIX_RE.sub("", s).strip().rstrip("/")
+    return s.lower() if DOI_CANONICAL_RE.fullmatch(s) else None
 
 
 def is_nonempty_str(v: Any) -> TypeGuard[str]:
@@ -557,7 +606,7 @@ class Authorities:
             "chunk_count": len(cm["chunks"]),
         }
         for k, v in expect.items():
-            if cm.get(k) != v:
+            if not same(cm.get(k), v):
                 f.fatal("E_AUTH_INCONSISTENT", loc, f"{k} disagrees with the bundle or the chunk list")
         self.chunks: dict[str, tuple[int, int]] = {}
         self.preamble: set[str] = set()
@@ -584,15 +633,15 @@ def check_pin_fields(f: Findings, data: dict[str, Any], registry: Registry, auth
     pins = registry.projects[auth.project]
     b = data.get("bundle")
     want_b = {"path": pins.bundle.path, "sha256": auth.sha256, "md5": auth.md5, "bytes": len(auth.bundle_raw), "lines": len(auth.lines)}
-    if not isinstance(b, dict) or set(b.keys()) != BUNDLE_FIELD_KEYS or any(b.get(k) != v for k, v in want_b.items()):
+    if not isinstance(b, dict) or set(b.keys()) != BUNDLE_FIELD_KEYS or any(not same(b.get(k), v) for k, v in want_b.items()):
         f.add("E_PIN_FIELD", f"{label}.bundle", "bundle fields differ from the pinned bundle")
     c = data.get("chunk_manifest")
     want_c = {"path": pins.chunk_manifest.path, "sha256": pins.chunk_manifest.sha256, "chunk_count": len(auth.chunks)}
-    if not isinstance(c, dict) or set(c.keys()) != CHUNK_FIELD_KEYS or any(c.get(k) != v for k, v in want_c.items()):
+    if not isinstance(c, dict) or set(c.keys()) != CHUNK_FIELD_KEYS or any(not same(c.get(k), v) for k, v in want_c.items()):
         f.add("E_PIN_FIELD", f"{label}.chunk_manifest", "chunk_manifest fields differ from the pinned chunk manifest")
-    if data.get("schema_version") != registry.schema_version:
+    if not same(data.get("schema_version"), registry.schema_version):
         f.add("E_PIN_FIELD", f"{label}.schema_version", "schema_version differs from the registry")
-    if data.get("pinned_authority_commit") != registry.pinned_authority_commit:
+    if not same(data.get("pinned_authority_commit"), registry.pinned_authority_commit):
         f.add("E_PIN_FIELD", f"{label}.pinned_authority_commit", "pinned_authority_commit differs from the registry")
 
 
@@ -642,8 +691,12 @@ def check_items(
         f.add("E_TOP_KEY", f"{label}.{key}", f"unknown top-level key {key!r}")
     for key in sorted(TOP_REQUIRED - set(data)):
         f.add("E_TOP_KEY", f"{label}.{key}", f"missing top-level key {key!r}")
-    if data.get("benchmark_version") != 2 or isinstance(data.get("benchmark_version"), bool):
-        f.add("E_BENCHMARK_VERSION", f"{label}.benchmark_version", "benchmark_version must be 2")
+    if not same(data.get("benchmark_version"), 2):
+        f.add("E_BENCHMARK_VERSION", f"{label}.benchmark_version", "benchmark_version must be the integer 2")
+    if "referent" in data and not isinstance(data["referent"], dict):
+        f.add("E_FIELD_TYPE", f"{label}.referent", "referent must be a mapping")
+    if "notes" in data and not isinstance(data["notes"], str):
+        f.add("E_FIELD_TYPE", f"{label}.notes", "notes must be a string")
     if data.get("project") != project:
         f.add("E_PROJECT", f"{label}.project", "project differs from the --project argument")
     check_pin_fields(f, data, registry, auth, label)
@@ -662,7 +715,7 @@ def check_items(
             continue
         iid = item.get("id")
         loc = f"{label}.items[{idx}]"
-        if not (isinstance(iid, str) and ID_RE.match(iid)):
+        if not (isinstance(iid, str) and ID_RE.fullmatch(iid)):
             f.add("E_ID_MISSING", loc, "id must be a non-empty string of letters, digits, '_', '.', '-'")
         else:
             loc = f"{label}.items[{idx}]({iid})"
@@ -705,6 +758,8 @@ def check_items(
             f.add("E_FIELD_TYPE", f"{loc}.required_qualifiers", "must be a list of strings")
         if "schema_evidence" in item and not isinstance(item["schema_evidence"], (list, dict)):
             f.add("E_FIELD_TYPE", f"{loc}.schema_evidence", "must be a list or a mapping")
+        if "notes" in item and not isinstance(item["notes"], str):
+            f.add("E_FIELD_TYPE", f"{loc}.notes", "notes must be a string")
         slot_sets: dict[str, set[str]] = {}
         for fld in SLOT_LIST_FIELDS:
             if fld not in item:
@@ -732,7 +787,8 @@ def check_items(
                     f.add("E_EVIDENCE_EMPTY", f"{loc}.evidence", "empty evidence needs referent_scope datasheet_metadata and schema_evidence")
             for j, e in enumerate(ev):
                 quotes += check_evidence(f, auth, f"{loc}.evidence[{j}]", e, my_cited)
-        if isinstance(iid, str) and ID_RE.match(iid):
+        if isinstance(iid, str):
+            # Every string id, valid or not, so citations and listings use the same ids (issue 6794).
             cited.setdefault(iid, set()).update(my_cited)
         if disp_ok and disp in TRAP_DISPOSITIONS:
             check_trap_spec(f, schema, f"{loc}.trap_spec", item.get("trap_spec"))
@@ -786,7 +842,8 @@ def check_evidence(f: Findings, auth: Authorities, loc: str, e: Any, my_cited: s
 
 
 def is_one_line(v: Any) -> TypeGuard[str]:
-    return is_nonempty_str(v) and "\n" not in v and "\r" not in v
+    """Non-empty and free of every line break str.splitlines knows, not only LF and CR (issue 6788)."""
+    return is_nonempty_str(v) and v.splitlines() == [v]
 
 
 def check_sweep(
@@ -798,21 +855,22 @@ def check_sweep(
     cited: dict[str, set[str]],
     project: str,
     label: str,
+    items_project: Any,
 ) -> dict[str, int]:
-    ok_format = True
     for key in sorted(set(data) - SWEEP_REQUIRED - SWEEP_OPTIONAL, key=str):
         f.add("E_SWEEP_FORMAT", f"{label}.{key}", f"unknown sweep key {key!r}")
-        ok_format = False
     for key in sorted(SWEEP_REQUIRED - set(data)):
         f.add("E_SWEEP_FORMAT", f"{label}.{key}", f"missing sweep key {key!r}")
-        ok_format = False
-    if "sweep_version" in data and (data.get("sweep_version") != 1 or isinstance(data.get("sweep_version"), bool)):
-        f.add("E_SWEEP_FORMAT", f"{label}.sweep_version", "sweep_version must be 1")
-    if "project" in data and data.get("project") != project:
+    if "sweep_version" in data and not same(data.get("sweep_version"), 1):
+        f.add("E_SWEEP_FORMAT", f"{label}.sweep_version", "sweep_version must be the integer 1")
+    if "notes" in data and not isinstance(data["notes"], str):
+        f.add("E_SWEEP_FORMAT", f"{label}.notes", "notes must be a string")
+    # Section 4: the sweep's project equals the items file's project (issue 6793).
+    if "project" in data and not same(data.get("project"), items_project):
         f.add("E_SWEEP_PROJECT", f"{label}.project", "project differs from the items file")
     pin = registry.projects[project].chunk_manifest
     cmf = data.get("chunk_manifest")
-    if "chunk_manifest" in data and cmf != {"path": pin.path, "sha256": pin.sha256}:
+    if "chunk_manifest" in data and not same(cmf, {"path": pin.path, "sha256": pin.sha256}):
         f.add("E_SWEEP_PIN", f"{label}.chunk_manifest", "chunk_manifest differs from the pinned chunk manifest")
     entries = data.get("chunks")
     counts = {"chunks": len(auth.chunks) - len(auth.preamble), "chunks_with_items": 0, "chunks_no_items": 0, "omissions": 0}
@@ -881,7 +939,6 @@ def check_sweep(
         for iid in sorted(listed[cid]):
             if cid not in cited.get(iid, set()):
                 f.add("E_LINK_NOT_CITED", f"{label}({cid})", f"{cid} lists {iid} but {iid} does not cite {cid}")
-    del ok_format
     return counts
 
 
@@ -898,21 +955,40 @@ def _pin_ok(d: Any) -> bool:
         and set(d) == PIN3
         and isinstance(d.get("path"), str)
         and isinstance(d.get("sha256"), str)
-        and HEX64_RE.match(d["sha256"]) is not None
+        and HEX64_RE.fullmatch(d["sha256"]) is not None
         and is_int(d.get("bytes"))
     )
 
 
+def _key(v: Any) -> Any:
+    """A set or counter key for a value of any JSON type (a list or mapping becomes a marker, never a crash: issue 6790)."""
+    try:
+        hash(v)
+    except TypeError:
+        return ("<unhashable>", type(v).__name__)
+    return v
+
+
+def manifest_row_files(m: Any) -> list[str]:
+    """Every row's file spelling in a parsed manifest, whatever its other checks say (issue 6784)."""
+    rows = m.get("files") if isinstance(m, dict) else None
+    if not isinstance(rows, list):
+        return []
+    return [r["file"] for r in rows if isinstance(r, dict) and isinstance(r.get("file"), str)]
+
+
 def check_manifest(
     f: Findings, workspace: Path, registry: Registry, m: dict[str, Any], label: str
-) -> list[tuple[str, str, str, int]] | None:
-    """Returns [(project, items_rel, sweep_rel, item_count)] to verify next, or None when the manifest cannot be followed."""
-    fmt_ok = True
+) -> list[tuple[str, bytes, bytes, int]] | None:
+    """Returns [(project, items bytes, sweep bytes, item_count)] to verify next, or None when any manifest check failed.
+
+    The bytes are those whose size and sha256 matched the rows, so what is verified is what the manifest pins
+    (issue 6785). Projects are verified only after every check here passes (section 5; issue 6796).
+    """
     if set(m) != MANIFEST_TOP:
         f.add("E_MANIFEST_FORMAT", label, "top-level keys differ from the v2 format")
-        fmt_ok = False
-    if m.get("split_manifest_version") != 2 or m.get("benchmark_version") != 2:
-        f.add("E_MANIFEST_VERSION", label, "split_manifest_version and benchmark_version must be 2")
+    if not same(m.get("split_manifest_version"), 2) or not same(m.get("benchmark_version"), 2):
+        f.add("E_MANIFEST_VERSION", label, "split_manifest_version and benchmark_version must be the integer 2")
     rows = m.get("files")
     if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
         f.add("E_MANIFEST_FORMAT", f"{label}.files", "files must be a list of mappings")
@@ -922,7 +998,6 @@ def check_manifest(
             and all(isinstance(v, dict) and set(v) == {"bundle", "chunk_manifest"} and _pin_ok(v.get("bundle")) and _pin_ok(v.get("chunk_manifest")) for v in auth["projects"].values())):
         f.add("E_MANIFEST_FORMAT", f"{label}.authorities", "authorities differ from the v2 format")
         auth = None
-        fmt_ok = False
     for i, r in enumerate(rows):
         loc = f"{label}.files[{i}]"
         pred = set(r) & PREDECESSOR_KEYS
@@ -930,62 +1005,61 @@ def check_manifest(
             f.add("E_MANIFEST_PREDECESSOR", loc, f"carries v1 predecessor metadata {sorted(pred)}")
         role = r.get("role")
         want = {"project", "split", "role", "file", "sha256", "bytes"} | ({"item_count"} if role == "items" else set())
-        if set(r) != want or role not in ("items", "sweep") or not isinstance(r.get("file"), str) \
-                or not (isinstance(r.get("sha256"), str) and HEX64_RE.match(r["sha256"])) or not is_int(r.get("bytes")) \
+        if set(r) != want or role not in ("items", "sweep") or not isinstance(r.get("project"), str) or not isinstance(r.get("file"), str) \
+                or not (isinstance(r.get("sha256"), str) and HEX64_RE.fullmatch(r["sha256"])) or not is_int(r.get("bytes")) \
                 or (role == "items" and not is_int(r.get("item_count"))):
             f.add("E_MANIFEST_FORMAT", loc, "row keys or types differ from the v2 format")
-            fmt_ok = False
         if r.get("split") != "held_out":
             f.add("E_MANIFEST_SPLIT", f"{loc}.split", "split must be held_out")
     projects = m.get("projects")
-    row_projects = {r.get("project") for r in rows}
+    declared = {_key(p) for p in projects} if isinstance(projects, list) else set()
+    row_projects = {_key(r.get("project")) for r in rows}
     auth_projects = set(auth["projects"]) if auth else row_projects
     if not (isinstance(projects, list) and projects and all(isinstance(p, str) for p in projects) and len(set(projects)) == len(projects)
             and set(projects) <= set(registry.projects) and set(projects) == row_projects == auth_projects):
         f.add("E_MANIFEST_PROJECTS", f"{label}.projects", "projects must be distinct registry projects matching the rows and authorities")
-        fmt_ok = False
-    roles: Counter[tuple[Any, Any]] = Counter((r.get("project"), r.get("role")) for r in rows)
-    for p in sorted(row_projects, key=str):
-        if roles[(p, "items")] != 1 or roles[(p, "sweep")] != 1 or sum(n for (pp, _), n in roles.items() if pp == p) != 2:
+    roles: Counter[tuple[Any, Any]] = Counter((_key(r.get("project")), _key(r.get("role"))) for r in rows)
+    per_project: Counter[Any] = Counter(_key(r.get("project")) for r in rows)
+    for p in sorted(row_projects | declared, key=str):
+        if roles[(p, "items")] != 1 or roles[(p, "sweep")] != 1 or per_project[p] != 2:
             f.add("E_MANIFEST_FILES", f"{label}.files", f"project {p!r} needs exactly one items row and one sweep row")
-            fmt_ok = False
-    if m.get("pinned_authority_commit") != registry.pinned_authority_commit:
+    if not same(m.get("pinned_authority_commit"), registry.pinned_authority_commit):
         f.add("E_MANIFEST_AUTHORITY", f"{label}.pinned_authority_commit", "differs from the registry")
     if auth:
-        if auth["schema"] != {"path": registry.schema.path, "sha256": registry.schema.sha256, "bytes": registry.schema.bytes}:
+        if not same(auth["schema"], {"path": registry.schema.path, "sha256": registry.schema.sha256, "bytes": registry.schema.bytes}):
             f.add("E_MANIFEST_AUTHORITY", f"{label}.authorities.schema", "differs from the registry")
         for p, v in sorted(auth["projects"].items()):
             pins = registry.projects.get(p)
             if pins is None:
                 continue
             for role_name, pin in (("bundle", pins.bundle), ("chunk_manifest", pins.chunk_manifest)):
-                if v[role_name] != {"path": pin.path, "sha256": pin.sha256, "bytes": pin.bytes}:
+                if not same(v[role_name], {"path": pin.path, "sha256": pin.sha256, "bytes": pin.bytes}):
                     f.add("E_MANIFEST_AUTHORITY", f"{label}.authorities.projects.{p}.{role_name}", "differs from the registry")
-    hashes_ok = True
+    raws: dict[int, bytes] = {}
     for i, r in enumerate(rows):
         loc = f"{label}.files[{i}]"
         rel = r.get("file")
         if lexical_inside(workspace, rel) is None:
             f.add("E_MANIFEST_PATH", f"{loc}.file", "file must be a relative path without '..' or empty parts")
-            hashes_ok = False
             continue
         got = read_regular(workspace, rel)
         if isinstance(got, str):
-            f.add("E_MANIFEST_HASH", f"{loc}.file", got)
-            hashes_ok = False
+            # A symlinked directory can lead outside the workspace: section 5's path rule (issue 6795).
+            f.add("E_MANIFEST_PATH" if got == SYMLINK_DIR else "E_MANIFEST_HASH", f"{loc}.file", got)
             continue
         raw, _ = got
-        if len(raw) != r.get("bytes") or hashlib.sha256(raw).hexdigest() != r.get("sha256"):
+        if not same(len(raw), r.get("bytes")) or hashlib.sha256(raw).hexdigest() != r.get("sha256"):
             f.add("E_MANIFEST_HASH", f"{loc}.file", "size or sha256 differs from the row")
-            hashes_ok = False
-    if not (fmt_ok and hashes_ok):
+            continue
+        raws[i] = raw
+    if any(code.startswith("E_MANIFEST_") for code, _, _ in f.rows):
         return None
     assert isinstance(projects, list)
     out = []
     for p in projects:
-        items_row = next(r for r in rows if r["project"] == p and r["role"] == "items")
-        sweep_row = next(r for r in rows if r["project"] == p and r["role"] == "sweep")
-        out.append((p, items_row["file"], sweep_row["file"], items_row["item_count"]))
+        ii = next(i for i, r in enumerate(rows) if r["project"] == p and r["role"] == "items")
+        si = next(i for i, r in enumerate(rows) if r["project"] == p and r["role"] == "sweep")
+        out.append((p, raws[ii], raws[si], rows[ii]["item_count"]))
     return out
 
 
@@ -993,15 +1067,16 @@ def check_manifest(
 
 
 def verify_project(
-    f: Findings, workspace: Path, registry: Registry, schema: SchemaModel, project: str, items_rel: str, sweep_rel: str
+    f: Findings, workspace: Path, registry: Registry, schema: SchemaModel, project: str, items: str | bytes, sweep: str | bytes
 ) -> dict[str, Any]:
+    """items and sweep are workspace paths (items mode) or the exact bytes a manifest row pinned (manifest mode)."""
     if project not in registry.projects:
         f.fatal("E_INPUT", "--project", "not a registry project")
     auth = Authorities(f, workspace, registry, project)
-    idata, _ = parse_input(f, workspace, items_rel, f"{project}:items")
-    sdata, _ = parse_input(f, workspace, sweep_rel, f"{project}:sweep")
-    items, cited, counts = check_items(f, schema, auth, registry, idata, project, f"{project}:items")
-    counts.update(check_sweep(f, auth, registry, sdata, items, cited, project, f"{project}:sweep"))
+    idata, _ = parse_input(f, workspace, items, f"{project}:items")
+    sdata, _ = parse_input(f, workspace, sweep, f"{project}:sweep")
+    item_list, cited, counts = check_items(f, schema, auth, registry, idata, project, f"{project}:items")
+    counts.update(check_sweep(f, auth, registry, sdata, item_list, cited, project, f"{project}:sweep", idata.get("project")))
     return counts
 
 
@@ -1019,6 +1094,12 @@ def load_schema(f: Findings, workspace: Path, registry: Registry) -> SchemaModel
 
 
 def output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path | str:
+    """The diagnostics path, or why it is refused.
+
+    Refused: a path that is not plain and relative, passes through or is a symlink, is not a regular file,
+    names an input, an authority or a file a split-manifest row names (by spelling or by identity), or is a
+    file this run read (issue 6784). Called before the run and again just before the write.
+    """
     path = lexical_inside(workspace, rel)
     if path is None:
         return "diagnostics path is not a plain relative path inside the workspace"
@@ -1026,22 +1107,50 @@ def output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path 
         return "diagnostics path passes through a symlink"
     if not path.parent.is_dir():
         return "diagnostics directory does not exist"
-    if path.exists() and not path.is_file():
+    try:
+        st: os.stat_result | None = os.lstat(path)
+    except FileNotFoundError:
+        st = None
+    except OSError as exc:
+        return f"cannot stat the diagnostics path: {exc.strerror}"
+    if st is not None and not stat.S_ISREG(st.st_mode):
         return "diagnostics path is not a regular file"
     for other in forbidden:
         o = lexical_inside(workspace, other)
         if o is None:
             continue
-        if o == path or (o.exists() and path.exists() and os.path.samefile(o, path)):
-            return "diagnostics path names an input or an authority"
+        if o == path:
+            return "diagnostics path names an input, an authority or a manifest row's file"
+        if st is not None and no_symlink_components(workspace, o):
+            try:
+                ost = os.lstat(o)
+            except OSError:
+                continue
+            if (ost.st_dev, ost.st_ino) == (st.st_dev, st.st_ino):
+                return "diagnostics path names an input, an authority or a manifest row's file"
+    if st is not None and (st.st_dev, st.st_ino) in _READ_IDS:
+        return "diagnostics path names a file this run read"
     return path
 
 
-def write_atomic(path: Path, data: bytes) -> None:
-    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    with open(tmp, "wb") as fh:
-        fh.write(data)
-    os.replace(tmp, path)
+def write_atomic(path: Path, data: bytes) -> str | None:
+    """Write through a new, exclusive temp file beside the destination; None on success, else why not (issue 6783)."""
+    tmp = path.with_name(f".{path.name}.tmp-{os.urandom(8).hex()}")
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except OSError as exc:
+        return f"cannot create a temporary file: {exc.strerror}"
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, path)
+    except OSError as exc:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        return f"cannot write the diagnostics: {exc.strerror}"
+    return None
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1067,7 +1176,9 @@ class _Parser(argparse.ArgumentParser):
 def main(argv: list[str] | None = None, *, registry: Registry | None = None, out: Any = None) -> int:
     registry = registry or REGISTRY
     out = out or sys.stdout
-    parser = _Parser(description=build_parser().description)
+    _READ_IDS.clear()
+    # No help action: -h is a usage error, so standard output stays one JSON line (issue 6791).
+    parser = _Parser(description=build_parser().description, add_help=False)
     for action in build_parser()._actions[1:]:
         parser._add_action(action)
     f = Findings()
@@ -1093,6 +1204,7 @@ def main(argv: list[str] | None = None, *, registry: Registry | None = None, out
         summary.update({"exit": 2, "findings": 1, "findings_by_code": {"E_OUTPUT": 1}})
         out.write(json.dumps(summary, sort_keys=True) + "\n")
         return 2
+    m: Any = None
     try:
         schema = load_schema(f, workspace, registry)
         if items_mode:
@@ -1100,17 +1212,24 @@ def main(argv: list[str] | None = None, *, registry: Registry | None = None, out
         else:
             m, _ = parse_input(f, workspace, args.split_manifest, "split_manifest", kind="json")
             plan = check_manifest(f, workspace, registry, m, "split_manifest")
-            for project, items_rel, sweep_rel, item_count in plan or []:
-                counts = verify_project(f, workspace, registry, schema, project, items_rel, sweep_rel)
+            for project, items_raw, sweep_raw, item_count in plan or []:
+                counts = verify_project(f, workspace, registry, schema, project, items_raw, sweep_raw)
                 if counts["items"] != item_count:
                     f.add("E_MANIFEST_COUNT", f"split_manifest({project})", "item_count differs from the items file")
                 summary["projects"][project] = counts
     except Abort:
         pass
+    # Check the destination again now that the manifest's rows and every file read are known.
+    final = output_destination(workspace, args.diagnostics, [x for x in inputs + manifest_row_files(m) if x])
+    if isinstance(final, str):
+        f.add("E_OUTPUT", "--diagnostics", final)
+    else:
+        lines = ["\t".join(tsv_field(x) for x in row) for row in f.rows]
+        failed = write_atomic(final, ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8"))
+        if failed:
+            f.add("E_OUTPUT", "--diagnostics", failed)
     by_code = f.by_code()
     code = 2 if any(c in FATAL_CODES for c in by_code) else (1 if by_code else 0)
-    lines = [f"{c}\t{loc}\t{msg}".replace("\n", " ") for c, loc, msg in f.rows]
-    write_atomic(dest, ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8"))
     summary.update({"exit": code, "findings": len(f.rows), "findings_by_code": dict(sorted(by_code.items()))})
     out.write(json.dumps(summary, sort_keys=True) + "\n")
     return code

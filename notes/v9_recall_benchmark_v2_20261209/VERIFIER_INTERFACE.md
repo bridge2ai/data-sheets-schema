@@ -21,6 +21,9 @@ cases and expected answers the tests use, are not decided here (spec section 4, 
   a regular file, not a symlink, of the pinned size and sha256.
 - The registry can be replaced only through the library interface (tests pass a synthetic registry).
   The command line accepts no path, hash or size override.
+- It assumes no other process changes the workspace while it runs. It refuses symlinks it finds, but a
+  directory swapped for a symlink between its check and its read is not detected; the command audit
+  (spec section 4) is what would show such a swap (issue 6803).
 
 ## 2. Items file (one per project)
 
@@ -28,12 +31,17 @@ YAML. Duplicate mapping keys anywhere in the file are an error (`E_DUPLICATE_KEY
 
 Top-level keys. Required: `benchmark_version` (2), `project`, `schema_version`, `pinned_authority_commit`,
 `bundle` (`path`, `sha256`, `md5`, `bytes`, `lines`), `chunk_manifest` (`path`, `sha256`, `chunk_count`),
-`items` (a list). Optional: `referent` (a mapping, not checked here), `notes` (a string).
-Any other top-level key is an error.
+`items` (a list). Optional: `referent` (a mapping; its content is not checked here), `notes` (a string).
+Any other top-level key, or a missing required one, is an error (`E_TOP_KEY`).
 
-- `project` equals the `--project` argument and is a registry project.
-- `schema_version` and `pinned_authority_commit` equal the registry's.
-- `bundle` and `chunk_manifest` equal the registry pins for that project and the bytes on disk
+Numbers are integers wherever this document gives one (versions, sizes, line and chunk counts): `2.0` is not
+`2`, and `true` is not `1` (issue 6786). A pattern matches the whole string; a trailing newline is not
+allowed (issue 6782).
+
+- `benchmark_version` is 2 (`E_BENCHMARK_VERSION`).
+- `project` equals the `--project` argument and is a registry project (`E_PROJECT`).
+- `schema_version` and `pinned_authority_commit` equal the registry's (`E_PIN_FIELD`).
+- `bundle` and `chunk_manifest` equal the registry pins for that project and the bytes on disk (`E_PIN_FIELD`)
   (`lines` is the bundle's line count under the chunker's rule: split on `\n`, and one trailing empty
   string from a final newline is dropped; `chunk_count` is the number of chunks in the manifest). Line
   numbers everywhere are 1-based under the same rule.
@@ -42,7 +50,7 @@ Item keys. Required: `id`, `origin`, `split`, `disposition`, `operational_status
 `rationale`, `referent_scope`, `required_qualifiers`, `allowed_structured_slots`,
 `acceptable_prose_slots`, `evidence`, `historical_transition`, `historical_slot`.
 Optional: `forbidden_slots`, `disallowed_slots`, `match_spec`, `trap_spec`, `schema_evidence`,
-`resource_match_doi`, `notes`. Any other key is an error.
+`resource_match_doi`, `notes` (a string). Any other key, or a missing required one, is an error (`E_ITEM_KEY`).
 
 | Rule | Code |
 |---|---|
@@ -58,7 +66,7 @@ Optional: `forbidden_slots`, `disallowed_slots`, `match_spec`, `trap_spec`, `sch
 | `supported_conditional_on_status` has `planned`, `in_progress` or `historical` | `E_CONDITIONAL_STATUS` |
 | `supported_nested_resource` has a `resource_match_doi` that normalizes to `10.<4-9 digits>/<suffix>` | `E_RESOURCE_DOI` |
 | `fact_summary`, `rationale`, `referent_scope` are non-empty strings | `E_REQUIRED_TEXT` |
-| `required_qualifiers` and the slot lists are lists of strings; `schema_evidence` is a list or mapping | `E_FIELD_TYPE` |
+| `required_qualifiers` and the slot lists are lists of strings; `schema_evidence` is a list or mapping; `referent` is a mapping and `notes` a string where present | `E_FIELD_TYPE` |
 | every path in a slot list follows the path grammar (section 3) | `E_PATH_*` |
 | `disallowed_slots` shares no path with `allowed_structured_slots` or `acceptable_prose_slots` | `E_SLOT_OVERLAP` |
 | `evidence` is empty only when `referent_scope` is `datasheet_metadata` and `schema_evidence` is non-empty | `E_EVIDENCE_EMPTY` |
@@ -133,7 +141,7 @@ notes: <string>                      # optional
 
 | Rule | Code |
 |---|---|
-| top-level keys are exactly those above (`notes` optional), `sweep_version` is 1, `chunks` is a list | `E_SWEEP_FORMAT` |
+| top-level keys are exactly those above (`notes` optional, a string), `sweep_version` is 1, `chunks` is a list | `E_SWEEP_FORMAT` |
 | `project` equals the items file's project | `E_SWEEP_PROJECT` |
 | `chunk_manifest` equals the registry pin | `E_SWEEP_PIN` |
 | every non-preamble chunk has an entry | `E_SWEEP_CHUNK_MISSING` |
@@ -141,8 +149,8 @@ notes: <string>                      # optional
 | every entry names a chunk of the manifest | `E_SWEEP_CHUNK_UNKNOWN` |
 | the preamble chunk has no entry | `E_SWEEP_PREAMBLE` |
 | an entry has exactly one of `items` (a non-empty list of distinct strings) and `no_items`, plus optional `omissions` | `E_SWEEP_ENTRY` |
-| `no_items` is a non-empty string without a line break | `E_SWEEP_REASON` |
-| each omission has exactly `fact` and `reason`, both non-empty strings without a line break | `E_OMISSION_FORMAT` |
+| `no_items` is a non-empty string without a line break (any character `str.splitlines` splits on, issue 6788) | `E_SWEEP_REASON` |
+| each omission has exactly `fact` and `reason`, both non-empty strings without a line break (as above) | `E_OMISSION_FORMAT` |
 | every listed item id exists in the items file | `E_SWEEP_ITEM_UNKNOWN` |
 | every chunk an item's evidence cites lists that item | `E_LINK_NOT_LISTED` |
 | every item a chunk lists cites that chunk in its evidence | `E_LINK_NOT_CITED` |
@@ -150,7 +158,8 @@ notes: <string>                      # optional
 Codes are reported once per (item, chunk) pair for the two link rules. An evidence entry cites its chunk
 once its `chunk_id` is a known, non-preamble chunk, whatever its `lines` and `quote`; a citation reported
 as `E_CHUNK_UNKNOWN` or `E_CHUNK_PREAMBLE`, and an id reported as `E_SWEEP_ITEM_UNKNOWN`, take no part in
-the link rules.
+the link rules. An item's citations count under its id whether or not the id passes the id rule, as its
+listings do (issue 6794).
 
 ## 5. Split manifest (v2)
 
@@ -187,12 +196,14 @@ JSON. The format is new; it carries no v1 predecessor metadata.
 | `projects` is a non-empty list of distinct registry projects, equal to the projects of the rows and of `authorities.projects` | `E_MANIFEST_PROJECTS` |
 | each project has exactly one `items` row and one `sweep` row | `E_MANIFEST_FILES` |
 | `pinned_authority_commit` and every authority path, sha256 and size equal the registry | `E_MANIFEST_AUTHORITY` |
-| `file` is relative, without `..` or an empty part, and stays inside the workspace | `E_MANIFEST_PATH` |
+| `file` is relative, without `..` or an empty part, and stays inside the workspace (no directory component is a symlink) | `E_MANIFEST_PATH` |
 | the file is a regular file, not a symlink, of the stated size and sha256 | `E_MANIFEST_HASH` |
 | `item_count` equals the number of items in the file | `E_MANIFEST_COUNT` |
 
 A row carrying a predecessor key is reported under both `E_MANIFEST_PREDECESSOR` and `E_MANIFEST_FORMAT`.
-After these checks pass, each project's items and sweep files are verified as in sections 2 to 4.
+After these checks pass, each project's items and sweep files are verified as in sections 2 to 4, from the
+exact bytes whose size and sha256 matched the row (issue 6785). If any check above fails, no project is
+verified (issue 6796). `item_count` needs the parsed items file, so `E_MANIFEST_COUNT` is checked then.
 
 ## 6. Authorities, files and the command line
 
@@ -204,8 +215,8 @@ After these checks pass, each project's items and sweep files are verified as in
 | the schema defines `Dataset` and every range the walker meets | `E_AUTH_INCONSISTENT` |
 | an input file named on the command line exists, is a regular file, not a symlink, inside the workspace | `E_INPUT` |
 | an input file parses (YAML or JSON) to a mapping | `E_PARSE` |
-| duplicate mapping keys | `E_DUPLICATE_KEY` |
-| the diagnostics destination is inside the workspace and is not an input or an authority | `E_OUTPUT` |
+| duplicate mapping keys: a key a mapping states twice, judged on the mapping's own keys before YAML merges (a key given beside a merge overrides it; a repeated `<<` is a duplicate), and two keys that load as one value (`true` and `1`) | `E_DUPLICATE_KEY` |
+| the diagnostics destination is inside the workspace, is not a symlink, and is not an input, an authority, a file a split-manifest row names or any file the run read; it is checked before the run and again before the write | `E_OUTPUT` |
 
 ```
 verify_benchmark_v2_20261211.py [--workspace DIR] --project P --items REL --sweep REL --diagnostics REL
@@ -213,11 +224,14 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
 ```
 
 - **Diagnostics** go to the `--diagnostics` file inside the workspace, one finding per line:
-  `CODE<TAB>locator<TAB>message`. They may quote item text.
+  `CODE<TAB>locator<TAB>message`. They may quote item text. In each field a backslash and every
+  non-printable character (tab and line breaks included) is written as its Python escape, so every line
+  has three fields (issue 6792). The file is written through a new temporary file beside it, created
+  exclusively and never through a symlink (issue 6783).
 - **Summary**: standard output carries one JSON line and nothing else: the verifier version, the exit
   code, and counts (per project: items, by disposition, quotes checked, chunks, chunks with items,
   chunks with `no_items`, omissions; findings in total and by code). It never carries an item id, a
-  quote, a fact, a reason or a file path.
+  quote, a fact, a reason or a file path. There is no help option: `-h` is a usage error (issue 6791).
 - **Exit codes:** 0 no findings; 1 findings in the items, sweep or manifest (codes `E_` other than those
   below); 2 the run could not verify (`E_AUTH_*`, `E_INPUT`, `E_PARSE`, `E_OUTPUT`, a usage error).
   `E_DUPLICATE_KEY` gives exit 1 when the file still parses.
@@ -225,7 +239,7 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
 ## 7. Carried over from v1, and new
 
 - **Carried over:** the eight dispositions, the five operational statuses, the conditional-status rule,
-  the nested-resource DOI rule, the evidence entry shape, the verbatim-quote rule with whitespace
+  the nested-resource DOI rule (v1's normalization, step for step: issue 6789), the evidence entry shape, the verbatim-quote rule with whitespace
   normalization, the line-span rule, `match_spec.any_terms_all_groups`, the six `trap_spec` keys, the
   disallowed-slot overlap rule and the `datasheet_metadata` empty-evidence exception.
 - **New in v2:** `held_out` only; `historical_transition` and `historical_slot` null; two origins and their
