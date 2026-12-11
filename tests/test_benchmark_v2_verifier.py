@@ -816,11 +816,12 @@ def test_the_diagnostics_mode_is_0600_whatever_the_umask(tmp_path: Path):
     assert _codes(registry, _argv(case, ws)) == (0, {})
 
 
-def test_a_destination_named_like_a_temp_file_works(tmp_path: Path, monkeypatch):
-    """Issue 6818: with the temp name fixed, a destination of that very name is still written, twice."""
+@pytest.mark.parametrize("name", [".v2diag-" + "00" * 8 + ".tmp", ".V2DIAG-" + "00" * 8 + ".TMP"], ids=["same", "case"])
+def test_a_destination_named_like_a_temp_file_works(tmp_path: Path, monkeypatch, name: str):
+    """Issue 6818: with the temp name fixed, a destination of that very name, or that name up to case (one file on a
+    case-insensitive volume), is still written, twice."""
     case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
     monkeypatch.setattr(v.os, "urandom", lambda n: bytes(n))
-    name = ".v2diag-" + "00" * 8 + ".tmp"
     assert _codes(registry, _argv(case, ws, diagnostics=name)) == (0, {})
     assert _codes(registry, _argv(case, ws, diagnostics=name)) == (0, {})
     assert (ws / name).read_bytes() == b""

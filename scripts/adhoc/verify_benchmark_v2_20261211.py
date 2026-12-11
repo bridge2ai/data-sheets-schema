@@ -1216,8 +1216,8 @@ def write_atomic(path: Path, data: bytes) -> str | None:
     """
     try:
         name = f".v2diag-{os.urandom(8).hex()}.tmp"
-        if name == path.name:
-            name = "." + name  # never the destination itself (issue 6818)
+        if name.casefold() == path.name.casefold():
+            name = "." + name  # never the destination itself, also on a case-insensitive volume (issue 6818)
         tmp = path.with_name(name)
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     except (OSError, ValueError, NotImplementedError) as exc:
