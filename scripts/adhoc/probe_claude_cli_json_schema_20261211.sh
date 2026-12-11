@@ -7,7 +7,9 @@
 # Outputs: $1/run1/, $1/run2/ (schema, stdout+stderr, exit code).
 # Cost: run 2 makes a model call through Claude Code (run 1 is refused before any call). Each run of this
 #   script needs the owner's yes; the run of 2026-12-11 had it.
-# Serves: structured-outputs investigation for D4D generation (watcher session, 2026-12-11).
+# Serves: PR 6836 (structured-outputs investigation note); review issues 6837-6858. Written 2026-12-11.
+# Shell options: set -u without -e on purpose - run 1 is expected to exit non-zero, and its exit code is recorded.
+# Requires claude and python3 on PATH; each run directory also records claude --version.
 set -u
 D=$1
 mkdir -p "$D/run1" "$D/run2"
@@ -24,6 +26,7 @@ json.dump(s, open(sys.argv[1], "w"))
 PY
 P='This is a test of structured output. Fill the output schema for an invented toy dataset named TOYSET, using very short invented values (two or three words each). Use no tools other than the structured output.'
 for r in run1 run2; do
+  claude --version > "$D/$r/claude_version.txt" 2>&1
   ( cd "$D/$r" && claude -p "$P" --output-format json --json-schema "$(cat schema.json)" --tools "" --strict-mcp-config --max-turns 4 > out.json 2> err.txt; echo $? > exit.txt )
 done
 for r in run1 run2; do echo "== $r exit $(cat "$D/$r/exit.txt")"; head -c 600 "$D/$r/err.txt"; echo; done

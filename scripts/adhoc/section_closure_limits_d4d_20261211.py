@@ -1,11 +1,16 @@
 # section_closure_limits_d4d_20261211.py
-# Purpose: for each top-level property of a root $def (Dataset, CoreDataset), total over the property's whole
-#   reference closure the parameters the Claude structured-outputs limits count, split into list vs scalar optionals
-#   and null-only vs real unions. Shows how many strict requests a sectioned design needs. Root is excluded from
-#   closures (self/parent cycles). Inputs: schema path, root. Output: JSON. Structured-outputs investigation, 2026-12-11.
-import json, sys
-p, root = sys.argv[1], sys.argv[2]
-S = json.load(open(p)); D = S['$defs']
+# Purpose: for each top-level property of a root definition, total over the property's whole reference closure the
+#   parameters the Claude structured-outputs limits count (optional; union-type), split into list and scalar optionals
+#   and null-only and mixed-type unions, under two closures: root excluded (recursion cut at the root) and root
+#   included (a section that re-enters the root carries the whole schema). Also sums ceil(unions/16) over sections (each section sent
+#   with its own closure).
+# Inputs: schema path, root definition name. Output: JSON on stdout.
+# Serves: PR 6836 (structured-outputs investigation note); review issues 6837-6858. Written 2026-12-11.
+import json, math, sys
+def load_schema(path):
+    with open(path, encoding='utf-8') as fh:
+        s = json.load(fh)
+    return s, (s.get('$defs') or s.get('definitions') or {})
 def refs(n, out):
     if isinstance(n, dict):
         r = n.get('$ref')
@@ -14,10 +19,11 @@ def refs(n, out):
     elif isinstance(n, list):
         for v in n: refs(v, out)
     return out
+p, root = sys.argv[1], sys.argv[2]
+S, D = load_schema(p)
 def kind(s):
-    # returns (is_list, union_kind) union_kind in {None,'null','real'}
     is_list = isinstance(s, dict) and (s.get('type') == 'array' or (isinstance(s.get('type'), list) and 'array' in s['type']))
-    t = s.get('items', s) if is_list and isinstance(s.get('items'), dict) else s
+    t = s['items'] if is_list and isinstance(s.get('items'), dict) else s
     u = None
     for node in (s, t):
         if not isinstance(node, dict): continue
@@ -26,14 +32,14 @@ def kind(s):
             nn = [x for x in ty if x != 'null']
             u = 'real' if len(nn) > 1 else (u or 'null')
         if 'anyOf' in node:
-            alts = node['anyOf']; nn = [a for a in alts if not (isinstance(a, dict) and a.get('type') == 'null')]
+            nn = [a for a in node['anyOf'] if not (isinstance(a, dict) and a.get('type') == 'null')]
             u = 'real' if len(nn) > 1 else (u or 'null')
     return is_list, u
-def closure(start_defs):
-    seen = set(); st = list(start_defs)
+def closure(starts, include_root):
+    seen = set(); st = list(starts)
     while st:
         v = st.pop()
-        if v in seen or v not in D or v == root: continue
+        if v in seen or v not in D or (v == root and not include_root): continue
         seen.add(v); st.extend(refs(D[v], set()))
     return seen
 def count_props(props, req):
@@ -45,23 +51,27 @@ def count_props(props, req):
         if u: c['union_' + u] += 1
     return c
 R = D[root]; req = set(R.get('required') or [])
-rows = []
-for k, s in R['properties'].items():
-    tot = count_props({k: s}, req)
-    for d in closure(refs(s, set())):
-        node = D[d]
-        if 'properties' in node:
-            c = count_props(node['properties'], set(node.get('required') or []))
-            for x in tot: tot[x] += c[x]
-    tot['slot'] = k; tot['refs_root'] = root in refs(s, set())
-    tot['fits_explicit_limits'] = (tot['opt_list'] + tot['opt_scalar']) <= 24 and (tot['union_null'] + tot['union_real']) <= 16
-    tot['fits_if_lists_required_and_scalars_sentinel'] = tot['union_real'] <= 16
-    rows.append(tot)
-rows.sort(key=lambda r: -r['params'])
-summ = {'root': root, 'top_level_slots': len(rows),
-  'slots_fitting_as_is': sum(r['fits_explicit_limits'] for r in rows),
-  'slots_over': [r['slot'] for r in rows if not r['fits_explicit_limits']][:40],
-  'real_union_total_root_direct': sum(1 for s in R['properties'].values() if kind(s)[1] == 'real'),
-  'max_real_unions_in_one_slot': max(r['union_real'] for r in rows),
-  'largest': rows[:10], 'slots_referencing_root': [r['slot'] for r in rows if r['refs_root']]}
-print(json.dumps(summ, indent=1))
+out = {'schema': p, 'root': root, 'top_level_slots': len(R['properties'])}
+for label, inc in (('root_excluded', False), ('root_included', True)):
+    rows = []
+    for k, s in R['properties'].items():
+        tot = count_props({k: s}, req)
+        for d in closure(refs(s, set()), inc):
+            node = D[d]
+            if 'properties' in node:
+                c = count_props(node['properties'], set(node.get('required') or []))
+                for x in tot: tot[x] += c[x]
+        unions = tot['union_null'] + tot['union_real']
+        tot.update(slot=k, refs_root=root in refs(s, set()),
+                   fits=(tot['opt_list'] + tot['opt_scalar']) <= 24 and unions <= 16,
+                   requests_by_union_limit=math.ceil(unions / 16))
+        rows.append(tot)
+    rows.sort(key=lambda r: -r['params'])
+    out[label] = {'slots_fitting': sum(r['fits'] for r in rows),
+                  'fitting_slots_that_reference_root': [r['slot'] for r in rows if r['fits'] and r['refs_root']],
+                  'union_params_summed_over_sections': sum(r['union_null'] + r['union_real'] for r in rows),
+                  'requests_by_union_limit_summed_over_sections': sum(r['requests_by_union_limit'] for r in rows),
+                  'mixed_type_unions_max_in_one_slot': max(r['union_real'] for r in rows),
+                  'largest': [{x: r[x] for x in ('slot', 'params', 'opt_list', 'opt_scalar', 'union_null', 'union_real')} for r in rows[:3]],
+                  'slots_over': [r['slot'] for r in rows if not r['fits']]}
+print(json.dumps(out, indent=1))

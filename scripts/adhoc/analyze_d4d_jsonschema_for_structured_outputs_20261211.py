@@ -3,16 +3,24 @@
 #   (recursion, unsupported keywords, additionalProperties, minItems, formats, size) so we know what a
 #   strict output_config.format / --json-schema run would need to drop or rewrite.
 # Inputs: path to a JSON Schema file; optional root $def name. Output: JSON report on stdout.
-# Serves: owner's investigation of structured outputs for D4D generation (watcher session, 2026-12-11).
+#   Keys directly under properties, $defs or definitions are names, not keywords, and are not counted.
+# Serves: PR 6836 (structured-outputs investigation note); review issues 6837-6858. Written 2026-12-11.
 import json, sys, collections
 p = sys.argv[1]; root = sys.argv[2] if len(sys.argv) > 2 else None
-S = json.load(open(p))
+with open(p, encoding='utf-8') as fh:
+    S = json.load(fh)
+with open(p, 'rb') as fh:
+    n_bytes = len(fh.read())
 defs = S.get('$defs') or S.get('definitions') or {}
 kw = collections.Counter(); fmt = collections.Counter(); minItems = collections.Counter(); addl = collections.Counter()
 pattern_n = 0; enum_sizes = []; props_total = 0
+NAME_MAPS = ('properties', '$defs', 'definitions')
 def walk(node, path):
     global pattern_n, props_total
     if isinstance(node, dict):
+        if path and path[-1] in NAME_MAPS:
+            for k, v in node.items(): walk(v, path + [k, None])
+            return
         for k, v in node.items():
             if k in ('oneOf','not','minimum','maximum','exclusiveMinimum','exclusiveMaximum','multipleOf','minLength','maxLength','pattern','patternProperties','if','then','else','anyOf','allOf','$ref','enum','const','format','minItems','maxItems','uniqueItems','additionalProperties','dependentRequired','propertyNames','minProperties','maxProperties','contains','prefixItems','unevaluatedProperties'):
                 kw[k] += 1
@@ -63,7 +71,7 @@ def reach(starts):
 R_ = reach(roots)
 cyc_nodes = set(x for comp in sccs for x in comp)
 print(json.dumps({
-  'file': p, 'bytes': len(open(p,'rb').read()), 'defs': len(defs), 'top_level_keys': sorted(k for k in S if k not in ('$defs','definitions'))[:20],
+  'file': p, 'bytes': n_bytes, 'defs': len(defs), 'top_level_keys': sorted(k for k in S if k not in ('$defs','definitions'))[:20],
   'top_level_refs': sorted(top_ref)[:20], 'root_used': roots, 'defs_reachable_from_root': len(R_),
   'properties_total': props_total, 'keyword_counts': dict(kw), 'formats': dict(fmt), 'minItems_values': dict(minItems),
   'additionalProperties_values': dict(addl), 'enum_count': len(enum_sizes), 'enum_max_size': max(enum_sizes) if enum_sizes else 0,

@@ -1,173 +1,274 @@
 # Structured outputs for D4D record generation (investigation, 2026-12-11)
 
 **Question.** Can Claude's structured-output settings produce D4D records
-directly from the JSON Schema LinkML generates for the D4D schema? Two settings were examined:
+directly from the JSON Schema that LinkML generates for the D4D schema? Two
+settings were examined:
 
 - **Claude API strict structured outputs**: `output_config.format` with a JSON
   schema, or `strict: true` on a tool. Decoding is constrained by a grammar
   compiled from the schema.
 - **Claude Code `--json-schema`** (Agent SDK `outputFormat` / `output_format`).
-  The final answer is validated against the schema and the model is re-prompted
-  on a mismatch.
+  The final answer is validated against the schema and the model is asked
+  again after a mismatch.
 
-**Answer, in short.** The API's strict mode cannot take a D4D record schema: the
-schema is 25 to 50 times over the documented per-request limits, and recursive.
-Claude Code's `--json-schema` needs the schema re-declared as JSON Schema
-draft-07. In a probe it did not apply the API's counted limits to a 50-property
-test schema; whether it accepts the D4D schema itself (recursive, 186 to 233 KB
-as a command-line argument) is untested. It checks less than the repository's
-own record validation and would add the schema to every request. Current generation already
-ends in records that pass validation, so neither setting is recommended for
-whole-record generation now. Nothing here changes a registered condition.
+**Answer, in short.**
+
+- **API strict mode cannot take a D4D record schema.** The schema is about 26
+  to 53 times over the documented per-request limits, and it is recursive.
+- **Claude Code `--json-schema` is untested with the D4D schema itself.**
+  - It refuses the 2019-09 schema LinkML emits, so the schema must first be
+    re-declared as draft-07.
+  - In a probe it did not apply the API's counted limits to a 50-property
+    test schema.
+  - Whether it accepts the D4D schema (recursive, 186 to 241 KB) is untested,
+    and its documentation points to the API's limitations list, which
+    excludes recursion.
+  - If it works, it would run a JSON Schema check of the same LinkML schema
+    that `linkml-validate` already runs after generation, only earlier.
+- **Recorded validation outcomes:** all 166 Claude Code-runtime records passed.
+  On the Claude API runtime, 21 of 144 records failed, and 91 of 134 carry a
+  repair row.
+
+Neither setting is recommended for whole-record generation now. Nothing here
+changes a registered condition.
 
 **Sources** (read 2026-12-11):
 
 - the structured-outputs guide,
   <https://platform.claude.com/docs/en/build-with-claude/structured-outputs>
-  (sections "JSON Schema limitations" and "Tips for reducing schema complexity");
+  ("JSON Schema limitations" and "Tips for reducing schema complexity");
 - Claude Code's headless documentation, <https://code.claude.com/docs/en/headless>;
-- the Agent SDK page,
-  <https://code.claude.com/docs/en/agent-sdk/structured-outputs>.
+- the Agent SDK page, <https://code.claude.com/docs/en/agent-sdk/structured-outputs>.
 
-**Schemas** (commit 87e6df87a):
+**Inputs, all at commit 87e6df87a:**
 
-- full: `project/jsonschema/data_sheets_schema.schema.json`;
-- core: `poetry run gen-json-schema src/data_sheets_schema/schema/data_sheets_schema_core.yaml`,
-  not committed (the command reproduces it).
+- full schema: `project/jsonschema/data_sheets_schema.schema.json`;
+- core schema: `poetry run gen-json-schema src/data_sheets_schema/schema/data_sheets_schema_core.yaml`,
+  not committed (the command reproduces it byte for byte);
+- the committed provenance records under `data/d4d_concatenated`.
 
-**Scripts** (`scripts/adhoc/`, each with a header):
+**Scripts** (`scripts/adhoc/`, each with a header naming its inputs and
+outputs):
 
-- `analyze_d4d_jsonschema_for_structured_outputs_20261211.py`: keyword, format,
-  pattern and enum inventory, plus reference cycles.
-- `count_strict_limits_d4d_jsonschema_20261211.py`: optional and union-type
-  parameters per definition reachable from a root.
+- `analyze_d4d_jsonschema_for_structured_outputs_20261211.py`: keyword,
+  format, pattern and enum inventory, plus reference cycles.
+- `count_strict_limits_d4d_jsonschema_20261211.py`:
+  - optional and union-type parameters over every definition reachable from
+    a root;
+  - the reference edges on a cycle;
+  - the scalars with no natural empty value.
 - `section_closure_limits_d4d_20261211.py`: the same counts summed over the
-  closure of each top-level slot, split into list and scalar optionals and into
-  null-only and mixed-type unions.
-- `draft7_and_baseline_check_20261211.py`: re-declares the schemas as draft-07,
-  validates named committed records, and counts recorded validation outcomes.
-- `probe_claude_cli_json_schema_20261211.sh`: the two Claude Code probes below.
+  closure of each top-level slot, with the root excluded and included.
+- `draft7_and_baseline_check_20261211.py`:
+  - the draft-07 re-declaration, its check and its sizes;
+  - validation of the named records;
+  - recorded validation outcomes at a given commit.
+- `probe_claude_cli_json_schema_20261211.sh`: the two Claude Code probes
+  below. It makes a model call; each run needs the owner's yes.
 
 ## 1. API strict mode: over the limits, and recursive
 
-The guide's limits per request:
+The guide's limits:
 
-- at most 20 strict tools;
-- at most 24 optional parameters in total;
+- at most 20 strict tools per request;
+- at most 24 optional parameters in total across all strict schemas;
 - at most 16 parameters with a union type in total (`anyOf`, or a type array
   such as `["string", "null"]`);
-- an internal grammar-size limit, which fails with "Schema is too complex for
-  compilation".
+- an internal grammar-size limit ("Schema is too complex for compilation");
+- a 180-second compilation timeout.
 
-It also lists what is not supported: recursive schemas, `oneOf`, `not`,
-numeric and length constraints, and `additionalProperties` other than `false`.
+Not supported: recursive schemas, `oneOf`, `not`, numeric and length
+constraints, array constraints beyond `minItems` 0 or 1, and
+`additionalProperties` other than `false`.
+
+The guide does not say whether properties of nested objects reached through
+`$defs` count toward the 24 and 16, or whether a definition used twice counts
+twice. The table counts every property of every reachable definition once. The
+"root alone" row does not depend on that assumption and is already over both
+limits.
 
 | Schema (root definition) | Definitions reachable | Properties | Optional | Union-type |
 |---|---|---|---|---|
 | full (`Dataset`) | 89 | 874 | 864 | 849 |
+| full, root alone | 1 | 99 | 98 | 97 |
 | core (`CoreDataset`) | 75 | 621 | 615 | 605 |
+| core, root alone | 1 | 85 | 84 | 83 |
 | per-request limit | | | 24 | 16 |
 
-- **Recursion.** `Dataset.subsets` points to `DataSubset`, and
-  `DataSubset.parent_datasets` and `DataSubset.resources` point back to
-  `Dataset`. In the core schema `CoreDataset.resources` points to itself.
-- **Root object.** It carries `additionalProperties: true`. The class
-  definitions are closed, so rooting a request at a definition avoids this.
-- **Within the supported subset:** no `oneOf`, `not`, `allOf`, numeric,
-  length or `minItems` keywords, and no `anyOf` beside `type` or
-  `properties`. Two patterns (DOI, ORCID) use anchors, `\d`, character classes
-  and simple quantifiers, which the guide lists as supported; the DOI pattern's
-  open-ended `{4,}` is not named explicitly. The `date` and `date-time`
-  formats are both listed as supported.
-- **Sectioning.** Each of the 99 top-level slots of `Dataset` was taken
-  together with everything it references, as if sent alone:
-  - 67 fit the limits;
-  - 32 do not;
-  - the largest, `subsets`, reaches 776 parameters.
+That is 36 and 53 times the two limits for the full schema, and 26 and 38 times
+for the core schema.
 
-  For `CoreDataset`, 57 of 85 fit and the largest (`instances`) has 44.
-  Every request can hold at most 16 union-type parameters, so a record built
-  this way needs at least 54 requests (full) or 38 (core). The real number is
-  higher, because definitions shared between sections count once per request,
-  and slots over the limit on their own must be split further.
-- **Every union is "a value or null".** None mixes two non-null types. Making
-  every slot required and non-nullable, with an empty value meaning absent,
-  would therefore remove both counted limits on paper. It would not remove the
-  recursion. Whether the resulting grammar compiles is untested. It would also
-  oblige the model to write every one of several hundred keys in every record.
+- **Recursion.**
+  - The full schema has six edges on a cycle: `Dataset.subsets → DataSubset`,
+    `Dataset.parent_datasets → Dataset`, `Dataset.resources → Dataset`,
+    `DataSubset.subsets → DataSubset`, `DataSubset.parent_datasets → Dataset`
+    and `DataSubset.resources → Dataset`.
+  - The core schema has one: `CoreDataset.resources → CoreDataset`.
+- **Root object.** It carries `additionalProperties: true`. Every class
+  definition is closed, so rooting a request at a definition avoids it.
+- **Within the supported subset.**
+  - There are no `oneOf`, `not`, `allOf`, numeric, length or `minItems`
+    keywords, and no `anyOf` beside `type` or `properties`.
+  - Two patterns occur (DOI and ORCID). They use anchors, `\d`, character
+    classes and quantifiers. The guide lists anchors, `\d`, character
+    classes and "simple `{n,m}` cases" as supported. It does not name
+    `{n}`, the open-ended `{4,}` or the escaped literals `\.` and `\/`.
+  - The `date` (2) and `date-time` (21) formats are both listed as supported.
+- **Sectioning.** Here each top-level slot is taken with everything it
+  references, as if sent alone.
+
+  | | Full (99 slots) | Core (85 slots) |
+  |---|---|---|
+  | Slots that fit, recursion cut at the root | 67 | 57 |
+  | Slots that fit, root included | 65 | 56 |
+  | Largest slot, recursion cut at the root | `subsets`, 776 parameters | `instances`, 44 parameters |
+  | Largest slot, root included | 875 parameters | 622 parameters |
+  | Minimum requests, ceil(total unions / 16) | 54 | 38 |
+  | Requests if each slot is sent with its own closure | 180 | 113 |
+
+  - With the recursion cut, `parent_datasets` and `resources` (full) and
+    `resources` (core) fit only because the cut removes their re-entry into
+    the root.
+  - With the root included, each slot that refers back to the root carries
+    the whole schema.
+  - The minimum-requests figure uses the counting assumption above. It is
+    loose, as the per-slot figure shows.
+- **Every union is "a value or null".** None mixes two non-null types, so
+  making every slot required and non-nullable would remove both counted limits
+  on paper. Three problems remain:
+  - It does not remove the recursion.
+  - Whether the grammar compiles is untested.
+  - "An empty value means absent" works only for lists and plain strings. 97
+    reachable scalars (full) and 56 (core) have no natural empty value:
+
+    | Type | Full | Core |
+    |---|---|---|
+    | boolean | 26 | 18 |
+    | integer | 10 | 3 |
+    | number | 3 | 1 |
+    | enum | 16 | 11 |
+    | `date` or `date-time` | 14 | 5 |
+    | single object | 28 | 18 |
+
+    Strict mode enforces `date` and `date-time`, so `""` is not valid
+    there. Each of these would need a sentinel value, which changes what a
+    value means; without one, the model must assert a value it may not have.
 
 ## 2. Claude Code `--json-schema`: validate and retry
 
 The documentation says:
 
-- Claude Code adds a `StructuredOutput` tool and validates the tool input with
-  a JSON Schema draft-07 validator.
-- A mismatch comes back as an error tool result and the model calls the tool
-  again.
-- Running out of retries ends with `error_max_structured_output_retries` and
-  no `structured_output` field.
-- `format` is accepted as an annotation and not enforced.
+- **Mechanism.** Claude Code adds a `StructuredOutput` tool. The SDK
+  validates the schema as JSON Schema draft-07, rejects schemas declaring a
+  newer version, and checks the tool input against the schema.
+- **Retries.** A mismatch comes back as an error tool result and the model
+  calls the tool again. Running out of retries ends with
+  `error_max_structured_output_retries` and no `structured_output` field.
+- **Formats.** `format` is accepted as an annotation and not enforced.
+- **Limits.** For "the full list of supported features and limitations", the
+  Agent SDK page links to the API's "JSON Schema limitations" section, which
+  lists recursive schemas as unsupported.
 
-Two probes were run on 2026-12-11 with Claude Code 2.1.345. Both used an
-invented prompt, no tools, no MCP servers and an empty directory outside any
-checkout.
+Two probes were run on 2026-12-11 with Claude Code 2.1.345. The version was read
+with `claude --version` in the same session; the probe outputs do not record
+it, and the script now does. The answering model was `claude-opus-5-5`
+(`modelUsage` in the output). Setup:
 
-1. **2019-09 schema: refused at startup** (exit 1, no model call):
+- an invented prompt;
+- no tools and no MCP servers;
+- a directory holding only the schema file, outside any checkout.
+
+User-level settings were not isolated.
+
+1. **The 2019-09 schema was refused at startup** (exit 1, no model call):
    `Error: --json-schema is not a valid JSON Schema: no schema with key or ref
    "https://json-schema.org/draft/2019-09/schema"`.
-   LinkML's `gen-json-schema` declares 2019-09, so its output must be
-   re-declared as draft-07 before use.
-2. **50-property schema: completed.** The schema had 30 optional strings and
-   20 required `["string", "null"]` properties, over both API limits. The run
-   ended `success` in 2 turns, and `structured_output` held all 50 keys and
-   validated against the schema. On this schema, the CLI did not apply the API's
-   counted limits.
+   LinkML's `gen-json-schema` declares 2019-09.
+2. **The 50-property schema completed.** It had 30 optional strings and 20
+   required `["string", "null"]` properties, over both API limits.
+   - The run ended `success` in 2 turns.
+   - `structured_output` held all 50 keys and validated against the schema.
+   - On this flat schema, the CLI did not apply the API's counted limits.
+   - The model filled every optional key and returned no nulls, so neither
+     the omission branch nor the null branch was exercised.
 
-The D4D schema itself was not passed to the CLI: if accepted, that is a model
-call carrying the whole schema, which needs its own approval.
+**What was not tested.** The D4D schema itself was not passed to the CLI: if
+accepted, that is a model call carrying the whole schema, which needs its own
+approval. Two things are open:
 
-**Draft-07 conversion.** Re-declaring both schemas as draft-07 and rooting them at
-`Dataset` and `CoreDataset` passes `Draft7Validator.check_schema`. The 12 most
-recent committed release-arm records (6 full, 6 core) validate against them with
-no errors. The repository's own check is stricter: `check_record` uses the
-compiled record contract, with closed records and the required-values policy. A
-schema-valid `StructuredOutput` is therefore not by itself a record that passes it.
+- **Recursion through the CLI.** The SDK page's pointer to the API list leans
+  towards unsupported.
+- **Passing the schema as one command-line argument.** macOS allows about
+  1 MiB of arguments in total. On Linux a single argument is limited to
+  128 KiB (`MAX_ARG_STRLEN`); this was not tested on Linux.
 
-**Size of the schema in every request** (estimates at about 4 characters per
-token, not measured with token counting):
+**Draft-07 conversion.** Re-declaring both schemas as draft-07, rooted at
+`Dataset` and `CoreDataset`, passes Python `jsonschema`'s
+`Draft7Validator.check_schema`. That library ignores keywords draft-07 does
+not define (`$defs` among them), and Claude Code's own validator was not run
+on these schemas.
 
-| Schema (draft-07, minified) | With descriptions | Approx. tokens | Without description, title, comments, examples | Approx. tokens |
-|---|---|---|---|---|
-| full | 233,074 bytes | ~58k | 57,055 bytes | ~14k |
-| core | 185,708 bytes | ~46k | 45,818 bytes | ~11k |
+The test records were 6 full and 6 core records from two of the five projects
+in the three replicates of the latest committed release label. They validate
+against the converted schemas with no errors; a positive control confirmed the
+validator reports errors. To list the records:
+`git ls-tree -r --name-only 87e6df87a -- data/d4d_concatenated/claudecode_release data/d4d_concatenated/claudecode_release_core`.
 
-## 3. What generation achieves today
+**Relation to the repository's check.** D4D records are validated with
+`linkml-validate -C Dataset` or `-C CoreDataset`
+(`api_runner._validator_lines`). Its default plugin is LinkML's JSON Schema
+plugin with `closed: true`. A `--json-schema` check is therefore a JSON
+Schema check of the same LinkML schema, run earlier, inside generation.
+
+The two were not compared beyond the 12 records above, which pass the draft-07
+check here and passed `linkml-validate` as recorded. The pipeline's
+post-generation checks (pair consistency, grounding, term conformance, form)
+are not schema checks and would be unaffected.
+
+**Size of the schema.** It is expected to be sent with each request, as the
+`StructuredOutput` tool's input schema. The token figures below are
+estimates at about 4 characters per token, not counted.
+
+| Schema (draft-07) | As written | Minified | Approx. tokens | Minified, annotation keywords removed | Approx. tokens |
+|---|---|---|---|---|---|
+| full | 240,763 bytes | 233,074 bytes | ~58k | 60,652 bytes | ~15k |
+| core | 192,075 bytes | 185,708 bytes | ~46k | 49,228 bytes | ~12k |
+
+"Annotation keywords removed" means `description`, `title`, `$comment` and
+`examples` are dropped where they are schema keywords. Slots with those names
+are kept.
+
+## 3. Recorded validation outcomes, all committed records (at 87e6df87a)
 
 These counts come from the `validation` blocks of the 317 committed provenance
-records, split by the runtime each record names in `model.agent_runtime`. The
-`claudecode_agent*` directories hold records from both runtimes. Each
-`passed` value is the verdict recorded under the schema that block names; this
-investigation did not re-run validation.
+records. Each record's runtime is read from `model.agent_runtime`; the
+`claudecode_agent*` directories hold records from both runtimes.
 
-- Claude Code runtime: 166 of 166 passed (151 in the `claudecode_agent*`
-  directories, 15 in the release arm);
-- Claude API runtime: 123 of 144 passed (105 of 125 in the `claudecode_agent*`
-  directories, 18 of 19 in `claudecode_api_core`). 91 of the 134 API records
-  that carry `api_usage` have a repair row; what each repair changed was not
-  checked;
-- 7 records carry no validation block.
+The records span several arms and months. Each `passed` value is the verdict
+recorded under the schema that block names, and this investigation did not
+re-run validation.
+
+- **Claude Code runtime:** 166 of 166 passed. That is 151 in the
+  `claudecode_agent*` directories and 15 in the release arm.
+- **Claude API runtime:** 123 of 144 passed (105 of 125 in the
+  `claudecode_agent*` directories and 18 of 19 in `claudecode_api_core`).
+  91 of the 134 API records that carry `api_usage` have a repair row; what
+  each repair changed was not checked.
+- **No validation block:** 7 records.
 
 ## 4. Fit with the current pipeline
 
-- **Record format.** Records are YAML with a `#` provenance header, passed
-  through the write-time normaliser. A structured answer arrives as JSON (the
-  `StructuredOutput` tool input, or the response body) and needs a conversion
-  step.
-- **API path.** Its `full` phase also returns a coverage receipt and its report
-  phase a dispositions table. A JSON-only answer carries neither unless the
-  schema includes them.
-- **Effort routing.** The runner sends `output_config` (for `effort`) through
-  `extra_body`. Whether the provider route used for API runs forwards
+- **Record format.**
+  - Records are YAML with a `#` provenance header.
+  - Those the API runner writes, and the native completed-run path, pass
+    through the write-time normaliser; the agentic runtime has none.
+  - A structured answer arrives as JSON (the `StructuredOutput` tool input,
+    or the response body) and would need a conversion step.
+- **API path.** Its `full` phase also returns a coverage receipt, and its
+  report phase a dispositions table. A JSON-only answer carries neither unless
+  the schema includes them.
+- **Provider route.** The runner sends `output_config` (for `effort`)
+  through `extra_body`. Whether the provider route used for API runs forwards
   `output_config.format` is not established.
 - **Agentic path.** The record is written with the file tools.
   `--json-schema` would change the playbook protocol and the record's route
@@ -177,30 +278,38 @@ investigation did not re-run validation.
 
 ## 5. Options
 
-- (a) **API strict mode, sectioned:** at least 54 requests per full record and
-  38 per core record as generated, plus a step to reassemble and reconcile the
-  sections. Not recommended.
-- (b) **API strict mode with every slot required and non-nullable:** the counted
-  limits vanish on paper, but recursion must still be cut and compilation is
-  untested. Not recommended without a separate case.
-- (c) **Claude Code `--json-schema` with the draft-07 core or full schema:**
-  untested with the D4D schema; probe 2 shows only that the counted limits were
-  not applied to a small flat schema. The cost is the schema in every request
-  plus retries, and it does not replace `check_record`. Worth one record on invented input, as its
-  own registered condition, only if repair rounds prove costly.
-- (d) **Keep generation as it is**, and consider strict output only for small
-  fixed-shape steps whose schema fits the limits: receipt entries, dispositions
-  rows, review verdicts. These are candidates, not tested.
+- **(a) API strict mode, in sections.** It needs at least 54 requests per full
+  record and 38 per core record by the counting above (180 and 113 if each
+  slot is sent with its own closure), plus a step to reassemble and reconcile
+  the sections. Not recommended.
+- **(b) API strict mode with every slot required and non-nullable.** The
+  counted limits vanish on paper. But the recursion must still be cut,
+  compilation is untested, and 97 (full) or 56 (core) scalars need sentinel
+  values. Not recommended.
+- **(c) Claude Code `--json-schema` with the draft-07 core or full schema.**
+  It is untested with the D4D schema; probe 2 shows only that the counted
+  limits were not applied to a small flat schema. If it works, it moves a JSON
+  Schema check that `linkml-validate` already runs into generation, at the
+  cost of the schema in each request plus retries. It is worth one record on
+  invented input, as its own registered condition, only if repair rounds
+  prove costly.
+- **(d) Keep generation as it is.** Consider strict output only for small
+  fixed-shape steps whose schema fits the limits: receipt entries,
+  dispositions rows, review verdicts. These are candidates, not tested.
 
-Recommendation: (d) now, with (c) held for a measured need.
+Recommendation: (d) now, with (c) held until there is a measured need.
 
 ## Not established
 
-- whether Claude Code accepts the converted D4D schema (recursive, 186 to 233 KB
-  as a command-line argument);
+- whether Claude Code accepts the converted D4D schema, including its
+  recursion;
+- whether a 186 to 241 KB schema can be passed as one argument on Linux;
 - whether Claude Code's `StructuredOutput` tool is ever strict for a schema
   that fits the API limits;
 - its retry limit;
-- its behaviour on a recursive schema;
 - the measured token cost of a schema-bearing request;
-- whether the API provider route forwards `output_config.format`.
+- whether the API provider route forwards `output_config.format`;
+- how `--json-schema` and `linkml-validate` differ on records beyond the 12
+  checked.
+
+*Revised after the read-only review of PR 6836 (issues 6837 to 6858).*
