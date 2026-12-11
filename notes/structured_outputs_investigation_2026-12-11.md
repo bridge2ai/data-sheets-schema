@@ -23,8 +23,10 @@ settings were examined:
   - Whether it accepts the D4D schema (recursive, 186 to 241 KB) is untested,
     and its documentation points to the API's limitations list, which
     excludes recursion.
-  - If it works, it would run a JSON Schema check of the same LinkML schema
-    that `linkml-validate` already runs after generation, only earlier.
+  - If it works, it would add a JSON Schema check during generation. That is
+    not the check `linkml-validate` runs (the two disagree in both
+    directions, section 2), so `linkml-validate` would still be needed
+    afterwards.
 - **Recorded validation outcomes:** all 166 Claude Code-runtime records passed.
   On the Claude API runtime, 21 of 144 records failed, and 91 of 134 carry a
   repair row.
@@ -63,6 +65,11 @@ outputs):
   - the draft-07 re-declaration, its check and its sizes;
   - validation of the named records;
   - recorded validation outcomes at a given commit.
+- `compare_draft07_and_linkml_validate_20261211.py`: where the draft-07 check
+  and `linkml-validate` disagree, on one committed record.
+- `check_new_files_against_specificity_tokens_20261211.py`: applies the
+  generation-specificity scanner's token patterns to named files, including
+  `.md` and `.sh` files outside its module scope.
 - `probe_claude_cli_json_schema_20261211.sh`: the two Claude Code probes
   below. It makes a model call; each run needs the owner's yes.
 
@@ -113,7 +120,8 @@ for the core schema.
     classes and quantifiers. The guide lists anchors, `\d`, character
     classes and "simple `{n,m}` cases" as supported. It does not name
     `{n}`, the open-ended `{4,}` or the escaped literals `\.` and `\/`.
-  - The `date` (2) and `date-time` (21) formats are both listed as supported.
+  - The `date` and `date-time` formats (2 and 21 occurrences in the full
+    schema, 2 and 12 in the core) are both listed as supported.
 - **Sectioning.** Here each top-level slot is taken with everything it
   references, as if sent alone.
 
@@ -124,7 +132,7 @@ for the core schema.
   | Largest slot, recursion cut at the root | `subsets`, 776 parameters | `instances`, 44 parameters |
   | Largest slot, root included | 875 parameters | 622 parameters |
   | Minimum requests, ceil(total unions / 16) | 54 | 38 |
-  | Requests if each slot is sent with its own closure | 180 | 113 |
+  | Requests if each slot is sent with its own closure, recursion cut at the root (a lower bound) | 180 | 113 |
 
   - With the recursion cut, `parent_datasets` and `resources` (full) and
     `resources` (core) fit only because the cut removes their re-entry into
@@ -176,7 +184,8 @@ it, and the script now does. The answering model was `claude-opus-5-5`
 
 - an invented prompt;
 - no tools and no MCP servers;
-- a directory holding only the schema file, outside any checkout.
+- a directory holding only the schema file, outside any checkout (the revised
+  script also writes `claude_version.txt` there before each run).
 
 User-level settings were not isolated.
 
@@ -209,19 +218,36 @@ not define (`$defs` among them), and Claude Code's own validator was not run
 on these schemas.
 
 The test records were 6 full and 6 core records from two of the five projects
-in the three replicates of the latest committed release label. They validate
-against the converted schemas with no errors; a positive control confirmed the
-validator reports errors. To list the records:
+in the three replicates of the latest committed release label. Only two
+projects were used because an ongoing benchmark bars reading some projects'
+generated records; the other three were not checked. The records validate
+against the converted schemas with no errors. The script's positive control
+(an unknown top-level key added to one record) is reported as an error under
+each schema.
+
+To list the release directories:
 `git ls-tree -r --name-only 87e6df87a -- data/d4d_concatenated/claudecode_release data/d4d_concatenated/claudecode_release_core`.
+It prints every file (135 paths); the 12 records are the `*_d4d.yaml` and
+`*_d4d_core.yaml` files of the two projects.
 
 **Relation to the repository's check.** D4D records are validated with
 `linkml-validate -C Dataset` or `-C CoreDataset`
 (`api_runner._validator_lines`). Its default plugin is LinkML's JSON Schema
-plugin with `closed: true`. A `--json-schema` check is therefore a JSON
-Schema check of the same LinkML schema, run earlier, inside generation.
+plugin with `closed: true`. A `--json-schema` check is a JSON Schema check
+derived from the same LinkML schema, but it is not the same check.
 
-The two were not compared beyond the 12 records above, which pass the draft-07
-check here and passed `linkml-validate` as recorded. The pipeline's
+`compare_draft07_and_linkml_validate_20261211.py` was run on one committed
+release record, which passes both checks as committed. It shows two
+differences:
+
+- **Formats.** A `date-time` slot set to `not-a-date` passes the draft-07
+  check, which applies no format checker (Claude Code does not enforce
+  `format`). It fails `linkml-validate`, which enforces formats.
+- **Subclass slots.** An item under `resources` carrying `is_data_split`, a
+  slot that only a subclass declares, fails the draft-07 check. It passes
+  `linkml-validate`, which admits subclasses of a slot's declared class.
+
+So `linkml-validate` would still be needed after generation. The pipeline's
 post-generation checks (pair consistency, grounding, term conformance, form)
 are not schema checks and would be unaffected.
 
@@ -280,17 +306,17 @@ re-run validation.
 
 - **(a) API strict mode, in sections.** It needs at least 54 requests per full
   record and 38 per core record by the counting above (180 and 113 if each
-  slot is sent with its own closure), plus a step to reassemble and reconcile
-  the sections. Not recommended.
+  slot is sent with its own closure, with the recursion cut at the root), plus
+  a step to reassemble and reconcile the sections. Not recommended.
 - **(b) API strict mode with every slot required and non-nullable.** The
   counted limits vanish on paper. But the recursion must still be cut,
   compilation is untested, and 97 (full) or 56 (core) scalars need sentinel
   values. Not recommended.
 - **(c) Claude Code `--json-schema` with the draft-07 core or full schema.**
   It is untested with the D4D schema; probe 2 shows only that the counted
-  limits were not applied to a small flat schema. If it works, it moves a JSON
-  Schema check that `linkml-validate` already runs into generation, at the
-  cost of the schema in each request plus retries. It is worth one record on
+  limits were not applied to a small flat schema. If it works, it adds a JSON
+  Schema check during generation; `linkml-validate` would still run
+  afterwards. The cost is the schema in each request plus retries. It is worth one record on
   invented input, as its own registered condition, only if repair rounds
   prove costly.
 - **(d) Keep generation as it is.** Consider strict output only for small
@@ -309,7 +335,8 @@ Recommendation: (d) now, with (c) held until there is a measured need.
 - its retry limit;
 - the measured token cost of a schema-bearing request;
 - whether the API provider route forwards `output_config.format`;
-- how `--json-schema` and `linkml-validate` differ on records beyond the 12
-  checked.
+- how often the two checks disagree on real model output (two differences are
+  shown above on one record).
 
-*Revised after the read-only review of PR 6836 (issues 6837 to 6858).*
+*Revised after the read-only review of PR 6836 (issues 6837 to 6858) and its
+re-check (issues 6859 to 6865).*

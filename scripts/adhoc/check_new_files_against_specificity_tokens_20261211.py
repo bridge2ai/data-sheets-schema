@@ -17,8 +17,8 @@ for f in sys.argv[2:]:
     text = Path(f).read_text(encoding='utf-8')
     hits = []
     for i, line in enumerate(text.splitlines(), 1):
-        if any(ig.search(line) for ig in scan.IGNORE):
-            continue
+        for ig in scan.IGNORE:  # the scanner ignores the matched span, not the whole line
+            line = ig.sub(' ', line)
         for t in tokens:
             m = t.regex.search(line)
             if m: hits.append((i, t.category, m.group(0)))

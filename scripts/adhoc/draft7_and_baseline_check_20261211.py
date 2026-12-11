@@ -57,6 +57,11 @@ for path, root, records in ((a.full_schema, 'Dataset', a.full_record), (a.core_s
     out[root + '_draft07_check_schema'] = 'ok'
     out[root + '_sizes'] = sizes
     out[root + '_record_errors'] = [len(list(v.iter_errors(yaml.load(show(r), Loader=L)))) for r in records]
+    if records:
+        # Positive control: an unknown top-level key on the first record must be reported.
+        doc = yaml.load(show(records[0]), Loader=L)
+        doc['positive_control_unknown_key'] = 1
+        out[root + '_positive_control_errors'] = len(list(v.iter_errors(doc)))
 provs = [x for x in git('ls-tree', '-r', '--name-only', commit, '--', 'data/d4d_concatenated').split() if x.endswith('_provenance.yaml')]
 passed = collections.Counter(); repair = collections.Counter()
 for x in provs:
