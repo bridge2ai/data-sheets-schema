@@ -14,7 +14,8 @@ cases and expected answers the tests use, are not decided here (spec section 4, 
   refused.
 - It reads only:
   - the pinned authorities it needs: each project's bundle and chunk manifest, and the merged schema;
-  - the files named on its command line (an items file and a sweep file per project, or a split manifest).
+  - the files named on its command line (an items file and a sweep file per project, or a split manifest);
+  - an existing diagnostics destination, to decide whether it may be replaced (section 6; issue 6824).
 - Authorities sit at the same relative paths in the workspace as in the repository
   (for example `data/release_2026-12/<PROJECT>_preprocessed.txt`). Each is pinned in the verifier's
   registry by path, sha256 and size, taken from spec section 2. Before it is parsed, an authority must be
@@ -142,7 +143,7 @@ notes: <string>                      # optional
 | Rule | Code |
 |---|---|
 | top-level keys are exactly those above (`notes` optional, a string), `sweep_version` is 1, `chunks` is a list | `E_SWEEP_FORMAT` |
-| `project` equals the items file's project | `E_SWEEP_PROJECT` |
+| `project` is a string equal to the items file's project; a non-string on either side differs (issue 6825) | `E_SWEEP_PROJECT` |
 | `chunk_manifest` equals the registry pin | `E_SWEEP_PIN` |
 | every non-preamble chunk has an entry | `E_SWEEP_CHUNK_MISSING` |
 | no chunk has two entries | `E_SWEEP_CHUNK_DUPLICATE` |
@@ -216,7 +217,7 @@ has a duplicate key, no project is verified (issue 6796). `item_count` needs the
 | an input file named on the command line exists, is a regular file, not a symlink, inside the workspace | `E_INPUT` |
 | an input file parses (YAML or JSON) to a mapping | `E_PARSE` |
 | duplicate mapping keys: a key a mapping states twice, judged on the mapping's own keys before YAML merges (a key given beside a merge overrides it; a repeated `<<` is a duplicate), and two keys that load as one value (`true` and `1`) | `E_DUPLICATE_KEY` |
-| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names, and, if it exists, is empty or a diagnostics file (every line a known code and two more fields); it is checked before the run and again before the write | `E_OUTPUT` |
+| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names (spellings compared after collapsing `.`, `..` and repeated slashes; the manifest's row names are read first, best effort, so a run that stops early still knows them), and, if it exists, is readable and is empty or a diagnostics file: newline-terminated lines, each exactly three TAB-separated fields, the first a known code, every character printable (issues 6784, 6821); it is checked before the run and again before the write | `E_OUTPUT` |
 
 ```
 verify_benchmark_v2_20261211.py [--workspace DIR] --project P --items REL --sweep REL --diagnostics REL
@@ -227,7 +228,8 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
   `CODE<TAB>locator<TAB>message`. They may quote item text. In each field a backslash and every
   non-printable character (tab and line breaks included) is written as its Python escape, so every line
   has three fields (issue 6792). The file is written through a new temporary file beside it, created
-  exclusively, never through a symlink, with mode 0600 (issues 6783, 6814). An existing file that is not
+  exclusively, never through a symlink, under a name that is never the destination's, and set to mode
+  0600 whatever the umask (issues 6783, 6814, 6818, 6823). An existing file that is not
   empty and not a diagnostics file is never replaced, so no key, manifest or authority can be overwritten
   whatever its spelling or wherever the run stopped (issues 6784, 6815).
 - **Summary**: standard output carries one JSON line and nothing else: the verifier version, the exit
@@ -235,7 +237,9 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
   chunks with `no_items`, omissions; findings in total and by code). It never carries an item id, a
   quote, a fact, a reason or a file path. There is no help option: `-h` is a usage error (issue 6791).
   If the verifier itself fails, the line carries `internal_error` (the exception's type name only), exit 2,
-  no per-project counts, and no diagnostics file is written (issue 6798).
+  no per-project counts, and no diagnostics file is written: both possible summaries are built before the
+  write, so nothing after it can fail but printing (issues 6798, 6817). An error while loading an input
+  file is `E_PARSE`, never an internal error (issue 6822).
 - **Exit codes:** 0 no findings; 1 findings in the items, sweep or manifest (codes `E_` other than those
   below); 2 the run could not verify (`E_AUTH_*`, `E_INPUT`, `E_PARSE`, `E_OUTPUT`, a usage error, an
   internal error).

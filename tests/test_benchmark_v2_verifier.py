@@ -8,12 +8,13 @@ Two kinds of test live here:
   - the fixture cases under tests/fixtures/benchmark_v2/cases/, whose cases and expected answers were chosen
     by a fresh session blind to target outputs (spec section 5). A disagreement between a case and the
     verifier is fixed in the verifier or filed as a finding; an expected answer is never edited.
-Serves: benchmark v2 step 2, the verifier PR (#6781; review issues #6782-#6810). Date: 2026-12-11.
+Serves: benchmark v2 step 2, the verifier PR (#6781; review issues #6782-#6826). Date: 2026-12-11.
 """
 
 from __future__ import annotations
 
 import ast
+import errno
 import hashlib
 import importlib.util
 import io
@@ -21,6 +22,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from collections import Counter
@@ -194,18 +196,21 @@ YAML_SNIPPETS = {
     "three merge keys": "m:\n  <<: {x: 1}\n  <<: {y: 2}\n  <<: {z: 3}\n",
     "bare = key": "r: {=: amber}\n",
 }
-# Where YAML 1.1 (PyYAML, the verifier's loader) and YAML 1.2 (ruamel) read keys differently; count test only.
-YAML11_SNIPPETS = {
+# Count test only: where YAML 1.1 (PyYAML, the verifier's loader) and YAML 1.2 (ruamel) read keys differently,
+# and keys whose identity matters (issue 6826).
+COUNT_ONLY_SNIPPETS = {
     "yes and true": "m: {yes: a, true: b}\n",
     "octal and decimal": "m: {010: a, 8: b}\n",
+    "value-tagged key": "m: {!!value amber: 1, amber: 2}\n",
+    "two nan keys": "m: {.nan: 1, .nan: 2}\n",
 }
 MERGE_TAG = "tag:yaml.org,2002:merge"
 
 
 def _reference_duplicate_count(text: str) -> int:
     """Duplicates counted on PyYAML's own node graph, apart from the verifier's loader (issue 6797): in each
-    mapping node, every merge key after the first, and every stated key equal, as the Python value SafeLoader
-    builds, to an earlier stated key of the same node."""
+    mapping node, every merge key after the first, and every stated key that is, as the Python value SafeLoader
+    builds, an earlier stated key of the same node (list membership: identity, then equality; issue 6826)."""
     loader = yaml.SafeLoader(text)
     try:
         root = loader.get_single_node()
@@ -222,8 +227,9 @@ def _reference_duplicate_count(text: str) -> int:
                     if k.tag == MERGE_TAG:
                         merges += 1
                         continue
-                    key = "=" if k.tag == "tag:yaml.org,2002:value" else loader.construct_object(k, deep=True)
-                    count += any(key == other for other in keys)
+                    # SafeLoader reads a value-tagged key as its own text.
+                    key = k.value if k.tag == "tag:yaml.org,2002:value" else loader.construct_object(k, deep=True)
+                    count += key in keys
                     keys.append(key)
                 count += max(0, merges - 1)
             elif isinstance(node, yaml.SequenceNode):
@@ -233,17 +239,44 @@ def _reference_duplicate_count(text: str) -> int:
         loader.dispose()
 
 
-@pytest.mark.parametrize("name", sorted({**YAML_SNIPPETS, **YAML11_SNIPPETS}))
+@pytest.mark.parametrize("name", sorted({**YAML_SNIPPETS, **COUNT_ONLY_SNIPPETS}))
 def test_duplicate_key_count_matches_a_node_reference(name: str):
     """Issue 6797: how many duplicates, not only whether, against the reference above."""
-    text = {**YAML_SNIPPETS, **YAML11_SNIPPETS}[name]
+    text = {**YAML_SNIPPETS, **COUNT_ONLY_SNIPPETS}[name]
     _, dups = v.load_yaml(text.encode("utf-8"))
     assert len(dups) == _reference_duplicate_count(text)
 
 
 def test_the_node_reference_counts_repeated_merges():
-    """Positive control for the reference: three merge keys are two duplicates."""
+    """Positive controls for the reference: three merge keys are two duplicates; PyYAML itself keeps one key
+    where the reference counts one duplicate (issue 6826)."""
     assert _reference_duplicate_count(YAML_SNIPPETS["three merge keys"]) == 2
+    for name in ("value-tagged key", "two nan keys"):
+        assert len(yaml.safe_load(COUNT_ONLY_SNIPPETS[name])["m"]) == 1
+        assert _reference_duplicate_count(COUNT_ONLY_SNIPPETS[name]) == 1
+
+
+PARSE_FAILURES = {
+    "tagged bool after a bare = key": "zz_extra: {=: !!bool maybe}\n",
+    "tagged bool": "zz_extra: !!bool maybe\n",
+    "deep nesting": "zz_extra: " + "[" * 3000 + "]" * 3000 + "\n",
+}
+
+
+@pytest.mark.parametrize("name", sorted(PARSE_FAILURES))
+def test_whatever_pyyaml_cannot_load_is_a_parse_error(name: str, tmp_path: Path):
+    """Issue 6822: where PyYAML itself fails to load the text, the verifier reports E_PARSE, never an internal error."""
+    snippet = PARSE_FAILURES[name]
+    with pytest.raises(Exception):
+        yaml.safe_load(snippet)  # the outside reference: PyYAML's own loader fails here
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    p = ws / case["items"]
+    assert p.read_bytes().endswith(b"\n")
+    p.write_bytes(p.read_bytes() + snippet.encode("utf-8"))
+    code, out = _invoke(registry, _argv(case, ws))
+    summary = json.loads(out)
+    assert "internal_error" not in summary
+    assert code == 2 and summary["findings_by_code"].get("E_PARSE") == 1
 
 
 @pytest.mark.parametrize("name", sorted(YAML_SNIPPETS))
@@ -293,7 +326,9 @@ def _pin(ws: Path, d: dict):
         target = ws / path
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SCHEMA, target)
-    raw = (ws / path).read_bytes() if (ws / path).is_file() else b""
+    # Read a pin's file only at a plain relative path, so setup never reads outside the copy (issue 6820).
+    plain = isinstance(path, str) and bool(path) and not path.startswith("/") and not {".", ".."} & set(path.split("/"))
+    raw = (ws / path).read_bytes() if plain and (ws / path).is_file() else b""
     sha = hashlib.sha256(raw).hexdigest() if d.get("sha256", "auto") == "auto" else d["sha256"]
     size = len(raw) if d.get("bytes", "auto") == "auto" else d["bytes"]
     return v.Pin(path, sha, size)
@@ -391,8 +426,8 @@ def test_fixture_case(case_dir: Path, tmp_path: Path):
     assert all(len(row.split("\t")) == 3 for row in rows), "a diagnostics row does not have three fields"
     assert dict(Counter(row.split("\t", 1)[0] for row in rows)) == got
     if code == 0:
-        # On a clean run every count is fixed by the files themselves (issue 6799).
-        assert summary["projects"] == _expected_counts(case, ws)
+        # On a clean run every count is fixed by the files themselves; compared as JSON, so true is not 1 (issue 6799).
+        assert json.dumps(summary["projects"], sort_keys=True) == json.dumps(_expected_counts(case, ws), sort_keys=True)
 
 
 @pytest.mark.parametrize("case_dir", _cases(), ids=lambda p: p.name)
@@ -414,7 +449,12 @@ def test_fixture_summary_carries_counts_only(case_dir: Path, tmp_path: Path):
                 assert k in vocab, (path, k)
                 walk(val, path + [k])
         else:
-            assert path == ["verifier"] and node == "benchmark_v2" or (isinstance(node, (int, bool)) and not isinstance(node, str)), (path, node)
+            # Counts are ints, never booleans; the one boolean is the usage-error flag (issue 6799).
+            assert (
+                (path == ["verifier"] and node == "benchmark_v2")
+                or (path == ["usage_error"] and node is True)
+                or (type(node) is int)
+            ), (path, node)
 
     walk(summary, [])
 
@@ -442,11 +482,18 @@ def test_no_workspace_file_is_ever_overwritten(tmp_path: Path):
 
 
 def test_an_earlier_diagnostics_file_is_replaced(tmp_path: Path):
-    """Control for the test above: a destination holding an earlier run's diagnostics is replaced."""
-    case, ws, registry = _prepare(CASES / "two-bad-quotes", tmp_path)
+    """Control for the test above: a destination holding an earlier run's diagnostics is replaced, here by the
+    empty diagnostics of a clean run (issue 6819)."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    p = ws / case["items"]
+    clean = p.read_bytes()
+    assert clean.endswith(b"\n")
+    p.write_bytes(clean + b"zz_extra: 1\n")
     first = _codes(registry, _argv(case, ws))
     assert first[0] == 1 and (ws / "diagnostics.tsv").stat().st_size > 0
-    assert _codes(registry, _argv(case, ws)) == first
+    p.write_bytes(clean)
+    assert _codes(registry, _argv(case, ws)) == (0, {})
+    assert (ws / "diagnostics.tsv").read_bytes() == b""
 
 
 def test_diagnostics_fields_are_escaped(tmp_path: Path):
@@ -454,9 +501,10 @@ def test_diagnostics_fields_are_escaped(tmp_path: Path):
     case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
     path = ws / case["items"]
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    odd = "odd" + "\t" + "key" + "\r" + "x" + "\n" + "y" + chr(0x2028) + "z"
+    odd = "odd" + "\t" + "key" + "\r" + "x" + "\n" + "y" + chr(0x2028) + "z" + "\\" + "end"
     data[odd] = 1
     path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    (loaded,) = [k for k in yaml.safe_load(path.read_text(encoding="utf-8")) if isinstance(k, str) and k.startswith("odd")]
     code, out = _invoke(registry, _argv(case, ws))
     summary = json.loads(out)
     assert code == 1 and summary["findings"] >= 1
@@ -465,6 +513,9 @@ def test_diagnostics_fields_are_escaped(tmp_path: Path):
     rows = text[:-1].split("\n")
     assert len(rows) == summary["findings"]
     assert all(len(row.split("\t")) == 3 for row in rows)
+    # Round trip through Python's unicode_escape codec, the outside reference for the escapes (issue 6819).
+    decoded = [field.encode("ascii").decode("unicode_escape") for row in rows for field in row.split("\t") if "odd" in field]
+    assert any(loaded in d for d in decoded), decoded
 
 
 def test_symlinked_input_is_refused(tmp_path: Path):
@@ -568,6 +619,15 @@ def test_an_overlong_diagnostics_directory_is_an_output_error(tmp_path: Path):
     assert _codes(registry, _argv(case, ws, diagnostics="q" * 600 + "/d.tsv")) == (2, {"E_OUTPUT": 1})
 
 
+def test_the_diagnostics_test_accepts_exactly_what_the_verifier_writes():
+    """Issue 6821: every line tsv_field can produce is accepted; a raw control character or line separator inside a
+    field, or a missing final newline, is not."""
+    for s in ["plain", "tab\there", "cr\rx", "nul\x00", "sep" + chr(0x2028), "back\\slash", "caf" + chr(0xE9)]:
+        assert v.diagnostics_shaped(f"E_INPUT\t{v.tsv_field(s)}\tm\n".encode()), s
+    for raw in ["E_INPUT\tloc\tmsg\rorphan\n", "E_INPUT\tl" + chr(0x2028) + "\tm\n", "E_INPUT\tl\x00\tm\n", "E_INPUT\tloc\tmsg"]:
+        assert not v.diagnostics_shaped(raw.encode()), repr(raw)
+
+
 def test_every_code_can_be_replaced_by_a_later_run():
     """Issue 6784: an existing destination is replaced only when it is a diagnostics file; every code qualifies."""
     for c in v.ALL_CODES:
@@ -576,20 +636,20 @@ def test_every_code_can_be_replaced_by_a_later_run():
 
 
 def test_a_stale_schema_copy_does_not_expose_a_row_file(tmp_path: Path):
-    """Issue 6784, first route the re-checks found: the schema copy fails its pin, so the run stops before the
-    manifest is read; a row file named as the destination is still left byte for byte."""
+    """Issue 6784, first route the re-checks found: the schema copy fails its pin. The check before the run refuses
+    the row file because it is not a diagnostics file; the empty-row test below reaches the later decisions."""
     case, ws, registry, _mpath, text = _manifest_case(tmp_path)
     schema = ws / registry.schema.path
     schema.write_bytes(schema.read_bytes() + b"# stale\n")
     row = json.loads(text)["files"][0]["file"]
     before = (ws / row).read_bytes()
-    code, got = _codes(registry, _argv(case, ws, diagnostics=row))
-    assert code == 2 and got.get("E_OUTPUT") == 1
+    assert _codes(registry, _argv(case, ws, diagnostics=row)) == (2, {"E_OUTPUT": 1})
     assert (ws / row).read_bytes() == before
 
 
 def test_a_dotted_row_spelling_does_not_expose_the_row_file(tmp_path: Path):
-    """Issue 6784, second route: the manifest spells a row ./name, the destination is the plain name."""
+    """Issue 6784, second route: the manifest spells a row ./name, the destination is the plain name. As above, the
+    content check refuses first; the empty-row test below reaches the spelling comparison."""
     case, ws, registry, mpath, text = _manifest_case(tmp_path)
     m = json.loads(text)
     row = m["files"][0]["file"]
@@ -629,16 +689,138 @@ def test_the_temp_file_is_never_opened_through_a_symlink(tmp_path: Path, monkeyp
 
 
 def test_manifest_rows_are_read_once(tmp_path: Path, monkeypatch):
-    """Issue 6785: each row file is read once, and the bytes hashed are the bytes verified."""
+    """Issue 6785: each row file is read once, and the very bytes object that was read and hashed is the one parsed."""
     case, ws, registry, _mpath, text = _manifest_case(tmp_path)
     rows = [r["file"] for r in json.loads(text)["files"]]
     calls: Counter = Counter()
-    real = v.read_regular
+    read: dict = {}
+    parsed: list = []
+    real_read, real_parse = v.read_regular, v.parse_input
 
     def counting(workspace, rel, *a, **k):
+        got = real_read(workspace, rel, *a, **k)
         calls[rel] += 1
-        return real(workspace, rel, *a, **k)
+        if not isinstance(got, str):
+            read[rel] = got[0]
+        return got
+
+    def parsing(f, workspace, src, *a, **k):
+        parsed.append(src)
+        return real_parse(f, workspace, src, *a, **k)
 
     monkeypatch.setattr(v, "read_regular", counting)
+    monkeypatch.setattr(v, "parse_input", parsing)
     assert _codes(registry, _argv(case, ws)) == (0, {})
     assert rows and all(calls[r] == 1 for r in rows), calls
+    assert all(any(p is read[r] for p in parsed) for r in rows)
+
+
+def _empty_row(ws: Path, mpath: Path, text: str, spell=None) -> str:
+    """Make the manifest's first row an empty file, pinned as such, optionally spelled another way."""
+    m = json.loads(text)
+    row = m["files"][0]
+    rel = row["file"]
+    (ws / rel).write_bytes(b"")
+    row["bytes"], row["sha256"] = 0, hashlib.sha256(b"").hexdigest()
+    if spell:
+        row["file"] = spell(rel)
+    mpath.write_text(json.dumps(m), encoding="utf-8")
+    return rel
+
+
+def test_an_empty_row_file_is_protected_when_the_run_stops_early(tmp_path: Path):
+    """Issue 6784: an empty row file passes the content check, so only the row names read before the authority
+    checks protect it when a stale schema copy stops the run."""
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    rel = _empty_row(ws, mpath, text)
+    schema = ws / registry.schema.path
+    schema.write_bytes(schema.read_bytes() + b"# stale\n")
+    assert _codes(registry, _argv(case, ws, diagnostics=rel)) == (2, {"E_OUTPUT": 1})
+    assert (ws / rel).read_bytes() == b""
+
+
+@pytest.mark.parametrize("spell", [lambda r: "./" + r, lambda r: "x/../" + r, lambda r: r.replace("/", "//", 1) if "/" in r else "./" + r], ids=["dot", "dotdot", "slashes"])
+def test_an_empty_row_file_is_protected_whatever_its_spelling(tmp_path: Path, spell):
+    """Issue 6784: a row spelled another way is refused as a row, but its file is still never the destination."""
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    rel = _empty_row(ws, mpath, text, spell)
+    assert _codes(registry, _argv(case, ws, diagnostics=rel)) == (2, {"E_OUTPUT": 1})
+    assert (ws / rel).read_bytes() == b""
+
+
+def test_a_failed_close_is_a_failed_read(tmp_path: Path, monkeypatch):
+    """Issue 6798: a close that fails after a complete read is not a clean verification."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    real_close = os.close
+
+    def failing_close(fd):
+        real_close(fd)
+        raise OSError(errno.EIO, "injected")
+
+    monkeypatch.setattr(v.os, "close", failing_close)
+    code, out = _invoke(registry, _argv(case, ws))
+    monkeypatch.undo()
+    summary = json.loads(out)
+    assert code == 2 and "internal_error" not in summary and summary["findings"] >= 1
+
+
+def test_a_failed_temp_name_is_an_output_error(tmp_path: Path, monkeypatch):
+    """Issue 6798: a failure to make the temp file's name is E_OUTPUT, and nothing is written."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+
+    def failing(_n):
+        raise OSError(errno.EIO, "injected")
+
+    monkeypatch.setattr(v.os, "urandom", failing)
+    assert _codes(registry, _argv(case, ws)) == (2, {"E_OUTPUT": 1})
+    assert not (ws / "diagnostics.tsv").exists()
+
+
+def test_a_failed_replace_leaves_no_temp_file(tmp_path: Path, monkeypatch):
+    """Issue 6798: a failure to publish the temp file is E_OUTPUT, and the temp file is removed."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+
+    def failing(_src, _dst):
+        raise OSError(errno.EIO, "injected")
+
+    monkeypatch.setattr(v.os, "replace", failing)
+    assert _codes(registry, _argv(case, ws)) == (2, {"E_OUTPUT": 1})
+    assert not (ws / "diagnostics.tsv").exists()
+    assert not [p for p in ws.iterdir() if "v2diag" in p.name]
+
+
+def test_a_late_internal_error_writes_nothing(tmp_path: Path, monkeypatch):
+    """Issue 6817: an exception as late as counting the findings still leaves no diagnostics file."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+
+    def boom(_self):
+        raise RuntimeError("late")
+
+    monkeypatch.setattr(v.Findings, "by_code", boom)
+    code, out = _invoke(registry, _argv(case, ws))
+    assert code == 2 and json.loads(out)["internal_error"] == "RuntimeError"
+    assert not (ws / "diagnostics.tsv").exists()
+
+
+def test_the_diagnostics_mode_is_0600_whatever_the_umask(tmp_path: Path):
+    """Issue 6823: the file is 0600 under a umask that would remove the owner's read bit, and the next run can
+    read and replace it."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    old = os.umask(0o477)
+    try:
+        first = _codes(registry, _argv(case, ws))
+    finally:
+        os.umask(old)
+    assert first == (0, {})
+    assert stat.S_IMODE((ws / "diagnostics.tsv").stat().st_mode) == 0o600
+    assert _codes(registry, _argv(case, ws)) == (0, {})
+
+
+def test_a_destination_named_like_a_temp_file_works(tmp_path: Path, monkeypatch):
+    """Issue 6818: with the temp name fixed, a destination of that very name is still written, twice."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    monkeypatch.setattr(v.os, "urandom", lambda n: bytes(n))
+    name = ".v2diag-" + "00" * 8 + ".tmp"
+    assert _codes(registry, _argv(case, ws, diagnostics=name)) == (0, {})
+    assert _codes(registry, _argv(case, ws, diagnostics=name)) == (0, {})
+    assert (ws / name).read_bytes() == b""

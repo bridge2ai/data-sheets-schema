@@ -31,7 +31,7 @@ from typing import Any, NoReturn, TypeGuard
 
 import yaml
 
-VERIFIER_VERSION = 3
+VERIFIER_VERSION = 4
 
 
 @dataclass(frozen=True)
@@ -216,8 +216,6 @@ HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 PREAMBLE_SOURCE = "<preamble>"
 PREDECESSOR_KEYS = {"source_file", "source_sha256", "source_item_count", "tool"}
 SYMLINK_DIR = "a directory component is a symlink"
-# A line of a diagnostics file as this verifier writes it: a code, then two fields, no further tab (issue 6784).
-DIAG_LINE_RE = re.compile(r"(E_[A-Z_]+)\t[^\t]*\t[^\t]*")
 
 
 class Abort(Exception):
@@ -321,24 +319,28 @@ def read_regular(workspace: Path, rel: Any) -> tuple[bytes, os.stat_result] | st
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except OSError as exc:
         return f"cannot open: {exc.strerror}"
+    result: tuple[bytes, os.stat_result] | str
     try:
         fst = os.fstat(fd)
         if (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino) or not stat.S_ISREG(fst.st_mode):
-            return "file changed while opening"
-        chunks = []
-        while True:
-            block = os.read(fd, 1 << 20)
-            if not block:
-                break
-            chunks.append(block)
+            result = "file changed while opening"
+        else:
+            chunks = []
+            while True:
+                block = os.read(fd, 1 << 20)
+                if not block:
+                    break
+                chunks.append(block)
+            result = (b"".join(chunks), fst)
     except OSError as exc:
-        return f"cannot read: {exc.strerror}"
-    finally:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-    return b"".join(chunks), fst
+        result = f"cannot read: {exc.strerror}"
+    try:
+        os.close(fd)
+    except OSError as exc:
+        # A failed close is a failed read of that file: its bytes are not used (issue 6798).
+        if not isinstance(result, str):
+            result = f"cannot close: {exc.strerror}"
+    return result
 
 
 MERGE_TAG = "tag:yaml.org,2002:merge"
@@ -418,7 +420,9 @@ def parse_input(f: Findings, workspace: Path, src: str | bytes, label: str, kind
         raw, _ = got
     try:
         data, dups = (load_json if kind == "json" else load_yaml)(raw)
-    except (yaml.YAMLError, json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
+    except Exception as exc:
+        # Any failure while loading is a parse failure, including a constructor's KeyError on a malformed
+        # tagged scalar and RecursionError on deep nesting (issue 6822).
         f.fatal("E_PARSE", label, f"cannot parse: {type(exc).__name__}")
     if not isinstance(data, dict):
         f.fatal("E_PARSE", label, "top level is not a mapping")
@@ -1121,10 +1125,36 @@ def diagnostics_shaped(raw: bytes) -> bool:
     if not text.endswith("\n"):
         return False
     for line in text[:-1].split("\n"):
-        m = DIAG_LINE_RE.fullmatch(line)
-        if not m or m.group(1) not in ALL_CODES:
+        # Exactly what tsv_field writes: three fields, a known code first, every character printable (issue 6821).
+        fields = line.split("\t")
+        if len(fields) != 3 or fields[0] not in ALL_CODES or not all(x.isprintable() for x in fields):
             return False
     return True
+
+
+def _alias(workspace: Path, rel: Any) -> str | None:
+    """A lexical normal form of a spelling, used only to refuse a destination, never to read: '.', '..' and
+    repeated slashes collapse, and an absolute path is made relative to the workspace (issue 6784)."""
+    if not isinstance(rel, str) or not rel or "\x00" in rel:
+        return None
+    try:
+        os.fsencode(rel)
+    except UnicodeError:
+        return None
+    return os.path.relpath(os.path.normpath(os.path.join(str(workspace), rel)), str(workspace))
+
+
+def manifest_row_names(workspace: Path, rel: Any) -> list[str]:
+    """The row files a split manifest names, read before any other check so that a run that stops early (a
+    stale authority, say) still protects them from the diagnostics write (issue 6784). Best effort: any
+    failure gives no names, and nothing is reported here; the manifest's own checks come later."""
+    try:
+        got = read_regular(workspace, rel)
+        if isinstance(got, str):
+            return []
+        return manifest_row_files(json.loads(got[0].decode("utf-8")))
+    except Exception:
+        return []
 
 
 def output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path | str:
@@ -1156,12 +1186,13 @@ def _output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path
         st = None
     if st is not None and not stat.S_ISREG(st.st_mode):
         return "diagnostics path is not a regular file"
+    mine = _alias(workspace, rel)
     for other in forbidden:
+        if _alias(workspace, other) == mine:
+            return "diagnostics path names an input, an authority or a manifest row's file"
         o = lexical_inside(workspace, other)
         if o is None:
             continue
-        if o == path:
-            return "diagnostics path names an input, an authority or a manifest row's file"
         if st is not None and no_symlink_components(workspace, o):
             try:
                 ost = os.lstat(o)
@@ -1184,12 +1215,16 @@ def write_atomic(path: Path, data: bytes) -> str | None:
     The temp name is short and fixed in shape, so any legal destination name works (issues 6783, 6814).
     """
     try:
-        tmp = path.with_name(f".v2diag-{os.urandom(8).hex()}.tmp")
+        name = f".v2diag-{os.urandom(8).hex()}.tmp"
+        if name == path.name:
+            name = "." + name  # never the destination itself (issue 6818)
+        tmp = path.with_name(name)
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     except (OSError, ValueError, NotImplementedError) as exc:
         return f"cannot create a temporary file: {type(exc).__name__}"
     try:
         with os.fdopen(fd, "wb") as fh:
+            os.fchmod(fh.fileno(), 0o600)  # exactly 0600, whatever the umask (issue 6823)
             fh.write(data)
         os.replace(tmp, path)
     except (OSError, ValueError) as exc:
@@ -1256,6 +1291,8 @@ def _main(argv: list[str] | None, registry: Registry, out: Any) -> int:
     inputs = [args.items, args.sweep, args.split_manifest, registry.schema.path] + [
         p.path for pins in registry.projects.values() for p in (pins.bundle, pins.chunk_manifest)
     ]
+    if args.split_manifest:
+        inputs += manifest_row_names(workspace, args.split_manifest)
     dest = output_destination(workspace, args.diagnostics, [x for x in inputs if x])
     if isinstance(dest, str):
         f.add("E_OUTPUT", "--diagnostics", dest)
@@ -1281,16 +1318,26 @@ def _main(argv: list[str] | None, registry: Registry, out: Any) -> int:
     final = output_destination(workspace, args.diagnostics, [x for x in inputs + manifest_row_files(m) if x])
     if isinstance(final, str):
         f.add("E_OUTPUT", "--diagnostics", final)
-    else:
-        lines = ["\t".join(tsv_field(x) for x in row) for row in f.rows]
-        failed = write_atomic(final, ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8"))
-        if failed:
-            f.add("E_OUTPUT", "--diagnostics", failed)
-    by_code = f.by_code()
+        line, code = summary_line(summary, dict(f.by_code()), len(f.rows))
+        out.write(line)
+        return code
+    data = "".join("\t".join(tsv_field(x) for x in row) + "\n" for row in f.rows).encode("utf-8")
+    # Both possible summaries are built before the write, so nothing that can fail runs after it but printing
+    # the chosen line: an internal error never leaves a diagnostics file written (issue 6817).
+    by_code = dict(f.by_code())
+    ok_line, ok_code = summary_line(summary, by_code, len(f.rows))
+    fail_line, fail_code = summary_line(summary, {**by_code, "E_OUTPUT": by_code.get("E_OUTPUT", 0) + 1}, len(f.rows) + 1)
+    if write_atomic(final, data):
+        out.write(fail_line)
+        return fail_code
+    out.write(ok_line)
+    return ok_code
+
+
+def summary_line(summary: dict[str, Any], by_code: dict[str, int], findings: int) -> tuple[str, int]:
     code = 2 if any(c in FATAL_CODES for c in by_code) else (1 if by_code else 0)
-    summary.update({"exit": code, "findings": len(f.rows), "findings_by_code": dict(sorted(by_code.items()))})
-    out.write(json.dumps(summary, sort_keys=True) + "\n")
-    return code
+    done = dict(summary, exit=code, findings=findings, findings_by_code=dict(sorted(by_code.items())))
+    return json.dumps(done, sort_keys=True) + "\n", code
 
 
 if __name__ == "__main__":

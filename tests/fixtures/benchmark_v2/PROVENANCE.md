@@ -59,6 +59,16 @@ After the scoped re-checks of a06db4a7f (issues #6811 to #6816 and round-2 notes
   temp file has a short name and mode 0600 (#6783, #6814); an internal error still gives the one
   summary line, with `internal_error` and exit 2 (#6798). The verifier version is now 3.
 
+After the scoped re-checks of 848390502 (issues #6817 to #6826 and round-3 notes on #6784, #6798, #6799), with the
+69 cases again unchanged and passing:
+
+- section 1: the existing destination is a file the verifier reads (#6824);
+- section 4: a non-string sweep project differs (#6825);
+- section 6: the manifest's row names are read first and spellings compared after normalization (#6784); the
+  diagnostics-file test is exact (#6821); the temp name is never the destination's and the mode is set to 0600
+  (#6818, #6823); an internal error writes nothing (#6817); any loading error is `E_PARSE` (#6822). The verifier version is
+  now 4.
+
 Not changed, pending the owner: #6804 (trap evidence), #6805 (empty trap lists), #6806 (crossed specs),
 #6807 (`.` components and symlinked directories), #6808 (code counts under structural errors). Cases for the
 fixes and for the five named codes would come from a second blind fixture session (#6809), which needs the
