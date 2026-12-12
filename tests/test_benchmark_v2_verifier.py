@@ -1302,12 +1302,16 @@ def test_every_value_the_walker_reads_is_checked_for_its_type(tmp_path: Path, pa
         (("classes", "Dataset", "mixins"), None),
         (("classes", "Dataset", "attributes", "title", "multivalued"), False),
         (("slots",), {}),
+        (("classes", "Mix"), {1: 2}),
+        (("slots", "mix_slot"), {True: "x"}),
     ],
-    ids=["null-attribute", "null-class", "null-slot", "null-mixins", "multivalued-false", "empty-slots"],
+    ids=["null-attribute", "null-class", "null-slot", "null-mixins", "multivalued-false", "empty-slots",
+         "class-definition-other-key", "slot-definition-other-key"],
 )
 def test_a_null_definition_or_property_is_accepted(tmp_path: Path, path: tuple, value):
     """Issue 6889, the other side: a null definition declares its name with nothing more, a null property counts as
-    not given, and false is a flag, so none of these is refused at load."""
+    not given, false is a flag, and a key the walker does not read inside a definition is not checked, so none of
+    these is refused at load."""
     code, summary = _walker_codes(tmp_path, _walker_schema_text(path, value))
     assert "internal_error" not in summary and "E_AUTH_INCONSISTENT" not in summary["findings_by_code"], (code, summary)
 

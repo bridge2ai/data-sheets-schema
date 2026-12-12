@@ -1192,6 +1192,10 @@ def schema_shape_problem(doc: dict[str, Any]) -> str | None:
         return x is None or (isinstance(x, list) and all(is_name(i) for i in x))
 
     def mapping(x: Any) -> bool:
+        return x is None or isinstance(x, dict)
+
+    def named_mapping(x: Any) -> bool:
+        """A mapping whose keys are names: a section, or a class's attributes or slot_usage."""
         return x is None or (isinstance(x, dict) and all(is_name(k) for k in x))
 
     def flag(x: Any) -> bool:
@@ -1208,7 +1212,7 @@ def schema_shape_problem(doc: dict[str, Any]) -> str | None:
         return None
 
     for section in ("classes", "slots", "enums", "types"):
-        if not mapping(doc.get(section)):
+        if not named_mapping(doc.get(section)):
             return f"{section} is not a mapping of names"
     if not name(doc.get("default_range")):
         return "default_range is not a name"
@@ -1219,7 +1223,7 @@ def schema_shape_problem(doc: dict[str, Any]) -> str | None:
         if not (name(cd.get("is_a")) and names(cd.get("mixins")) and names(cd.get("slots"))):
             return "a class's is_a, mixins or slots is not a name or a list of names"
         for block in ("attributes", "slot_usage"):
-            if not mapping(cd.get(block)):
+            if not named_mapping(cd.get(block)):
                 return f"a class's {block} is not a mapping of names"
             for entry in (cd.get(block) or {}).values():
                 problem = definition(entry, f"an entry of a class's {block}")
