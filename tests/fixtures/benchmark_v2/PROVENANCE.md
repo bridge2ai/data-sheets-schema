@@ -95,14 +95,16 @@ owner's word.
 - **Audit of the session's commands:** 9 commands, all `bash` inside the workspace (`cat`, `ls`, `rg`,
   `head`, `sed`, `xxd`, `python3`); none named a path outside the workspace, none was a network or git
   command. Its builder, `scripts/adhoc/build_reed_fixtures.py` (copied unchanged), uses relative paths only,
-  reads only `reference/existing_case_ids.txt` and writes only under `out/`. `python3` had PyYAML this
+  reads only `reference/existing_case_ids.txt` and writes only under `out/` and its inventory,
+  `fixture-inventory.txt`, in its working directory. `python3` had PyYAML this
   time. Residuals as before: one `bash -lc` reads the login shell's startup files; three configured MCP
   servers were unavailable and omitted.
 - **Output:** 75 cases (ids `reed-*`), copied unchanged (`diff -rq` empty), and its index as
   `README_session2.md`. The 69 earlier cases are unchanged.
-- **Agreement:** all 75 failed at first on one verifier check the interface never stated (the schema's own
-  `version` against the registry; issue 6866). That check was dropped (verifier version 5); then all 75 agree,
-  and the 69 still do. No expected answer was changed.
+- **Agreement:** 70 of the 75 failed at first on one verifier check the interface never stated (the schema's
+  own `version` against the registry; issue 6866); the other 5 stop on the destination rule before the schema is
+  read, and agreed. That check was dropped (verifier version 5); then all 75 agree, and the 69 still do. No
+  expected answer was changed.
 - **Teeth** (`scripts/adhoc/run_benchmark_v2_cases_against_20261212.py`, with the dropped check removed from
   each earlier verifier): against 95a95f1ae, 7 of the 75 fail, each on a rule this round changed (6828 three
   times, 6806 twice, 6805, 6830); against c4d82da4b, 28 fail.
@@ -117,3 +119,15 @@ Rule decisions written into the interface before the session (5d59a470b): 6805 (
 (crossed specs checked where given), 6830 (scalars), 6828 (strict JSON), 6827 (a count failure stops nothing),
 6829 (UTF-8), 6831 and 6807 (path spellings), 6804 (empty evidence on traps), 6832 (overlong values). Issue
 6808 (code counts under structural errors) is still open. The verifier version is now 5.
+
+Interface edits after the session, each describing what the verifier already does (no case or expected answer
+changed):
+
+- in 7b113f1d7: section 5, a non-mapping `files` element is one `E_MANIFEST_FORMAT` and takes no part in the
+  row accounting (the reading `reed-row-scalar` expects; #6790), reworded after round 5 to say that any
+  number of them give one (#6869); section 6, the schema's own
+  `version` is not compared with the registry (#6866); section 8, `README_session2.md`;
+- after the round-5 re-check (verifier unchanged since 7b113f1d7): section 1, a bundle's byte-order mark is
+  kept as the chunker keeps it (#6869); section 2, the effective-rule counts for a rule of the wrong type and
+  for `trap_spec: {}` (#6869); section 6, a decimal integer of more than 4,300 digits does not load (#6869),
+  and a manifest that does not parse yields no row names (#6870).

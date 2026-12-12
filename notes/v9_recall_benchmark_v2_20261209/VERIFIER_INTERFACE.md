@@ -15,7 +15,8 @@ cases and expected answers the tests use, are not decided here (spec section 4, 
   along it, even one that resolves inside the workspace: each file has one spelling, which the freeze pins
   by name (issues 6807, 6831).
 - Every input file is UTF-8. A YAML file may begin with a UTF-8 byte-order mark; a JSON file may not
-  (issue 6829).
+  (issue 6829). A bundle is decoded as the chunker decodes it, so a leading byte-order mark there is kept as
+  part of its first line; a bundle is pinned bytes either way (issue 6869).
 - It reads only:
   - the pinned authorities it needs: each project's bundle and chunk manifest, and the merged schema;
   - the files named on its command line (an items file and a sweep file per project, or a split manifest);
@@ -94,10 +95,12 @@ boolean (null, a date, a timestamp and binary data are not, so a date is written
 `forbid_terms_in_slot` and `forbid_terms_in_nested_key` map a path to a non-empty list of non-empty strings;
 `forbid_route_only_distribution_format` is a boolean.
 
-A `trap_spec` needs at least one effective rule: a non-empty list or mapping (whatever it contains), or
-`forbid_route_only_distribution_format: true`. An empty list or mapping beside an effective rule is
-allowed. A `trap_spec` with no effective rule is one `E_TRAP_SPEC` at `trap_spec`, besides any finding
-for its values (issue 6805).
+A `trap_spec` needs at least one effective rule: a non-empty value of the type its key takes (a list under a
+list key, a mapping under a mapping key, whatever it contains), or `forbid_route_only_distribution_format: true`.
+An empty list or mapping beside an effective rule is allowed. A `trap_spec` with no effective rule is one
+`E_TRAP_SPEC` at `trap_spec`, besides any finding for its values, so a lone rule of the wrong type gives two
+(issue 6805). A `trap_spec` that is not a non-empty mapping (`{}`, a list, a string) is one `E_TRAP_SPEC` and
+nothing more (issue 6869).
 
 ## 3. Path grammar
 
@@ -215,8 +218,8 @@ The format is new; it carries no v1 predecessor metadata.
 | `item_count` equals the number of items in the file | `E_MANIFEST_COUNT` |
 
 A row carrying a predecessor key is reported under both `E_MANIFEST_PREDECESSOR` and `E_MANIFEST_FORMAT`.
-A `files` element that is not a mapping is one `E_MANIFEST_FORMAT` at `files`; it takes no part in the
-per-project row checks, which count the mapping rows only (issue 6790).
+Elements of `files` that are not mappings give one `E_MANIFEST_FORMAT` at `files` however many there are;
+they take no part in the per-project row checks, which count the mapping rows only (issue 6790).
 After these checks pass, each project's items and sweep files are verified as in sections 2 to 4, from the
 exact bytes whose size and sha256 matched the row (issue 6785). If any check above fails, or the manifest
 has a duplicate key, no project is verified (issue 6796). `item_count` needs the parsed items file, so
@@ -235,7 +238,7 @@ count is not checked (issue 6827).
 | an input file named on the command line follows section 1's path rule, exists, and is a regular file, not a symlink | `E_INPUT` |
 | an input file is UTF-8 (section 1) and parses (YAML or JSON) to a mapping | `E_PARSE` |
 | duplicate mapping keys: a key a mapping states twice, judged on the mapping's own keys before YAML merges (a key given beside a merge overrides it; a repeated `<<` is a duplicate), and two keys that load as one value (`true` and `1`) | `E_DUPLICATE_KEY` |
-| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names (spellings compared after collapsing `.`, `..` and repeated slashes; the manifest's row names are read first, best effort, so a run that stops early still knows them), and, if it exists, is readable and is empty or a diagnostics file: newline-terminated lines, each exactly three TAB-separated fields, the first a known code, every character printable (issues 6784, 6821); it is checked before the run and again before the write. Limit: a row spelled through an in-workspace symlinked directory (refused as a row, `E_MANIFEST_PATH`) is not matched to the file it reaches, so an empty or diagnostics-shaped file there can be replaced; this limit is kept (issue 6807) | `E_OUTPUT` |
+| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names (spellings compared after collapsing `.`, `..` and repeated slashes; the manifest's row names are read first, best effort, so a run that stops early still knows them; a manifest that does not parse, one with `NaN` included, yields no names, issue 6870), and, if it exists, is readable and is empty or a diagnostics file: newline-terminated lines, each exactly three TAB-separated fields, the first a known code, every character printable (issues 6784, 6821); it is checked before the run and again before the write. Limit: a row spelled through an in-workspace symlinked directory (refused as a row, `E_MANIFEST_PATH`) is not matched to the file it reaches, so an empty or diagnostics-shaped file there can be replaced; this limit is kept (issue 6807) | `E_OUTPUT` |
 
 ```
 verify_benchmark_v2_20261211.py [--workspace DIR] --project P --items REL --sweep REL --diagnostics REL
@@ -258,8 +261,9 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
   no per-project counts, and no diagnostics file is written: both possible summaries are built before the
   write, so nothing after it can fail but printing (issues 6798, 6817). An error while loading an input
   file is `E_PARSE`, never an internal error (issue 6822). A key or value too long to write as text (an
-  integer of more than 4,300 digits) is shortened in the locator and message and still reported under its
-  rule's code (issue 6832).
+  integer of more than 4,300 digits, which loads only when written in a non-decimal form such as `0x…`) is
+  shortened in the locator and message and still reported under its rule's code (issue 6832). Written in
+  decimal, such an integer does not load, in YAML or JSON, so its file is `E_PARSE` (issue 6869).
 - **Exit codes:** 0 no findings; 1 findings in the items, sweep or manifest (codes `E_` other than those
   below); 2 the run could not verify (`E_AUTH_*`, `E_INPUT`, `E_PARSE`, `E_OUTPUT`, a usage error, an
   internal error).

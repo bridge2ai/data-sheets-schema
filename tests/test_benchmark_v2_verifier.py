@@ -70,6 +70,14 @@ def test_registry_matches_spec_pin_table():
     assert re.fullmatch(r"[0-9a-f]{40}", reg.pinned_authority_commit)
 
 
+def test_registry_schema_version_is_the_spec_release():
+    """Issue 6868: the registry's schema version is the release the spec names, checked on every checkout; the test
+    below adds the schema file's own version where this checkout still holds the pinned bytes (issue 6866)."""
+    m = re.search(r"^- \*\*Schema:\*\* release (\d+(?:\.\d+)+)\.", SPEC.read_text(encoding="utf-8"), re.M)
+    assert m, "the spec names no schema release"
+    assert m.group(1) == v.REGISTRY.schema_version
+
+
 def test_registry_schema_version_is_the_pinned_schemas_own():
     """Issue 6866: the interface states no rule tying a schema's version field to the registry, so the verifier no
     longer checks it at run time. The real registry is checked here instead, on the pinned schema bytes."""
@@ -702,15 +710,17 @@ def test_the_temp_file_is_never_opened_through_a_symlink(tmp_path: Path, monkeyp
 
 
 def test_manifest_rows_are_read_once(tmp_path: Path, monkeypatch):
-    """Issue 6785: each row file is read once, the very bytes object read is the one hashed, and the text the YAML
-    loader parses is exactly those bytes, so nothing can change them between the hash and the parse (issue 6833)."""
+    """Issue 6785: each row file is read once, and the very bytes object read is the one hashed and the one the YAML
+    loader gets, decoded to the text it parses, so nothing can change or re-read them between the hash and the parse
+    (issues 6819, 6833, 6868)."""
     case, ws, registry, _mpath, text = _manifest_case(tmp_path)
     rows = [r["file"] for r in json.loads(text)["files"]]
     calls: Counter = Counter()
     read: dict = {}
     hashed: list = []
+    loaded: list = []
     streams: list = []
-    real_read, real_init = v.read_regular, v._DupKeyLoader.__init__
+    real_read, real_load, real_init = v.read_regular, v.load_yaml, v._DupKeyLoader.__init__
 
     def counting(workspace, rel, *a, **k):
         got = real_read(workspace, rel, *a, **k)
@@ -727,16 +737,22 @@ def test_manifest_rows_are_read_once(tmp_path: Path, monkeypatch):
             hashed.append(data)
             return hashlib.sha256(data, *a, **k)
 
+    def load_recording(raw, *a, **k):
+        loaded.append(raw)
+        return real_load(raw, *a, **k)
+
     def loading(self, stream, *a, **k):
         streams.append(stream)
         real_init(self, stream, *a, **k)
 
     monkeypatch.setattr(v, "read_regular", counting)
     monkeypatch.setattr(v, "hashlib", Recording())
+    monkeypatch.setattr(v, "load_yaml", load_recording)
     monkeypatch.setattr(v._DupKeyLoader, "__init__", loading)
     assert _codes(registry, _argv(case, ws)) == (0, {})
     assert rows and all(calls[r] == 1 for r in rows), calls
     assert all(any(h is read[r] for h in hashed) for r in rows)
+    assert all(any(x is read[r] for x in loaded) for r in rows)
     assert all(read[r].decode("utf-8") in streams for r in rows)
 
 

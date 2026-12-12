@@ -18,6 +18,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -30,20 +31,35 @@ CHECK = '''    if str(doc.get("version")) != registry.schema_version:
 '''
 
 
+class Refused(Exception):
+    """The test harness would refuse this case before running it."""
+
+
 def load(path: Path, drop: bool):
     src = path.read_text(encoding="utf-8")
     if drop:
         if CHECK not in src:
             sys.exit("the schema-version check's text is not in this verifier")
         src = src.replace(CHECK, "")
-    tmp = Path(tempfile.mkdtemp(prefix="v2verifier-")) / "verifier_under_test.py"
-    tmp.write_text(src, encoding="utf-8")
-    spec = importlib.util.spec_from_file_location("verifier_under_test", tmp)
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod
-    spec.loader.exec_module(mod)
+    with tempfile.TemporaryDirectory(prefix="v2verifier-") as td:
+        tmp = Path(td) / "verifier_under_test.py"
+        tmp.write_text(src, encoding="utf-8")
+        spec = importlib.util.spec_from_file_location("verifier_under_test", tmp)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        spec.loader.exec_module(mod)
     return mod
+
+
+def no_symlinks(root: Path) -> bool:
+    """The harness's own check (tests/test_benchmark_v2_verifier.py _no_symlinks): a case may hold no symlink."""
+    if root.is_symlink():
+        return False
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        if any(os.path.islink(os.path.join(dirpath, n)) for n in dirnames + filenames):
+            return False
+    return True
 
 
 def pin(v, ws: Path, d: dict, schema: Path):
@@ -52,7 +68,10 @@ def pin(v, ws: Path, d: dict, schema: Path):
         path = "src/data_sheets_schema/schema/data_sheets_schema_all.yaml"
         (ws / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(schema, ws / path)
+    # As the harness: read only a plain relative path, and pin any other path only explicitly (issue 6833).
     plain = isinstance(path, str) and bool(path) and not path.startswith("/") and not {".", ".."} & set(path.split("/"))
+    if not plain and "auto" in (d.get("sha256", "auto"), d.get("bytes", "auto")):
+        raise Refused(f"pin path {path!r} is not a plain relative path")
     raw = (ws / path).read_bytes() if plain and (ws / path).is_file() else b""
     sha = hashlib.sha256(raw).hexdigest() if d.get("sha256", "auto") == "auto" else d["sha256"]
     size = len(raw) if d.get("bytes", "auto") == "auto" else d["bytes"]
@@ -60,6 +79,8 @@ def pin(v, ws: Path, d: dict, schema: Path):
 
 
 def run_case(v, case_dir: Path, schema: Path):
+    if not no_symlinks(case_dir):
+        raise Refused("the case holds a symlink")
     case = yaml.safe_load((case_dir / "case.yaml").read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory() as td:
         ws = Path(td) / "ws"
@@ -93,7 +114,11 @@ def main() -> int:
     agree = 0
     dirs = sorted(p.parent for p in a.cases.glob("*/case.yaml"))
     for d in dirs:
-        we, ge, want, got = run_case(v, d, a.schema)
+        try:
+            we, ge, want, got = run_case(v, d, a.schema)
+        except Refused as exc:
+            print("\t".join([d.name, "-", "-", "REFUSED", str(exc), "-"]))
+            continue
         ok = (we, want) == (ge, got)
         agree += ok
         print("\t".join([d.name, str(we), str(ge), "agree" if ok else "DIFFER", json.dumps(want, sort_keys=True), json.dumps(got, sort_keys=True)]))
