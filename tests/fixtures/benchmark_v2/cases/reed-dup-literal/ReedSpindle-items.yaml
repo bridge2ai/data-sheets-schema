@@ -1,0 +1,44 @@
+benchmark_version: 2
+project: ReedSpindle
+schema_version: '1.0'
+pinned_authority_commit: c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4
+bundle:
+  path: ReedSpindle.txt
+  sha256: d2a9c38127789f920eb6d90720bff5aa9ec9a929419b6590b1a7ab947227deb7
+  bytes: 38
+  md5: b7d13e6ff2a99cac9e119c26c327b64c
+  lines: 1
+chunk_manifest:
+  path: ReedSpindle-chunks.yaml
+  sha256: 4677f27b9b3ddf721cea2fb1786fceed1cd4f49308d638da87673721e432a036
+  chunk_count: 1
+items:
+- id: rim-1
+  origin: source_first
+  split: held_out
+  disposition: supported_structured
+  operational_status: current
+  fact_summary: Tiles are sorted by rim width.
+  rationale: The tray log names the sorting criterion.
+  referent_scope: tile collection
+  required_qualifiers: []
+  allowed_structured_slots:
+  - sorting
+  acceptable_prose_slots: []
+  evidence:
+  - source_id: tray-log
+    chunk_id: rim
+    lines:
+    - 1
+    - 1
+    quote: sorts tiles by rim width
+  historical_transition: null
+  historical_slot: null
+  match_spec:
+    any_terms_all_groups:
+    - - rim width
+  notes: Tray entry.
+referent:
+  nested: {rim: 1, rim: 1}
+  label: ReedSpindle
+notes: Tile ledger.

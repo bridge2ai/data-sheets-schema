@@ -1,0 +1,13 @@
+sweep_version: 1
+project: ReedSpindle
+chunk_manifest:
+  path: ReedSpindle-chunks.yaml
+  sha256: 4677f27b9b3ddf721cea2fb1786fceed1cd4f49308d638da87673721e432a036
+chunks:
+- chunk_id: rim
+  items:
+  - rim-1
+  omissions:
+  - fact: Rim color
+    reason: "No color recorded.\vCheck"
+notes: Tray checked.

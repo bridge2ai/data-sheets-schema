@@ -73,3 +73,47 @@ Not changed, pending the owner: #6804 (trap evidence), #6805 (empty trap lists),
 #6807 (`.` components and symlinked directories), #6808 (code counts under structural errors). Cases for the
 fixes and for the five named codes would come from a second blind fixture session (#6809), which needs the
 owner's word.
+
+## Second blind fixture session (2026-12-12)
+
+- **Authority:** owner words "give recommendations and proceed to address", typed in the watcher tab at about
+  2026-12-11T23:54:39Z and relayed by the watcher at 23:57:40Z. The watcher read them as approving this session
+  (issue 6809) and the rule decisions below; they were not typed in the lead session.
+- **Session:** `codex exec` (codex-cli 0.174.0, model gpt-6.2-astra, sandbox `workspace-write` with network
+  access off), thread `01a26797-453e-78e1-8ccf-95f20070dc80`, started 2026-12-12T00:11:33Z, ended 00:13:25Z, exit 0. **Reasoning
+  effort low:** the Codex configuration's default had changed since the first session (which ran at max); the
+  lead did not edit it and did not pin the effort on the command line. Tokens: 298990 input
+  (262144 cached), 6052 output, 177 reasoning.
+  It was not the key builder or the key reviewer, and was never shown a generated record, a review of one, the
+  verifier's code, the review reports or the existing cases (only their ids).
+- **Network probe (before launch):** `codex sandbox -P :workspace` running `curl https://example.com` failed
+  (exit 6, host not resolved); the same command under `-P :danger-full-access` returned HTTP 200.
+- **Workspace:** a new directory outside every checkout holding only `BRIEF.md` (sha256 `7223369a…bd37fd7`)
+  and `reference/`: the v2 and v1 specs and the merged schema (the same bytes as the first session's), the
+  chunk manifest example, the verifier interface at commit 5d59a470b (`3fa08737…54c2d587`) and
+  `existing_case_ids.txt` (the 69 ids).
+- **Audit of the session's commands:** 9 commands, all `bash` inside the workspace (`cat`, `ls`, `rg`,
+  `head`, `sed`, `xxd`, `python3`); none named a path outside the workspace, none was a network or git
+  command. Its builder, `scripts/adhoc/build_reed_fixtures.py` (copied unchanged), uses relative paths only,
+  reads only `reference/existing_case_ids.txt` and writes only under `out/`. `python3` had PyYAML this
+  time. Residuals as before: one `bash -lc` reads the login shell's startup files; three configured MCP
+  servers were unavailable and omitted.
+- **Output:** 75 cases (ids `reed-*`), copied unchanged (`diff -rq` empty), and its index as
+  `README_session2.md`. The 69 earlier cases are unchanged.
+- **Agreement:** all 75 failed at first on one verifier check the interface never stated (the schema's own
+  `version` against the registry; issue 6866). That check was dropped (verifier version 5); then all 75 agree,
+  and the 69 still do. No expected answer was changed.
+- **Teeth** (`scripts/adhoc/run_benchmark_v2_cases_against_20261212.py`, with the dropped check removed from
+  each earlier verifier): against 95a95f1ae, 7 of the 75 fail, each on a rule this round changed (6828 three
+  times, 6806 twice, 6805, 6830); against c4d82da4b, 28 fail.
+- **Coverage gaps** (recorded on issue 6809, not filled by the lead): `reed-long-integer` puts the long integer
+  where no message names it, so it does not exercise 6832 (a lead test does); no case has a backslash in a
+  manifest row (one has it on the command line) or a UTF-16 input.
+- **Ambiguity:** the session marked `reed-row-scalar` ambiguous (does a non-mapping `files` element take part
+  in the row accounting?). The interface now states the reading the case expects, which is the verifier's
+  behaviour since issue 6790.
+
+Rule decisions written into the interface before the session (5d59a470b): 6805 (an effective trap rule), 6806
+(crossed specs checked where given), 6830 (scalars), 6828 (strict JSON), 6827 (a count failure stops nothing),
+6829 (UTF-8), 6831 and 6807 (path spellings), 6804 (empty evidence on traps), 6832 (overlong values). Issue
+6808 (code counts under structural errors) is still open. The verifier version is now 5.

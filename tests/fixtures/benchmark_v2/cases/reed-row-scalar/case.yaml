@@ -1,0 +1,27 @@
+case_version: 1
+description: Extra scalar row after a complete project row pair.
+mode: manifest
+registry:
+  pinned_authority_commit: c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4
+  schema_version: '1.0'
+  schema:
+    path: schema.yaml
+    sha256: auto
+    bytes: auto
+  projects:
+    ReedSpindle:
+      bundle:
+        path: ReedSpindle.txt
+        bytes: auto
+        sha256: auto
+      chunk_manifest:
+        path: ReedSpindle-chunks.yaml
+        bytes: auto
+        sha256: auto
+split_manifest: split.json
+expected_exit: 1
+expected_codes:
+  E_MANIFEST_FORMAT: 1
+ambiguous: true
+ambiguity: The interface does not specify whether a non-mapping extra row participates
+  in project or role accounting.

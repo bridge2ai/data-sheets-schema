@@ -1,0 +1,10 @@
+name: tile-ledger
+default_range: string
+types:
+  string:
+    base: str
+classes:
+  Dataset:
+    attributes:
+      sorting:
+        range: string

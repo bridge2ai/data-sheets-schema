@@ -1,0 +1,10 @@
+sweep_version: 1
+project: PewterPlait
+chunk_manifest:
+  path: PewterPlait-chunks.yaml
+  sha256: ad090ba86352a21a90dbf2ff0ca86ff6224086b2fc16528be4cd5eedd37e0e08
+chunks:
+- chunk_id: rim
+  items:
+  - rim-1
+notes: Tray checked.

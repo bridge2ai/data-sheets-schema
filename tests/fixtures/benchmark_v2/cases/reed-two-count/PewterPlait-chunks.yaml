@@ -1,0 +1,14 @@
+bundle: PewterPlait.txt
+bundle_sha256: e11faa8987383eba1bc299b0bf7ff811b6c9e8cb3617dff4e69f39f23add3afc
+bundle_md5: 22354dceebe1ac467bf1f11496a968f8
+bundle_bytes: 38
+bundle_lines: 1
+chunk_count: 1
+chunks:
+- id: rim
+  source: tray-log
+  lines:
+  - 1
+  - 1
+  bytes: 38
+  sha256: e11faa8987383eba1bc299b0bf7ff811b6c9e8cb3617dff4e69f39f23add3afc

@@ -70,6 +70,15 @@ def test_registry_matches_spec_pin_table():
     assert re.fullmatch(r"[0-9a-f]{40}", reg.pinned_authority_commit)
 
 
+def test_registry_schema_version_is_the_pinned_schemas_own():
+    """Issue 6866: the interface states no rule tying a schema's version field to the registry, so the verifier no
+    longer checks it at run time. The real registry is checked here instead, on the pinned schema bytes."""
+    raw = SCHEMA.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != v.REGISTRY.schema.sha256:
+        pytest.skip("this checkout's merged schema is not the pinned bytes")
+    assert str(yaml.safe_load(raw)["version"]) == v.REGISTRY.schema_version
+
+
 def test_verifier_imports_only_stdlib_and_yaml():
     tree = ast.parse(VERIFIER.read_text(encoding="utf-8"))
     allowed = {
@@ -326,8 +335,11 @@ def _pin(ws: Path, d: dict):
         target = ws / path
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SCHEMA, target)
-    # Read a pin's file only at a plain relative path, so setup never reads outside the copy (issue 6820).
+    # Read a pin's file only at a plain relative path, so setup never reads outside the copy (issue 6820). Any other
+    # path can be pinned only explicitly: "auto" there would pin bytes the harness never read (issue 6833).
     plain = isinstance(path, str) and bool(path) and not path.startswith("/") and not {".", ".."} & set(path.split("/"))
+    if not plain and "auto" in (d.get("sha256", "auto"), d.get("bytes", "auto")):
+        pytest.fail(f"pin path {path!r} is not a plain relative path, so it cannot be pinned automatically")
     raw = (ws / path).read_bytes() if plain and (ws / path).is_file() else b""
     sha = hashlib.sha256(raw).hexdigest() if d.get("sha256", "auto") == "auto" else d["sha256"]
     size = len(raw) if d.get("bytes", "auto") == "auto" else d["bytes"]
@@ -636,8 +648,9 @@ def test_every_code_can_be_replaced_by_a_later_run():
 
 
 def test_a_stale_schema_copy_does_not_expose_a_row_file(tmp_path: Path):
-    """Issue 6784, first route the re-checks found: the schema copy fails its pin. The check before the run refuses
-    the row file because it is not a diagnostics file; the empty-row test below reaches the later decisions."""
+    """Issue 6784, first route the re-checks found: the schema copy fails its pin. The destination is a file a
+    manifest row names, so the row-name check refuses it before the run; the empty-row tests below reach the same
+    refusal with a file that would also pass the content check (issue 6833)."""
     case, ws, registry, _mpath, text = _manifest_case(tmp_path)
     schema = ws / registry.schema.path
     schema.write_bytes(schema.read_bytes() + b"# stale\n")
@@ -648,8 +661,8 @@ def test_a_stale_schema_copy_does_not_expose_a_row_file(tmp_path: Path):
 
 
 def test_a_dotted_row_spelling_does_not_expose_the_row_file(tmp_path: Path):
-    """Issue 6784, second route: the manifest spells a row ./name, the destination is the plain name. As above, the
-    content check refuses first; the empty-row test below reaches the spelling comparison."""
+    """Issue 6784, second route: the manifest spells a row ./name, the destination is the plain name. The row-name
+    check compares the spellings after normalization and refuses it (issue 6833)."""
     case, ws, registry, mpath, text = _manifest_case(tmp_path)
     m = json.loads(text)
     row = m["files"][0]["file"]
@@ -689,13 +702,15 @@ def test_the_temp_file_is_never_opened_through_a_symlink(tmp_path: Path, monkeyp
 
 
 def test_manifest_rows_are_read_once(tmp_path: Path, monkeypatch):
-    """Issue 6785: each row file is read once, and the very bytes object that was read and hashed is the one parsed."""
+    """Issue 6785: each row file is read once, the very bytes object read is the one hashed, and the text the YAML
+    loader parses is exactly those bytes, so nothing can change them between the hash and the parse (issue 6833)."""
     case, ws, registry, _mpath, text = _manifest_case(tmp_path)
     rows = [r["file"] for r in json.loads(text)["files"]]
     calls: Counter = Counter()
     read: dict = {}
-    parsed: list = []
-    real_read, real_parse = v.read_regular, v.parse_input
+    hashed: list = []
+    streams: list = []
+    real_read, real_init = v.read_regular, v._DupKeyLoader.__init__
 
     def counting(workspace, rel, *a, **k):
         got = real_read(workspace, rel, *a, **k)
@@ -704,22 +719,37 @@ def test_manifest_rows_are_read_once(tmp_path: Path, monkeypatch):
             read[rel] = got[0]
         return got
 
-    def parsing(f, workspace, src, *a, **k):
-        parsed.append(src)
-        return real_parse(f, workspace, src, *a, **k)
+    class Recording:
+        def __getattr__(self, name):
+            return getattr(hashlib, name)
+
+        def sha256(self, data=b"", *a, **k):
+            hashed.append(data)
+            return hashlib.sha256(data, *a, **k)
+
+    def loading(self, stream, *a, **k):
+        streams.append(stream)
+        real_init(self, stream, *a, **k)
 
     monkeypatch.setattr(v, "read_regular", counting)
-    monkeypatch.setattr(v, "parse_input", parsing)
+    monkeypatch.setattr(v, "hashlib", Recording())
+    monkeypatch.setattr(v._DupKeyLoader, "__init__", loading)
     assert _codes(registry, _argv(case, ws)) == (0, {})
     assert rows and all(calls[r] == 1 for r in rows), calls
-    assert all(any(p is read[r] for p in parsed) for r in rows)
+    assert all(any(h is read[r] for h in hashed) for r in rows)
+    assert all(read[r].decode("utf-8") in streams for r in rows)
 
 
-def _empty_row(ws: Path, mpath: Path, text: str, spell=None) -> str:
-    """Make the manifest's first row an empty file, pinned as such, optionally spelled another way."""
+def _empty_row(ws: Path, mpath: Path, text: str, spell=None, nested: bool = False) -> str:
+    """Make the manifest's first row an empty file, pinned as such, optionally moved one directory down and spelled
+    another way."""
     m = json.loads(text)
     row = m["files"][0]
     rel = row["file"]
+    if nested:
+        rel = "keys/" + rel.rsplit("/", 1)[-1]
+        (ws / "keys").mkdir(exist_ok=True)
+        row["file"] = rel
     (ws / rel).write_bytes(b"")
     row["bytes"], row["sha256"] = 0, hashlib.sha256(b"").hexdigest()
     if spell:
@@ -739,29 +769,129 @@ def test_an_empty_row_file_is_protected_when_the_run_stops_early(tmp_path: Path)
     assert (ws / rel).read_bytes() == b""
 
 
-@pytest.mark.parametrize("spell", [lambda r: "./" + r, lambda r: "x/../" + r, lambda r: r.replace("/", "//", 1) if "/" in r else "./" + r], ids=["dot", "dotdot", "slashes"])
-def test_an_empty_row_file_is_protected_whatever_its_spelling(tmp_path: Path, spell):
-    """Issue 6784: a row spelled another way is refused as a row, but its file is still never the destination."""
+@pytest.mark.parametrize(
+    "spell,nested",
+    [(lambda r: "./" + r, False), (lambda r: "x/../" + r, False), (lambda r: r.replace("/", "//", 1), True)],
+    ids=["dot", "dotdot", "slashes"],
+)
+def test_an_empty_row_file_is_protected_whatever_its_spelling(tmp_path: Path, spell, nested):
+    """Issue 6784: a row spelled another way is refused as a row, but its file is still never the destination. The
+    repeated-slash spelling needs a row one directory down (issue 6833)."""
     case, ws, registry, mpath, text = _manifest_case(tmp_path)
-    rel = _empty_row(ws, mpath, text, spell)
+    rel = _empty_row(ws, mpath, text, spell, nested)
+    assert "/" not in rel or nested
     assert _codes(registry, _argv(case, ws, diagnostics=rel)) == (2, {"E_OUTPUT": 1})
     assert (ws / rel).read_bytes() == b""
 
 
 def test_a_failed_close_is_a_failed_read(tmp_path: Path, monkeypatch):
-    """Issue 6798: a close that fails after a complete read is not a clean verification."""
+    """Issue 6798: a close that fails after a complete read is not a clean verification. Only the items file's close
+    fails, once, so the run reaches it and reports exactly that file (issue 6833)."""
     case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
-    real_close = os.close
+    real_open, real_close = os.open, os.close
+    items_fds: set = set()
+
+    def tracking_open(path, flags, *a, **k):
+        fd = real_open(path, flags, *a, **k)
+        if os.fspath(path).endswith("/" + case["items"]):
+            items_fds.add(fd)
+        return fd
 
     def failing_close(fd):
         real_close(fd)
-        raise OSError(errno.EIO, "injected")
+        if fd in items_fds:
+            items_fds.discard(fd)
+            raise OSError(errno.EIO, "injected")
 
+    monkeypatch.setattr(v.os, "open", tracking_open)
     monkeypatch.setattr(v.os, "close", failing_close)
     code, out = _invoke(registry, _argv(case, ws))
     monkeypatch.undo()
     summary = json.loads(out)
-    assert code == 2 and "internal_error" not in summary and summary["findings"] >= 1
+    assert code == 2 and "internal_error" not in summary and summary["findings_by_code"] == {"E_INPUT": 1}
+    rows = (ws / "diagnostics.tsv").read_text(encoding="utf-8").splitlines()
+    assert len(rows) == 1 and rows[0].startswith("E_INPUT\t" + case["project"] + ":items\t")
+
+
+def test_an_unexpected_read_error_still_closes_the_file(tmp_path: Path, monkeypatch):
+    """Issue 6835: an exception that is not an OSError while reading an input still closes its descriptor."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    real_open, real_read, real_close = os.open, os.read, os.close
+    live: dict = {}
+
+    def tracking_open(path, flags, *a, **k):
+        fd = real_open(path, flags, *a, **k)
+        live[fd] = os.fspath(path)
+        return fd
+
+    def failing_read(fd, n):
+        if live.get(fd, "").endswith("/" + case["items"]):
+            raise MemoryError
+        return real_read(fd, n)
+
+    def tracking_close(fd):
+        live.pop(fd, None)
+        return real_close(fd)
+
+    monkeypatch.setattr(v.os, "open", tracking_open)
+    monkeypatch.setattr(v.os, "read", failing_read)
+    monkeypatch.setattr(v.os, "close", tracking_close)
+    code, out = _invoke(registry, _argv(case, ws))
+    monkeypatch.undo()
+    leaked = dict(live)
+    for fd in leaked:
+        os.close(fd)
+    assert code == 2 and json.loads(out)["internal_error"] == "MemoryError"
+    assert not leaked, leaked
+
+
+def test_an_unexpected_write_error_leaves_no_temp_file(tmp_path: Path, monkeypatch):
+    """Issue 6835: an exception that is not an OSError while publishing still removes the temp file."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+
+    def failing(_src, _dst):
+        raise RuntimeError("injected")
+
+    monkeypatch.setattr(v.os, "replace", failing)
+    code, out = _invoke(registry, _argv(case, ws))
+    monkeypatch.undo()
+    assert code == 2 and json.loads(out)["internal_error"] == "RuntimeError"
+    assert not [p for p in ws.iterdir() if "v2diag" in p.name]
+    assert not (ws / "diagnostics.tsv").exists()
+
+
+LONG_INT = "0x" + "f" * 4000  # 16,000 bits: more than the 4,300 decimal digits Python will write as text
+SHORT_INT = "0x1f"
+# Keys use YAML's explicit form ("? key" then ": value"): an implicit key is limited to 1,024 characters.
+OVERLONG_PLACES = {
+    "top_key": ("items.yaml", None, "? {t}\n: 1\n"),
+    "duplicate_key": ("items.yaml", None, "? {t}\n: 1\n? {t}\n: 2\n"),
+    "item_key": ("items.yaml", "  origin: source_first\n", "  origin: source_first\n  ? {t}\n  : 1\n"),
+    "trap_key": ("items.yaml", "  origin: source_first\n", "  origin: source_first\n  trap_spec:\n    forbid_route_only_distribution_format: true\n    ? {t}\n    : 1\n"),
+    "trap_path": ("items.yaml", "  origin: source_first\n", "  origin: source_first\n  trap_spec:\n    forbid_slot_values:\n      ? {t}\n      :\n      - x\n"),
+    "lines": ("items.yaml", "    - 5\n    quote:", "    - {t}\n    quote:"),
+    "sweep_key": ("sweep.yaml", None, "? {t}\n: 1\n"),
+}
+
+
+@pytest.mark.parametrize("where", sorted(OVERLONG_PLACES))
+def test_an_overlong_integer_is_reported_like_a_short_one(tmp_path: Path, where: str):
+    """Issue 6832: wherever a finding names a loaded key or value, an integer too long to write as text gets the same
+    codes as a short one in the same place, never an internal error."""
+    name, anchor, insert = OVERLONG_PLACES[where]
+    results = []
+    for n, token in enumerate((SHORT_INT, LONG_INT)):
+        case, ws, registry = _prepare(CASES / "clean-items", tmp_path / str(n))
+        target = ws / name
+        text = target.read_text(encoding="utf-8")
+        new = text + insert.format(t=token) if anchor is None else text.replace(anchor, insert.format(t=token), 1)
+        assert new != text
+        target.write_text(new, encoding="utf-8")
+        code, out = _invoke(registry, _argv(case, ws))
+        summary = json.loads(out)
+        assert "internal_error" not in summary, (where, token[:6])
+        results.append((code, summary["findings_by_code"]))
+    assert results[0] == results[1] and results[0][0] == 1, results
 
 
 def test_a_failed_temp_name_is_an_output_error(tmp_path: Path, monkeypatch):

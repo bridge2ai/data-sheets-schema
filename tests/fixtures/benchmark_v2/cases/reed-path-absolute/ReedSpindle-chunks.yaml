@@ -1,0 +1,14 @@
+bundle: ReedSpindle.txt
+bundle_sha256: d2a9c38127789f920eb6d90720bff5aa9ec9a929419b6590b1a7ab947227deb7
+bundle_md5: b7d13e6ff2a99cac9e119c26c327b64c
+bundle_bytes: 38
+bundle_lines: 1
+chunk_count: 1
+chunks:
+- id: rim
+  source: tray-log
+  lines:
+  - 1
+  - 1
+  bytes: 38
+  sha256: d2a9c38127789f920eb6d90720bff5aa9ec9a929419b6590b1a7ab947227deb7

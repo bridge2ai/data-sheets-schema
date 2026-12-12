@@ -215,6 +215,8 @@ The format is new; it carries no v1 predecessor metadata.
 | `item_count` equals the number of items in the file | `E_MANIFEST_COUNT` |
 
 A row carrying a predecessor key is reported under both `E_MANIFEST_PREDECESSOR` and `E_MANIFEST_FORMAT`.
+A `files` element that is not a mapping is one `E_MANIFEST_FORMAT` at `files`; it takes no part in the
+per-project row checks, which count the mapping rows only (issue 6790).
 After these checks pass, each project's items and sweep files are verified as in sections 2 to 4, from the
 exact bytes whose size and sha256 matched the row (issue 6785). If any check above fails, or the manifest
 has a duplicate key, no project is verified (issue 6796). `item_count` needs the parsed items file, so
@@ -229,7 +231,7 @@ count is not checked (issue 6827).
 | an authority exists, is a regular file and not a symlink | `E_AUTH_MISSING` |
 | its size and sha256 equal the pin | `E_AUTH_PIN` |
 | the chunk manifest agrees with its bundle (`bundle` is the bundle's file name; `bundle_sha256`, `bundle_md5`, `bundle_bytes`, `bundle_lines`), `chunk_count` equals its chunks, chunk ids are unique, at most one chunk is the preamble, every chunk's lines lie inside the bundle | `E_AUTH_INCONSISTENT` |
-| the schema defines `Dataset` and every range the walker meets | `E_AUTH_INCONSISTENT` |
+| the schema defines `Dataset` and every range the walker meets (the schema's own `version` field is not compared with the registry: issue 6866) | `E_AUTH_INCONSISTENT` |
 | an input file named on the command line follows section 1's path rule, exists, and is a regular file, not a symlink | `E_INPUT` |
 | an input file is UTF-8 (section 1) and parses (YAML or JSON) to a mapping | `E_PARSE` |
 | duplicate mapping keys: a key a mapping states twice, judged on the mapping's own keys before YAML merges (a key given beside a merge overrides it; a repeated `<<` is a duplicate), and two keys that load as one value (`true` and `1`) | `E_DUPLICATE_KEY` |
@@ -286,7 +288,8 @@ the merged-schema shape, or the repository's merged schema (`path: "@repo"`, cop
 
 ```
 tests/fixtures/benchmark_v2/
-  README.md                   what each case exercises, written by the fixture session
+  README.md                   what each case exercises, written by the first fixture session
+  README_session2.md          the same for the cases the second fixture session added
   cases/<case-id>/case.yaml   the case
   cases/<case-id>/...         the case's workspace files
 ```

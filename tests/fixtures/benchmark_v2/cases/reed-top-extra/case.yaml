@@ -1,0 +1,26 @@
+case_version: 1
+description: Unknown key in the items document.
+mode: items
+registry:
+  pinned_authority_commit: c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4
+  schema_version: '1.0'
+  schema:
+    path: schema.yaml
+    sha256: auto
+    bytes: auto
+  projects:
+    ReedSpindle:
+      bundle:
+        path: ReedSpindle.txt
+        bytes: auto
+        sha256: auto
+      chunk_manifest:
+        path: ReedSpindle-chunks.yaml
+        bytes: auto
+        sha256: auto
+project: ReedSpindle
+items: ReedSpindle-items.yaml
+sweep: ReedSpindle-sweep.yaml
+expected_exit: 1
+expected_codes:
+  E_TOP_KEY: 1

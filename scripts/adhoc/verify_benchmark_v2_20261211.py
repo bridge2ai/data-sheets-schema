@@ -259,6 +259,23 @@ def same(got: Any, want: Any) -> bool:
     return type(got) is type(want) and got == want
 
 
+def key_text(v: Any) -> str:
+    """str() of a loaded key or value, for a locator, a message or a sort. Python refuses to write an integer of
+    more than 4,300 digits as text; such a value is shortened, and its finding is still reported (issue 6832)."""
+    try:
+        return str(v)
+    except ValueError:
+        return f"<{type(v).__name__} too long to show>"
+
+
+def shown(v: Any) -> str:
+    """repr() of a loaded key or value, shortened like key_text (issue 6832)."""
+    try:
+        return repr(v)
+    except ValueError:
+        return f"<{type(v).__name__} too long to show>"
+
+
 def tsv_field(s: str) -> str:
     """One diagnostics field: a backslash and every non-printable character escaped, so a row stays one line (issue 6792)."""
     return "".join(c if c.isprintable() and c != "\\" else repr(c)[1:-1] for c in s)
@@ -319,7 +336,7 @@ def read_regular(workspace: Path, rel: Any) -> tuple[bytes, os.stat_result] | st
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except OSError as exc:
         return f"cannot open: {exc.strerror}"
-    result: tuple[bytes, os.stat_result] | str
+    result: tuple[bytes, os.stat_result] | str | None = None
     try:
         fst = os.fstat(fd)
         if (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino) or not stat.S_ISREG(fst.st_mode):
@@ -334,12 +351,15 @@ def read_regular(workspace: Path, rel: Any) -> tuple[bytes, os.stat_result] | st
             result = (b"".join(chunks), fst)
     except OSError as exc:
         result = f"cannot read: {exc.strerror}"
-    try:
-        os.close(fd)
-    except OSError as exc:
-        # A failed close is a failed read of that file: its bytes are not used (issue 6798).
-        if not isinstance(result, str):
-            result = f"cannot close: {exc.strerror}"
+    finally:
+        # Closed whatever happened, an unexpected exception included (issue 6835).
+        try:
+            os.close(fd)
+        except OSError as exc:
+            # A failed close is a failed read of that file: its bytes are not used (issue 6798).
+            if isinstance(result, tuple):
+                result = f"cannot close: {exc.strerror}"
+    assert result is not None
     return result
 
 
@@ -381,7 +401,7 @@ class _DupKeyLoader(yaml.SafeLoader):
                 except TypeError:
                     continue
                 if key in seen:
-                    self.duplicates.append((str(key), key_node.start_mark.line + 1))
+                    self.duplicates.append((key_text(key), key_node.start_mark.line + 1))
                 seen.add(key)
         super().flatten_mapping(node)
 
@@ -539,7 +559,7 @@ def check_path(f: Findings, schema: SchemaModel, loc: str, path: Any, form: str)
     for s in segs:
         m = SEGMENT_RE.fullmatch(s)
         if not m:
-            f.add("E_PATH_SYNTAX", loc, f"path {path!r} does not match the grammar")
+            f.add("E_PATH_SYNTAX", loc, f"path {shown(path)} does not match the grammar")
             return
         parsed.append((m.group(1), bool(m.group(2))))
     markers = [mk for _, mk in parsed]
@@ -550,28 +570,28 @@ def check_path(f: Findings, schema: SchemaModel, loc: str, path: Any, form: str)
         "nested2": len(parsed) == 2 and markers == [True, False],
     }[form]
     if not form_ok:
-        f.add("E_PATH_FORM", loc, f"path {path!r} is not of the form this field takes ({form})")
+        f.add("E_PATH_FORM", loc, f"path {shown(path)} is not of the form this field takes ({form})")
         return
     cls = "Dataset"
     for i, (name, marker) in enumerate(parsed):
         slots = schema.induced(cls)
         if name not in slots:
-            f.add("E_PATH_UNKNOWN_SLOT", loc, f"{name!r} is not a slot of {cls} (path {path!r})")
+            f.add("E_PATH_UNKNOWN_SLOT", loc, f"{name!r} is not a slot of {cls} (path {shown(path)})")
             return
         rng, mv = slots[name]
         last = i == len(parsed) - 1
         if last:
             if marker:
-                f.add("E_PATH_LIST_MARKER", loc, f"the last segment of {path!r} carries []")
+                f.add("E_PATH_LIST_MARKER", loc, f"the last segment of {shown(path)} carries []")
             return
         k = schema.kind(rng)
         if k == "unknown":
             f.fatal("E_AUTH_INCONSISTENT", "schema", f"range {rng!r} of {cls}.{name} is not defined")
         if k != "class":
-            f.add("E_PATH_THROUGH_SCALAR", loc, f"{cls}.{name} has range {rng!r} ({k}); path {path!r} descends through it")
+            f.add("E_PATH_THROUGH_SCALAR", loc, f"{cls}.{name} has range {rng!r} ({k}); path {shown(path)} descends through it")
             return
         if marker != mv:
-            f.add("E_PATH_LIST_MARKER", loc, f"{cls}.{name} is {'multivalued' if mv else 'single-valued'}; path {path!r} {'lacks' if mv else 'carries'} []")
+            f.add("E_PATH_LIST_MARKER", loc, f"{cls}.{name} is {'multivalued' if mv else 'single-valued'}; path {shown(path)} {'lacks' if mv else 'carries'} []")
             return
         cls = rng
 
@@ -668,8 +688,8 @@ def check_trap_spec(f: Findings, schema: SchemaModel, loc: str, ts: Any) -> None
     if not isinstance(ts, dict) or not ts:
         f.add("E_TRAP_SPEC", loc, "trap_spec must be a non-empty mapping")
         return
-    for key in sorted(set(ts) - VALID_TRAP_KEYS, key=str):
-        f.add("E_TRAP_SPEC_KEY", f"{loc}.{key}", f"unknown trap_spec key {key!r}")
+    for key in sorted(set(ts) - VALID_TRAP_KEYS, key=key_text):
+        f.add("E_TRAP_SPEC_KEY", f"{loc}.{key_text(key)}", f"unknown trap_spec key {shown(key)}")
     # A trap needs at least one effective rule: a non-empty list or mapping, whatever its contents, or the
     # route-only boolean set to true. An empty list or mapping beside an effective rule is allowed (issue 6805).
     effective = False
@@ -695,7 +715,7 @@ def check_trap_spec(f: Findings, schema: SchemaModel, loc: str, ts: Any) -> None
             continue
         effective = effective or bool(val)
         for p, vals in val.items():
-            check_path(f, schema, f"{loc}.{key}.{p}", p, form)
+            check_path(f, schema, f"{loc}.{key}.{key_text(p)}", p, form)
             ok = isinstance(vals, list) and bool(vals)
             if ok and scalar:
                 # A scalar is a string, a number or a boolean; null, a date, a timestamp and binary data are not (issue 6830).
@@ -703,7 +723,7 @@ def check_trap_spec(f: Findings, schema: SchemaModel, loc: str, ts: Any) -> None
             elif ok:
                 ok = all(is_nonempty_str(v) for v in vals)
             if not ok:
-                f.add("E_TRAP_SPEC", f"{loc}.{key}.{p}", f"{key} values must be a non-empty list of {'scalars' if scalar else 'non-empty strings'}")
+                f.add("E_TRAP_SPEC", f"{loc}.{key}.{key_text(p)}", f"{key} values must be a non-empty list of {'scalars' if scalar else 'non-empty strings'}")
     if "forbid_route_only_distribution_format" in ts:
         if not isinstance(ts["forbid_route_only_distribution_format"], bool):
             f.add("E_TRAP_SPEC", f"{loc}.forbid_route_only_distribution_format", "must be a boolean")
@@ -727,8 +747,8 @@ def check_items(
     f: Findings, schema: SchemaModel, auth: Authorities, registry: Registry, data: dict[str, Any], project: str, label: str
 ) -> tuple[list[dict[str, Any]], dict[str, set[str]], dict[str, Any]]:
     """Returns (items, cited chunks per item id, counts)."""
-    for key in sorted(set(data) - TOP_REQUIRED - TOP_OPTIONAL, key=str):
-        f.add("E_TOP_KEY", f"{label}.{key}", f"unknown top-level key {key!r}")
+    for key in sorted(set(data) - TOP_REQUIRED - TOP_OPTIONAL, key=key_text):
+        f.add("E_TOP_KEY", f"{label}.{key_text(key)}", f"unknown top-level key {shown(key)}")
     for key in sorted(TOP_REQUIRED - set(data)):
         f.add("E_TOP_KEY", f"{label}.{key}", f"missing top-level key {key!r}")
     if not same(data.get("benchmark_version"), 2):
@@ -763,8 +783,8 @@ def check_items(
                 f.add("E_ID_DUPLICATE", loc, f"duplicate id {iid!r}")
             seen.add(iid)
         items.append(item)
-        for key in sorted(set(item) - ITEM_REQUIRED - ITEM_OPTIONAL, key=str):
-            f.add("E_ITEM_KEY", f"{loc}.{key}", f"unknown item key {key!r}")
+        for key in sorted(set(item) - ITEM_REQUIRED - ITEM_OPTIONAL, key=key_text):
+            f.add("E_ITEM_KEY", f"{loc}.{key_text(key)}", f"unknown item key {shown(key)}")
         for key in sorted(ITEM_REQUIRED - set(item)):
             f.add("E_ITEM_KEY", f"{loc}.{key}", f"missing item key {key!r}")
         if item.get("split") != "held_out":
@@ -861,7 +881,7 @@ def check_evidence(f: Findings, auth: Authorities, loc: str, e: Any, my_cited: s
     a, b = ln
     ca, cb = auth.chunks[cid]
     if not (ca <= a and b <= cb):
-        f.add("E_LINES_OUTSIDE_CHUNK", f"{loc}.lines", f"[{a}, {b}] lies outside chunk {cid} [{ca}, {cb}]")
+        f.add("E_LINES_OUTSIDE_CHUNK", f"{loc}.lines", f"[{key_text(a)}, {key_text(b)}] lies outside chunk {cid} [{ca}, {cb}]")
         return 0
     q = e.get("quote")
     if not is_nonempty_str(q):
@@ -893,8 +913,8 @@ def check_sweep(
     label: str,
     items_project: Any,
 ) -> dict[str, int]:
-    for key in sorted(set(data) - SWEEP_REQUIRED - SWEEP_OPTIONAL, key=str):
-        f.add("E_SWEEP_FORMAT", f"{label}.{key}", f"unknown sweep key {key!r}")
+    for key in sorted(set(data) - SWEEP_REQUIRED - SWEEP_OPTIONAL, key=key_text):
+        f.add("E_SWEEP_FORMAT", f"{label}.{key_text(key)}", f"unknown sweep key {shown(key)}")
     for key in sorted(SWEEP_REQUIRED - set(data)):
         f.add("E_SWEEP_FORMAT", f"{label}.{key}", f"missing sweep key {key!r}")
     if "sweep_version" in data and not same(data.get("sweep_version"), 1):
@@ -1131,8 +1151,8 @@ def load_schema(f: Findings, workspace: Path, registry: Registry) -> SchemaModel
         f.fatal("E_AUTH_INCONSISTENT", "schema", "schema does not parse")
     if not isinstance(doc, dict) or "Dataset" not in (doc.get("classes") or {}):
         f.fatal("E_AUTH_INCONSISTENT", "schema", "schema defines no Dataset class")
-    if str(doc.get("version")) != registry.schema_version:
-        f.fatal("E_AUTH_INCONSISTENT", "schema", "schema version differs from the registry")
+    # The registry's schema_version is a property of the registry, checked by a test on the real registry; the
+    # interface states no rule tying it to the schema's own version field, so none is applied here.
     return SchemaModel(doc)
 
 
@@ -1244,17 +1264,27 @@ def write_atomic(path: Path, data: bytes) -> str | None:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     except (OSError, ValueError, NotImplementedError) as exc:
         return f"cannot create a temporary file: {type(exc).__name__}"
+    published = False
     try:
-        with os.fdopen(fd, "wb") as fh:
+        try:
+            fh = os.fdopen(fd, "wb")
+        except BaseException:
+            os.close(fd)
+            raise
+        with fh:
             os.fchmod(fh.fileno(), 0o600)  # exactly 0600, whatever the umask (issue 6823)
             fh.write(data)
         os.replace(tmp, path)
+        published = True
     except (OSError, ValueError) as exc:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
         return f"cannot write the diagnostics: {type(exc).__name__}"
+    finally:
+        # Any failure, an unexpected exception included, leaves no temp file behind (issue 6835).
+        if not published:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
     return None
 
 

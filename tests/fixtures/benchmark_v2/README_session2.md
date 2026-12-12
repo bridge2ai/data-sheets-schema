@@ -1,0 +1,75 @@
+- `reed-baseline` — Valid linked item with integer pins, mapping referent and string notes. Exit 0, `{}`.
+- `reed-top-extra` — Unknown key in the items document. Exit 1, `E_TOP_KEY`.
+- `reed-item-extra` — Unknown key in the item mapping. Exit 1, `E_ITEM_KEY`.
+- `reed-version-float` — Floating-point 2.0 as benchmark version. Exit 1, `E_BENCHMARK_VERSION`.
+- `reed-version-other` — Integer benchmark version 3. Exit 1, `E_BENCHMARK_VERSION`.
+- `reed-project-mismatch` — Items and sweep agree with each other but differ from the requested project. Exit 1, `E_PROJECT`.
+- `reed-commit` — Well-formed commit differs from the registry. Exit 1, `E_PIN_FIELD`.
+- `reed-pin-bool` — Boolean true in place of the one-line bundle count. Exit 1, `E_PIN_FIELD`.
+- `reed-span-bool` — Boolean true as the lower endpoint of a one-line citation. Exit 1, `E_LINES_INVALID`.
+- `reed-id-listed` — Trailing LF invalidates the ID even though its sweep listing matches. Exit 1, `E_ID_MISSING`.
+- `reed-id-unlisted` — Trailing LF invalidates the ID and its unlisted citation still counts. Both codes are required. Exit 1, `E_ID_MISSING E_LINK_NOT_LISTED`.
+- `reed-referent-list` — Sequence as document referent. Exit 1, `E_FIELD_TYPE`.
+- `reed-top-notes` — Boolean as document notes. Exit 1, `E_FIELD_TYPE`.
+- `reed-item-notes` — Mapping as item notes. Exit 1, `E_FIELD_TYPE`.
+- `reed-empty-control` — Schema-only negative trap with metadata scope and nonempty schema evidence. Exit 0, `{}`.
+- `reed-empty-scope` — Empty trap evidence with schema evidence but ordinary collection scope. Exit 1, `E_EVIDENCE_EMPTY`.
+- `reed-empty-schema` — Empty trap evidence with metadata scope but empty schema evidence. Exit 1, `E_EVIDENCE_EMPTY`.
+- `reed-trap-control` — String, quoted date, integer, float and boolean forbidden values with ineffective sibling rules. Exit 0, `{}`.
+- `reed-trap-flag` — True route-only flag as sole effective rule. Exit 0, `{}`.
+- `reed-trap-ineffective` — False flag and empty path list leave no effective rule. Exit 1, `E_TRAP_SPEC`.
+- `reed-trap-bad-flag` — Integer one as a flag beside an effective term rule. Exit 1, `E_TRAP_SPEC`.
+- `reed-trap-path-list` — Bare string in place of a list of paths. Exit 1, `E_TRAP_SPEC`.
+- `reed-trap-terms` — Empty term inside a nonempty term list. Exit 1, `E_TRAP_SPEC`.
+- `reed-trap-values` — Empty value list in an otherwise effective mapping. Exit 1, `E_TRAP_SPEC`.
+- `reed-trap-extra` — Unknown trap key beside a valid effective rule. Exit 1, `E_TRAP_SPEC_KEY`.
+- `reed-optional-match-null` — Explicit null match spec on a negative trap. Exit 0, `{}`.
+- `reed-optional-match-valid` — Well-formed match spec on a negative trap. Exit 0, `{}`.
+- `reed-optional-match-invalid` — Empty term group in a match spec on a negative trap. Exit 1, `E_MATCH_SPEC`.
+- `reed-optional-trap-null` — Explicit null trap spec on an ordinary item. Exit 0, `{}`.
+- `reed-optional-trap-valid` — Effective trap spec on an ordinary item. Exit 0, `{}`.
+- `reed-optional-trap-invalid` — Ineffective trap spec on an ordinary item. Exit 1, `E_TRAP_SPEC`.
+- `reed-yaml-bom` — Items document begins with a UTF-8 BOM. Exit 0, `{}`.
+- `reed-utf8-invalid` — Invalid UTF-8 byte inside a sweep comment. Exit 2, `E_PARSE`.
+- `reed-reason-nel` — NEXT LINE inside a no-items reason. Exit 1, `E_SWEEP_REASON`.
+- `reed-reason-space` — Ordinary space inside a no-items reason. Exit 0, `{}`.
+- `reed-omission-fact` — Paragraph separator inside an omission fact. Exit 1, `E_OMISSION_FORMAT`.
+- `reed-omission-reason` — Vertical tab inside an omission reason. Exit 1, `E_OMISSION_FORMAT`.
+- `reed-omission-control` — Single-line omission fact and reason. Exit 0, `{}`.
+- `reed-sweep-notes` — Sequence as sweep notes. Exit 1, `E_SWEEP_FORMAT`.
+- `reed-sweep-project` — Numeric sweep project. Exit 1, `E_SWEEP_PROJECT`.
+- `reed-sweep-other` — Different string project in the sweep. Exit 1, `E_SWEEP_PROJECT`.
+- `reed-equal-numbers` — Both project fields hold the same integer. The items project differs from the argument and nonstrings fail sweep equality, so both codes are required. Exit 1, `E_PROJECT E_SWEEP_PROJECT`.
+- `reed-dup-literal` — Nested mapping repeats a literal key with identical values. Exit 1, `E_DUPLICATE_KEY`.
+- `reed-dup-equal` — Boolean true and integer one load as equal mapping keys. Exit 1, `E_DUPLICATE_KEY`.
+- `reed-dup-merge` — Two explicit merge keys with disjoint source keys. Exit 1, `E_DUPLICATE_KEY`.
+- `reed-merge-override` — Local key preceding a merge overrides an inherited key. Exit 0, `{}`.
+- `reed-merge-sequence` — Separate mappings in one merge sequence contribute the same key. Exit 0, `{}`.
+- `reed-long-integer` — Hex integer with more than 4,300 decimal digits as operational status. Exit 1, `E_OP_STATUS`.
+- `reed-trap-scalar-null` — A YAML null in the forbidden scalar list. Exit 1, `E_TRAP_SPEC`.
+- `reed-trap-scalar-date` — A YAML date in the forbidden scalar list. Exit 1, `E_TRAP_SPEC`.
+- `reed-trap-scalar-timestamp` — A YAML timestamp in the forbidden scalar list. Exit 1, `E_TRAP_SPEC`.
+- `reed-trap-scalar-binary` — A YAML binary in the forbidden scalar list. Exit 1, `E_TRAP_SPEC`.
+- `reed-trap-scalar-collection` — A YAML collection in the forbidden scalar list. Exit 1, `E_TRAP_SPEC`.
+- `reed-path-dot` — Command-line items path with dot spelling. Exit 2, `E_INPUT`.
+- `reed-path-parent` — Command-line items path with parent spelling. Exit 2, `E_INPUT`.
+- `reed-path-empty` — Command-line items path with empty spelling. Exit 2, `E_INPUT`.
+- `reed-path-absolute` — Command-line items path with absolute spelling. Exit 2, `E_INPUT`.
+- `reed-path-backslash` — Command-line items path with backslash spelling. Exit 2, `E_INPUT`.
+- `reed-dest-empty` — Zero-byte existing destination. Exit 0, `{}`.
+- `reed-dest-valid` — Two valid existing diagnostics lines. Exit 0, `{}`.
+- `reed-dest-unknown` — Unknown code in existing diagnostics. Exit 2, `E_OUTPUT`.
+- `reed-dest-fields` — Four tab-separated destination fields. Exit 2, `E_OUTPUT`.
+- `reed-dest-newline` — Existing diagnostic lacks final LF. Exit 2, `E_OUTPUT`.
+- `reed-dest-control` — Existing message contains a bell. Exit 2, `E_OUTPUT`.
+- `reed-two-clean` — Two registered projects with independent pins and matched rows. Exit 0, `{}`.
+- `reed-two-count` — Only the first project's declared item count is high. Exit 1, `E_MANIFEST_COUNT`.
+- `reed-two-continue` — A count error in the first project and invalid sweep notes in the second require both findings. Exit 1, `E_MANIFEST_COUNT E_SWEEP_FORMAT`.
+- `reed-json-bom` — UTF-8 BOM on an otherwise valid JSON manifest. Exit 2, `E_PARSE`.
+- `reed-json-duplicate` — Repeated JSON member with the same value. Exit 1, `E_DUPLICATE_KEY`.
+- `reed-row-dot` — Dot-prefixed row path resolves to the correctly hashed file. Exit 1, `E_MANIFEST_PATH`.
+- `reed-row-scalar` — Extra scalar row after a complete project row pair. Exit 1, `E_MANIFEST_FORMAT`.
+- `reed-row-destination` — An invalid row path collapses to the existing empty diagnostics destination. Exit 2, `E_OUTPUT`.
+- `reed-json-token-nan` — Bare nonfinite JSON number (nan) in the manifest. Exit 2, `E_PARSE`.
+- `reed-json-token-positive` — Bare nonfinite JSON number (positive) in the manifest. Exit 2, `E_PARSE`.
+- `reed-json-token-negative` — Bare nonfinite JSON number (negative) in the manifest. Exit 2, `E_PARSE`.
