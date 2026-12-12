@@ -1,0 +1,30 @@
+id: urn:tucklark:paper-sheet
+name: tucklark_paper_sheet
+version: 0.6.2
+prefixes:
+  tl: 'urn:tucklark:'
+  xsd: 'http://www.w3.org/2001/XMLSchema#'
+default_prefix: tl
+default_range: string
+types:
+  string: {name: string, base: str, uri: 'xsd:string'}
+slots:
+  packets: {range: StripPacket}
+  sample_packet: {range: StripPacket}
+classes:
+  DrawerNote:
+    attributes:
+      desk_note: {range: string}
+  SampleSlip:
+    mixin: true
+    slots: [sample_packet]
+  StripPacket:
+    attributes:
+      fold: {name: fold}
+      holder: {range: string}
+  Dataset:
+    is_a: DrawerNote
+    mixins: [SampleSlip]
+    slots: [packets]
+    slot_usage:
+      packets: {range: StripPacket, multivalued: true}

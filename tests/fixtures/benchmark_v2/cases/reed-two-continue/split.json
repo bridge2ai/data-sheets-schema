@@ -1,0 +1,78 @@
+{
+  "split_manifest_version": 2,
+  "benchmark_version": 2,
+  "pinned_authority_commit": "c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4",
+  "projects": [
+    "ReedSpindle",
+    "PewterPlait"
+  ],
+  "authorities": {
+    "schema": {
+      "path": "schema.yaml",
+      "sha256": "278ac5b842ad6f0026005dd3d81c2bcc0d1eb97982d87bd9298aa475febc7f4d",
+      "bytes": 144
+    },
+    "projects": {
+      "ReedSpindle": {
+        "bundle": {
+          "path": "ReedSpindle.txt",
+          "sha256": "d2a9c38127789f920eb6d90720bff5aa9ec9a929419b6590b1a7ab947227deb7",
+          "bytes": 38
+        },
+        "chunk_manifest": {
+          "path": "ReedSpindle-chunks.yaml",
+          "sha256": "4677f27b9b3ddf721cea2fb1786fceed1cd4f49308d638da87673721e432a036",
+          "bytes": 342
+        }
+      },
+      "PewterPlait": {
+        "bundle": {
+          "path": "PewterPlait.txt",
+          "sha256": "e11faa8987383eba1bc299b0bf7ff811b6c9e8cb3617dff4e69f39f23add3afc",
+          "bytes": 38
+        },
+        "chunk_manifest": {
+          "path": "PewterPlait-chunks.yaml",
+          "sha256": "ad090ba86352a21a90dbf2ff0ca86ff6224086b2fc16528be4cd5eedd37e0e08",
+          "bytes": 342
+        }
+      }
+    }
+  },
+  "files": [
+    {
+      "project": "ReedSpindle",
+      "split": "held_out",
+      "role": "items",
+      "file": "ReedSpindle-items.yaml",
+      "bytes": 1098,
+      "sha256": "54e0a5d4189f56910a394be1ea7a5ad4e6c654f245c0e5070d7103f9cc7cce09",
+      "item_count": 2
+    },
+    {
+      "project": "ReedSpindle",
+      "split": "held_out",
+      "role": "sweep",
+      "file": "ReedSpindle-sweep.yaml",
+      "bytes": 225,
+      "sha256": "5351303cb634596ff3142c98d981691f6fbfa22bab807812b71bcbb3563627fb"
+    },
+    {
+      "project": "PewterPlait",
+      "split": "held_out",
+      "role": "items",
+      "file": "PewterPlait-items.yaml",
+      "bytes": 1098,
+      "sha256": "3a4a14ac7dbb54516ec1e1eb1ef8f2df4bdc18c085b6acd8b19345e4a28743a9",
+      "item_count": 1
+    },
+    {
+      "project": "PewterPlait",
+      "split": "held_out",
+      "role": "sweep",
+      "file": "PewterPlait-sweep.yaml",
+      "bytes": 214,
+      "sha256": "6458b18a4cc730607c7d34225eb4dfe52694bc46f736b24059b831a17d96f4dc"
+    }
+  ]
+}

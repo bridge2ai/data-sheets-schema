@@ -1,0 +1,14 @@
+---
+sweep_version: 1
+project: TUCKLARK
+chunk_manifest:
+  path: data/release_2026-12/TUCKLARK_preprocessed_chunks.yaml
+  sha256: 6399db231c36bf050f24e6b7852cdca36e95887cc355dbed7aa65c4843905b5e
+chunks:
+- chunk_id: press
+  items:
+  - rack.fold
+  - stamp-cup
+- chunk_id: tab
+  items:
+  - rack.fold

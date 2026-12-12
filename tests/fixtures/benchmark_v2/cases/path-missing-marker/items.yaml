@@ -1,0 +1,40 @@
+---
+benchmark_version: 2
+project: TUCKLARK
+schema_version: 0.6.2
+pinned_authority_commit: 2c1e8a34d970fba601c54e7829d36bf05a8c471e
+bundle:
+  path: data/release_2026-12/TUCKLARK_preprocessed.txt
+  sha256: c1066d29b555718533cb041115757f19bcfc082670d6b616d514ab7df5135a69
+  bytes: 289
+  md5: 8c90388073759626e45fe8567853e2a3
+  lines: 9
+chunk_manifest:
+  path: data/release_2026-12/TUCKLARK_preprocessed_chunks.yaml
+  sha256: c525993f2ca06fd6a73baa69a7ebf5760e6e3b0ffd4912f3d4125aab98ee3ce6
+  chunk_count: 3
+items:
+- id: rack.fold
+  origin: source_first
+  split: held_out
+  disposition: supported_structured
+  operational_status: current
+  fact_summary: The rack cards leave the desk in Quillfold format.
+  rationale: The packing slip names the format used for the outgoing cards.
+  referent_scope: dataset
+  required_qualifiers: []
+  allowed_structured_slots:
+  - packets.fold
+  acceptable_prose_slots: []
+  evidence:
+  - source_id: press-slip.tlk
+    chunk_id: press
+    lines:
+    - 4
+    - 5
+    quote: "  in Quillfold format   with one notch per strip.  "
+  historical_transition: null
+  historical_slot: null
+  match_spec:
+    any_terms_all_groups:
+    - - Quillfold

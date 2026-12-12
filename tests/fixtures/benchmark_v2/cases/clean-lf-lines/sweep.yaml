@@ -1,0 +1,13 @@
+---
+sweep_version: 1
+project: TUCKLARK
+chunk_manifest:
+  path: data/release_2026-12/TUCKLARK_preprocessed_chunks.yaml
+  sha256: f6e52d706797854329a81b0e7e03c86e17aba1cb2830e1d4837f5f2c50341b1f
+chunks:
+- chunk_id: press
+  items:
+  - rack.fold
+- chunk_id: tab
+  items:
+  - rack.fold

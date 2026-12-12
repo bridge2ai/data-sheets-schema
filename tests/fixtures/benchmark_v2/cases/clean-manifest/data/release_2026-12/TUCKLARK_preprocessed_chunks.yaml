@@ -1,0 +1,37 @@
+---
+bundle: TUCKLARK_preprocessed.txt
+bundle_md5: 63183edfb0fc3f6419cfec87a7cb5ab0
+bundle_sha256: 538fd8a40047c556897bd549cf4f589f7f0c025c7afe43bde048bcae707ff26d
+bundle_lines: 9
+bundle_bytes: 303
+rule:
+  version: 2
+  unit: drawer-slip
+  boundary: A FILE label opens a slip.
+  preamble: separate cover slip
+  split: complete slip
+  max_lines: 24
+  max_bytes: 2048
+chunk_count: 3
+chunks:
+- id: cover
+  source: "<preamble>"
+  lines:
+  - 1
+  - 1
+  bytes: 47
+  sha256: '01068cae0f38811bf86f33a50254efc4f9a8b52fab9826b3c5aae03f4a7d3dcb'
+- id: press
+  source: press-slip.tlk
+  lines:
+  - 2
+  - 6
+  bytes: 160
+  sha256: 6aed6f43f91dae0daaa473890f873e481eaaefddb33d60e162646062f7b79965
+- id: tab
+  source: counter-slip.tlk
+  lines:
+  - 7
+  - 9
+  bytes: 96
+  sha256: 347a5fd76c0b54d91561cc125fcbc4d994c911fcf5e9b477043dfa16d57b07b9
