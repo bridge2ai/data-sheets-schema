@@ -12,7 +12,7 @@ Outputs: the --diagnostics file inside the workspace (one finding per line, may 
   line of counts on standard output (no ids, quotes, facts, reasons or paths); exit 0 clean, 1 findings,
   2 could not verify.
 Serves: benchmark v2 step 2, the verifier PR #6781 (spec section 8). Issues 6753, 6755, 6758, 6763, 6766, 6770;
-  review issues 6782 to 6884; follow-up issues 6834, 6882, 6885.
+  review issues 6782 to 6884; follow-up issues 6834, 6882, 6885 and review issues 6887 to 6893.
 Requires: PyYAML, and a Python 3.10 or later whose sys module has the integer-string limit it sets
   (sys.set_int_max_str_digits; issues 6874, 6885). Run on CPython 3.10.16, 3.12 and 3.13.
 Date: 2026-12-11; revised 2026-12-12 (version 7).
@@ -489,33 +489,37 @@ class SchemaModel:
         self._cache: dict[str, dict[str, tuple[str, bool]]] = {}
 
     def mro(self, cname: str) -> list[str]:
+        """The class, then its mixins and its is_a ancestor, depth first in that order, each once. An explicit stack
+        rather than recursion, so a chain of any depth resolves (issue 6890)."""
         order: list[str] = []
-
-        def visit(c: str) -> None:
-            if c in order or c not in self.classes:
-                return
+        seen: set[str] = set()
+        stack = [cname]
+        while stack:
+            c = stack.pop()
+            if c in seen or c not in self.classes:
+                continue
+            seen.add(c)
             order.append(c)
             cd = self.classes[c]
-            for m in cd.get("mixins") or []:
-                visit(m)
-            if cd.get("is_a"):
-                visit(cd["is_a"])
-
-        visit(cname)
+            nxt = list(cd.get("mixins") or []) + ([cd["is_a"]] if cd.get("is_a") else [])
+            stack.extend(reversed(nxt))
         return order
 
-    def _slot_prop(self, name: str, prop: str, seen: set[str] | None = None) -> Any:
-        seen = seen or set()
-        if name in seen:
-            return None
-        seen.add(name)
-        sd = self.slots.get(name) or {}
-        if sd.get(prop) is not None:
-            return sd[prop]
-        for parent in ([sd["is_a"]] if sd.get("is_a") else []) + list(sd.get("mixins") or []):
-            val = self._slot_prop(parent, prop, seen)
-            if val is not None:
-                return val
+    def _slot_prop(self, name: str, prop: str) -> Any:
+        """The first value of prop on the slot, then its is_a ancestor and its mixins, depth first in that order,
+        each once; an explicit stack, as in mro (issue 6890)."""
+        seen: set[str] = set()
+        stack = [name]
+        while stack:
+            n = stack.pop()
+            if n in seen:
+                continue
+            seen.add(n)
+            sd = self.slots.get(n) or {}
+            if sd.get(prop) is not None:
+                return sd[prop]
+            parents = ([sd["is_a"]] if sd.get("is_a") else []) + list(sd.get("mixins") or [])
+            stack.extend(reversed(parents))
         return None
 
     def induced(self, cname: str) -> dict[str, tuple[str, bool]]:
@@ -534,7 +538,7 @@ class SchemaModel:
             if rng is None:
                 rng = self.default_range
             mv = self._prop(chain, n, "multivalued")
-            out[n] = (key_text(rng), bool(mv))  # key_text: a range may be a very long integer (issue 6882)
+            out[n] = (rng, bool(mv))  # every range is a name: load_schema checks it (issues 6882, 6891)
         self._cache[cname] = out
         return out
 
@@ -1161,48 +1165,55 @@ def load_schema(f: Findings, workspace: Path, registry: Registry) -> SchemaModel
         f.fatal("E_AUTH_INCONSISTENT", "schema", "schema defines no Dataset class")
     # The registry's schema_version is a property of the registry, checked by a test on the real registry; the
     # interface states no rule tying it to the schema's own version field, so none is applied here.
-    # Every class is resolved now, so a section or an entry of the wrong shape is an inconsistent authority here
-    # rather than an internal error during the item checks (issue 6882). A range that is not defined is still
-    # reported where a path walks through it.
+    # Every value the walker reads is checked for its type here, so a schema of the wrong shape is an inconsistent
+    # authority at load rather than an internal error or a silent skip during the item checks (issues 6882, 6887,
+    # 6889, 6891). A range that is a name but is not defined is still reported where a path walks through it.
     problem = schema_shape_problem(doc)
     if problem is not None:
         f.fatal("E_AUTH_INCONSISTENT", "schema", f"schema shape: {problem}")
-    try:
-        model = SchemaModel(doc)
-        for cname in list(model.classes):
-            for rng, _ in model.induced(cname).values():
-                model.kind(rng)
-    except Exception:
-        f.fatal("E_AUTH_INCONSISTENT", "schema", "schema shape: a class does not resolve")
-    return model
+    return SchemaModel(doc)
 
 
 def schema_shape_problem(doc: dict[str, Any]) -> str | None:
-    """Why the schema's sections or entries do not have the shape the walker reads, or None (issue 6882)."""
+    """Why a value the walker reads does not have its type, or None. Null counts as not given; any other value must
+    have the type (issues 6882, 6887, 6889, 6891)."""
 
-    def text_or_none(x: Any) -> bool:
+    def name(x: Any) -> bool:
         return x is None or isinstance(x, str)
 
-    def texts_or_none(x: Any) -> bool:
+    def names(x: Any) -> bool:
         return x is None or (isinstance(x, list) and all(isinstance(i, str) for i in x))
 
+    def mapping(x: Any) -> bool:
+        return x is None or isinstance(x, dict)
+
     for section in ("classes", "slots", "enums", "types"):
-        if not isinstance(doc.get(section) or {}, dict):
+        if not mapping(doc.get(section)):
             return f"{section} is not a mapping"
+    if not name(doc.get("default_range")):
+        return "default_range is not a name"
     for cd in (doc.get("classes") or {}).values():
-        if cd is None:
-            continue
-        if not isinstance(cd, dict):
+        if not mapping(cd):
             return "a class is not a mapping"
-        if not (text_or_none(cd.get("is_a")) and texts_or_none(cd.get("mixins")) and texts_or_none(cd.get("slots"))):
+        cd = cd or {}
+        if not (name(cd.get("is_a")) and names(cd.get("mixins")) and names(cd.get("slots"))):
             return "a class's is_a, mixins or slots is not a name or a list of names"
-        if any(cd.get(block) is not None and not isinstance(cd.get(block), dict) for block in ("attributes", "slot_usage")):
-            return "a class's attributes or slot_usage is not a mapping"
+        for block in ("attributes", "slot_usage"):
+            if not mapping(cd.get(block)):
+                return f"a class's {block} is not a mapping"
+            for entry in (cd.get(block) or {}).values():
+                if not mapping(entry):
+                    return f"an entry of a class's {block} is not a mapping"
+                if not name((entry or {}).get("range")):
+                    return f"a range in a class's {block} is not a name"
     for sd in (doc.get("slots") or {}).values():
-        if sd is None:
-            continue
-        if not (isinstance(sd, dict) and text_or_none(sd.get("is_a")) and texts_or_none(sd.get("mixins"))):
-            return "a slot is not a mapping, or its is_a or mixins is not a name or a list of names"
+        if not mapping(sd):
+            return "a slot is not a mapping"
+        sd = sd or {}
+        if not (name(sd.get("is_a")) and names(sd.get("mixins"))):
+            return "a slot's is_a or mixins is not a name or a list of names"
+        if not name(sd.get("range")):
+            return "a slot's range is not a name"
     return None
 
 
