@@ -48,14 +48,26 @@ README is [preserved with its historical context](../../docs/agent-instructions-
 ## Build and test
 
 [main.yaml](main.yaml) runs the complete collected `tests/` suite, including corpus
-checks, on Python 3.12: eight shards for PRs, six for main/manual runs (D81), with
-at most four xdist workers per shard. D75's ordinary-shard limits remain 45
-minutes for PRs and 60 for main/manual runs. Four dedicated API case jobs, three dedicated SG2 case jobs and
-separate canary, audit/finalization and evaluation jobs run for all these events.
-Main/manual runs also build schema products and examples in a separate checkout.
-There are 18 Python jobs on PRs and 17 on main/manual runs, plus the aggregate
+checks, on Python 3.12: twelve shards for PRs, eight for main/manual runs (D147),
+with at most four xdist workers per shard. Ordinary-shard limits are 90 minutes
+for PRs and 120 for main/manual runs (issue 6289). Four dedicated API case jobs,
+three dedicated SG2 case jobs and separate canary, audit/finalization and
+evaluation jobs run for all these events. Main/manual runs also build schema
+products and examples in a separate checkout and run the 64 native cases, one
+job each; pull requests run no native case (Design B, 2026-12-06). There are 22
+Python jobs on full-profile PRs and 82 on main/manual runs, plus the aggregate
 `test` job. This check fails when an applicable required job fails, is cancelled
 or is skipped.
+
+For native signal before merge, a reviewer can ask for a manual
+(`workflow_dispatch`) run on the PR branch. Native launch CI evidence must come
+from a push run on main or a `workflow_dispatch` run on a branch whose tested
+commit is the source commit; admission refuses pull-request evidence. On those
+runs the `native-capacity-05` lane collects only the modules that own the
+dedicated cases (`--ci-collect-dedicated-modules`, PR 6609), so its result comes
+from that restricted collection; the other native lanes collect the whole
+`tests/` directory. Applying the option to other lanes
+is a separate change.
 
 See [CI partitioning](../../utils/ci_sharding.md) for coverage, timing weights,
 worker configuration, artifact retention and the refresh procedure. Timing data

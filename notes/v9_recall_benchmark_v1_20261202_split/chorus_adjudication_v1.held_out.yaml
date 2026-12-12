@@ -1,0 +1,149 @@
+split_file:
+  holds_split: held_out
+  source_file: chorus_adjudication_v1.yaml
+  source_sha256: 7bb30069c3db194742a92c0cdea85a02fdc459092d26df339d662c91782143cf
+  source_item_count: 41
+  item_count: 3
+  tool: split_benchmark_by_split_20261209.py
+benchmark_version: 1
+project: CHORUS
+pinned_main_commit: 936158f3925b4da5cb896f9d27e2c667e21f093a
+pinned_pr6528_commit: 7d9f301dd48a0314f814439cc73727027aef2b39
+bundle:
+  path: data/preprocessed/concatenated/CHORUS_preprocessed.txt
+  md5: 9b2ef4b65d67957f79362266cab0bc7a
+  sha256: 27625709112a7b7796f4e778fcc33df9f908ba95e47dbc0b6e23a535cacc237c
+  lines: 1698
+  bytes: 35920
+chunk_manifest:
+  path: data/preprocessed/chunks/CHORUS_chunks.yaml
+  sha256: ec9d81c54758d9db78ccc98a0a1de01643d224255f11f183cfebc2cfd793108a
+  chunk_count: 8
+referent:
+  name: CHoRUS dataset
+  id: https://chorus4ai.org/
+  release: null
+  related_but_distinct: []
+schema_version: 3.2.1
+items:
+- id: CHORUS-H01
+  split: held_out
+  origin: source_first
+  historical_slot: external_resources
+  historical_transition: null
+  disposition: supported_structured
+  fact_summary: 'Public CHoRUS Azure/web-application infrastructure repositories listed under chorus-ai on GitHub: chorus-container-apps (dockerized container applications and configurations deployed to support CHoRUS services on Azure) and chorus-apps-internal (CHoRUS internally built web applications).'
+  operational_status: current
+  referent_scope: external_ecosystem_resources
+  evidence:
+  - chunk_id: c007
+    source_id: github_organization_overview
+    lines:
+    - 1475
+    - 1481
+    quote: chorus-container-apps Public Set of dockerized container applications and associated configurations to be deployed to support CHoRUS services on Azure
+  - chunk_id: c008
+    source_id: github_organization_overview
+    lines:
+    - 1628
+    - 1632
+    quote: chorus-apps-internal Public CHoRUS internally built web applications.
+  allowed_structured_slots:
+  - external_resources
+  acceptable_prose_slots:
+  - description
+  - notes
+  required_qualifiers:
+  - List as external infrastructure/application repositories without claiming unattested software execution on the released dataset or copying MIT license to the dataset.
+  rationale: Unexposed disjoint held-out source-first check on Azure container and web-application infrastructure repositories in c007/c008.
+  match_spec:
+    any_terms_all_groups:
+    - - chorus-container-apps
+      - chorus-apps-internal
+- id: CHORUS-H02
+  split: held_out
+  origin: source_first
+  historical_slot: external_resources
+  historical_transition: null
+  disposition: supported_prose_or_structured
+  fact_summary: The Bridge2AI AI/ML for Clinical Care Collaborative Cloud provides canonical Jupyter Notebooks and the OHDSI tool stack / OHDSI/OMOP common data model environment for working with CHoRUS data.
+  operational_status: current
+  referent_scope: compute_and_analysis_environment
+  evidence:
+  - chunk_id: c004
+    source_id: cohort_2_webinar
+    lines:
+    - 475
+    - 493
+    quote: Ongoing mentorship and support using Collaborative Cloud platforms Workshops on using the OHDSI tool stack Instruction on creating practical use cases Workshops on the OHDSI/OMOP common data model Virtual live courses and learning sessions Hands-on training on the Bridge2AI AI/ML for Clinical Care Collaborative Cloud
+  - chunk_id: c004
+    source_id: cohort_2_webinar
+    lines:
+    - 768
+    - 771
+    quote: The Bridge2AI AI/ML for Clinical Care Collaborative Cloud. ● Ethics and Policy issues in AI/ML. ● AI/ML for Clinical Care canonical Jupyter Notebooks. ● The OHDSI/OMOP common data model.
+  allowed_structured_slots:
+  - external_resources
+  - notes
+  acceptable_prose_slots:
+  - description
+  - notes
+  - external_resources
+  - data_governance
+  required_qualifiers:
+  - Do not list Collaborative Cloud as a file format inside distribution_formats[].format (Ruling 16).
+  rationale: Disjoint held-out source-first check in c004 (Adjudication ruling 4 independently verified Collaborative Cloud as the CHoRUS cloud environment).
+  match_spec:
+    any_terms_all_groups:
+    - - collaborative cloud
+    - - jupyter
+      - ohdsi
+- id: CHORUS-H03
+  split: held_out
+  origin: source_first
+  historical_slot: external_resources
+  historical_transition: null
+  disposition: supported_prose_or_structured
+  fact_summary: Workforce training resources associated with CHoRUS include the online, self-paced AI-LEARN Curriculum for Bridge2AI Broad Learning Communities (synced with DSTC_MHRI workshops) and CHoRUS training for engineers, data scientists, and clinicians in AI in Clinical Care Data Engineering Infrastructure.
+  operational_status: current
+  referent_scope: training_curriculum_and_workforce
+  evidence:
+  - chunk_id: c004
+    source_id: cohort_2_webinar
+    lines:
+    - 581
+    - 583
+    quote: AI-LEARN Curriculum for Bridge2AI Broad Learning Communities Courses to leverage & sync DSTC_MHRI Workshops
+  - chunk_id: c004
+    source_id: cohort_2_webinar
+    lines:
+    - 593
+    - 595
+    quote: 'Format: Online, self-paced with video lectures, case studies, and exercises.'
+  - chunk_id: c006
+    source_id: project_documentation
+    lines:
+    - 1088
+    - 1089
+    quote: People Dedicated to engaging the community in CHoRUS and Bridge2AI work products, CHoRUS project is dedicated to training engineers, data scientists, and clinicians to solidify AI in Clinical Care Data Engineering Infrastructure.
+  allowed_structured_slots:
+  - external_resources
+  - notes
+  acceptable_prose_slots:
+  - description
+  - notes
+  - external_resources
+  - purposes
+  required_qualifiers:
+  - Keep training curriculum and workforce goals distinct from scheduled Cohort 2 start dates (CHORUS-N07).
+  rationale: Disjoint held-out source-first check on AI-LEARN curriculum and workforce training with zero line or concept overlap with diagnostic items.
+  match_spec:
+    any_terms_all_groups:
+    - - ai-learn
+      - dstc_mhri
+      - data engineering infrastructure
+    - - engineers
+      - data scientists
+      - clinicians
+      - self-paced
+      - curriculum

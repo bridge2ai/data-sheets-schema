@@ -304,8 +304,10 @@ def validate_prepared_runtime(runtime):
     registered_policy(result)
     values._closed(basis['observation_probe'], {'path', 'sha256', 'bytes'}, 'observation probe pin')
     _copy_evidence(basis['durable_copy'])
-    copied = _binary_pin(result['executable']['path'])
-    if copied != basis['durable_copy']['copy'] or copied['sha256'] != result['executable']['sha256']:
+    copied, registered = _binary_pin(result['executable']['path']), basis['durable_copy']['copy']
+    # A restored copy keeps its bytes, not its device and inode (#6559).
+    if (any(copied[key] != registered[key] for key in ('path', 'sha256', 'bytes'))
+            or copied['sha256'] != result['executable']['sha256']):
         raise ValueError('durable binary differs from the registered copy')
     pin, observed = _saved_probe(basis['probe']['path'], pair)
     request, thinking = _saved_request(basis['request']['path'], pair)

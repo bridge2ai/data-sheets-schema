@@ -12,18 +12,22 @@ from data_sheets_schema import native_shared_contract as c
 from tests.test_native_execution_verified_loader_v2 import graph_fixture, pin
 from tests.test_native_execution_ci_v2 import (
     ci_evidence, local_ci_git, fabricated_authorizations, _event_records, _write,
-    _authorization_kwargs, REPOSITORY_URL,
+    _authorization_kwargs, REPOSITORY_URL, NON_PR_EVENTS,
 )
 
 authority = registration.authority
 NAME = 'data_sheets_schema.native_shared_registration'
 
 
-def test_source_in_rows_accepts_github_shaped_check_runs(ci_evidence):
+# Design B (2026-12-06): admission refuses pull_request evidence before it
+# reads check rows (test_native_execution_ci_v2 covers that refusal), so the
+# GitHub-shaped rows are checked on the push and manual evidence it accepts.
+@pytest.mark.parametrize('event', NON_PR_EVENTS)
+def test_source_in_rows_accepts_github_shaped_check_runs(ci_evidence, event):
     raw, value, original, paths, local = ci_evidence
-    records = _event_records(original, 'pull_request', local)
-    # Synthetic API-shaped objects: head_sha belongs to the PR head; Actions'
-    # tested merge is a separate declaration, not a fabricated check-run field.
+    records = _event_records(original, event, local)
+    # Synthetic API-shaped objects: head_sha is the reviewed source commit,
+    # which a push or manual run also declares as its tested commit.
     response = {'total_count': len(records['ci']['checks']), 'check_runs': [
         {'id': index, 'name': name, 'head_sha': local['source'],
          'status': 'completed', 'conclusion': 'success',
@@ -33,7 +37,7 @@ def test_source_in_rows_accepts_github_shaped_check_runs(ci_evidence):
         for index, name in enumerate(records['ci']['checks'], 1)]}
     records['ci']['checks'] = {row['name']: {key: row[key] for key in
         ('head_sha', 'status', 'conclusion', 'details_url')} for row in response['check_runs']}
-    assert records['ci']['tested_commit'] != local['source']
+    assert records['ci']['tested_commit'] == local['source']
     _write(records, paths)
     assert registration._authorizations(raw, value, **_authorization_kwargs(paths))['ci'].raw == paths['ci'].read_bytes()
 

@@ -43,7 +43,7 @@ def test_failed_case_retains_exact_bytes_modes_and_original_failure(tmp_path):
     assert result['source'] == SOURCE
     assert result['declared_limits']['attempt_seconds'] == 9600
     assert result['declared_limits']['helper_seconds'] == 1000
-    assert result['declared_limits']['runner_seconds'] == 14400
+    assert result['declared_limits']['runner_seconds'] == 18000
     with tarfile.open(tmp_path / 'capture/case.tar.gz') as archive:
         assert archive.extractfile('case/.hidden').read() == b'exact invented bytes\x00'
         assert archive.getmember('case/.hidden').mode == 0o600
@@ -298,3 +298,30 @@ def test_nested_case_depth_bound_is_explicit(tmp_path, monkeypatch):
     result = capture(tmp_path, tmp_path / 'capture')
     assert result['status'] == 'capture_failed' and result['unchanged'] is False
     assert 'depth bound' in result['error']['message']
+
+
+def test_declared_runner_limit_is_the_job_limit_of_the_lanes_that_run_its_cases():
+    """runner_seconds moves with the native-public job limit (#6638, #6641, #6642; it drifted before, #6635)."""
+    import yaml
+
+    from tests.test_ci_sharding import _case_timeouts
+    from utils.pytest_shard import NATIVE_CASE_LANES
+
+    lanes = {node: lane for lane, node in NATIVE_CASE_LANES.items() if node in evidence.CASES}
+    assert set(lanes) == set(evidence.CASES)
+    workflow = Path(__file__).resolve().parents[1] / '.github/workflows/main.yaml'
+    jobs = yaml.safe_load(workflow.read_text())['jobs']
+    seconds = set()
+    for lane in lanes.values():
+        owners = []
+        for job in jobs.values():
+            matrix = (job.get('strategy') or {}).get('matrix') or {}
+            assert isinstance(matrix, dict) and not isinstance(matrix.get('case', []), str), \
+                'review a matrix written as an expression'
+            listed = list(matrix.get('case', [])) + [row.get('case') for row in matrix.get('include', [])]
+            if lane in listed:
+                owners.append(job)
+        assert len(owners) == 1, lane + ' must run in exactly one workflow job'
+        assert all('timeout-minutes' not in step for step in owners[0].get('steps', ()))
+        seconds.add(60 * _case_timeouts(owners[0]['timeout-minutes'], [lane])[lane])
+    assert seconds == {evidence.LIMITS['runner_seconds']}

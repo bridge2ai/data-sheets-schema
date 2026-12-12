@@ -1,4 +1,11 @@
-# Explicit direct native execution v1
+# Explicit direct native execution v1 (retired)
+
+**Retired.** Every command of `data_sheets_schema.native_execution` now refuses
+before reading anything: `launch` since #6615, and `prepare` and `read-final`
+since #6618. Version 2 attempts are launched and read with `native_generation`;
+their registration is described in the next section. Version 2's helpers now live in
+`native_shared_execution_support.py`. The rest of this page describes the
+version 1 flow as it worked before it was retired.
 
 This additive consumer addresses the software portion of #4334/#2427. It does
 not choose a live condition, model, runtime binary, limits, budget, auth identity,
@@ -13,7 +20,20 @@ original behavior and bytes. New execution uses a distinct registration kind,
 `data_sheets_schema.native_execution` module. There is no arbitrary argv option,
 public mock switch, implicit runtime discovery, retry, or resume.
 
-## Preparation and supplied authority
+## Preparation and supplied authority (retired)
+
+Retired (#6618, owner decision 2026-12-07): the `prepare` command refuses every
+call before reading anything. In version 2, the registration that `prepare` used
+to write is produced by `native_shared_registration_orchestration.registration`
+and written by `scripts/native_canary_saved_step.py --step registration`. That
+script runs one step per call. The draft runbook
+(`notes/native_canary_runbook_DRAFT_20261112.md`, steps 5-10) orders them:
+runtime, preparation (`native_execution_registration_v2.prepare`), composition
+(`native_shared_controller_orchestration.compose`), expectation, a live
+owner-authorized `native_generation bound-permission-probe`, then registration,
+which needs that probe's result as version 1 `prepare` did. The
+`native_execution_registration` module is unchanged, because version 2 code and tests still use it. The rest of
+this section describes preparation as it worked before it was retired.
 
 `native_execution_registration.registration(composition_path, system_path,
 permission_probe_path=..., attempt_id=..., attempt_directory=...,
@@ -65,7 +85,12 @@ CLI preparation requires explicit `--composition`, `--system`,
 `--permission-probe`, `--runtime` JSON, `--attempt-id`, `--attempt-directory`,
 `--evidence-directory`, and fresh `--output`. It does not call a native binary.
 
-## Separate single-attempt launch
+## Separate single-attempt launch (retired)
+
+Retired on 2026-12-07 (#6615): `native_execution.launch()` and the `launch`
+command now refuse every call before reading anything. Native attempts launch
+through the v2 front door, `native_generation launch`. The rest of this section
+describes the launch as it worked before it was retired.
 
 `native_execution.launch(registration_raw, review_path=..., ci_path=...,
 launch_word_path=...)` can invoke the selected native binary. It is a separate
@@ -98,7 +123,15 @@ This consumer does not reuse the neutral supervisor's fixed recipe or synthetic
 accounting. Actual terminal identity, usage counters, primary/auxiliary models,
 limits, effort, cost estimate and shutdown are checked independently.
 
-## Captured validation and publication
+## Captured validation and publication (retired)
+
+The capture described below ran inside the launch, which was retired on
+2026-12-07 (#6615). `read_final()` and the `read-final` command now refuse every
+call before reading anything too (#6618). No saved version 1 result outside
+software tests was found in the searched roots (listed in PR 6644), so no saved
+attempt needs the reader. Version 2 attempts
+are read with `native_generation read-final`. The rest of this section describes
+the flow as it worked before it was retired.
 
 After shutdown one captured raw-byte/metadata basis feeds saved attribution,
 phase/control chronology, schema, pair, receipts, final evidence and source-read
@@ -120,8 +153,10 @@ Durable final and publication-marker writes are exclusive; incomplete
 publication cannot be read as complete. `read-final --registration ...` verifies
 saved identities without running native/auth/provider processes or resuming.
 
-Development tests use only an ordinary Python fake CLI, fabricated review/CI/
-permission/owner records, and an explicit private observation seam. Genuine
-receipt, derive, inventory, audit, attribution, evidence and recorder helpers
-operate over synthetic text. Their success is software evidence only. No real
+The development tests of this flow, removed with the launch (#6615) and the
+reader (#6618), used only
+an ordinary Python fake CLI, fabricated review/CI/permission/owner records, and
+an explicit private observation seam. Genuine receipt, derive, inventory, audit,
+attribution, evidence and recorder helpers operated over synthetic text. Their
+success was software evidence only. No real
 runtime permission, authentication or scientific result was established.

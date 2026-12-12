@@ -79,7 +79,7 @@ def test_source_loaded_capture_worker_refuses_unminted_interface_without_loading
 def test_callback_create_once_matches_existing_writer_and_never_overwrites(tmp_path):
     from data_sheets_schema import native_shared_callback_io as current
     from data_sheets_schema.native_attempt_supervisor import durable_new
-    from data_sheets_schema.native_execution import _mkdir_durable
+    from data_sheets_schema.native_shared_execution_support import _mkdir_durable
     for name, mkdir, write in (('old', _mkdir_durable, durable_new),
                                ('new', current._mkdir_durable, current.durable_new)):
         folder = tmp_path / name / 'nested'

@@ -93,6 +93,50 @@ class TestSelect(unittest.TestCase):
         self.assertEqual(out.exit_code, 0, out.output)
         self.assertIn("→ cfg_rep3", out.output)
 
+    def _version_1_record(self, state):
+        """rep2, the largest replicate, as a run that selected the term check, in this state."""
+        import hashlib
+        paths = {"full": self.method / "cfg_rep2" / "P_d4d.yaml",
+                 "core": self.root / "claudecode_agent_core" / "cfg_rep2" / "P_d4d_core.yaml"}
+        digest = {kind: hashlib.sha256(path.read_bytes()).hexdigest() for kind, path in paths.items()}
+        about = digest if state != "stale" else dict.fromkeys(digest, "0" * 64)
+        prov = self.root / "claudecode_agent_core" / "cfg_rep2" / "P_provenance.yaml"
+        record = yaml.safe_load(prov.read_text(encoding="utf-8"))
+        record["prompts"] = {"request": {"sha256": "0" * 64, "spec": {
+            "term_conformance_version": 1,
+            "term_conformance_artifacts": {kind: str(path) for kind, path in paths.items()}}}}
+        record["validation"] = {"passed": state == "pass",
+            "artifacts": {kind: {"path": str(path), "sha256": digest[kind]} for kind, path in paths.items()}}
+        if state == "recorder":
+            # What the recorder line writes when the terms fail: no artifacts, and `runs validate` skips it.
+            record["validation"] = {"passed": False, "term_conformance": {"version": 1, "checked": True,
+                "passed": False, "status": "fail"}}
+        elif state != "none":
+            good = state in ("pass", "stale")
+            record["validation"]["term_conformance"] = {"version": 1, "checked": True, "passed": good,
+                "status": "pass" if good else "fail",
+                "records": {kind: {"inputs": {"record_sha256": about[kind]}} for kind in paths}}
+        prov.write_text(yaml.safe_dump(record), encoding="utf-8")
+
+    def test_a_run_whose_terms_did_not_pass_is_not_selected(self):
+        """The live check reads the structure only. A run that selected the
+        term check (version 1) is judged on that too, and no flag waives it:
+        `--allow-unverified` is about a run with no structural verdict."""
+        for state, said in (("fail", "terms fail"), ("stale", "terms stale"), ("none", "terms unverified"),
+                            ("recorder", "terms unverified")):
+            for flags in ((), ("--allow-unverified",)):
+                with self.subTest(state=state, flags=flags):
+                    self._version_1_record(state)
+                    out = self._run(*flags)
+                    self.assertEqual(out.exit_code, 0, out.output)
+                    self.assertIn(said, out.output)
+                    self.assertIn("→ cfg_rep3", out.output)
+
+    def test_a_run_whose_terms_passed_is_selected(self):
+        self._version_1_record("pass")
+        out = self._run()
+        self.assertEqual(out.exit_code, 0, out.output)
+        self.assertIn("→ cfg_rep2", out.output)
     def test_an_invalid_core_disqualifies_a_run(self):
         """A run ships two records and selection marks both. Judging it on the
         full record alone can bless a run that cannot ship half of itself —

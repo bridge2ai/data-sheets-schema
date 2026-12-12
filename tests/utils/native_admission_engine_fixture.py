@@ -84,7 +84,7 @@ def make_engine_case(root, monkeypatch):
     """
     from data_sheets_schema import native_attribution_controller_v2 as controller
     from data_sheets_schema import native_execution_orchestration as engine
-    from data_sheets_schema import native_execution as legacy
+    from data_sheets_schema import native_shared_execution_support as legacy
     from data_sheets_schema import native_shared_contract as c
     from data_sheets_schema import native_pre_dispatch_timing as timing
     from data_sheets_schema import native_subscription_admission as subscription

@@ -100,12 +100,12 @@ Deployment and provider-running commands require the task's actual authorization
 ## Current CI contract
 
 [main.yaml](.github/workflows/main.yaml) and [CI partitioning](utils/ci_sharding.md)
-define the executable policy. Pull requests run the complete collected `tests/`
-suite **including corpus checks**, on six Python 3.12 shards. Main/manual runs
-use four Python 3.12 shards. Each shard uses at most four xdist workers.
-All events also run separate complete offline canary, audit/finalization and
-evaluation jobs. Main/manual runs additionally build schema products and examples
-in a separate checkout. The aggregate `test` check requires every applicable job.
+define CI routing. A PR that only adds or edits `notes/phase3_diagnostic_pilot/README.md`
+can qualify for report validation and the large-file check. Full PRs run the collected PR suite,
+including corpus checks, on twelve Python 3.12 shards. Main and manual builds run eight shards
+and build the schema products and examples separately. Each shard uses up to four xdist workers.
+Full CI also runs offline canary, audit/finalization and evaluation jobs.
+Its aggregate requires every applicable job to pass.
 
 Package metadata permits Python 3.9 and newer; this CI matrix alone establishes
 no compatibility result on other interpreters. A `corpus` marker describes a

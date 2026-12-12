@@ -11,7 +11,7 @@ from . import native_pre_dispatch_timing as pre_timing
 from pathlib import Path
 import sys
 
-from . import native_execution as legacy
+from . import native_shared_execution_support as support
 from . import native_execution_authority_v2 as authority
 from . import native_execution_registration_v2 as admission
 from . import native_shared_contract as c
@@ -25,11 +25,11 @@ from .native_attempt_supervisor import durable_new, _sync_directory
 KIND = c.KINDS['attempt']
 VERSION = 1
 required_checks = admission.required_checks
-UNASSESSED = legacy.UNASSESSED
-_signals, _mkdir_durable = legacy._signals, legacy._mkdir_durable
-_now, _platform = legacy._now, legacy._platform
-_probe_runtime = legacy._probe_runtime
-expected_runtime_observation = legacy.expected_runtime_observation
+UNASSESSED = support.UNASSESSED
+_signals, _mkdir_durable = support._signals, support._mkdir_durable
+_now, _platform = support._now, support._platform
+_probe_runtime = support._probe_runtime
+expected_runtime_observation = support.expected_runtime_observation
 
 
 def _file(path, name):
@@ -158,11 +158,11 @@ def _synthetic_runtime_observation(value):
     require_synthetic(runtime)
     return {'checked': True, 'passed': True,
         'observed_at': 'EXPLICITLY SYNTHETIC SOFTWARE TEST ONLY',
-        'binary': legacy.registration.executable_identity(runtime['executable']['path']),
+        'binary': support.registration.executable_identity(runtime['executable']['path']),
         'version': runtime['executable']['version'],
         'auth': {key: runtime['auth'][key] for key in
                  ('loggedIn', 'authMethod', 'apiProvider', 'subscriptionType')},
-        'environment_sha256': legacy.draft._sha(legacy.draft._encoded(value['environment'])),
+        'environment_sha256': support.draft._sha(support.draft._encoded(value['environment'])),
         'scope': 'Synthetic software-peer fingerprint and declarations; no real authentication or native observation.'}
 
 

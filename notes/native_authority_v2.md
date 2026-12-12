@@ -303,19 +303,53 @@ CI evidence explicitly names `workflow_event`, `workflow_ref`, `tested_commit`
 and `workflow_sha256`. The digest field is an exact path-to-digest map:
 `.github/workflows/main.yaml` for every event, plus
 `.github/workflows/large-files.yaml` for pull requests. Each must match current
-bytes and both the reviewed source commit and tested commit. For a PR,
-`workflow_ref` is `refs/pull/<positive-number>/merge`; the locally available tested
-commit has exactly two parents with the reviewed source as its second parent.
-For push/manual events, tested commit equals source; the ref is respectively
-`refs/heads/main` or an explicit branch ref. This checks declaration consistency,
-not a remote service's attestation. `required_checks(event)` requires all named lanes: PR means eight
-shards, four API cases, three SG2 cases, three offline lanes, aggregate `test`
-and `large-files`; push/manual means six shards, the same API/SG2/offline lanes,
-`test` and `schema-examples (3.12)`. The PR-only large-files check is not invented
-at a merged-main commit. No event is inferred; every applicable check must
-report completed/success with `head_sha` equal to the exact **source** commit
-for every event. For PRs this is the PR head; `tested_commit` separately declares
-the merge tested by Actions. Actions run URLs are
+bytes and both the reviewed source commit and tested commit. For push/manual
+events, tested commit equals source; the ref is respectively `refs/heads/main`
+or an explicit branch ref. This checks declaration consistency, not a remote
+service's attestation. The pull-request shapes (the large-files digest;
+`workflow_ref` `refs/pull/<positive-number>/merge`; a locally available tested
+commit with exactly two parents, the reviewed source as its second parent) are
+still checked by the routed collector and by the helpers `_workflow_paths` and
+`_ci_tested_commit`, but they are no longer admission rules: since Design B,
+`_authorizations` refuses `pull_request` evidence before its roster,
+tested-commit and workflow-digest checks. `required_checks(event)` requires all
+named lanes: PR means twelve shards, four API cases, three SG2 cases, three
+offline lanes, aggregate `test` and `large-files`, and no native case;
+push/manual means eight shards, the same API/SG2/offline lanes, all 64 native
+cases, `test` and `schema-examples (3.12)`.
+The PR-only large-files check is not invented at a merged-main commit. Since
+Design B (2026-12-06) pull-request runs no longer run the native cases, so
+admission refuses `pull_request` evidence: native launch CI evidence must come
+from a push run on main or a `workflow_dispatch` run on a branch whose tested
+commit is the source commit, both of which run all 64 native cases. On those
+runs the `native-capacity-05` check comes from a collection restricted to the
+modules that own the dedicated cases (`--ci-collect-dedicated-modules`,
+PR 6609), not from collecting the whole `tests` directory; applying that option
+to other lanes is a separate change.
+The `pull_request` refusal is in the v2 admission (`_authorizations`) only. The
+v1 launch (`src/data_sheets_schema/native_execution.py`) took its roster from a
+pull-request run, which since Design B runs no native case, so the owner retired
+it on 2026-12-07 (#6615): `launch()` and the `launch` command refuse every call
+before reading anything. The four lanes that ran its tests, `native-capacity-01`
+to `native-capacity-04`, are dropped: `required_checks` left them out from
+#6615, and #6619 removed them from `_COMMON_CHECKS` and from the specificity
+scanner's v3 copy of that statement. v1 preparation and readback remain until a
+follow-up retires them (#6618).
+The `pull_request` refusal is unconditional. Saved readback (`_saved_authorizations` in
+`src/data_sheets_schema/native_execution_orchestration.py`) calls
+`_authorizations` without `require_current`, so it refuses `pull_request`
+evidence too; both live admission paths (`admit` and the orchestration's
+`authorizations`) pass `require_current=True`. No completed v2 attempt
+admitted on `pull_request` evidence was found on 2026-12-07; code from before
+Design B has no such refusal. Saved v2 readback also compares the consumed
+checks with the current roster, so a v2 attempt whose push or manual evidence
+names the four dropped lanes is refused on readback too (#6625).
+No event is inferred; every applicable check must
+report completed/success with `head_sha` equal to the exact **source** commit,
+which on push and manual runs is also the tested commit. The routed collector
+still requires a pull-request run's rows to carry the PR head, with
+`tested_commit` declaring the merge tested by Actions, but admission refuses
+that evidence. Actions run URLs are
 bound to local `d4d.ciRepositoryUrl` configuration or `remote.origin.url`, never
 to a built-in repository. An independent workflow-derived
 test guards this frozen interface against roster drift.

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 
 import pytest
@@ -406,6 +407,17 @@ def test_updater_changes_do_not_replace_registered_durable_bytes(inputs):
     Path(runtime['executable']['path']).write_bytes(b'Changed pinned copy')
     with pytest.raises(ValueError):
         subject.validate_prepared_runtime(runtime)
+
+
+def test_restored_durable_binary_is_the_registered_copy(inputs):
+    """#6559: the same bytes in a new file, as after a restore."""
+    runtime = prepared(inputs)
+    binary = Path(runtime['executable']['path'])
+    copy = binary.with_name('restored')
+    shutil.copyfile(binary, copy)
+    copy.chmod(0o700)
+    copy.replace(binary)
+    assert subject.validate_prepared_runtime(runtime) == runtime
 
 
 def test_saved_probe_changes_are_not_allowed(inputs):

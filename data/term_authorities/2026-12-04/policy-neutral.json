@@ -1,0 +1,42 @@
+{
+"kind": "d4d_term_policy",
+"profile": "neutral",
+"sources": [
+{
+"path": "indices/edam-data.json",
+"sha256": "6ce1b481451ed2bb8f749f63129098d725fefb192a5d766726ad456f893220df",
+"source_id": "edam-data"
+},
+{
+"path": "indices/edam-format.json",
+"sha256": "39512879bcb2cfd71f11fa4f0dfc03c207fe9881fa31a3141cec82b75edaad66",
+"source_id": "edam-format"
+},
+{
+"path": "indices/efo.json",
+"sha256": "e9257389c250d20566aef890e3d24582b08b8f05d82127d45b753839de260e08",
+"source_id": "efo"
+},
+{
+"path": "indices/go.json",
+"sha256": "b1b16c708db342a7948641d21a470e86a5fcb9021e78002c84c6d1d6e0f347ca",
+"source_id": "go"
+},
+{
+"path": "indices/iana-media-types.json",
+"sha256": "6fd9e414a43a1c4510d1159eebeda5dbdd3c3a817c8cd6638ba0f53b99d1b479",
+"source_id": "iana-media-types"
+},
+{
+"path": "indices/mesh.json",
+"sha256": "439615407e8f7e2ec263cb83b9578acebea795b0a6e229f6a9b42c72ec3139c2",
+"source_id": "mesh"
+},
+{
+"path": "indices/ncit.json",
+"sha256": "7d18c3908a5a63382d6abc9c0f9e1e0d165058b1c5f9f420e91a6fa51a33c07e",
+"source_id": "ncit"
+}
+],
+"version": 1
+}

@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "bytes": 58795,
+      "file": "chorus_adjudication_v1.diagnostic.yaml",
+      "item_count": 38,
+      "project": "CHORUS",
+      "sha256": "8d9c0c681b840e3b4e4c392b5551fc7b0d77bda8f2889a47672882f36a7ecec0",
+      "source_file": "chorus_adjudication_v1.yaml",
+      "source_item_count": 41,
+      "source_sha256": "7bb30069c3db194742a92c0cdea85a02fdc459092d26df339d662c91782143cf",
+      "split": "diagnostic"
+    },
+    {
+      "bytes": 6087,
+      "file": "chorus_adjudication_v1.held_out.yaml",
+      "item_count": 3,
+      "project": "CHORUS",
+      "sha256": "70ce8b4c208a2dfc46b3de8a77eeaab2443d77e90a82ee7c8347323da13f896d",
+      "source_file": "chorus_adjudication_v1.yaml",
+      "source_item_count": 41,
+      "source_sha256": "7bb30069c3db194742a92c0cdea85a02fdc459092d26df339d662c91782143cf",
+      "split": "held_out"
+    },
+    {
+      "bytes": 73453,
+      "file": "cm4ai_adjudication_v1.diagnostic.yaml",
+      "item_count": 40,
+      "project": "CM4AI",
+      "sha256": "e9cff9eb4d6a884a4ea50b6b91f118bfcc5311ceb1c237887544d538c8a50460",
+      "source_file": "cm4ai_adjudication_v1.yaml",
+      "source_item_count": 44,
+      "source_sha256": "5f9f5152184c3e0b6d58d94ca2b655d95246c238cef09e61c9fba533924f1e39",
+      "split": "diagnostic"
+    },
+    {
+      "bytes": 8341,
+      "file": "cm4ai_adjudication_v1.held_out.yaml",
+      "item_count": 4,
+      "project": "CM4AI",
+      "sha256": "ef9aa17bf10e6438686eb910566a242c8a6a4fc2b4825d4d0106a5405693adae",
+      "source_file": "cm4ai_adjudication_v1.yaml",
+      "source_item_count": 44,
+      "source_sha256": "5f9f5152184c3e0b6d58d94ca2b655d95246c238cef09e61c9fba533924f1e39",
+      "split": "held_out"
+    }
+  ],
+  "split_manifest_version": 1,
+  "tool": "split_benchmark_by_split_20261209.py"
+}

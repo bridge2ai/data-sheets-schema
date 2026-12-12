@@ -25,6 +25,14 @@ from utils.pytest_signal_lane import SIGNAL_FILE, SIGNAL_LANE
 ROOT = Path(__file__).resolve().parents[1]
 LONG_NATIVE_LANES = ('native-public-correction', 'native-public-variant', 'native-public-pending')
 SHORT_NATIVE_LANES = tuple(lane for lane in NATIVE_CASE_LANES if lane not in LONG_NATIVE_LANES)
+# Design B (2026-12-06): one main/manual-only matrix owns all native lanes (64
+# since #6615), the former PR cases in their order followed by the three long cases.
+MAIN_NATIVE_LANES = (*SHORT_NATIVE_LANES, *LONG_NATIVE_LANES)
+NATIVE_TIMEOUT = "${{ startsWith(matrix.case, 'native-public-') && 300 || 60 }}"
+FULL_WORKER_IF = "${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}"
+# The aggregate is cancelled with its run, like the workers, so a superseded run
+# does not wait for a runner (#6571).
+FULL_GATE_IF = FULL_WORKER_IF
 FAST_STALLED_ADMISSION = ('tests/test_native_admission_failure.py::'
                           'test_shared_engine_stalled_admission_publishes_and_stops_timing')
 
@@ -198,11 +206,16 @@ def test_invalid_explicit_timing_data_is_a_usage_error_before_tests(tmp_path, pa
 def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_path):
     workflow = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())
     gate = workflow["jobs"]["test"]
-    assert gate["if"] == "always()"
+    # Cancelled with its run: a superseded run must not hold up the next one (#6571).
+    assert gate["if"] == FULL_GATE_IF
+    # A routing edit must not bring back always() by accident (#6571).
+    assert "!cancelled()" in gate["if"] and "always()" not in gate["if"]
     assert set(gate["needs"]) == {
-        "python-tests", "api-completion", "sg2-completion", "native-public-completion",
-        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "native-public-long"
+        "python-tests", "api-completion", "sg2-completion",
+        "offline-canary", "offline-audit", "offline-evaluation", "schema-examples", "native-public-long",
+        "ci-profile",
     }
+    assert "NATIVE_RESULT" not in gate["steps"][0]["env"]
     step = gate["steps"][0]
     assert step["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
     conditional = step["run"].split('if [ "$EVENT_NAME" = pull_request ]; then\n', 1)[1]
@@ -210,13 +223,14 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
     other_branch = other_branch.split("\nfi", 1)[0]
     assert [line.strip() for line in pull_branch.splitlines()].count('test "$LONG_NATIVE_RESULT" = skipped') == 1
     assert [line.strip() for line in other_branch.splitlines()].count('test "$LONG_NATIVE_RESULT" = success') == 1
-    original_needs = [job for job in gate["needs"] if job != "native-public-long"]
+    original_needs = [job for job in gate["needs"] if job not in ("native-public-long", "ci-profile")]
     statuses = ("success", "failure", "cancelled", "skipped")
     for event in ("pull_request", "push", "workflow_dispatch"):
         inputs, expected, combinations = [], [], []
         expected_build = "skipped" if event == "pull_request" else "success"
-        # Preserve the complete old eight-dependency truth table, with the
-        # new conditional dependency satisfied, without multiplying by four.
+        # Preserve the complete seven-dependency truth table (eight before
+        # Design B removed the PR native matrix), with the main/manual native
+        # dependency satisfied, without multiplying by four.
         existing = (dict(zip(original_needs, outcomes), **{"native-public-long": expected_build})
                     for outcomes in product(statuses, repeat=len(original_needs)))
         wrong_long = []
@@ -226,7 +240,10 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
                 results["schema-examples"] = expected_build
                 wrong_long.append({**results, "native-public-long": status})
         for results in chain(existing, wrong_long):
-            expressions = {"${{ github.event_name }}": event}
+            expressions = {"${{ github.event_name }}": event,
+                           "${{ toJSON(github.event.pull_request.changed_files) }}": "1" if event == "pull_request" else "null",
+                           "${{ needs.ci-profile.result }}": "success" if event == "pull_request" else "skipped",
+                           "${{ needs.ci-profile.outputs.profile }}": "full" if event == "pull_request" else ""}
             expressions.update({f"${{{{ needs.{job}.result }}}}": result
                                 for job, result in results.items()})
             # Exercise the actual workflow bindings; a duplicated needs source
@@ -236,13 +253,13 @@ def test_aggregate_check_rejects_failed_cancelled_and_skipped_dependencies(tmp_p
                                                for name, value in bindings.items()))
             expected.append(
                 all(results[job] == "success" for job in
-                    ("python-tests", "api-completion", "sg2-completion", "native-public-completion",
+                    ("python-tests", "api-completion", "sg2-completion",
                      "offline-canary", "offline-audit", "offline-evaluation"))
                 and results["schema-examples"] == expected_build
                 and results["native-public-long"] == expected_build
             )
             combinations.append(results)
-        # Preserve the exhaustive truth table without 196,608 shell startups.
+        # Preserve the exhaustive truth table without 49,152 shell startups.
         # The subshell is an unconditional command: placing it in `if` or `||`
         # would disable errexit inside the very gate we intend to exercise.
         harness = ('while IFS= read -r bindings; do\n(\neval "$bindings"\nset -e\n'
@@ -268,7 +285,8 @@ def test_signal_controls_run_once_in_existing_shard_job_for_every_event(event):
     owners = [(name, other) for name, spec in jobs.items() for other in spec.get("steps", [])
               if f"--ci-lane={SIGNAL_LANE}" in other.get("run", "")]
     assert owners == [("python-tests", step)]
-    assert "if" not in job and "continue-on-error" not in job
+    assert job["if"] == FULL_WORKER_IF and job["needs"] == "ci-profile"
+    assert "continue-on-error" not in job
     assert step["if"] == "${{ !cancelled() && matrix.shard == 1 }}"
     assert "continue-on-error" not in step
     matrix = job["strategy"]["matrix"]
@@ -336,7 +354,8 @@ def test_offline_canary_retains_complete_commands_and_independent_job_budget():
     assert job["runs-on"] == "ubuntu-latest"
     assert job["timeout-minutes"] == 60
     assert jobs["python-tests"]["timeout-minutes"] == "${{ github.event_name == 'pull_request' && 90 || 120 }}"
-    assert "if" not in job and "strategy" not in job and "needs" not in job
+    assert job["if"] == FULL_WORKER_IF and job["needs"] == "ci-profile"
+    assert "strategy" not in job
     steps = job["steps"]
     checkout, submodule, setup = steps[:3]
     assert checkout["uses"] == "actions/checkout@v5"
@@ -344,6 +363,14 @@ def test_offline_canary_retains_complete_commands_and_independent_job_budget():
     assert submodule["run"] == "git submodule update --init fairscape_models"
     assert setup["uses"] == "./.github/actions/setup-project"
     assert setup["with"] == {"python-version": "3.12"}
+
+    feedback = _workflow_step(job, "Check playbook commands against the native policy")
+    assert steps[3] == feedback
+    assert set(feedback) == {"name", "run"}
+    assert shlex.split(feedback["run"]) == [
+        "poetry", "run", "python", "-B", "scripts/adhoc/check_playbook_feedback.py",
+        "--junitxml=test-results/playbook-policy.xml",
+    ]
 
     notes = "notes/matched_cborg_2026-09-13/"
     budget_files = [notes + name + ".py" for name in (
@@ -436,10 +463,11 @@ def _lane_fixture(root, *, body="assert True", decorator="", fixture="", target=
             text += (decorator if own else "") + f"def {name}({args}):\n    "
             text += (body if own else "assert True") + "\n"
         (root / relative).write_text(text)
-    # These three ordinary cases share the real admission file's layout.
+    # The real admission file's two cases plus one other ordinary case (the real
+    # file's v1 stalled-launch test until #6615 removed it with the v1 launch).
     # The full path is no longer generated from a dedicated lane declaration.
     (root / STALLED_ADMISSION_FILE).write_text(
-        "def test_stalled_launch_verification_refuses_dispatch_releases_and_publishes(): pass\n"
+        "def test_other_ordinary_admission_case(): pass\n"
         f"def {FAST_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n"
         f"def {FULL_STALLED_ADMISSION.split('::', 1)[1]}(): pass\n")
     return path
@@ -663,12 +691,49 @@ def test_missing_dedicated_target_cannot_disappear_from_any_lane(tmp_path, lane)
 ])
 @pytest.mark.parametrize("lane", ["routing-dispatch", *SG2_CASE_LANES, "native-public-correction",
                                   "native-failure-16",
-                                  "native-capacity-05", "native-retention-changing",
+                                  "native-capacity-05", "native-capacity-06", "native-retention-changing",
                                   *[f"native-capacity-{n}" for n in range(34, 46)]])
 def test_dedicated_case_requires_real_unqualified_pass(tmp_path, body, decorator, fixture, code, lane):
     _lane_fixture(tmp_path, body=body, decorator=decorator, fixture=fixture, target=lane)
-    result = _run(tmp_path, f"--ci-lane={lane}")
+    targets = ["tests", "--ci-collect-dedicated-modules"] if lane == "native-capacity-05" else []
+    result = _run(tmp_path, f"--ci-lane={lane}", *targets)
     assert result.returncode == code, result.stdout + result.stderr
+
+
+def test_dedicated_module_collection_selects_one_real_case_and_keeps_global_guards(tmp_path):
+    path = _lane_fixture(tmp_path)
+    lane = "native-capacity-05"
+    flags = ["tests", f"--ci-lane={lane}", "--ci-collect-dedicated-modules"]
+    (tmp_path / "tests/test_unrelated_import.py").write_text("raise RuntimeError('ordinary import')\n")
+    result = _run(tmp_path, *flags, "--junitxml=selected.xml")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert sum(_cases(tmp_path / "selected.xml").values()) == 1
+
+    selected = _run(tmp_path, *flags, "--collect-only")
+    assert selected.returncode == 1
+    assert "dedicated CI case did not pass setup, call and teardown" in selected.stdout
+    assert DEDICATED_CASE_LANES[lane] in selected.stdout
+
+    (tmp_path / SIGNAL_FILE).write_text("")
+    missing_signal = _run(tmp_path, *flags)
+    assert missing_signal.returncode == 4
+    assert "dedicated file nonempty, disjoint" in missing_signal.stderr
+
+    path.write_text(path.read_text().replace("test_actual_sent_routing_counts_usage", "uncollected"))
+    missing_case = _run(tmp_path, *flags)
+    assert missing_case.returncode == 4
+    assert API_CASE_LANES["routing-dispatch"] in missing_case.stderr
+
+
+@pytest.mark.parametrize("args,message", [
+    (["tests", "--ci-lane=ordinary", "--ci-shard=1/2"], "requires a dedicated case lane"),
+    (["tests/test_native_failure_publication.py", "--ci-lane=native-capacity-05"], "as its only target"),
+])
+def test_dedicated_module_collection_refuses_incompatible_invocations(tmp_path, args, message):
+    _lane_fixture(tmp_path)
+    result = _run(tmp_path, "--ci-collect-dedicated-modules", *args)
+    assert result.returncode == 4
+    assert message in result.stderr
 
 
 @pytest.mark.parametrize("lane", DEDICATED_CASE_LANES)
@@ -679,24 +744,44 @@ def test_dedicated_collect_only_does_not_pass_as_execution(tmp_path, lane):
     assert "did not pass setup, call and teardown" in result.stdout
 
 
+def _lane_collection_option(expression, lane):
+    """Evaluate the one matrix-dependent collection option this workflow uses."""
+    match = re.fullmatch(r"\$\{\{ matrix\.case == '([^']+)' && '([^']+)' \|\| '' \}\}", expression)
+    assert match is not None, "review newly introduced collection expression: " + expression
+    return match[2] if lane == match[1] else ""
+
+
+def _case_timeouts(expression, lanes):
+    """Evaluate this workflow's one matrix-dependent timeout shape; startsWith ignores case, as on GitHub, and a 0 in the expression is refused (#6641, #6642)."""
+    if isinstance(expression, int):
+        return dict.fromkeys(lanes, expression)
+    match = re.fullmatch(r"\$\{\{ startsWith\(matrix\.case, '([^']+)'\) && ([1-9]\d*) \|\| ([1-9]\d*) \}\}", expression)
+    assert match is not None, "review newly introduced timeout expression: " + expression
+    return {lane: int(match[2] if lane.lower().startswith(match[1].lower()) else match[3]) for lane in lanes}
+
+
 @pytest.mark.parametrize("job_name,lanes,artifact,timeout", [
     ("api-completion", API_CASE_LANES, "api", 45),
     ("sg2-completion", SG2_CASE_LANES, "sg2", 45),
-    ("native-public-completion", SHORT_NATIVE_LANES, "native", 60),
-    ("native-public-long", LONG_NATIVE_LANES, "native", 240),
+    ("native-public-long", MAIN_NATIVE_LANES, "native", NATIVE_TIMEOUT),
 ])
 def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job_name, lanes, artifact, timeout):
     jobs = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())["jobs"]
+    assert "native-public-completion" not in jobs
     job = jobs[job_name]
     assert job["strategy"] == {"fail-fast": False, "matrix": {"case": list(lanes)}}
-    assert "needs" not in job
     if job_name == "native-public-long":
+        assert "needs" not in job
         assert job["if"] == "github.event_name != 'pull_request'"
     else:
-        assert "if" not in job
+        assert job["if"] == FULL_WORKER_IF and job["needs"] == "ci-profile"
     assert job["name"] == "Python 3.12 / " + (artifact.upper() if artifact != "native" else artifact) + " case ${{ matrix.case }}"
     assert job["runs-on"] == "ubuntu-latest"
     assert job["timeout-minutes"] == timeout
+    # The long public cases get 300 minutes (240 before #6634; see #6477); every other native case keeps 60.
+    expected_minutes = ({lane: 300 if lane in LONG_NATIVE_LANES else 60 for lane in lanes}
+                        if artifact == "native" else dict.fromkeys(lanes, 45))
+    assert _case_timeouts(job["timeout-minutes"], lanes) == expected_minutes
     steps = list(job["steps"])
     if artifact == "native":
         diagnostics = steps.pop(4)
@@ -712,11 +797,27 @@ def test_case_workflow_binds_all_lanes_and_retains_budget_setup_and_evidence(job
     assert case["env"] == {"PYTHONPYCACHEPREFIX": "${{ runner.temp }}/d4d-tests-pycache"}
     assert "if" not in case
     command_text = case["run"].replace("\\\n", " ")
-    command = shlex.split(command_text.replace("${{ matrix.case }}", "routing-dispatch").replace("${{ runner.temp }}", "/runner-temp"))
+    condition = ("${{ matrix.case == 'native-capacity-05' "
+                 "&& '--ci-collect-dedicated-modules' || '' }}")
+    # PR 6609's collection canary is active on push and manual runs, the only
+    # events this matrix runs on, for the single lane native-capacity-05 (moved from
+    # -02, which #6615 dropped with the v1 launch); every
+    # other lane collects the whole tests directory (Design B, 2026-12-06).
+    canary = job_name == "native-public-long"
+    assert command_text.count(condition) == int(canary)
+    assert command_text.count("--ci-collect-dedicated-modules") == int(canary)
+    assert "github.event_name" not in case["run"]
+    if canary:
+        expression, = re.findall(r"\$\{\{ matrix\.case ==.*?\}\}", command_text)
+        assert [lane for lane in lanes if _lane_collection_option(expression, lane)] == ["native-capacity-05"]
+    lane = "native-capacity-05" if canary else "routing-dispatch"
+    canary_options = ["--ci-collect-dedicated-modules"] if canary else []
+    command_text = command_text.replace(condition, " ".join(canary_options))
+    command = shlex.split(command_text.replace("${{ matrix.case }}", lane).replace("${{ runner.temp }}", "/runner-temp"))
     start = command.index("poetry")
     end = command.index("2>&1")
     assert command[start:end] == ["poetry", "run", "python", "-m", "pytest", "tests", "-v",
-        "-p", "no:cacheprovider", "-p", "utils.pytest_shard", "--ci-lane=routing-dispatch",
+        "-p", "no:cacheprovider", "-p", "utils.pytest_shard", f"--ci-lane={lane}", *canary_options,
         *(["--basetemp=/runner-temp/native-case"] if artifact == "native" else []),
         "--durations=25", "--junitxml=test-results/pytest.xml"]
     assert "set -o pipefail" in case["run"] and "| tee test-results/pytest.log" in case["run"]
@@ -822,11 +923,12 @@ def test_actual_stalled_admission_nodes_have_exact_event_owners(tmp_path):
         assert sum(shard.count(FULL_STALLED_ADMISSION) for shard in ordinary_shards) == (event != "pull_request")
         if event != "pull_request":
             assert ordinary_shards[0] == admission_nodes
+        # Design B: pull requests run none of the native case lanes.
         active = [selected for lane, selected in split.items()
-                  if lane != "ordinary" and (event != "pull_request" or lane not in LONG_NATIVE_LANES)]
+                  if lane != "ordinary" and (event != "pull_request" or lane not in NATIVE_CASE_LANES)]
         owned = Counter(node for shard in ordinary_shards for node in shard)
         owned.update(node for selected in active for node in selected)
-        omitted = ([FULL_STALLED_ADMISSION, *(NATIVE_CASE_LANES[lane] for lane in LONG_NATIVE_LANES)]
+        omitted = ([FULL_STALLED_ADMISSION, *NATIVE_CASE_LANES.values()]
                    if event == "pull_request" else [])
         assert owned == Counter(nodes) - Counter(omitted)
 
@@ -918,7 +1020,7 @@ def test_event_shards_execute_actual_selected_admission_cases_with_xdist(tmp_pat
                   "--junitxml=selected.xml")
     assert result.returncode == 0, result.stdout + result.stderr
     cases = list(ET.parse(tmp_path / "selected.xml").iter("testcase"))
-    expected = ["test_stalled_launch_verification_refuses_dispatch_releases_and_publishes",
+    expected = ["test_other_ordinary_admission_case",
                 FAST_STALLED_ADMISSION.split("::", 1)[1]]
     if event != "pull_request":
         expected.append(FULL_STALLED_ADMISSION.split("::", 1)[1])
@@ -942,17 +1044,25 @@ def test_long_native_cases_are_required_only_for_main_and_manual_ci():
     assert set(workflow["on"]) == {"push", "pull_request", "workflow_dispatch"}
     assert workflow["on"]["push"]["branches"] == ["main"]
     long_checks = {"Python 3.12 / native case " + lane for lane in LONG_NATIVE_LANES}
-    assert not long_checks.intersection(required_checks("pull_request"))
+    # Design B (2026-12-06): every native case, not only the three long ones,
+    # is main/manual-only; the PR roster names none of them. #6615 (2026-12-07)
+    # dropped native-capacity-01 to -04 with the v1 launch, leaving 64.
+    native_checks = {"Python 3.12 / native case " + lane for lane in NATIVE_CASE_LANES}
+    assert long_checks < native_checks and len(native_checks) == 64
+    assert not native_checks.intersection(required_checks("pull_request"))
     for event in ("push", "workflow_dispatch"):
-        assert long_checks.issubset(required_checks(event))
-    # Keep issue 6462's aggregate dependency on the original three long cases.
+        assert native_checks.issubset(required_checks(event))
+    # Keep issue 6462's aggregate dependency on the main/manual native matrix,
+    # which now also holds the former PR cases (no NATIVE_RESULT binding).
     # The restored admission path is ordinary and adds no required check name.
     gate = workflow["jobs"]["test"]
-    assert "native-public-long" in gate["needs"]
+    assert "native-public-long" in gate["needs"] and "native-public-completion" not in gate["needs"]
     assert gate["steps"][0]["env"]["LONG_NATIVE_RESULT"] == "${{ needs.native-public-long.result }}"
+    assert "NATIVE_RESULT" not in gate["steps"][0]["env"]
+    assert "native-public-completion" not in workflow["jobs"]
     long_job = workflow["jobs"]["native-public-long"]
-    assert long_job["if"] == "github.event_name != 'pull_request'"
-    assert long_job["strategy"]["matrix"]["case"] == list(LONG_NATIVE_LANES)
+    assert long_job["if"] == "github.event_name != 'pull_request'" and "needs" not in long_job
+    assert long_job["strategy"]["matrix"]["case"] == list(MAIN_NATIVE_LANES)
     for event in ("pull_request", "push", "workflow_dispatch"):
         assert "test" in required_checks(event)
         assert "Python 3.12 / native case native-public-stalled-admission" not in required_checks(event)

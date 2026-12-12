@@ -1343,10 +1343,18 @@ def validate_cmd(method, project, label, recheck, dry_run):
     populates that field once.
 
     A run with no recorded result is UNVERIFIED, never assumed valid.
+
+    \f
+
+    RunSpec boundary: validated-caller
+
+    RunSpec precondition: The command selects saved records. A saved specification is
+    restored only to check the terms of a record that selected the term check, and never
+    to execute or to generate.
     """
     import yaml as _yaml
     from data_sheets_schema.api_runner import (
-        ValidationInputs, validate_outputs, validation_block,
+        ValidationInputs, revalidation_block, validate_outputs,
     )
     from data_sheets_schema.provenance import (
         ProvenanceRecord, record_path_for,
@@ -1418,12 +1426,18 @@ def validate_cmd(method, project, label, recheck, dry_run):
             norec += 1
             continue
         data = _yaml.safe_load(rec.read_text(encoding="utf-8")) or {}
-        # validation_block, not an inline dict: it binds the verdict to the
-        # artifacts' md5s so a record edited afterwards reports STALE instead of
-        # carrying a verdict about bytes that no longer exist.
-        data["validation"] = validation_block(spec, problems,
-                                              recorded_by="d4d runs validate",
-                                              prior=data.get("validation"))
+        # revalidation_block, not an inline dict: it binds the verdict to the
+        # artifacts' hashes so a record edited afterwards reports STALE instead of
+        # carrying a verdict about bytes that no longer exist, and it keeps the term
+        # result a version 1 run is judged on as well. A run whose terms do not pass
+        # is named once more, after the structural line above.
+        block = data["validation"] = revalidation_block(spec, problems, data, recorded_by="d4d runs validate",
+                                                          record_path=rec, identity=(p, m, l))
+        found = block.get("problems") or []
+        for q in found:
+            if q.get("check") == "term_conformance":
+                click.echo(f"   ❌ {p:9} {l}: {q.get('error', '')[:130]}")
+        problems = found
         # Rewrite through Record.write so the file keeps its header. Dumping
         # `data` directly loses the two leading comment lines that point a
         # reader at the module defining this format — safe_load drops comments
@@ -1730,7 +1744,7 @@ def select_cmd(method, project, config, allow_unverified, execute, ignore_review
     method = method or resolve_method(config, project)
     import yaml as _yaml
     from data_sheets_schema.runs import (
-        CONCAT_DIR, INVALID, UNVERIFIED, VALID, is_complete, validation_status)
+        CONCAT_DIR, INVALID, UNVERIFIED, VALID, is_complete, term_state, validation_status)
     from data_sheets_schema.provenance import ProvenanceRecord, record_path_for
 
     base_dir = _corpus_path(CONCAT_DIR) / method
@@ -1780,6 +1794,13 @@ def select_cmd(method, project, config, allow_unverified, execute, ignore_review
         # have excluded a perfectly good record.
         ok, detail = _selection_live_validation(record, loaded, score_policy)
         live = VALID if ok else INVALID
+        # The live check covers the structure. A run that selected the term check is judged on
+        # its recorded term result too, about the files as they are now.
+        terms = term_state(method, label, project, _corpus_path(CONCAT_DIR))
+        if terms not in (None, "pass"):
+            # `--allow-unverified` accepts a run with no structural verdict on record. It does not
+            # waive the term check that the run itself selected.
+            live, detail = INVALID, f"{detail}; terms {terms}"
         recorded = validation_status(method, label, project, _corpus_path(CONCAT_DIR))
         candidates.append((label, record, live, slots, recorded, detail))
 

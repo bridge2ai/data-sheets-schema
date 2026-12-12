@@ -152,6 +152,8 @@ REGISTRATION_AXES = {
                                    {'receipt_completion_version': 1, 'receipt_completion_registration': '{}'}, False),
     'receipt_completion_registration': ('standalone v1 not input-pinning: receipt_completion_policy.py:69 closed keys',
                                         {'receipt_completion_version': 1, 'receipt_completion_registration': '{}'}, False),
+    'term_conformance_version': ('not input-pinning: selects a term policy and its indices by hash, for checking output terms',
+                                 {'term_conformance_version': 1}, False),
 }
 
 
@@ -207,6 +209,14 @@ RUNSPEC_FIELDS = {
     '_chunk_check_uses_manifest': (False, 'chunk validation discovery flag, not a pinned locator'),
     '_corpus_root': (False, 'corpus/output owner; does not itself bind registered input identity'),
     '_api_header_values': (False, 'frozen model/provider header values'),
+    'term_conformance_version': (False, 'selector of the output term check; no source-input registration'),
+    'term_conformance_policy': (False, 'path and hash of the term policy, an authority for checking output'),
+    'term_conformance_vocabulary': (False, 'captured profile vocabulary bytes read by the term check'),
+    'term_conformance_schemas': (False, 'identities of the schema members read by the term check'),
+    'term_conformance_artifacts': (False, 'final output paths the term check is bound to'),
+    '_term_policy_capture': (False, 'captured policy and index bytes of the term check'),
+    '_term_conformance_snapshots': (False, 'captured schema snapshots of the term check'),
+    '_term_conformance_binding': (False, 'copy of the term selection made at construction, to detect later change'),
 }
 
 

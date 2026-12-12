@@ -9,7 +9,7 @@ Explicit ``--ci-event=pull_request`` omits the full stalled-admission test
 from all returned lanes. Push/manual events retain it in ordinary shard 1,
 reserved for its physical admission file; its fast companion runs on all
 events. Without an explicit event, no admission test is omitted. Workflow job
-conditions separately schedule the three long native case lanes on main/manual.
+conditions separately schedule all 64 native case lanes on main/manual only.
 """
 
 import hashlib
@@ -83,12 +83,9 @@ NATIVE_FAILURE_CASE_LANES = {
     'native-failure-17': 'tests/test_native_shared_execution_failure.py::test_saved_readback_revalidates_consumed_v2_approvals[ci-full v2 required CI]',
 }
 # Run 43536007079: measured native cases over 120 s, plus the three
-# public retention cases in cancelled shard 6 (no completed JUnit).
+# public retention cases in cancelled shard 6 (no completed JUnit). Lanes 01 to 04
+# ran v1-launch tests and were dropped when the v1 launch was retired (#6615).
 NATIVE_CAPACITY_CASE_LANES = {
-    'native-capacity-01': 'tests/test_native_execution.py::test_actual_closed_consumer_real_helpers_complete[correction]',
-    'native-capacity-02': 'tests/test_native_execution.py::test_actual_closed_consumer_real_helpers_complete[no_correction]',
-    'native-capacity-03': 'tests/test_native_execution.py::test_cleanup_capture_and_saved_consistency[none]',
-    'native-capacity-04': 'tests/test_native_execution.py::test_runtime_observation_capture_and_saved_consistency[False]',
     'native-capacity-05': 'tests/test_native_failure_publication.py::test_public_declared_runtime_failure_publishes_exact_readback[None]',
     'native-capacity-06': 'tests/test_native_failure_publication.py::test_public_declared_runtime_failure_publishes_exact_readback[end]',
     'native-capacity-07': 'tests/test_native_failure_publication.py::test_public_declared_runtime_failure_publishes_exact_readback[start]',
@@ -213,6 +210,8 @@ class _DedicatedCaseOutcome:
 def pytest_addoption(parser):
     parser.addoption("--ci-lane", choices=("ordinary", *DEDICATED_CASE_LANES, *DEDICATED_FILE_LANES), default=None,
                      help="Opt into ordinary shards or one required offline case")
+    parser.addoption("--ci-collect-dedicated-modules", action="store_true",
+                     help="Collect the modules owning all dedicated cases and file lanes")
     parser.addoption("--ci-shard", metavar="INDEX/TOTAL", default=None,
                      help="Run one deterministic, one-based shard of collected tests")
     parser.addoption("--ci-shard-timings", metavar="JSON", default=None,
@@ -238,6 +237,16 @@ def pytest_configure(config):
     lane = config.getoption("--ci-lane")
     timing_path = config.getoption("--ci-shard-timings")
     event = config.getoption("--ci-event", default=None)
+    if config.getoption("--ci-collect-dedicated-modules"):
+        if lane not in DEDICATED_CASE_LANES:
+            raise pytest.UsageError("--ci-collect-dedicated-modules requires a dedicated case lane")
+        tests_root = config.rootpath / "tests"
+        if (len(config.args) != 1
+                or (config.invocation_params.dir / config.args[0]).resolve() != tests_root.resolve()):
+            raise pytest.UsageError("--ci-collect-dedicated-modules requires the tests directory as its only target")
+        modules = {node.split("::", 1)[0] for node in DEDICATED_CASE_LANES.values()}
+        modules.update(DEDICATED_FILE_LANES.values())
+        config.args = [str(config.rootpath / path) for path in sorted(modules)]
     _require_event(event)
     if event is not None:
         if lane != "ordinary" or value is None or timing_path is None:

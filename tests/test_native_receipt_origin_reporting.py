@@ -1,8 +1,8 @@
 """Opt-in origin reports from synthetic saved bytes; never provider evidence.
 
-The two existing offline consumer fixtures use genuine local checkers, a
-neutral recipe or an ordinary Python fake CLI. Fabricated registrations,
-review/CI/owner documents and runtime observations are software test data.
+The offline consumer fixture uses genuine local checkers and a neutral recipe;
+the retired version 1 native family (#6615) is still checked at registration.
+Fabricated registrations and runtime observations are software test data.
 """
 from copy import deepcopy
 import builtins
@@ -17,12 +17,11 @@ import pytest
 from data_sheets_schema import native_attribution_registration as draft
 from data_sheets_schema import native_attribution_results as replay
 from data_sheets_schema import native_attempt_supervisor as neutral
-from data_sheets_schema import native_execution as native
 from data_sheets_schema import native_execution_registration as registration
 from data_sheets_schema import native_receipt_origin as reporting
 from data_sheets_schema import receipt_origin as classifier
 from tests.test_native_attempt_supervisor import make_case
-from tests.test_native_execution import make_native_case, fake_observation
+from tests.test_native_execution import make_native_case
 from tests.test_receipt_origin_record import _three_origins
 
 
@@ -292,29 +291,17 @@ def test_reconstruction_rejects_forged_derived_reports(tmp_path, tamper):
 def _opt_in(case, family):
     """Rebind only the existing explicitly fabricated fixture authorities."""
     value = _registration(case, family, 1)
-    case = {**case, 'value': value, 'raw': draft._encoded(value)}
-    if family == 'native_attribution':
-        for key in ('review_path', 'ci_path'):
-            path = case['kwargs'][key]
-            document = draft._json(path.read_bytes())
-            document['registration_sha256'] = draft._sha(case['raw'])
-            path.write_bytes(draft._encoded(document))
-        path = case['kwargs']['launch_word_path']
-        document = draft._json(path.read_bytes())
-        document.update(registration_sha256=draft._sha(case['raw']),
-            review_sha256=draft._sha(case['kwargs']['review_path'].read_bytes()),
-            ci_sha256=draft._sha(case['kwargs']['ci_path'].read_bytes()))
-        path.write_bytes(draft._encoded(document))
-    return case
+    return {**case, 'value': value, 'raw': draft._encoded(value)}
 
 
-@pytest.fixture(scope='module', params=['neutral_supervisor', 'native_attribution'])
-def completed_origin_case(request, tmp_path_factory):
-    family = request.param
+# The version 1 native consumer was a second family here until its launch was
+# retired (#6615); only the neutral consumer can still complete an attempt.
+@pytest.fixture(scope='module')
+def completed_origin_case(tmp_path_factory):
+    family = 'neutral_supervisor'
     root = tmp_path_factory.mktemp('origin-consumer') / family
-    case = make_case(root) if family == 'neutral_supervisor' else make_native_case(root)
-    case = _opt_in(case, family)
-    consumer = neutral if family == 'neutral_supervisor' else native
+    case = _opt_in(make_case(root), family)
+    consumer = neutral
     before_attachment = []
     attach = reporting.attach_prepared
 
@@ -328,14 +315,11 @@ def completed_origin_case(request, tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(reporting, 'attach_prepared', observe)
         patch.setattr(classifier, 'origin', forbidden)
-        patch.setattr(native, '_probe_runtime', fake_observation)
-        result = (neutral.supervise(case['raw']) if family == 'neutral_supervisor'
-                  else native.launch(case['raw'], **case['kwargs']))
-    completion_key = 'engineering_completion' if family == 'neutral_supervisor' else 'runtime_gates_passed'
-    assert result[completion_key], result['first_stop']
+        result = neutral.supervise(case['raw'])
+    assert result['engineering_completion'], result['first_stop']
     assert len(before_attachment) == 1
     assert result['first_stop'] is None
-    assert set(result['gates']) == set(consumer.GATES if family == 'neutral_supervisor' else native.gates.GATES)
+    assert set(result['gates']) == set(consumer.GATES)
     undecorated = deepcopy(result['gates'])
     undecorated['receipts'].pop(reporting.REPORT_KEY)
     assert undecorated == before_attachment[0]
@@ -423,40 +407,6 @@ def test_saved_capture_drift_is_refused_before_classification(completed_origin_c
     assert consumer.read_final(case['raw']) == original
 
 
-def test_auth_refused_native_outcome_keeps_stop_and_rechecks_unknown(tmp_path, monkeypatch):
-    case = _opt_in(make_native_case(tmp_path / 'auth-refused'), 'native_attribution')
-
-    def refused(_value):
-        raise RuntimeError('synthetic refusal before any CLI child')
-
-    monkeypatch.setattr(native, '_probe_runtime', refused)
-    with native.authority.loaded_dependencies(case['value']['dependencies']) as modules:
-        def forbidden(*args, **kwargs):
-            raise AssertionError('auth-refused attempt dispatched a child')
-        monkeypatch.setattr(modules['run_native_canary'], 'execute_child', forbidden)
-        monkeypatch.setattr(classifier, 'origin', forbidden)
-        result = native.launch(case['raw'], **case['kwargs'])
-    assert result['runtime_gates_passed'] is False
-    assert result['state'] == 'failed'
-    assert result['first_stop'] == 'launch or runtime failed: RuntimeError'
-    assert result['gates']['first_stop']['reason'] == result['first_stop']
-    origin = result['gates']['receipts'][reporting.REPORT_KEY]
-    assert origin['original_receipt']['status'] == 'unknown'
-    assert 'origin' not in origin['original_receipt']
-    assert origin['inputs'] == {'transcript': None, 'full': None, 'original_receipt': None}
-    assert native.read_final(case['raw']) == result
-    changed = deepcopy(result)
-    changed['gates']['receipts'][reporting.REPORT_KEY]['original_receipt'].update(
-        status='checked', origin={'contemporaneous': 0, 'phase1_correction': 0, 'phase3_backport': 0})
-    try:
-        _rewrite_final(case, changed)
-        with pytest.raises(ValueError, match='receipt-origin'):
-            native.read_final(case['raw'])
-    finally:
-        _rewrite_final(case, result)
-    assert native.read_final(case['raw']) == result
-
-
 def test_actual_reader_cap_is_exceeded_by_one_admitted_origin_identity(tmp_path):
     """An 8 MiB identity fits the frozen 16 MiB frame limit but not final.json."""
     def expand_full_write_identity(run):
@@ -501,11 +451,12 @@ def test_final_preflight_accepts_exact_bound_and_preserves_version_zero(tmp_path
     assert reporting.check_final_bytes({}, raw, max_bytes=1) is None
 
 
-@pytest.mark.parametrize('family', ['neutral_supervisor', 'native_attribution'])
-def test_both_publishers_refuse_before_final_marker_and_keep_attempt_evidence(tmp_path, monkeypatch, family):
+def test_neutral_publisher_refuses_before_final_marker_and_keeps_attempt_evidence(tmp_path, monkeypatch):
+    # The version 1 native publisher was a second case here until its launch
+    # was retired (#6615).
+    family = 'neutral_supervisor'
     root = tmp_path / family
-    case = make_case(root) if family == 'neutral_supervisor' else make_native_case(root)
-    case = _opt_in(case, family)
+    case = _opt_in(make_case(root), family)
     original_files = {path: path.read_bytes() for path in root.rglob('*') if path.is_file()}
     observed = []
     check = reporting.check_final_bytes
@@ -523,24 +474,13 @@ def test_both_publishers_refuse_before_final_marker_and_keep_attempt_evidence(tm
         raise RuntimeError('synthetic no-child publication probe')
 
     monkeypatch.setattr(reporting, 'check_final_bytes', small_final_only)
-    monkeypatch.setattr(native, '_probe_runtime', refused)
-    consumer = neutral if family == 'neutral_supervisor' else native
-    with consumer.authority.loaded_dependencies(case['value']['dependencies']) as modules:
+    with neutral.authority.loaded_dependencies(case['value']['dependencies']) as modules:
         monkeypatch.setattr(modules['run_native_canary'], 'execute_child', refused)
-        if family == 'neutral_supervisor':
-            with pytest.raises(ValueError, match='receipt-origin final result exceeds'):
-                neutral.supervise(case['raw'])
-        else:
-            # Native failure handling preserves the first runtime exception,
-            # chaining the later publication refusal instead of replacing it.
-            with pytest.raises(RuntimeError, match='synthetic no-child publication probe') as caught:
-                native.launch(case['raw'], **case['kwargs'])
-            assert isinstance(caught.value.__cause__, ValueError)
-            assert 'receipt-origin final result exceeds' in str(caught.value.__cause__)
+        with pytest.raises(ValueError, match='receipt-origin final result exceeds'):
+            neutral.supervise(case['raw'])
     assert len(observed) == 1
     final = observed[0]
-    expected_stop = ('RuntimeError: synthetic no-child publication probe' if family == 'neutral_supervisor'
-                     else 'launch or runtime failed: RuntimeError')
+    expected_stop = 'RuntimeError: synthetic no-child publication probe'
     assert final['first_stop'] == expected_stop
     assert final['gates']['first_stop']['reason'] == expected_stop
     assert final['gates']['receipts'][reporting.REPORT_KEY]['original_receipt']['status'] == 'unknown'

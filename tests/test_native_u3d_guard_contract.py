@@ -159,12 +159,17 @@ def test_execution_facade_requires_the_current_explicit_ci_event():
     assert set(pull) - set(push) == {
         'Python 3.12 / shard 9', 'Python 3.12 / shard 10', 'Python 3.12 / shard 11',
         'Python 3.12 / shard 12', 'large-files'}
+    # Design B (2026-12-06): all native cases are main/manual-only, the former PR
+    # cases as well as the three long public-path cases; #6615 (2026-12-07) dropped
+    # native-capacity-01 to -04 with the v1 launch, leaving 64.
+    from utils.pytest_shard import NATIVE_CASE_LANES
     assert set(push) - set(pull) == {
         'schema-examples (3.12)',
         'Python 3.12 / native case native-public-correction',
         'Python 3.12 / native case native-public-variant',
         'Python 3.12 / native case native-public-pending',
-    }
+    } | {'Python 3.12 / native case ' + lane for lane in NATIVE_CASE_LANES}
+    assert len(set(push) - set(pull)) == 65
     with pytest.raises(TypeError):
         execution.required_checks()
     for invalid in (None, True, '', 'unknown'):

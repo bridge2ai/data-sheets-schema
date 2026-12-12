@@ -1,4 +1,5 @@
 """Fixed engine boundary and old facade fault-seam preservation; no child calls."""
+from copy import deepcopy
 from dataclasses import replace
 from types import ModuleType, SimpleNamespace
 import sys
@@ -6,6 +7,12 @@ import sys
 import pytest
 
 from data_sheets_schema import native_execution as old
+from data_sheets_schema import native_attribution_controller as v1_composition
+from data_sheets_schema import native_attribution_results as v1_replay
+from data_sheets_schema import native_execution_authority as v1_authority
+from data_sheets_schema import native_execution_gates as v1_gates
+from data_sheets_schema import native_execution_registration as v1_registration
+from data_sheets_schema import native_supervisor_gates as v1_shared
 from data_sheets_schema import native_execution_orchestration as engine
 from data_sheets_schema import native_execution_authority_v2 as authority
 from data_sheets_schema import native_shared_execution_orchestration as native
@@ -13,22 +20,20 @@ from data_sheets_schema import native_shared_execution_orchestration as native
 
 def legacy_contract():
     """Exercise the extracted contract without refactoring the current legacy facade."""
-    return engine.ExecutionContract(kind=old.KIND, registration=old.registration,
-        composition=old.composition, authority=old.authority, gates=old.gates,
-        replay=old.replay, shared=old.shared)
+    # The retired v1 kind literal; native_execution no longer carries it.
+    return engine.ExecutionContract(kind='d4d_native_attribution_attempt', registration=v1_registration,
+        composition=v1_composition, authority=v1_authority, gates=v1_gates,
+        replay=v1_replay, shared=v1_shared)
 
 
 def test_old_facade_keeps_current_effect_functions(monkeypatch):
-    sentinel = OSError('same original exception through public seam')
+    # The v1 launch is retired (#6615): it refuses before verifying anything.
     seen = []
-    def verify(raw):
-        seen.append(raw)
-        raise sentinel
-    monkeypatch.setattr(old.registration, 'verified', verify)
-    with pytest.raises(OSError) as caught:
+    monkeypatch.setattr(v1_registration, 'verified', lambda raw: seen.append(raw))
+    with pytest.raises(ValueError) as caught:
         old.launch(b'exact registration', review_path='r', ci_path='c', launch_word_path='w')
-    assert caught.value is sentinel
-    assert seen == [b'exact registration']
+    assert str(caught.value) == old.RETIRED_LAUNCH
+    assert seen == []
     for name, effect in (('_file', 'file'), ('durable_new', 'durable_new'),
             ('_sync_directory', 'sync_directory'), ('_mkdir_durable', 'mkdir_durable'),
             ('_signals', 'signals'), ('_now', 'now'), ('_probe_runtime', 'probe_runtime'),
@@ -111,61 +116,89 @@ def test_engine_in_actual_source_closure_and_foreign_loaded_origin_refused(monke
         authority.dependency_identity()
 
 
+LIFECYCLE = {
+    'runtime_observation': ('runtime-observation.json', 'runtime_authority',
+        'runtime observation, captured authority gate and lifecycle record disagree',
+        'runtime observation fallback requires an unchecked failed gate and no artifact'),
+    'keep_awake': ('keep-awake.json', 'keep_awake',
+        'cleanup evidence, observed release outcome and gate disagree',
+        'cleanup fallback requires an unchecked failed gate and no artifact'),
+}
+
+
+@pytest.mark.parametrize('observation_passes',[False,True])
 @pytest.mark.parametrize('present',[
     ('runtime-observation.json',), ('keep-awake.json',),
     ('runtime-observation.json','keep-awake.json'),
 ])
-def test_public_read_final_recomputes_each_present_lifecycle_artifact(tmp_path,monkeypatch,present):
-    """Synthetic failed publication; real disk/readback and canonical gates.
+def test_v2_lifecycle_check_recomputes_each_present_artifact(tmp_path,present,observation_passes):
+    """#6646, #6655: the v2 check recomputes the runtime and cleanup gates from saved bytes.
 
-    Registration parsing alone is supplied as a private fixture seam. This is
-    not a launch/auth fixture and does not claim an accepted native attempt.
+    Ported from the version 1 readback test removed with that reader (#6618). The
+    check runs with the fixed v2 effects on synthetic lifecycle bytes; nothing is
+    launched and no auth or runtime process runs.
     """
     from data_sheets_schema import native_attribution_registration as encoding
     from data_sheets_schema import native_execution_gates as checks
+    _, effects = native._engine_bindings()
     attempt=tmp_path/'attempt';attempt.mkdir()
-    evidence=tmp_path/'evidence';evidence.mkdir()
     executable=tmp_path/'synthetic-runtime-file';executable.write_bytes(b'never executed\n');executable.chmod(0o700)
     policy={'policy':'not_applicable','host_platform':sys.platform,'basis':'synthetic readback only'}
-    value={'attempt_directory':str(attempt),'evidence_directory':str(evidence),
-        'attempt_id':'synthetic-readback','composition_sha256':'a'*64,
-        'runtime':{'executable':{'path':str(executable),'sha256':encoding._sha(executable.read_bytes()),
-            'version':'synthetic'},'auth':{'loggedIn':True,'authMethod':'synthetic',
-            'apiProvider':'synthetic','subscriptionType':'synthetic'},'keep_awake':policy},'environment':{}}
-    raw=encoding._encoded({'fixture':'only private registration parser is supplied'})
-    monkeypatch.setattr(old.registration,'verified',lambda supplied:value if supplied==raw else None)
-    started=b'{}\n';(attempt/'started.json').write_bytes(started);(attempt/'registration.json').write_bytes(raw)
-    observation={'checked':False,'passed':False,'reason':'synthetic auth refusal'}
+    value={'runtime':{'executable':{'path':str(executable),'sha256':encoding._sha(executable.read_bytes()),
+        'version':'synthetic'},'auth':{'loggedIn':True,'authMethod':'synthetic',
+        'apiProvider':'synthetic','subscriptionType':'synthetic'},'keep_awake':policy},'environment':{}}
+    identity=effects.expected_runtime_observation(value)
+    observation=({'checked':True,'passed':True,**identity} if observation_passes
+                 else {'checked':False,'passed':False,'reason':'synthetic auth refusal'})
     awake={'passed':True,'policy':policy,'state':'explicitly_not_applicable','signals_received':[]}
     lifecycle_raw={'runtime-observation.json':encoding._encoded(observation),
                    'keep-awake.json':encoding._encoded(awake)}
     gates={name:{'checked':False,'passed':False,'reason':'synthetic incomplete run'} for name in engine.GATES}
-    identity=old.expected_runtime_observation(value)
     if 'runtime-observation.json' in present:
-        gates['runtime_authority']=checks.runtime_observation_result(lifecycle_raw['runtime-observation.json'],observation,identity)
+        gates['runtime_authority']=checks.runtime_observation_result(lifecycle_raw['runtime-observation.json'],
+            observation,identity)
+        assert gates['runtime_authority']['passed'] is observation_passes
     if 'keep-awake.json' in present:
         gates['keep_awake']=checks.cleanup_result(lifecycle_raw['keep-awake.json'],awake,policy)
-    result={'kind':old.KIND,'version':old.VERSION,'attempt_id':value['attempt_id'],
-        'composition_sha256':value['composition_sha256'],'registration_sha256':encoding._sha(raw),
-        'started_sha256':encoding._sha(started),**old.UNASSESSED,'gates':gates,
-        'runtime_gates_passed':False,'state':'failed','first_stop':'synthetic incomplete run',
-        'captured_files':{},'captured_aliases':{},'captured_metadata':{},'captured_alias_metadata':{},
-        'runtime_observation':observation,'keep_awake':awake,'additional_report':None,
+        assert gates['keep_awake']['passed'] is True
+    result={'gates':gates,'runtime_observation':observation,'keep_awake':awake,
         'lifecycle_artifacts':{name:{'path':str(attempt/name),'sha256':encoding._sha(lifecycle_raw[name])} for name in present}}
     for name in present:(attempt/name).write_bytes(lifecycle_raw[name])
-    final=encoding._encoded(result);(evidence/'final.json').write_bytes(final)
-    (evidence/'published.json').write_bytes(encoding._encoded({'final_sha256':encoding._sha(final),
-        'started_sha256':encoding._sha(started),'registration_sha256':encoding._sha(raw)}))
-    assert old.read_final(raw)==result
-    # A rewritten, internally rehashed top-level outcome is still compared with
-    # the captured raw bytes by the actual canonical reader.
-    field='runtime_observation' if 'runtime-observation.json' in present else 'keep_awake'
-    result[field]['passed']=not result[field]['passed']
-    final=encoding._encoded(result);(evidence/'final.json').write_bytes(final)
-    (evidence/'published.json').write_bytes(encoding._encoded({'final_sha256':encoding._sha(final),
-        'started_sha256':encoding._sha(started),'registration_sha256':encoding._sha(raw)}))
-    with pytest.raises(ValueError,match='disagree'):
-        old.read_final(raw)
+
+    def check(candidate):
+        return engine._check_lifecycle(value,candidate,attempt,effects.file,effects.expected_runtime_observation,
+                                       completion=False)
+
+    assert check(result) is None
+    for field,(name,gate,mismatch,fallback) in LIFECYCLE.items():
+        if name in present:
+            # A rewritten outcome, or a rewritten gate, is compared with the gate
+            # recomputed from the saved bytes.
+            for forge in ('outcome','gate'):
+                forged=deepcopy(result)
+                target=forged[field] if forge=='outcome' else forged['gates'][gate]
+                target['passed']=not target['passed']
+                with pytest.raises(ValueError,match=mismatch):
+                    check(forged)
+        else:
+            # Without a pinned artifact the gate must stay unchecked and failed,
+            # and nothing may sit at the artifact's path, not even a symlink.
+            (attempt/name).write_bytes(lifecycle_raw[name])
+            with pytest.raises(ValueError,match=fallback):
+                check(result)
+            (attempt/name).unlink()
+            (attempt/name).symlink_to(tmp_path/'absent-target')
+            with pytest.raises(ValueError,match=fallback):
+                check(result)
+            (attempt/name).unlink()
+            for shape in ({'checked':True,'passed':False,'reason':'forged'},
+                          {'checked':False,'passed':True,'reason':'forged'},
+                          {'checked':False,'passed':False,'reason':'forged','basis':'forged'}):
+                forged=deepcopy(result)
+                forged['gates'][gate]=shape
+                with pytest.raises(ValueError,match=fallback):
+                    check(forged)
+    assert check(result) is None
 
 
 def test_fixed_shared_activation_requires_new_phase_authority():
@@ -180,14 +213,6 @@ def test_fixed_shared_activation_requires_new_phase_authority():
     adapter.spec.render_version=25
     with pytest.raises(ValueError):contract.activate_before_dispatch(adapter,b'foreign')
     assert calls[-1]=='phase' and b'foreign' not in calls
-
-
-def test_public_authorizations_retains_call_time_file_failure(monkeypatch):
-    error=OSError('original observation load fault')
-    monkeypatch.setattr(old,'_file',lambda *args:(_ for _ in ()).throw(error))
-    with pytest.raises(OSError) as caught:
-        old.authorizations(b'registration',{},review_path='/review',ci_path='/ci',launch_word_path='/owner')
-    assert caught.value is error
 
 
 @pytest.mark.parametrize('wire', [

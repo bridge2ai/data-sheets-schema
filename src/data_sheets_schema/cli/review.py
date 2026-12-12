@@ -485,14 +485,15 @@ def disposition(method, label, project, item, disposition, note, slot_path, old,
             # amended files would report STALE — the signal for an edit
             # nobody recorded. This edit is recorded, so the verdict is
             # refreshed in the same act, naming this command.
-            from data_sheets_schema.api_runner import RunSpec, validate_outputs, validation_block
+            from data_sheets_schema.api_runner import RunSpec, revalidation_block, validate_outputs
             spec = RunSpec(project=project, arm="", method=method,
                            bundle=Path("data/preprocessed/concatenated") / f"{project}_preprocessed.txt", label=label)
             problems = validate_outputs(spec)
             rec = yaml.safe_load(bc._split_header(prov.read_text(encoding="utf-8"))[1]) or {}
-            rec["validation"] = validation_block(spec, problems, recorded_by="d4d review disposition",
-                                                 prior=rec.get("validation"))
-            rec["dispositions"][-1]["validation_after"] = "valid" if not problems else f"{len(problems)} problem(s)"
+            rec["validation"] = revalidation_block(spec, problems, rec, recorded_by="d4d review disposition",
+                                                   record_path=prov, identity=(project, method, label))
+            found = rec["validation"].get("problems") or []      # the term result counts as well
+            rec["dispositions"][-1]["validation_after"] = "valid" if not found else f"{len(found)} problem(s)"
             ProvenanceRecord(data=rec).write(prov)
             click.echo(f"   re-validated: {rec['dispositions'][-1]['validation_after']}")
         except Exception as exc:                                     # noqa: BLE001
