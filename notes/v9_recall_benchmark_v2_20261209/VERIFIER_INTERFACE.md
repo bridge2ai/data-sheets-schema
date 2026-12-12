@@ -1,6 +1,6 @@
 # Benchmark v2 verifier: interface (mechanics only)
 
-**Date:** 2026-12-11. **Serves:** benchmark v2 spec section 5 and section 8 step 2 (the verifier PR).
+**Date:** 2026-12-11, revised 2026-12-12. **Serves:** benchmark v2 spec section 5 and section 8 step 2 (the verifier PR).
 **Status:** draft for the verifier PR. It defines file formats, a path grammar, checks and error codes.
 It contains no benchmark items and no facts about any dataset. Which facts become items, and which
 cases and expected answers the tests use, are not decided here (spec section 4, "Discretionary choices").
@@ -10,8 +10,12 @@ cases and expected answers the tests use, are not decided here (spec section 4, 
 - It is one file, `scripts/adhoc/verify_benchmark_v2_20261211.py`, using the Python standard library and
   PyYAML only. It runs no git command, makes no network call and imports nothing from this repository.
 - It runs inside a workspace directory (`--workspace`, default the current directory). Every path it
-  takes is relative to the workspace; a path that resolves outside it (including through a symlink) is
-  refused.
+  takes is relative to the workspace and uses `/` as its only separator. A path is refused if it is
+  absolute, has a `.`, `..` or empty part, contains a backslash, or passes through a symlink anywhere
+  along it, even one that resolves inside the workspace: each file has one spelling, which the freeze pins
+  by name (issues 6807, 6831).
+- Every input file is UTF-8. A YAML file may begin with a UTF-8 byte-order mark; a JSON file may not
+  (issue 6829).
 - It reads only:
   - the pinned authorities it needs: each project's bundle and chunk manifest, and the merged schema;
   - the files named on its command line (an items file and a sweep file per project, or a split manifest);
@@ -70,7 +74,7 @@ Optional: `forbidden_slots`, `disallowed_slots`, `match_spec`, `trap_spec`, `sch
 | `required_qualifiers` and the slot lists are lists of strings; `schema_evidence` is a list or mapping; `referent` is a mapping and `notes` a string where present | `E_FIELD_TYPE` |
 | every path in a slot list follows the path grammar (section 3) | `E_PATH_*` |
 | `disallowed_slots` shares no path with `allowed_structured_slots` or `acceptable_prose_slots` | `E_SLOT_OVERLAP` |
-| `evidence` is empty only when `referent_scope` is `datasheet_metadata` and `schema_evidence` is non-empty | `E_EVIDENCE_EMPTY` |
+| `evidence` is empty only when `referent_scope` is `datasheet_metadata` and `schema_evidence` is non-empty (any item, a negative trap included, as in v1: issue 6804) | `E_EVIDENCE_EMPTY` |
 | each evidence entry has exactly `source_id` (non-empty string), `chunk_id`, `lines`, `quote` | `E_EVIDENCE_KEY` |
 | `chunk_id` is a chunk of the pinned manifest | `E_CHUNK_UNKNOWN` |
 | `chunk_id` is not the preamble chunk (`source: <preamble>`) | `E_CHUNK_PREAMBLE` |
@@ -78,14 +82,22 @@ Optional: `forbidden_slots`, `disallowed_slots`, `match_spec`, `trap_spec`, `sch
 | `[a, b]` lies inside the chunk's own line range | `E_LINES_OUTSIDE_CHUNK` |
 | `quote` is a non-empty string | `E_QUOTE_EMPTY` |
 | after collapsing whitespace runs to one space and trimming, `quote` is a substring of bundle lines `a..b` joined by spaces and treated the same way | `E_QUOTE_NOT_VERBATIM` |
-| a non-trap item has `match_spec.any_terms_all_groups`: a non-empty list of non-empty lists of non-empty strings | `E_MATCH_SPEC` |
-| a trap item has a non-empty `trap_spec` mapping with valid values (below) | `E_TRAP_SPEC` |
+| a non-trap item has `match_spec.any_terms_all_groups`: a non-empty list of non-empty lists of non-empty strings; a trap item's `match_spec`, where given, is checked the same way (issue 6806) | `E_MATCH_SPEC` |
+| a trap item has a non-empty `trap_spec` mapping with valid values and at least one effective rule (below); a non-trap item's `trap_spec`, where given, is checked the same way (issues 6805, 6806) | `E_TRAP_SPEC` |
 | `trap_spec` keys are among the six v1 keys | `E_TRAP_SPEC_KEY` |
 
+A `match_spec` or `trap_spec` whose value is null counts as not given.
+
 `trap_spec` values: `forbid_slot_populated` and `forbid_nested_key_populated` are lists of paths;
-`forbid_slot_values` maps a path to a non-empty list of scalars; `forbid_terms_in_slot` and
-`forbid_terms_in_nested_key` map a path to a non-empty list of non-empty strings;
+`forbid_slot_values` maps a path to a non-empty list of scalars, where a scalar is a string, a number or a
+boolean (null, a date, a timestamp and binary data are not, so a date is written quoted: issue 6830);
+`forbid_terms_in_slot` and `forbid_terms_in_nested_key` map a path to a non-empty list of non-empty strings;
 `forbid_route_only_distribution_format` is a boolean.
+
+A `trap_spec` needs at least one effective rule: a non-empty list or mapping (whatever it contains), or
+`forbid_route_only_distribution_format: true`. An empty list or mapping beside an effective rule is
+allowed. A `trap_spec` with no effective rule is one `E_TRAP_SPEC` at `trap_spec`, besides any finding
+for its values (issue 6805).
 
 ## 3. Path grammar
 
@@ -164,7 +176,8 @@ listings do (issue 6794).
 
 ## 5. Split manifest (v2)
 
-JSON. The format is new; it carries no v1 predecessor metadata.
+JSON, strictly: the bare tokens `NaN`, `Infinity` and `-Infinity` are a parse failure (`E_PARSE`, issue 6828).
+The format is new; it carries no v1 predecessor metadata.
 
 ```json
 {
@@ -197,14 +210,17 @@ JSON. The format is new; it carries no v1 predecessor metadata.
 | `projects` is a non-empty list of distinct registry projects, equal to the projects of the rows and of `authorities.projects` | `E_MANIFEST_PROJECTS` |
 | each project has exactly one `items` row and one `sweep` row | `E_MANIFEST_FILES` |
 | `pinned_authority_commit` and every authority path, sha256 and size equal the registry | `E_MANIFEST_AUTHORITY` |
-| `file` is relative, without `..` or an empty part, and stays inside the workspace (no directory component is a symlink) | `E_MANIFEST_PATH` |
+| `file` follows section 1's path rule: relative, `/` only, no `.`, `..` or empty part, no backslash, no directory component a symlink | `E_MANIFEST_PATH` |
 | the file is a regular file, not a symlink, of the stated size and sha256 | `E_MANIFEST_HASH` |
 | `item_count` equals the number of items in the file | `E_MANIFEST_COUNT` |
 
 A row carrying a predecessor key is reported under both `E_MANIFEST_PREDECESSOR` and `E_MANIFEST_FORMAT`.
 After these checks pass, each project's items and sweep files are verified as in sections 2 to 4, from the
 exact bytes whose size and sha256 matched the row (issue 6785). If any check above fails, or the manifest
-has a duplicate key, no project is verified (issue 6796). `item_count` needs the parsed items file, so `E_MANIFEST_COUNT` is checked then.
+has a duplicate key, no project is verified (issue 6796). `item_count` needs the parsed items file, so
+`E_MANIFEST_COUNT` is checked after that project is verified. It stops nothing: later projects are still
+verified. A project whose verification stops on an exit-2 finding (`E_PARSE`, say) stops the run, and its
+count is not checked (issue 6827).
 
 ## 6. Authorities, files and the command line
 
@@ -214,10 +230,10 @@ has a duplicate key, no project is verified (issue 6796). `item_count` needs the
 | its size and sha256 equal the pin | `E_AUTH_PIN` |
 | the chunk manifest agrees with its bundle (`bundle` is the bundle's file name; `bundle_sha256`, `bundle_md5`, `bundle_bytes`, `bundle_lines`), `chunk_count` equals its chunks, chunk ids are unique, at most one chunk is the preamble, every chunk's lines lie inside the bundle | `E_AUTH_INCONSISTENT` |
 | the schema defines `Dataset` and every range the walker meets | `E_AUTH_INCONSISTENT` |
-| an input file named on the command line exists, is a regular file, not a symlink, inside the workspace | `E_INPUT` |
-| an input file parses (YAML or JSON) to a mapping | `E_PARSE` |
+| an input file named on the command line follows section 1's path rule, exists, and is a regular file, not a symlink | `E_INPUT` |
+| an input file is UTF-8 (section 1) and parses (YAML or JSON) to a mapping | `E_PARSE` |
 | duplicate mapping keys: a key a mapping states twice, judged on the mapping's own keys before YAML merges (a key given beside a merge overrides it; a repeated `<<` is a duplicate), and two keys that load as one value (`true` and `1`) | `E_DUPLICATE_KEY` |
-| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names (spellings compared after collapsing `.`, `..` and repeated slashes; the manifest's row names are read first, best effort, so a run that stops early still knows them), and, if it exists, is readable and is empty or a diagnostics file: newline-terminated lines, each exactly three TAB-separated fields, the first a known code, every character printable (issues 6784, 6821); it is checked before the run and again before the write. Limit: a row spelled through an in-workspace symlinked directory (refused as a row, `E_MANIFEST_PATH`) is not matched to the file it reaches, so an empty or diagnostics-shaped file there can be replaced; such links are issue 6807's rule choice | `E_OUTPUT` |
+| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names (spellings compared after collapsing `.`, `..` and repeated slashes; the manifest's row names are read first, best effort, so a run that stops early still knows them), and, if it exists, is readable and is empty or a diagnostics file: newline-terminated lines, each exactly three TAB-separated fields, the first a known code, every character printable (issues 6784, 6821); it is checked before the run and again before the write. Limit: a row spelled through an in-workspace symlinked directory (refused as a row, `E_MANIFEST_PATH`) is not matched to the file it reaches, so an empty or diagnostics-shaped file there can be replaced; this limit is kept (issue 6807) | `E_OUTPUT` |
 
 ```
 verify_benchmark_v2_20261211.py [--workspace DIR] --project P --items REL --sweep REL --diagnostics REL
@@ -239,7 +255,9 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
   If the verifier itself fails, the line carries `internal_error` (the exception's type name only), exit 2,
   no per-project counts, and no diagnostics file is written: both possible summaries are built before the
   write, so nothing after it can fail but printing (issues 6798, 6817). An error while loading an input
-  file is `E_PARSE`, never an internal error (issue 6822).
+  file is `E_PARSE`, never an internal error (issue 6822). A key or value too long to write as text (an
+  integer of more than 4,300 digits) is shortened in the locator and message and still reported under its
+  rule's code (issue 6832).
 - **Exit codes:** 0 no findings; 1 findings in the items, sweep or manifest (codes `E_` other than those
   below); 2 the run could not verify (`E_AUTH_*`, `E_INPUT`, `E_PARSE`, `E_OUTPUT`, a usage error, an
   internal error).

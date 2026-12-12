@@ -31,7 +31,7 @@ from typing import Any, NoReturn, TypeGuard
 
 import yaml
 
-VERIFIER_VERSION = 4
+VERIFIER_VERSION = 5
 
 
 @dataclass(frozen=True)
@@ -395,6 +395,11 @@ def load_yaml(raw: bytes) -> tuple[Any, list[tuple[str, int]]]:
     return data, loader.duplicates
 
 
+def _not_json(token: str) -> Any:
+    """Python's json reads NaN, Infinity and -Infinity, which are not JSON: refuse them (issue 6828)."""
+    raise ValueError(f"not a JSON value: {token}")
+
+
 def load_json(raw: bytes) -> tuple[Any, list[tuple[str, int]]]:
     dups: list[tuple[str, int]] = []
 
@@ -406,7 +411,7 @@ def load_json(raw: bytes) -> tuple[Any, list[tuple[str, int]]]:
             out[k] = v
         return out
 
-    return json.loads(raw.decode("utf-8"), object_pairs_hook=hook), dups
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=hook, parse_constant=_not_json), dups
 
 
 def parse_input(f: Findings, workspace: Path, src: str | bytes, label: str, kind: str = "yaml") -> tuple[dict[str, Any], bytes]:
@@ -661,16 +666,20 @@ def check_pin_fields(f: Findings, data: dict[str, Any], registry: Registry, auth
 
 def check_trap_spec(f: Findings, schema: SchemaModel, loc: str, ts: Any) -> None:
     if not isinstance(ts, dict) or not ts:
-        f.add("E_TRAP_SPEC", loc, "a trap item needs a non-empty trap_spec mapping")
+        f.add("E_TRAP_SPEC", loc, "trap_spec must be a non-empty mapping")
         return
     for key in sorted(set(ts) - VALID_TRAP_KEYS, key=str):
         f.add("E_TRAP_SPEC_KEY", f"{loc}.{key}", f"unknown trap_spec key {key!r}")
+    # A trap needs at least one effective rule: a non-empty list or mapping, whatever its contents, or the
+    # route-only boolean set to true. An empty list or mapping beside an effective rule is allowed (issue 6805).
+    effective = False
     for key, form in (("forbid_slot_populated", "single"), ("forbid_nested_key_populated", "nested2")):
         if key in ts:
             val = ts[key]
-            if not isinstance(val, list) or not val:
-                f.add("E_TRAP_SPEC", f"{loc}.{key}", f"{key} must be a non-empty list of paths")
+            if not isinstance(val, list):
+                f.add("E_TRAP_SPEC", f"{loc}.{key}", f"{key} must be a list of paths")
                 continue
+            effective = effective or bool(val)
             for i, p in enumerate(val):
                 check_path(f, schema, f"{loc}.{key}[{i}]", p, form)
     for key, form, scalar in (
@@ -681,20 +690,37 @@ def check_trap_spec(f: Findings, schema: SchemaModel, loc: str, ts: Any) -> None
         if key not in ts:
             continue
         val = ts[key]
-        if not isinstance(val, dict) or not val:
-            f.add("E_TRAP_SPEC", f"{loc}.{key}", f"{key} must be a non-empty mapping")
+        if not isinstance(val, dict):
+            f.add("E_TRAP_SPEC", f"{loc}.{key}", f"{key} must be a mapping")
             continue
+        effective = effective or bool(val)
         for p, vals in val.items():
             check_path(f, schema, f"{loc}.{key}.{p}", p, form)
             ok = isinstance(vals, list) and bool(vals)
             if ok and scalar:
-                ok = all(v is None or isinstance(v, (str, int, float, bool)) for v in vals)
+                # A scalar is a string, a number or a boolean; null, a date, a timestamp and binary data are not (issue 6830).
+                ok = all(isinstance(v, (str, int, float, bool)) for v in vals)
             elif ok:
                 ok = all(is_nonempty_str(v) for v in vals)
             if not ok:
                 f.add("E_TRAP_SPEC", f"{loc}.{key}.{p}", f"{key} values must be a non-empty list of {'scalars' if scalar else 'non-empty strings'}")
-    if "forbid_route_only_distribution_format" in ts and not isinstance(ts["forbid_route_only_distribution_format"], bool):
-        f.add("E_TRAP_SPEC", f"{loc}.forbid_route_only_distribution_format", "must be a boolean")
+    if "forbid_route_only_distribution_format" in ts:
+        if not isinstance(ts["forbid_route_only_distribution_format"], bool):
+            f.add("E_TRAP_SPEC", f"{loc}.forbid_route_only_distribution_format", "must be a boolean")
+        elif ts["forbid_route_only_distribution_format"]:
+            effective = True
+    if not effective:
+        f.add("E_TRAP_SPEC", loc, "trap_spec needs at least one effective rule")
+
+
+def check_match_spec(f: Findings, loc: str, ms: Any) -> None:
+    groups = ms.get("any_terms_all_groups") if isinstance(ms, dict) else None
+    if not (
+        isinstance(groups, list)
+        and groups
+        and all(isinstance(g, list) and g and all(is_nonempty_str(t) for t in g) for g in groups)
+    ):
+        f.add("E_MATCH_SPEC", loc, "needs any_terms_all_groups: non-empty lists of non-empty strings")
 
 
 def check_items(
@@ -804,17 +830,13 @@ def check_items(
         if isinstance(iid, str):
             # Every string id, valid or not, so citations and listings use the same ids (issue 6794).
             cited.setdefault(iid, set()).update(my_cited)
-        if disp_ok and disp in TRAP_DISPOSITIONS:
+        # A trap needs trap_spec and any other item match_spec; either one given where it is not needed is checked
+        # the same way, and a null value counts as not given (issue 6806).
+        is_trap = disp_ok and disp in TRAP_DISPOSITIONS
+        if is_trap or item.get("trap_spec") is not None:
             check_trap_spec(f, schema, f"{loc}.trap_spec", item.get("trap_spec"))
-        elif disp_ok:
-            ms = item.get("match_spec")
-            groups = ms.get("any_terms_all_groups") if isinstance(ms, dict) else None
-            if not (
-                isinstance(groups, list)
-                and groups
-                and all(isinstance(g, list) and g and all(is_nonempty_str(t) for t in g) for g in groups)
-            ):
-                f.add("E_MATCH_SPEC", f"{loc}.match_spec", "needs any_terms_all_groups: non-empty lists of non-empty strings")
+        if (disp_ok and not is_trap) or item.get("match_spec") is not None:
+            check_match_spec(f, f"{loc}.match_spec", item.get("match_spec"))
     counts = {"items": len(items_raw), "by_disposition": dict(sorted(by_disp.items())), "quotes_checked": quotes}
     return items, cited, counts
 
@@ -1152,7 +1174,7 @@ def manifest_row_names(workspace: Path, rel: Any) -> list[str]:
         got = read_regular(workspace, rel)
         if isinstance(got, str):
             return []
-        return manifest_row_files(json.loads(got[0].decode("utf-8")))
+        return manifest_row_files(load_json(got[0])[0])
     except Exception:
         return []
 
