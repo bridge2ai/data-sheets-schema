@@ -130,4 +130,9 @@ changed):
 - after the round-5 re-check (verifier unchanged since 7b113f1d7): section 1, a bundle's byte-order mark is
   kept as the chunker keeps it (#6869); section 2, the effective-rule counts for a rule of the wrong type and
   for `trap_spec: {}` (#6869); section 6, a decimal integer of more than 4,300 digits does not load (#6869),
-  and a manifest that does not parse yields no row names (#6870).
+  and a manifest that does not parse yields no row names (#6870);
+- after the round-6 review of bb41c5ebb (verifier version 6, which changes behaviour on these inputs only;
+  every case still agrees): section 1, the manifest row files are read (#6879) and Python 3.11 or later is
+  required (#6874); section 6, the 4,300-digit bound holds whatever the interpreter's own limit (#6874), every
+  `file` member counts as a row name (#6876), an absolute spelling under the workspace as given is matched
+  (#6880), an empty option value is given (#6881), and `quotes_checked` counts every comparison (#6878).

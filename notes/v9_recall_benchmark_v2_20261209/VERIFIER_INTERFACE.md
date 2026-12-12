@@ -7,8 +7,8 @@ cases and expected answers the tests use, are not decided here (spec section 4, 
 
 ## 1. Where the verifier runs and what it reads
 
-- It is one file, `scripts/adhoc/verify_benchmark_v2_20261211.py`, using the Python standard library and
-  PyYAML only. It runs no git command, makes no network call and imports nothing from this repository.
+- It is one file, `scripts/adhoc/verify_benchmark_v2_20261211.py`, using the Python standard library (Python
+  3.11 or later, for the integer-string limit it sets: issue 6874) and PyYAML only. It runs no git command, makes no network call and imports nothing from this repository.
 - It runs inside a workspace directory (`--workspace`, default the current directory). Every path it
   takes is relative to the workspace and uses `/` as its only separator. A path is refused if it is
   absolute, has a `.`, `..` or empty part, contains a backslash, or passes through a symlink anywhere
@@ -20,6 +20,7 @@ cases and expected answers the tests use, are not decided here (spec section 4, 
 - It reads only:
   - the pinned authorities it needs: each project's bundle and chunk manifest, and the merged schema;
   - the files named on its command line (an items file and a sweep file per project, or a split manifest);
+  - in split-manifest mode, the file each manifest row names (section 5; issue 6879);
   - an existing diagnostics destination, to decide whether it may be replaced (section 6; issue 6824).
 - Authorities sit at the same relative paths in the workspace as in the repository
   (for example `data/release_2026-12/<PROJECT>_preprocessed.txt`). Each is pinned in the verifier's
@@ -238,12 +239,16 @@ count is not checked (issue 6827).
 | an input file named on the command line follows section 1's path rule, exists, and is a regular file, not a symlink | `E_INPUT` |
 | an input file is UTF-8 (section 1) and parses (YAML or JSON) to a mapping | `E_PARSE` |
 | duplicate mapping keys: a key a mapping states twice, judged on the mapping's own keys before YAML merges (a key given beside a merge overrides it; a repeated `<<` is a duplicate), and two keys that load as one value (`true` and `1`) | `E_DUPLICATE_KEY` |
-| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names (spellings compared after collapsing `.`, `..` and repeated slashes; the manifest's row names are read first, best effort, so a run that stops early still knows them; a manifest that does not parse, one with `NaN` included, yields no names, issue 6870), and, if it exists, is readable and is empty or a diagnostics file: newline-terminated lines, each exactly three TAB-separated fields, the first a known code, every character printable (issues 6784, 6821); it is checked before the run and again before the write. Limit: a row spelled through an in-workspace symlinked directory (refused as a row, `E_MANIFEST_PATH`) is not matched to the file it reaches, so an empty or diagnostics-shaped file there can be replaced; this limit is kept (issue 6807) | `E_OUTPUT` |
+| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names (spellings compared after collapsing `.`, `..` and repeated slashes, an absolute spelling taken relative to the workspace both as resolved and as `--workspace` spells it, issue 6880; the manifest's row names are read first, best effort, so a run that stops early still knows them; every string value of a `file` member anywhere in the manifest counts, an earlier occurrence of a repeated member included, issue 6876; a manifest that does not parse, one with `NaN` included, yields no names, issue 6870), and, if it exists, is readable and is empty or a diagnostics file: newline-terminated lines, each exactly three TAB-separated fields, the first a known code, every character printable (issues 6784, 6821); it is checked before the run and again before the write. Limit: a row spelled through an in-workspace symlinked directory (refused as a row, `E_MANIFEST_PATH`) is not matched to the file it reaches, so an empty or diagnostics-shaped file there can be replaced; this limit is kept (issue 6807) | `E_OUTPUT` |
 
 ```
 verify_benchmark_v2_20261211.py [--workspace DIR] --project P --items REL --sweep REL --diagnostics REL
 verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnostics REL
 ```
+
+Any other combination is a usage error (exit 2). An option given with an empty value is given: adding
+`--split-manifest ""` to an items run mixes the two forms, and an empty `--project`, `--items` or `--sweep` is
+refused as an input (`E_INPUT`; issue 6881).
 
 - **Diagnostics** go to the `--diagnostics` file inside the workspace, one finding per line:
   `CODE<TAB>locator<TAB>message`. They may quote item text. In each field a backslash and every
@@ -254,7 +259,8 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
   empty and not a diagnostics file is never replaced, so no key, manifest or authority can be overwritten
   whatever its spelling or wherever the run stopped (issues 6784, 6815).
 - **Summary**: standard output carries one JSON line and nothing else: the verifier version, the exit
-  code, and counts (per project: items, by disposition, quotes checked, chunks, chunks with items,
+  code, and counts (per project: items, by disposition, quotes checked (every quote compared with the bundle,
+  matched or not; an entry refused before the comparison is not counted: issue 6878), chunks, chunks with items,
   chunks with `no_items`, omissions; findings in total and by code). It never carries an item id, a
   quote, a fact, a reason or a file path. There is no help option: `-h` is a usage error (issue 6791).
   If the verifier itself fails, the line carries `internal_error` (the exception's type name only), exit 2,
@@ -263,7 +269,9 @@ verify_benchmark_v2_20261211.py [--workspace DIR] --split-manifest REL --diagnos
   file is `E_PARSE`, never an internal error (issue 6822). A key or value too long to write as text (an
   integer of more than 4,300 digits, which loads only when written in a non-decimal form such as `0x…`) is
   shortened in the locator and message and still reported under its rule's code (issue 6832). Written in
-  decimal, such an integer does not load, in YAML or JSON, so its file is `E_PARSE` (issue 6869).
+  decimal, such an integer does not load, in YAML or JSON, so its file is `E_PARSE` (issue 6869), whatever
+  integer-string limit the Python interpreter was started with: the verifier sets that limit to 4,300 digits
+  (a sign and YAML's `_` separators not counted) for the run and restores it after (issue 6874).
 - **Exit codes:** 0 no findings; 1 findings in the items, sweep or manifest (codes `E_` other than those
   below); 2 the run could not verify (`E_AUTH_*`, `E_INPUT`, `E_PARSE`, `E_OUTPUT`, a usage error, an
   internal error).

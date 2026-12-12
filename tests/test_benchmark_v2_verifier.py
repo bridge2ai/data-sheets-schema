@@ -14,10 +14,10 @@ Serves: benchmark v2 step 2, the verifier PR (#6781; review issues #6782-#6826).
 from __future__ import annotations
 
 import ast
+import contextlib
 import errno
 import hashlib
 import importlib.util
-import io
 import json
 import os
 import re
@@ -25,6 +25,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -345,7 +346,14 @@ def _pin(ws: Path, d: dict):
         shutil.copyfile(SCHEMA, target)
     # Read a pin's file only at a plain relative path, so setup never reads outside the copy (issue 6820). Any other
     # path can be pinned only explicitly: "auto" there would pin bytes the harness never read (issue 6833).
-    plain = isinstance(path, str) and bool(path) and not path.startswith("/") and not {".", ".."} & set(path.split("/"))
+    # Section 1's path rule: no leading "/", no backslash or NUL, no empty, "." or ".." part (issue 6883).
+    plain = (
+        isinstance(path, str)
+        and bool(path)
+        and "\\" not in path
+        and "\x00" not in path
+        and all(p not in ("", ".", "..") for p in path.split("/"))
+    )
     if not plain and "auto" in (d.get("sha256", "auto"), d.get("bytes", "auto")):
         pytest.fail(f"pin path {path!r} is not a plain relative path, so it cannot be pinned automatically")
     raw = (ws / path).read_bytes() if plain and (ws / path).is_file() else b""
@@ -386,17 +394,57 @@ def _argv(case: dict, ws: Path, diagnostics: str = "diagnostics.tsv") -> list[st
     return argv + ["--split-manifest", case["split_manifest"]]
 
 
+@contextlib.contextmanager
+def _all_stdout():
+    """Everything written to standard output while open, through sys.stdout, the interpreter's original stream or
+    file descriptor 1 (issue 6875)."""
+    got: dict = {}
+    for s in (sys.stdout, sys.__stdout__):
+        if s is not None:
+            s.flush()
+    saved = os.dup(1)
+    with tempfile.TemporaryFile() as tmp:
+        os.dup2(tmp.fileno(), 1)
+        stream = open(1, "w", encoding="utf-8", closefd=False)
+        try:
+            with contextlib.redirect_stdout(stream):
+                yield got
+        finally:
+            for s in (stream, sys.__stdout__):
+                if s is not None:
+                    s.flush()
+            os.dup2(saved, 1)
+            os.close(saved)
+            tmp.seek(0)
+            got["text"] = tmp.read().decode("utf-8", "replace")
+
+
 def _invoke(registry, argv: list[str]):
-    out = io.StringIO()
-    code = v.main(argv, registry=registry, out=out)
-    return code, out.getvalue()
+    """Run the verifier on its normal output path and return everything it wrote to standard output, by any route
+    (issue 6875)."""
+    with _all_stdout() as got:
+        code = v.main(argv, registry=registry)
+    return code, got["text"]
+
+
+def _tree(ws: Path) -> dict[str, bytes]:
+    """Every file in the workspace and its bytes (a symlink as its target text)."""
+    return {
+        p.relative_to(ws).as_posix(): (os.readlink(p).encode() if p.is_symlink() else p.read_bytes())
+        for p in ws.rglob("*")
+        if p.is_symlink() or p.is_file()
+    }
 
 
 def _run_case(case_dir: Path, tmp_path: Path):
     case, ws, registry = _prepare(case_dir, tmp_path)
-    before = (ws / "diagnostics.tsv").read_bytes() if (ws / "diagnostics.tsv").exists() else None
+    tree = _tree(ws)
+    before = tree.get("diagnostics.tsv")
     code, out = _invoke(registry, _argv(case, ws))
     after = (ws / "diagnostics.tsv").read_bytes() if (ws / "diagnostics.tsv").exists() else None
+    # Nothing in the workspace but the diagnostics file may change, appear or go (issue 6875).
+    others = {k: b for k, b in _tree(ws).items() if k != "diagnostics.tsv"}
+    assert others == {k: b for k, b in tree.items() if k != "diagnostics.tsv"}, "a workspace file other than the diagnostics file changed"
     return case, ws, code, out, before, after
 
 
@@ -429,6 +477,8 @@ def _expected_counts(case: dict, ws: Path) -> dict:
 @pytest.mark.parametrize("case_dir", _cases(), ids=lambda p: p.name)
 def test_fixture_case(case_dir: Path, tmp_path: Path):
     case, ws, code, out, before, after = _run_case(case_dir, tmp_path)
+    one_line = out.count("\n") == 1 and out.endswith("\n")  # never echoed: it might hold item text (issue 6875)
+    assert one_line, "standard output is not exactly one line"
     summary = json.loads(out)
     got = summary["findings_by_code"]
     assert (code, got) == (case["expected_exit"], dict(case.get("expected_codes") or {})), (after or b"").decode("utf-8", "replace")
@@ -454,9 +504,9 @@ def test_fixture_case(case_dir: Path, tmp_path: Path):
 def test_fixture_summary_carries_counts_only(case_dir: Path, tmp_path: Path):
     """Standard output is one JSON line whose keys come from a fixed vocabulary and whose leaves are numbers."""
     case, _ws, code, out, _before, _after = _run_case(case_dir, tmp_path)
-    lines = out.splitlines()
-    assert len(lines) == 1
-    summary = json.loads(lines[0])
+    one_line = out.count("\n") == 1 and out.endswith("\n")  # the whole capture, never echoed (issue 6875)
+    assert one_line, "standard output is not exactly one line"
+    summary = json.loads(out)
     assert summary["exit"] == code
     vocab = set(v.ALL_CODES) | set(case["registry"]["projects"]) | set(v.VALID_DISPOSITIONS) | {
         "verifier", "version", "projects", "exit", "findings", "findings_by_code", "usage_error",
@@ -620,8 +670,8 @@ def test_an_unencodable_row_name_does_not_crash(tmp_path: Path):
     m = json.loads(text)
     m["files"] = [None, {"file": chr(0xD800)}]
     mpath.write_text(json.dumps(m), encoding="utf-8")  # json.dumps writes the lone surrogate as an escape
-    code, out = _invoke(registry, _argv(case, ws))
-    assert code in (1, 2) and json.loads(out)["findings"] >= 1
+    code, got = _codes(registry, _argv(case, ws))
+    assert code == 1 and got.get("E_MANIFEST_PATH") == 1, (code, sorted(got))  # sections 5 and 6 (issue 6884)
 
 
 def test_any_legal_diagnostics_name_works(tmp_path: Path):
@@ -835,9 +885,13 @@ def test_an_unexpected_read_error_still_closes_the_file(tmp_path: Path, monkeypa
     real_open, real_read, real_close = os.open, os.read, os.close
     live: dict = {}
 
+    inside = os.path.realpath(ws) + os.sep
+
     def tracking_open(path, flags, *a, **k):
+        # Only the verifier's reads in the workspace: the harness's own capture file opens through os.open too.
         fd = real_open(path, flags, *a, **k)
-        live[fd] = os.fspath(path)
+        if os.path.realpath(os.fspath(path)).startswith(inside):
+            live[fd] = os.fspath(path)
         return fd
 
     def failing_read(fd, n):
@@ -908,6 +962,146 @@ def test_an_overlong_integer_is_reported_like_a_short_one(tmp_path: Path, where:
         assert "internal_error" not in summary, (where, token[:6])
         results.append((code, summary["findings_by_code"]))
     assert results[0] == results[1] and results[0][0] == 1, results
+
+
+def test_the_harness_sees_every_write_to_standard_output(tmp_path: Path, monkeypatch):
+    """Issue 6875: the harness reads standard output itself, so text a verifier writes there by any route (print,
+    the interpreter's original stream, the file descriptor) reaches the one-line checks above."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    real = v._main
+
+    def noisy(argv, registry, out):
+        print("MARKER-6875-print")
+        assert sys.__stdout__ is not None
+        sys.__stdout__.write("MARKER-6875-dunder\n")
+        os.write(1, b"MARKER-6875-fd\n")
+        return real(argv, registry, out)
+
+    monkeypatch.setattr(v, "_main", noisy)
+    code, out = _invoke(registry, _argv(case, ws))
+    lines = out.splitlines()
+    assert code == 0
+    assert sorted(x for x in lines if x.startswith("MARKER-6875")) == ["MARKER-6875-dunder", "MARKER-6875-fd", "MARKER-6875-print"]
+    assert sum(1 for x in lines if x.startswith("{")) == 1
+
+
+@pytest.mark.parametrize("limit", [None, 640, 5000, 0], ids=["default", "lowered", "raised", "unlimited"])
+@pytest.mark.parametrize("digits", [4300, 4301])
+@pytest.mark.parametrize("kind", ["yaml", "json"])
+def test_the_decimal_integer_bound_ignores_the_interpreter_limit(tmp_path: Path, kind: str, digits: int, limit):
+    """Issue 6874: a decimal integer of 4,300 digits loads and one of 4,301 is E_PARSE (exit 2), whatever integer-
+    string limit the interpreter runs with; the caller's limit is restored afterwards."""
+    token = "9" * digits
+    if kind == "yaml":
+        case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+        p = ws / case["items"]
+        p.write_text(p.read_text(encoding="utf-8") + f"? {token}\n: 1\n", encoding="utf-8")
+        loaded = (1, {"E_TOP_KEY": 1})
+    else:
+        case, ws, registry, mpath, text = _manifest_case(tmp_path)
+        new, n = re.subn(r'"item_count":\s*\d+', f'"item_count": {token}', text, count=1)
+        assert n == 1
+        mpath.write_text(new, encoding="utf-8")
+        loaded = (1, {"E_MANIFEST_COUNT": 1})
+    before = sys.get_int_max_str_digits()
+    try:
+        if limit is not None:
+            sys.set_int_max_str_digits(limit)
+        caller = sys.get_int_max_str_digits()
+        got = _codes(registry, _argv(case, ws))
+        after = sys.get_int_max_str_digits()
+    finally:
+        sys.set_int_max_str_digits(before)
+    assert after == caller
+    assert got == ((2, {"E_PARSE": 1}) if digits > 4300 else loaded)
+
+
+@pytest.mark.parametrize("how", ["repeated_file", "repeated_files"])
+def test_a_repeated_manifest_member_still_protects_its_row_file(tmp_path: Path, how: str):
+    """Issue 6876: a file named only in an earlier occurrence of a repeated JSON member (a row's file, or the whole
+    files array) is still protected from the diagnostics write: E_OUTPUT, exit 2, the file left as it was."""
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    (ws / "named.tsv").write_bytes(b"")
+    if how == "repeated_file":
+        new = text.replace('"file":', '"file": "named.tsv", "file":', 1)
+    else:
+        assert text.lstrip().startswith("{")
+        new = text.replace("{", '{"files": [{"file": "named.tsv"}], ', 1)
+    assert new != text
+    mpath.write_text(new, encoding="utf-8")
+    code, got = _codes(registry, _argv(case, ws, diagnostics="named.tsv"))
+    assert (code, got) == (2, {"E_OUTPUT": 1})
+    assert (ws / "named.tsv").read_bytes() == b""
+
+
+def test_a_quote_that_does_not_match_is_still_counted(tmp_path: Path):
+    """Issue 6878: quotes_checked counts every comparison made, so changing only a quote's text, so that it no
+    longer matches, leaves the count as it was on the clean run."""
+    counts = []
+    for n, changed in enumerate((False, True)):
+        case, ws, registry = _prepare(CASES / "clean-items", tmp_path / str(n))
+        if changed:
+            p = ws / case["items"]
+            text = p.read_text(encoding="utf-8")
+            new, k = re.subn(r'(?m)^(\s*quote:) .*$', r'\1 "ZZZ text that is not in the bundle"', text, count=1)
+            assert k == 1
+            p.write_text(new, encoding="utf-8")
+        code, out = _invoke(registry, _argv(case, ws))
+        summary = json.loads(out)
+        counts.append((code, summary["findings_by_code"], summary["projects"][case["project"]]["quotes_checked"]))
+    (clean_code, clean_codes, clean_n), (code, codes, n) = counts
+    assert (clean_code, clean_codes) == (0, {}) and clean_n >= 1
+    assert (code, codes) == (1, {"E_QUOTE_NOT_VERBATIM": 1})
+    assert n == clean_n
+
+
+@pytest.mark.parametrize("mode", ["manifest_row", "items_input"])
+def test_a_spelling_through_the_given_workspace_path_is_matched(tmp_path: Path, mode: str):
+    """Issue 6880: when --workspace is spelled through a symlink, an absolute spelling under that given path names
+    the same file as the resolved one, so it is still matched to the destination: E_OUTPUT, exit 2, the file left
+    as it was."""
+    link = tmp_path / "link"
+    spelled = f"{link}/named.tsv"
+    if mode == "manifest_row":
+        case, ws, registry, mpath, text = _manifest_case(tmp_path)
+        m = json.loads(text)
+        m["files"][0]["file"] = spelled
+        mpath.write_text(json.dumps(m), encoding="utf-8")
+    else:
+        case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    link.symlink_to(ws, target_is_directory=True)
+    (ws / "named.tsv").write_bytes(b"")
+    argv = _argv(case, ws, diagnostics="named.tsv")
+    argv[argv.index("--workspace") + 1] = str(link)
+    if mode == "items_input":
+        argv[argv.index("--items") + 1] = spelled
+    assert _codes(registry, argv) == (2, {"E_OUTPUT": 1})
+    assert (ws / "named.tsv").read_bytes() == b""
+
+
+@pytest.mark.parametrize("extra", [["--split-manifest", ""], ["--project", ""]], ids=["empty_manifest", "empty_project"])
+def test_an_empty_option_value_counts_as_given(tmp_path: Path, extra: list[str]):
+    """Issue 6881: an option given with an empty value is given, so adding --split-manifest "" to an items run
+    mixes the modes (a usage error, exit 2), and an empty --project is refused as an input (E_INPUT, exit 2)."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    argv = _argv(case, ws)
+    if extra[0] in argv:
+        argv[argv.index(extra[0]) + 1] = extra[1]
+    else:
+        argv += extra
+    code, out = _invoke(registry, argv)
+    summary = json.loads(out)
+    if extra[0] == "--split-manifest":
+        assert (code, summary.get("usage_error"), summary["findings_by_code"]) == (2, True, {})
+    else:
+        assert (code, summary["findings_by_code"]) == (2, {"E_INPUT": 1})
+
+
+@pytest.mark.parametrize("path", ["sub//x.yaml", "a\\b.yaml", "a\x00b.yaml", "/abs.yaml", "./x.yaml"])
+def test_the_harness_refuses_to_auto_pin_a_path_outside_the_rule(tmp_path: Path, path: str):
+    """Issue 6883: the fixture helper pins automatically only a path that follows section 1's rule."""
+    with pytest.raises(pytest.fail.Exception):
+        _pin(tmp_path, {"path": path, "sha256": "auto", "bytes": "auto"})
 
 
 def test_a_failed_temp_name_is_an_output_error(tmp_path: Path, monkeypatch):

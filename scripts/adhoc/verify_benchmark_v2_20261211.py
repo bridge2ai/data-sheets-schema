@@ -11,8 +11,10 @@ Inputs: --project P --items REL --sweep REL, or --split-manifest REL; the author
 Outputs: the --diagnostics file inside the workspace (one finding per line, may quote item text); one JSON
   line of counts on standard output (no ids, quotes, facts, reasons or paths); exit 0 clean, 1 findings,
   2 could not verify.
-Serves: benchmark v2 step 2, the verifier PR (spec section 8). Issues 6753, 6755, 6758, 6763, 6766, 6770.
-Date: 2026-12-11.
+Serves: benchmark v2 step 2, the verifier PR #6781 (spec section 8). Issues 6753, 6755, 6758, 6763, 6766, 6770;
+  review issues 6782 to 6879.
+Requires: Python 3.11 or later (the integer-string limit it sets, issue 6874), PyYAML.
+Date: 2026-12-11; revised 2026-12-12 (version 6).
 """
 
 from __future__ import annotations
@@ -31,7 +33,12 @@ from typing import Any, NoReturn, TypeGuard
 
 import yaml
 
-VERIFIER_VERSION = 5
+VERIFIER_VERSION = 6
+
+# The longest decimal integer an input may hold, in digits, a sign and YAML's "_" separators not counted: the
+# interpreter's default integer-string limit, applied for the run whatever limit the interpreter was started with
+# (issue 6874).
+MAX_INT_DIGITS = 4300
 
 
 @dataclass(frozen=True)
@@ -888,9 +895,9 @@ def check_evidence(f: Findings, auth: Authorities, loc: str, e: Any, my_cited: s
         f.add("E_QUOTE_EMPTY", f"{loc}.quote", "quote must be a non-empty string")
         return 0
     span = norm_ws(" ".join(auth.lines[a - 1 : b]))
+    # Counted once compared, whatever the result (issue 6878).
     if norm_ws(q) not in span:
         f.add("E_QUOTE_NOT_VERBATIM", f"{loc}.quote", f"not verbatim in {cid} lines [{a}, {b}]: {norm_ws(q)[:160]!r}")
-        return 0
     return 1
 
 
@@ -1174,32 +1181,47 @@ def diagnostics_shaped(raw: bytes) -> bool:
     return True
 
 
-def _alias(workspace: Path, rel: Any) -> str | None:
+def _alias(workspace: Path, rel: Any, given: Path | None = None) -> str | None:
     """A lexical normal form of a spelling, used only to refuse a destination, never to read: '.', '..' and
-    repeated slashes collapse, and an absolute path is made relative to the workspace (issue 6784)."""
+    repeated slashes collapse, and an absolute path is made relative to the workspace (issue 6784), as resolved or
+    as the caller spelled it, which differ when that spelling passes through a symlink (issue 6880)."""
     if not isinstance(rel, str) or not rel or "\x00" in rel:
         return None
     try:
         os.fsencode(rel)
     except UnicodeError:
         return None
+    if os.path.isabs(rel) and given is not None:
+        for base in (workspace, given):
+            inside = os.path.relpath(os.path.normpath(rel), str(base))
+            if inside != ".." and not inside.startswith("../"):
+                return inside
     return os.path.relpath(os.path.normpath(os.path.join(str(workspace), rel)), str(workspace))
 
 
 def manifest_row_names(workspace: Path, rel: Any) -> list[str]:
     """The row files a split manifest names, read before any other check so that a run that stops early (a
-    stale authority, say) still protects them from the diagnostics write (issue 6784). Best effort: any
-    failure gives no names, and nothing is reported here; the manifest's own checks come later."""
+    stale authority, say) still protects them from the diagnostics write (issue 6784). Every string value of a
+    `file` member anywhere in the manifest counts, an earlier occurrence of a repeated member included, since
+    the parsed mapping keeps only the last (issue 6876). Best effort: a manifest that cannot be read or parsed
+    gives no names (issue 6870), and nothing is reported here; the manifest's own checks come later."""
     try:
         got = read_regular(workspace, rel)
         if isinstance(got, str):
             return []
-        return manifest_row_files(load_json(got[0])[0])
+        names: list[str] = []
+
+        def every_pair(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+            names.extend(val for key, val in pairs if key == "file" and isinstance(val, str))
+            return dict(pairs)
+
+        json.loads(got[0].decode("utf-8"), object_pairs_hook=every_pair, parse_constant=_not_json)
+        return names
     except Exception:
         return []
 
 
-def output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path | str:
+def output_destination(workspace: Path, rel: Any, forbidden: list[Any], given: Path | None = None) -> Path | str:
     """The diagnostics path, or why it is refused (issue 6784).
 
     Refused: a path that is not plain and relative, passes through or is a symlink, is not a regular file,
@@ -1209,12 +1231,12 @@ def output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path 
     just before the write; any filesystem error is a refusal (issues 6798, 6813).
     """
     try:
-        return _output_destination(workspace, rel, forbidden)
+        return _output_destination(workspace, rel, forbidden, given)
     except (OSError, ValueError) as exc:
         return f"cannot check the diagnostics path: {type(exc).__name__}"
 
 
-def _output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path | str:
+def _output_destination(workspace: Path, rel: Any, forbidden: list[Any], given: Path | None = None) -> Path | str:
     path = lexical_inside(workspace, rel)
     if path is None:
         return "diagnostics path is not a plain relative path inside the workspace"
@@ -1228,9 +1250,9 @@ def _output_destination(workspace: Path, rel: Any, forbidden: list[Any]) -> Path
         st = None
     if st is not None and not stat.S_ISREG(st.st_mode):
         return "diagnostics path is not a regular file"
-    mine = _alias(workspace, rel)
+    mine = _alias(workspace, rel, given)
     for other in forbidden:
-        if _alias(workspace, other) == mine:
+        if _alias(workspace, other, given) == mine:
             return "diagnostics path names an input, an authority or a manifest row's file"
         o = lexical_inside(workspace, other)
         if o is None:
@@ -1312,7 +1334,18 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None, *, registry: Registry | None = None, out: Any = None) -> int:
     out = out or sys.stdout
     try:
-        return _main(argv, registry or REGISTRY, out)
+        # Python's integer-string limit is set to MAX_INT_DIGITS for the run and the caller's restored afterwards,
+        # so the same bytes load (or fail to) whatever limit the interpreter was started with (issue 6874).
+        get = getattr(sys, "get_int_max_str_digits", None)
+        put = getattr(sys, "set_int_max_str_digits", None)
+        if get is None or put is None:
+            raise RuntimeError("this Python has no integer-string limit; use Python 3.11 or later")
+        before = get()
+        put(MAX_INT_DIGITS)
+        try:
+            return _main(argv, registry or REGISTRY, out)
+        finally:
+            put(before)
     except Exception as exc:
         # Last resort: whatever fails, standard output still carries the one summary line, exit 2 and no
         # diagnostics. Only the exception's type is reported; its message may quote item text (issue 6798).
@@ -1334,18 +1367,21 @@ def _main(argv: list[str] | None, registry: Registry, out: Any) -> int:
         summary.update({"exit": 2, "findings": 0, "findings_by_code": {}, "usage_error": True})
         out.write(json.dumps(summary, sort_keys=True) + "\n")
         return 2
-    items_mode = bool(args.project or args.items or args.sweep)
-    if items_mode == bool(args.split_manifest) or (items_mode and not (args.project and args.items and args.sweep)):
+    # An option given with an empty value is given: its value is then refused as an input (issue 6881).
+    items_opts = (args.project, args.items, args.sweep)
+    items_mode = any(x is not None for x in items_opts)
+    if items_mode == (args.split_manifest is not None) or (items_mode and any(x is None for x in items_opts)):
         summary.update({"exit": 2, "findings": 0, "findings_by_code": {}, "usage_error": True})
         out.write(json.dumps(summary, sort_keys=True) + "\n")
         return 2
     workspace = Path(os.path.realpath(args.workspace))
+    given = Path(os.path.abspath(args.workspace))  # the caller's spelling, for matching absolute spellings (issue 6880)
     inputs = [args.items, args.sweep, args.split_manifest, registry.schema.path] + [
         p.path for pins in registry.projects.values() for p in (pins.bundle, pins.chunk_manifest)
     ]
-    if args.split_manifest:
+    if args.split_manifest is not None:
         inputs += manifest_row_names(workspace, args.split_manifest)
-    dest = output_destination(workspace, args.diagnostics, [x for x in inputs if x])
+    dest = output_destination(workspace, args.diagnostics, [x for x in inputs if x], given)
     if isinstance(dest, str):
         f.add("E_OUTPUT", "--diagnostics", dest)
         summary.update({"exit": 2, "findings": 1, "findings_by_code": {"E_OUTPUT": 1}})
@@ -1357,6 +1393,7 @@ def _main(argv: list[str] | None, registry: Registry, out: Any) -> int:
         if items_mode:
             summary["projects"][args.project] = verify_project(f, workspace, registry, schema, args.project, args.items, args.sweep)
         else:
+            assert args.split_manifest is not None  # the mode check above
             m, _ = parse_input(f, workspace, args.split_manifest, "split_manifest", kind="json")
             plan = check_manifest(f, workspace, registry, m, "split_manifest")
             for project, items_raw, sweep_raw, item_count in plan or []:
@@ -1367,7 +1404,7 @@ def _main(argv: list[str] | None, registry: Registry, out: Any) -> int:
     except Abort:
         pass
     # Check the destination again now that the manifest's rows are known.
-    final = output_destination(workspace, args.diagnostics, [x for x in inputs + manifest_row_files(m) if x])
+    final = output_destination(workspace, args.diagnostics, [x for x in inputs + manifest_row_files(m) if x], given)
     if isinstance(final, str):
         f.add("E_OUTPUT", "--diagnostics", final)
         line, code = summary_line(summary, dict(f.by_code()), len(f.rows))
