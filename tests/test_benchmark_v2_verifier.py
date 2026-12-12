@@ -8,13 +8,15 @@ Two kinds of test live here:
   - the fixture cases under tests/fixtures/benchmark_v2/cases/, whose cases and expected answers were chosen
     by a fresh session blind to target outputs (spec section 5). A disagreement between a case and the
     verifier is fixed in the verifier or filed as a finding; an expected answer is never edited.
-Serves: benchmark v2 step 2, the verifier PR (#6781; review issues #6782-#6826). Date: 2026-12-11.
+Serves: benchmark v2 step 2, the verifier PR (#6781; review issues #6782-#6826); follow-up issues 6808, 6834, 6871,
+6882. Date: 2026-12-11; revised 2026-12-12.
 """
 
 from __future__ import annotations
 
 import ast
 import contextlib
+import dataclasses
 import errno
 import hashlib
 import importlib.util
@@ -1102,6 +1104,119 @@ def test_the_harness_refuses_to_auto_pin_a_path_outside_the_rule(tmp_path: Path,
     """Issue 6883: the fixture helper pins automatically only a path that follows section 1's rule."""
     with pytest.raises(pytest.fail.Exception):
         _pin(tmp_path, {"path": path, "sha256": "auto", "bytes": "auto"})
+
+
+def _with_authority(tmp_path: Path, which: str, text: str):
+    """clean-items with its schema or chunk manifest replaced by text, pinned to the new bytes."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    project = case["project"]
+    old = registry.schema if which == "schema" else registry.projects[project].chunk_manifest
+    raw = text.encode("utf-8")
+    (ws / old.path).write_bytes(raw)
+    new = v.Pin(old.path, hashlib.sha256(raw).hexdigest(), len(raw))
+    if which == "schema":
+        return case, ws, dataclasses.replace(registry, schema=new)
+    projects = dict(registry.projects)
+    projects[project] = dataclasses.replace(projects[project], chunk_manifest=new)
+    return case, ws, dataclasses.replace(registry, projects=projects)
+
+
+_UNLOADABLE = {
+    "bool_maybe": "x: !!bool maybe\n",
+    "deep_nesting": "[" * 3000 + "\n",
+    "long_integer": "x: " + "9" * 4500 + "\n",
+}
+_MISSHAPEN_SCHEMA = {
+    "classes_list": "classes: [Dataset]\n",
+    "class_not_mapping": "classes:\n  Dataset: oops\n",
+    "slots_list": "classes:\n  Dataset: {}\nslots: [foo]\n",
+    "enums_list": "classes:\n  Dataset: {}\nenums: [foo]\n",
+    "class_slots_mapping": "classes:\n  Dataset:\n    slots: {foo: 1}\n",
+    "long_hex_range": "classes:\n  Dataset:\n    attributes:\n      distribution_formats:\n        range: 0x"
+    + "f" * 4000
+    + "\n        multivalued: true\n",
+}
+
+
+@pytest.mark.parametrize(
+    "which,text",
+    [("schema", t) for t in _UNLOADABLE.values()]
+    + [("chunk_manifest", t) for t in _UNLOADABLE.values()]
+    + [("schema", t) for t in _MISSHAPEN_SCHEMA.values()],
+    ids=[f"schema-{k}" for k in _UNLOADABLE]
+    + [f"chunk_manifest-{k}" for k in _UNLOADABLE]
+    + [f"schema-{k}" for k in _MISSHAPEN_SCHEMA],
+)
+def test_a_malformed_pinned_authority_is_inconsistent(tmp_path: Path, which: str, text: str):
+    """Issue 6882: a pinned authority that does not load, or a schema whose sections or entries do not have the
+    shape of a LinkML schema, is E_AUTH_INCONSISTENT with a diagnostics file, never an internal error. A range
+    that is a very long integer is reported where an item's path walks through it."""
+    case, ws, registry = _with_authority(tmp_path, which, text)
+    code, out = _invoke(registry, _argv(case, ws))
+    summary = json.loads(out)
+    assert "internal_error" not in summary
+    assert code == 2 and summary["findings_by_code"].get("E_AUTH_INCONSISTENT") == 1, (code, sorted(summary["findings_by_code"]))
+    rows = (ws / "diagnostics.tsv").read_text(encoding="utf-8").splitlines()
+    assert sum(r.startswith("E_AUTH_INCONSISTENT\t") for r in rows) == 1
+
+
+def _volume_ignores(tmp_path: Path, a: str, b: str) -> bool:
+    """True when this volume names one file by both spellings."""
+    probe = tmp_path / "probe"
+    probe.mkdir()
+    (probe / a).write_bytes(b"")
+    return (probe / b).exists()
+
+
+@pytest.mark.parametrize("variant", ["case", "unicode_form"])
+def test_a_row_spelled_in_another_form_still_protects_its_file(tmp_path: Path, variant: str):
+    """Issue 6834: a row refused for its spelling ("./" and another case or Unicode form) is matched to the
+    destination by file identity, so where the volume names one file by both spellings the empty file is left as
+    it was (E_OUTPUT, exit 2). Where the volume tells them apart they are two files: the row is reported and the
+    destination written."""
+    dest, row = ("named.tsv", "NAMED.TSV") if variant == "case" else ("café.tsv", "café.tsv")
+    same_file = _volume_ignores(tmp_path, dest, row)
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    (ws / dest).write_bytes(b"")
+    m = json.loads(text)
+    m["files"][0]["file"] = "./" + row
+    mpath.write_text(json.dumps(m), encoding="utf-8")
+    code, got = _codes(registry, _argv(case, ws, diagnostics=dest))
+    if same_file:
+        assert (code, got) == (2, {"E_OUTPUT": 1})
+        assert (ws / dest).read_bytes() == b""
+    else:
+        assert code == 1 and "E_OUTPUT" not in got and got.get("E_MANIFEST_PATH") == 1, (code, sorted(got))
+
+
+def _first_item_edited(tmp_path: Path, change):
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    path = ws / case["items"]
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    change(doc["items"][0])
+    path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return _codes(registry, _argv(case, ws))
+
+
+def test_match_spec_is_required_only_after_a_valid_non_trap_disposition(tmp_path: Path):
+    """Issue 6871: an item whose disposition is not valid is neither a trap nor a non-trap item, so a missing
+    match_spec is not reported beside its disposition finding; a valid non-trap disposition requires one."""
+    assert _first_item_edited(tmp_path / "a", lambda it: it.pop("match_spec")) == (1, {"E_MATCH_SPEC": 1})
+
+    def invalid(it):
+        it.pop("match_spec")
+        it["disposition"] = "not_a_disposition"
+
+    assert _first_item_edited(tmp_path / "b", invalid) == (1, {"E_DISPOSITION": 1})
+
+
+@pytest.mark.parametrize(
+    "key,expected",
+    [("split", {"E_ITEM_KEY": 1, "E_SPLIT": 1}), ("historical_slot", {"E_ITEM_KEY": 1}), ("historical_transition", {"E_ITEM_KEY": 1})],
+)
+def test_a_missing_item_key_is_reported_as_the_interface_states(tmp_path: Path, key: str, expected: dict):
+    """Issue 6808: a missing split key fails the split rule too; a missing historical_* key is only a missing key."""
+    assert _first_item_edited(tmp_path, lambda it: it.pop(key)) == (1, expected)
 
 
 def test_a_failed_temp_name_is_an_output_error(tmp_path: Path, monkeypatch):

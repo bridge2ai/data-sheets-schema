@@ -12,9 +12,10 @@ Outputs: the --diagnostics file inside the workspace (one finding per line, may 
   line of counts on standard output (no ids, quotes, facts, reasons or paths); exit 0 clean, 1 findings,
   2 could not verify.
 Serves: benchmark v2 step 2, the verifier PR #6781 (spec section 8). Issues 6753, 6755, 6758, 6763, 6766, 6770;
-  review issues 6782 to 6879.
-Requires: Python 3.11 or later (the integer-string limit it sets, issue 6874), PyYAML.
-Date: 2026-12-11; revised 2026-12-12 (version 6).
+  review issues 6782 to 6884; follow-up issues 6834, 6882, 6885.
+Requires: PyYAML, and a Python 3.10 or later whose sys module has the integer-string limit it sets
+  (sys.set_int_max_str_digits; issues 6874, 6885). Run on CPython 3.10.16, 3.12 and 3.13.
+Date: 2026-12-11; revised 2026-12-12 (version 7).
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ from typing import Any, NoReturn, TypeGuard
 
 import yaml
 
-VERIFIER_VERSION = 6
+VERIFIER_VERSION = 7
 
 # The longest decimal integer an input may hold, in digits, a sign and YAML's "_" separators not counted: the
 # interpreter's default integer-string limit, applied for the run whatever limit the interpreter was started with
@@ -533,7 +534,7 @@ class SchemaModel:
             if rng is None:
                 rng = self.default_range
             mv = self._prop(chain, n, "multivalued")
-            out[n] = (str(rng), bool(mv))
+            out[n] = (key_text(rng), bool(mv))  # key_text: a range may be a very long integer (issue 6882)
         self._cache[cname] = out
         return out
 
@@ -638,7 +639,7 @@ class Authorities:
         self.lines = split_lines(text)
         try:
             cm, _ = load_yaml(self.cm_raw)
-        except (yaml.YAMLError, UnicodeDecodeError):
+        except Exception:  # any failure to load, not only a YAML error (issue 6882)
             f.fatal("E_AUTH_INCONSISTENT", f"{project}:chunk_manifest", "chunk manifest does not parse")
         loc = f"{project}:chunk_manifest"
         if not isinstance(cm, dict) or not isinstance(cm.get("chunks"), list):
@@ -1154,13 +1155,55 @@ def load_schema(f: Findings, workspace: Path, registry: Registry) -> SchemaModel
     raw = read_authority(f, workspace, registry.schema, "schema")
     try:
         doc, _ = load_yaml(raw)
-    except (yaml.YAMLError, UnicodeDecodeError):
+    except Exception:  # any failure to load, not only a YAML error (issue 6882)
         f.fatal("E_AUTH_INCONSISTENT", "schema", "schema does not parse")
-    if not isinstance(doc, dict) or "Dataset" not in (doc.get("classes") or {}):
+    if not isinstance(doc, dict) or not isinstance(doc.get("classes"), dict) or "Dataset" not in doc["classes"]:
         f.fatal("E_AUTH_INCONSISTENT", "schema", "schema defines no Dataset class")
     # The registry's schema_version is a property of the registry, checked by a test on the real registry; the
     # interface states no rule tying it to the schema's own version field, so none is applied here.
-    return SchemaModel(doc)
+    # Every class is resolved now, so a section or an entry of the wrong shape is an inconsistent authority here
+    # rather than an internal error during the item checks (issue 6882). A range that is not defined is still
+    # reported where a path walks through it.
+    problem = schema_shape_problem(doc)
+    if problem is not None:
+        f.fatal("E_AUTH_INCONSISTENT", "schema", f"schema shape: {problem}")
+    try:
+        model = SchemaModel(doc)
+        for cname in list(model.classes):
+            for rng, _ in model.induced(cname).values():
+                model.kind(rng)
+    except Exception:
+        f.fatal("E_AUTH_INCONSISTENT", "schema", "schema shape: a class does not resolve")
+    return model
+
+
+def schema_shape_problem(doc: dict[str, Any]) -> str | None:
+    """Why the schema's sections or entries do not have the shape the walker reads, or None (issue 6882)."""
+
+    def text_or_none(x: Any) -> bool:
+        return x is None or isinstance(x, str)
+
+    def texts_or_none(x: Any) -> bool:
+        return x is None or (isinstance(x, list) and all(isinstance(i, str) for i in x))
+
+    for section in ("classes", "slots", "enums", "types"):
+        if not isinstance(doc.get(section) or {}, dict):
+            return f"{section} is not a mapping"
+    for cd in (doc.get("classes") or {}).values():
+        if cd is None:
+            continue
+        if not isinstance(cd, dict):
+            return "a class is not a mapping"
+        if not (text_or_none(cd.get("is_a")) and texts_or_none(cd.get("mixins")) and texts_or_none(cd.get("slots"))):
+            return "a class's is_a, mixins or slots is not a name or a list of names"
+        if any(cd.get(block) is not None and not isinstance(cd.get(block), dict) for block in ("attributes", "slot_usage")):
+            return "a class's attributes or slot_usage is not a mapping"
+    for sd in (doc.get("slots") or {}).values():
+        if sd is None:
+            continue
+        if not (isinstance(sd, dict) and text_or_none(sd.get("is_a")) and texts_or_none(sd.get("mixins"))):
+            return "a slot is not a mapping, or its is_a or mixins is not a name or a list of names"
+    return None
 
 
 def diagnostics_shaped(raw: bytes) -> bool:
@@ -1254,10 +1297,16 @@ def _output_destination(workspace: Path, rel: Any, forbidden: list[Any], given: 
     for other in forbidden:
         if _alias(workspace, other, given) == mine:
             return "diagnostics path names an input, an authority or a manifest row's file"
-        o = lexical_inside(workspace, other)
-        if o is None:
+        if st is None:
             continue
-        if st is not None and no_symlink_components(workspace, o):
+        # By file identity, as written and in its collapsed form, so a spelling refused as a row ("./KEYS/ITEMS.YAML")
+        # still matches the destination's file on a volume where case or Unicode form does not tell names apart
+        # (issue 6834). A spelling that leaves the workspace or passes through a symlink is not followed.
+        other_alias = _alias(workspace, other, given)
+        for spelling in (other, other_alias):
+            o = lexical_inside(workspace, spelling)
+            if o is None or not no_symlink_components(workspace, o):
+                continue
             try:
                 ost = os.lstat(o)
             except OSError:
@@ -1339,7 +1388,7 @@ def main(argv: list[str] | None = None, *, registry: Registry | None = None, out
         get = getattr(sys, "get_int_max_str_digits", None)
         put = getattr(sys, "set_int_max_str_digits", None)
         if get is None or put is None:
-            raise RuntimeError("this Python has no integer-string limit; use Python 3.11 or later")
+            raise RuntimeError("this Python has no sys.set_int_max_str_digits, which the verifier needs (issue 6885)")
         before = get()
         put(MAX_INT_DIGITS)
         try:
