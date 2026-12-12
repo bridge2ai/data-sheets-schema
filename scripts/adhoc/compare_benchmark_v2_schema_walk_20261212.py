@@ -5,9 +5,9 @@ Purpose: show that rewriting the class and slot ancestor walks without recursion
 Inputs: <old verifier .py> <new verifier .py> <schema .yaml>; then, as a second check, 2,000 random small class and
   slot graphs (seeded; mixins, is_a, diamonds, cycles and missing parents) compared the same way.
 Outputs: for the pinned schema, one line per class that differs and a count line; for the random graphs, a count line
-  only; exit 0 when both counts are 0, 1 otherwise. Only the random graphs detect an order change: a walk with the
-  class order reversed gives 2,388 differences there, the slot order 536, both 2,730; the pinned schema gives 0 for
-  each (issue 6901).
+  only; each count is of classes that differ in mro, induced slots or both. Exit 0 when both counts are 0, 1 otherwise.
+  Only the random graphs detect an order change: a walk with the class order reversed gives 2,388 differing classes
+  there, the slot order 536, both 2,730; the pinned schema gives 0 for each (issues 6901, 6903).
 Serves: the follow-up PR to #6781 (PR 6886), issue 6890. Date: 2026-12-12.
 """
 
@@ -33,13 +33,11 @@ with open(sys.argv[3], encoding="utf-8") as fh:
 a, b = old.SchemaModel(doc), new.SchemaModel(doc)
 diffs = 0
 for cname in a.classes:
-    if a.mro(cname) != b.mro(cname):
+    which = [w for w, same in (("mro", a.mro(cname) == b.mro(cname)), ("induced", a.induced(cname) == b.induced(cname))) if not same]
+    if which:
         diffs += 1
-        print("mro differs:", cname)
-    if a.induced(cname) != b.induced(cname):
-        diffs += 1
-        print("induced differs:", cname)
-print(f"classes {len(a.classes)}, differences {diffs}")
+        print(f"{cname}: {' and '.join(which)} differ")
+print(f"classes {len(a.classes)}, classes that differ {diffs}")
 
 import random  # noqa: E402
 
@@ -72,6 +70,6 @@ for _ in range(2000):
     a, b = old.SchemaModel(d), new.SchemaModel(d)
     for cname in classes:
         if a.mro(cname) != b.mro(cname) or a.induced(cname) != b.induced(cname):
-            rdiffs += 1
-print(f"random graphs 2000, differences {rdiffs}")
+            rdiffs += 1  # one per class that differs, as above (issue 6903)
+print(f"random graphs 2000, classes that differ {rdiffs}")
 sys.exit(1 if diffs or rdiffs else 0)

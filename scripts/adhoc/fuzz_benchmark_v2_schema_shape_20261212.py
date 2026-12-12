@@ -41,6 +41,14 @@ def maybe(kind):
     return valid(kind) if rng.random() < 0.85 else rng.choice(pool)
 
 
+def show(x, n=300):
+    """repr(x) cut to n characters; a value too long to show (the pool's 10 ** 5000) does not end the run (issue 6903)."""
+    try:
+        return repr(x)[:n]
+    except ValueError:
+        return "<a value too long to show>"
+
+
 refused = walked = failed = 0
 first = None
 for _ in range(count):
@@ -117,6 +125,6 @@ for _ in range(count):
         walked += 1
     except Exception as exc:  # any failure is what this fuzz looks for
         failed += 1
-        first = first or (type(exc).__name__, str(exc)[:80], repr(d)[:300])
+        first = first or (type(exc).__name__, show(exc), show(d))
 print(f"type fuzz {count}: refused {refused}, walked {walked}, failed {failed}; first {first}")
 sys.exit(1 if failed else 0)

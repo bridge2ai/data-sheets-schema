@@ -1178,9 +1178,9 @@ def load_schema(f: Findings, workspace: Path, registry: Registry) -> SchemaModel
 
 def schema_shape_problem(doc: dict[str, Any]) -> str | None:
     """Why a value the walker reads does not have its type, or None. A name is a non-empty string, a flag is true or
-    false, and a mapping's keys are names. A null section or property counts as not given, and a null definition
-    declares its name with nothing more; any other value must have its type (issues 6882, 6887, 6889, 6891, 6897,
-    6899)."""
+    false, and the keys of a section and of a class's attributes and slot_usage are names. A null section or property
+    counts as not given, and a null definition counts as an empty one; any other value must have its type (issues
+    6882, 6887, 6889, 6891, 6897, 6899, 6903)."""
 
     def is_name(x: Any) -> bool:
         return isinstance(x, str) and x != ""

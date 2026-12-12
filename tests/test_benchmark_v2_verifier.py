@@ -1259,11 +1259,16 @@ _SHAPE_MATRIX = [
     (("classes", "Mix"), "", "a class is not a mapping"),
     (("slots", "distribution_formats"), "oops", "a slot is not a mapping"),
     (("slots", "distribution_formats", "is_a"), 3, _SLOT_NAMES),
+    (("slots", "distribution_formats", "is_a"), "", _SLOT_NAMES),
+    (("slots", "distribution_formats", "mixins"), [""], _SLOT_NAMES),
     (("slots", "distribution_formats", "mixins"), "mix_slot", _SLOT_NAMES),
     (("slots", "distribution_formats", "range"), 0, "a range in a slot is not a name"),
     (("slots", "distribution_formats", "range"), "", "a range in a slot is not a name"),
     (("slots", "distribution_formats", "range"), _LONG_HEX, "a range in a slot is not a name"),
     (("slots", "distribution_formats", "multivalued"), 1, "multivalued in a slot is not true or false"),
+    (("classes",), {7: {}, "Dataset": {}}, "classes is not a mapping of names"),
+    (("slots",), {True: {}}, "slots is not a mapping of names"),
+    (("types",), {1: {}}, "types is not a mapping of names"),
     (("slots",), [], "slots is not a mapping of names"),
     (("slots",), "", "slots is not a mapping of names"),
     (("enums",), False, "enums is not a mapping of names"),
@@ -1281,9 +1286,9 @@ _SHAPE_MATRIX = [
 )
 def test_every_value_the_walker_reads_is_checked_for_its_type(tmp_path: Path, path: tuple, value, reason: str):
     """Issues 6887, 6889 and 6891: a null section or property counts as not given, and any other value the walker
-    reads must have its type (a name is a non-empty string, a flag true or false, a mapping's keys names). So each
-    wrong type here is E_AUTH_INCONSISTENT when the schema loads, at the schema and for that reason, never an internal
-    error or a silent skip."""
+    reads must have its type (a name is a non-empty string, a flag true or false, and the keys of a section and of a
+    class's attributes and slot_usage are names). So each wrong type here is E_AUTH_INCONSISTENT when the schema
+    loads, at the schema and for that reason, never an internal error or a silent skip."""
     code, summary = _walker_codes(tmp_path, _walker_schema_text(path, value))
     assert "internal_error" not in summary
     assert code == 2 and summary["findings_by_code"].get("E_AUTH_INCONSISTENT") == 1, (code, sorted(summary["findings_by_code"]))
@@ -1296,24 +1301,25 @@ def test_every_value_the_walker_reads_is_checked_for_its_type(tmp_path: Path, pa
 @pytest.mark.parametrize(
     "path,value",
     [
-        (("classes", "Dataset", "attributes", "title"), None),
+        (("classes", "DistributionFormat", "attributes", "format"), None),
         (("classes", "Mix"), None),
         (("slots", "mix_slot"), None),
         (("classes", "Dataset", "mixins"), None),
         (("classes", "Dataset", "attributes", "title", "multivalued"), False),
-        (("slots",), {}),
+        (("enums",), {}),
         (("classes", "Mix"), {1: 2}),
         (("slots", "mix_slot"), {True: "x"}),
     ],
-    ids=["null-attribute", "null-class", "null-slot", "null-mixins", "multivalued-false", "empty-slots",
+    ids=["null-attribute", "null-class", "null-slot", "null-mixins", "multivalued-false", "empty-enums",
          "class-definition-other-key", "slot-definition-other-key"],
 )
 def test_a_null_definition_or_property_is_accepted(tmp_path: Path, path: tuple, value):
-    """Issue 6889, the other side: a null definition declares its name with nothing more, a null property counts as
-    not given, false is a flag, and a key the walker does not read inside a definition is not checked, so none of
-    these is refused at load."""
+    """Issue 6889, the other side: a null definition counts as an empty one, a null property counts as not given,
+    false is a flag, and a key the walker does not read inside a definition is not checked, so each of these verifies
+    clean. The null attribute is the one the item's path ends at (distribution_formats[].format), so it must still
+    declare its name (issue 6902)."""
     code, summary = _walker_codes(tmp_path, _walker_schema_text(path, value))
-    assert "internal_error" not in summary and "E_AUTH_INCONSISTENT" not in summary["findings_by_code"], (code, summary)
+    assert "internal_error" not in summary and (code, summary["findings_by_code"]) == (0, {}), (code, summary)
 
 
 @pytest.mark.parametrize("used", [False, True], ids=["unused", "used"])
