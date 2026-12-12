@@ -12,9 +12,10 @@ Outputs: the --diagnostics file inside the workspace (one finding per line, may 
   line of counts on standard output (no ids, quotes, facts, reasons or paths); exit 0 clean, 1 findings,
   2 could not verify.
 Serves: benchmark v2 step 2, the verifier PR #6781 (spec section 8). Issues 6753, 6755, 6758, 6763, 6766, 6770;
-  review issues 6782 to 6884; follow-up issues 6834, 6882, 6885 and review issues 6887 to 6893.
-Requires: PyYAML, and a Python 3.10 or later whose sys module has the integer-string limit it sets
-  (sys.set_int_max_str_digits; issues 6874, 6885). Run on CPython 3.10.16, 3.12 and 3.13.
+  review issues 6782 to 6884; follow-up issues 6834, 6882, 6885 and review issues 6887 to 6901.
+Requires: PyYAML, and a Python 3.10 or later whose sys module has the integer-string limit it sets and restores
+  (sys.get_int_max_str_digits and sys.set_int_max_str_digits; issues 6874, 6885, 6901). Run on CPython 3.10.16,
+  3.12 and 3.13.
 Date: 2026-12-11; revised 2026-12-12 (version 7).
 """
 
@@ -1167,7 +1168,8 @@ def load_schema(f: Findings, workspace: Path, registry: Registry) -> SchemaModel
     # interface states no rule tying it to the schema's own version field, so none is applied here.
     # Every value the walker reads is checked for its type here, so a schema of the wrong shape is an inconsistent
     # authority at load rather than an internal error or a silent skip during the item checks (issues 6882, 6887,
-    # 6889, 6891). A range that is a name but is not defined is still reported where a path walks through it.
+    # 6889, 6891, 6897, 6899). A range that is a name but is not defined is still reported where a path walks
+    # through it.
     problem = schema_shape_problem(doc)
     if problem is not None:
         f.fatal("E_AUTH_INCONSISTENT", "schema", f"schema shape: {problem}")
@@ -1175,21 +1177,39 @@ def load_schema(f: Findings, workspace: Path, registry: Registry) -> SchemaModel
 
 
 def schema_shape_problem(doc: dict[str, Any]) -> str | None:
-    """Why a value the walker reads does not have its type, or None. Null counts as not given; any other value must
-    have the type (issues 6882, 6887, 6889, 6891)."""
+    """Why a value the walker reads does not have its type, or None. A name is a non-empty string, a flag is true or
+    false, and a mapping's keys are names. A null section or property counts as not given, and a null definition
+    declares its name with nothing more; any other value must have its type (issues 6882, 6887, 6889, 6891, 6897,
+    6899)."""
+
+    def is_name(x: Any) -> bool:
+        return isinstance(x, str) and x != ""
 
     def name(x: Any) -> bool:
-        return x is None or isinstance(x, str)
+        return x is None or is_name(x)
 
     def names(x: Any) -> bool:
-        return x is None or (isinstance(x, list) and all(isinstance(i, str) for i in x))
+        return x is None or (isinstance(x, list) and all(is_name(i) for i in x))
 
     def mapping(x: Any) -> bool:
-        return x is None or isinstance(x, dict)
+        return x is None or (isinstance(x, dict) and all(is_name(k) for k in x))
+
+    def flag(x: Any) -> bool:
+        return x is None or isinstance(x, bool)
+
+    def definition(d: Any, what: str) -> str | None:
+        """A slot, attribute or slot_usage definition: its range is a name and its multivalued a boolean."""
+        if not mapping(d):
+            return f"{what} is not a mapping"
+        if not name((d or {}).get("range")):
+            return f"a range in {what} is not a name"
+        if not flag((d or {}).get("multivalued")):
+            return f"multivalued in {what} is not true or false"
+        return None
 
     for section in ("classes", "slots", "enums", "types"):
         if not mapping(doc.get(section)):
-            return f"{section} is not a mapping"
+            return f"{section} is not a mapping of names"
     if not name(doc.get("default_range")):
         return "default_range is not a name"
     for cd in (doc.get("classes") or {}).values():
@@ -1200,20 +1220,17 @@ def schema_shape_problem(doc: dict[str, Any]) -> str | None:
             return "a class's is_a, mixins or slots is not a name or a list of names"
         for block in ("attributes", "slot_usage"):
             if not mapping(cd.get(block)):
-                return f"a class's {block} is not a mapping"
+                return f"a class's {block} is not a mapping of names"
             for entry in (cd.get(block) or {}).values():
-                if not mapping(entry):
-                    return f"an entry of a class's {block} is not a mapping"
-                if not name((entry or {}).get("range")):
-                    return f"a range in a class's {block} is not a name"
+                problem = definition(entry, f"an entry of a class's {block}")
+                if problem is not None:
+                    return problem
     for sd in (doc.get("slots") or {}).values():
-        if not mapping(sd):
-            return "a slot is not a mapping"
-        sd = sd or {}
-        if not (name(sd.get("is_a")) and names(sd.get("mixins"))):
+        problem = definition(sd, "a slot")
+        if problem is not None:
+            return problem
+        if not (name((sd or {}).get("is_a")) and names((sd or {}).get("mixins"))):
             return "a slot's is_a or mixins is not a name or a list of names"
-        if not name(sd.get("range")):
-            return "a slot's range is not a name"
     return None
 
 

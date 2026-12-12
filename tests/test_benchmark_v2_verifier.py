@@ -1136,6 +1136,15 @@ _MISSHAPEN_SCHEMA = {
     + "f" * 4000
     + "\n        multivalued: true\n",
 }
+# The reason each is refused with, pinned so a finding at another place or for another cause fails (issue 6891).
+_MISSHAPEN_REASON = {
+    "classes_list": "schema defines no Dataset class",
+    "class_not_mapping": "schema shape: a class is not a mapping",
+    "slots_list": "schema shape: slots is not a mapping of names",
+    "enums_list": "schema shape: enums is not a mapping of names",
+    "class_slots_mapping": "schema shape: a class's is_a, mixins or slots is not a name or a list of names",
+    "long_hex_range": "schema shape: a range in an entry of a class's attributes is not a name",
+}
 
 
 @pytest.mark.parametrize(
@@ -1158,9 +1167,14 @@ def test_a_malformed_pinned_authority_is_inconsistent(tmp_path: Path, which: str
     assert code == 2 and summary["findings_by_code"].get("E_AUTH_INCONSISTENT") == 1, (code, sorted(summary["findings_by_code"]))
     rows = [r.split("\t") for r in (ws / "diagnostics.tsv").read_text(encoding="utf-8").splitlines()]
     [row] = [r for r in rows if r[0] == "E_AUTH_INCONSISTENT"]
-    # Reported when the authority loads, not later during the item checks (issues 6882, 6891).
-    wants = ("schema shape: ", "no Dataset class") if text in _MISSHAPEN_SCHEMA.values() else ("does not parse",)
-    assert any(w in row[2] for w in wants), row[2][:80]
+    # Reported when the authority loads, with its locator and reason, not later during the item checks (issues
+    # 6882, 6891).
+    misshapen = {t: k for k, t in _MISSHAPEN_SCHEMA.items()}
+    if which == "schema":
+        want = _MISSHAPEN_REASON[misshapen[text]] if text in misshapen else "schema does not parse"
+        assert (row[1], row[2]) == ("schema", want), row[1:3]
+    else:
+        assert (row[1], row[2]) == (f"{case['project']}:chunk_manifest", "chunk manifest does not parse"), row[1:3]
 
 
 # A small schema that has every key the walker reads, for the shape matrix below (issues 6887, 6889, 6890, 6891).
@@ -1205,82 +1219,121 @@ def _walker_codes(tmp_path: Path, text: str):
 
 
 def test_the_walker_schema_is_consistent(tmp_path: Path):
-    """The positive control for the shape matrix: the unmutated small schema is not refused."""
+    """The positive control for the shape matrix: the unmutated small schema verifies clean (issue 6900)."""
     code, summary = _walker_codes(tmp_path, yaml.safe_dump(_WALKER_SCHEMA, sort_keys=False))
-    assert "internal_error" not in summary and "E_AUTH_INCONSISTENT" not in summary["findings_by_code"], (code, summary)
+    assert "internal_error" not in summary and (code, summary["findings_by_code"]) == (0, {}), (code, summary)
 
 
+_CLASS_NAMES = "a class's is_a, mixins or slots is not a name or a list of names"
+_SLOT_NAMES = "a slot's is_a or mixins is not a name or a list of names"
+_ATTR = "an entry of a class's attributes"
+_USAGE = "an entry of a class's slot_usage"
+
+# (where, wrong value, the reason after "schema shape: ") for each value the walker reads.
 _SHAPE_MATRIX = [
-    (("classes", "Dataset", "is_a"), 7),
-    (("classes", "Dataset", "is_a"), ["Base"]),
-    (("classes", "Dataset", "mixins"), "Mix"),
-    (("classes", "Dataset", "mixins"), [1]),
-    (("classes", "Dataset", "slots"), "distribution_formats"),
-    (("classes", "Dataset", "slots"), {"distribution_formats": 1}),
-    (("classes", "Dataset", "attributes"), []),
-    (("classes", "Dataset", "attributes"), ""),
-    (("classes", "Dataset", "attributes", "title"), "oops"),
-    (("classes", "Dataset", "attributes", "title"), ["x"]),
-    (("classes", "Dataset", "attributes", "title", "range"), 5),
-    (("classes", "Dataset", "attributes", "title", "range"), ["string"]),
-    (("classes", "Dataset", "attributes", "title", "range"), _LONG_HEX),
-    (("classes", "Dataset", "slot_usage"), ["distribution_formats"]),
-    (("classes", "Dataset", "slot_usage", "distribution_formats"), "oops"),
-    (("classes", "Dataset", "slot_usage", "distribution_formats", "range"), {"a": 1}),
-    (("classes", "Mix"), "oops"),
-    (("classes", "Mix"), ""),
-    (("slots", "distribution_formats"), "oops"),
-    (("slots", "distribution_formats", "is_a"), 3),
-    (("slots", "distribution_formats", "mixins"), "mix_slot"),
-    (("slots", "distribution_formats", "range"), 0),
-    (("slots", "distribution_formats", "range"), _LONG_HEX),
-    (("slots",), []),
-    (("slots",), ""),
-    (("enums",), False),
-    (("types",), 0),
-    (("default_range",), 1),
-    (("default_range",), []),
+    (("classes", "Dataset", "is_a"), 7, _CLASS_NAMES),
+    (("classes", "Dataset", "is_a"), ["Base"], _CLASS_NAMES),
+    (("classes", "Dataset", "is_a"), "", _CLASS_NAMES),
+    (("classes", "Dataset", "mixins"), "Mix", _CLASS_NAMES),
+    (("classes", "Dataset", "mixins"), [1], _CLASS_NAMES),
+    (("classes", "Dataset", "mixins"), [""], _CLASS_NAMES),
+    (("classes", "Dataset", "slots"), "distribution_formats", _CLASS_NAMES),
+    (("classes", "Dataset", "slots"), {"distribution_formats": 1}, _CLASS_NAMES),
+    (("classes", "Dataset", "attributes"), [], "a class's attributes is not a mapping of names"),
+    (("classes", "Dataset", "attributes"), "", "a class's attributes is not a mapping of names"),
+    (("classes", "Dataset", "attributes"), {1: {"range": "string"}}, "a class's attributes is not a mapping of names"),
+    (("classes", "Dataset", "attributes", "title"), "oops", f"{_ATTR} is not a mapping"),
+    (("classes", "Dataset", "attributes", "title"), ["x"], f"{_ATTR} is not a mapping"),
+    (("classes", "Dataset", "attributes", "title", "range"), 5, f"a range in {_ATTR} is not a name"),
+    (("classes", "Dataset", "attributes", "title", "range"), ["string"], f"a range in {_ATTR} is not a name"),
+    (("classes", "Dataset", "attributes", "title", "range"), "", f"a range in {_ATTR} is not a name"),
+    (("classes", "Dataset", "attributes", "title", "range"), _LONG_HEX, f"a range in {_ATTR} is not a name"),
+    (("classes", "Dataset", "attributes", "title", "multivalued"), {}, f"multivalued in {_ATTR} is not true or false"),
+    (("classes", "Dataset", "attributes", "title", "multivalued"), ["false"], f"multivalued in {_ATTR} is not true or false"),
+    (("classes", "Dataset", "slot_usage"), ["distribution_formats"], "a class's slot_usage is not a mapping of names"),
+    (("classes", "Dataset", "slot_usage"), {"": {}}, "a class's slot_usage is not a mapping of names"),
+    (("classes", "Dataset", "slot_usage", "distribution_formats"), "oops", f"{_USAGE} is not a mapping"),
+    (("classes", "Dataset", "slot_usage", "distribution_formats", "range"), {"a": 1}, f"a range in {_USAGE} is not a name"),
+    (("classes", "Dataset", "slot_usage", "distribution_formats", "multivalued"), "yes", f"multivalued in {_USAGE} is not true or false"),
+    (("classes", "Mix"), "oops", "a class is not a mapping"),
+    (("classes", "Mix"), "", "a class is not a mapping"),
+    (("slots", "distribution_formats"), "oops", "a slot is not a mapping"),
+    (("slots", "distribution_formats", "is_a"), 3, _SLOT_NAMES),
+    (("slots", "distribution_formats", "mixins"), "mix_slot", _SLOT_NAMES),
+    (("slots", "distribution_formats", "range"), 0, "a range in a slot is not a name"),
+    (("slots", "distribution_formats", "range"), "", "a range in a slot is not a name"),
+    (("slots", "distribution_formats", "range"), _LONG_HEX, "a range in a slot is not a name"),
+    (("slots", "distribution_formats", "multivalued"), 1, "multivalued in a slot is not true or false"),
+    (("slots",), [], "slots is not a mapping of names"),
+    (("slots",), "", "slots is not a mapping of names"),
+    (("enums",), False, "enums is not a mapping of names"),
+    (("enums",), {True: {}}, "enums is not a mapping of names"),
+    (("types",), 0, "types is not a mapping of names"),
+    (("default_range",), 1, "default_range is not a name"),
+    (("default_range",), [], "default_range is not a name"),
 ]
 
 
 @pytest.mark.parametrize(
-    "path,value",
+    "path,value,reason",
     _SHAPE_MATRIX,
-    ids=[f"{i}-" + ".".join(p) + "-" + type(val).__name__ for i, (p, val) in enumerate(_SHAPE_MATRIX)],
+    ids=[f"{i}-" + ".".join(p) + "-" + type(val).__name__ for i, (p, val, _r) in enumerate(_SHAPE_MATRIX)],
 )
-def test_every_value_the_walker_reads_is_checked_for_its_type(tmp_path: Path, path: tuple, value):
-    """Issues 6887, 6889 and 6891: null counts as not given, and any other value the walker reads must have its type,
-    so each wrong type here is E_AUTH_INCONSISTENT when the schema loads, never an internal error or a silent skip."""
+def test_every_value_the_walker_reads_is_checked_for_its_type(tmp_path: Path, path: tuple, value, reason: str):
+    """Issues 6887, 6889 and 6891: a null section or property counts as not given, and any other value the walker
+    reads must have its type (a name is a non-empty string, a flag true or false, a mapping's keys names). So each
+    wrong type here is E_AUTH_INCONSISTENT when the schema loads, at the schema and for that reason, never an internal
+    error or a silent skip."""
     code, summary = _walker_codes(tmp_path, _walker_schema_text(path, value))
     assert "internal_error" not in summary
     assert code == 2 and summary["findings_by_code"].get("E_AUTH_INCONSISTENT") == 1, (code, sorted(summary["findings_by_code"]))
     ws = tmp_path / "ws"
     rows = [r.split("\t") for r in (ws / "diagnostics.tsv").read_text(encoding="utf-8").splitlines()]
     [row] = [r for r in rows if r[0] == "E_AUTH_INCONSISTENT"]
-    assert row[2].startswith("schema shape: "), row[2][:80]  # refused at load, not where a path walks (issue 6891)
+    assert (row[1], row[2]) == ("schema", "schema shape: " + reason), row[1:3]
+
+
+@pytest.mark.parametrize(
+    "path,value",
+    [
+        (("classes", "Dataset", "attributes", "title"), None),
+        (("classes", "Mix"), None),
+        (("slots", "mix_slot"), None),
+        (("classes", "Dataset", "mixins"), None),
+        (("classes", "Dataset", "attributes", "title", "multivalued"), False),
+        (("slots",), {}),
+    ],
+    ids=["null-attribute", "null-class", "null-slot", "null-mixins", "multivalued-false", "empty-slots"],
+)
+def test_a_null_definition_or_property_is_accepted(tmp_path: Path, path: tuple, value):
+    """Issue 6889, the other side: a null definition declares its name with nothing more, a null property counts as
+    not given, and false is a flag, so none of these is refused at load."""
+    code, summary = _walker_codes(tmp_path, _walker_schema_text(path, value))
+    assert "internal_error" not in summary and "E_AUTH_INCONSISTENT" not in summary["findings_by_code"], (code, summary)
 
 
 @pytest.mark.parametrize("used", [False, True], ids=["unused", "used"])
 @pytest.mark.parametrize("kind", ["class", "slot"])
 def test_a_deep_inheritance_chain_resolves(tmp_path: Path, kind: str, used: bool):
     """Issue 6890: a valid, acyclic is_a chain of 1,101 classes or slots resolves whether or not an item's path walks
-    it: the codes are those of the small schema alone, never E_AUTH_INCONSISTENT or an internal error."""
+    it: clean, as the small schema alone is. In the used class chain everything Dataset declared sits at the far end,
+    so a walk that stopped early would lose its slots (issue 6900)."""
     doc = json.loads(json.dumps(_WALKER_SCHEMA))
     depth = 1100
     if kind == "class":
         doc["classes"].update({f"C{i}": {"is_a": f"C{i + 1}"} for i in range(depth)})
-        doc["classes"][f"C{depth}"] = {"is_a": "Base"} if used else {}
+        doc["classes"][f"C{depth}"] = {}
         if used:
-            doc["classes"]["Dataset"]["is_a"] = "C0"
+            # Everything Dataset declared moves to the far end of the chain, so its slots resolve only through it.
+            doc["classes"][f"C{depth}"] = doc["classes"]["Dataset"]
+            doc["classes"]["Dataset"] = {"is_a": "C0"}
     else:
         doc["slots"].update({f"s{i}": {"is_a": f"s{i + 1}"} for i in range(depth)})
         doc["slots"][f"s{depth}"] = {"range": "DistributionFormat", "multivalued": True}
         if used:
             doc["slots"]["distribution_formats"] = {"is_a": "s0"}
-    base_code, base = _walker_codes(tmp_path / "base", yaml.safe_dump(_WALKER_SCHEMA, sort_keys=False))
-    code, summary = _walker_codes(tmp_path / "deep", yaml.safe_dump(doc, sort_keys=False))
-    assert "internal_error" not in summary and "E_AUTH_INCONSISTENT" not in summary["findings_by_code"], (code, summary)
-    assert (code, summary["findings_by_code"]) == (base_code, base["findings_by_code"])
+    code, summary = _walker_codes(tmp_path, yaml.safe_dump(doc, sort_keys=False))
+    assert "internal_error" not in summary and (code, summary["findings_by_code"]) == (0, {}), (code, summary)
 
 
 def _volume_ignores(tmp_path: Path, a: str, b: str) -> bool:

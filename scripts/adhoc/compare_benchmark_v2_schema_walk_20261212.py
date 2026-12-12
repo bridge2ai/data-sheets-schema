@@ -4,7 +4,10 @@ Purpose: show that rewriting the class and slot ancestor walks without recursion
   for every class, the ancestor order (mro) and the induced slots (name, range, multivalued) must be identical.
 Inputs: <old verifier .py> <new verifier .py> <schema .yaml>; then, as a second check, 2,000 random small class and
   slot graphs (seeded; mixins, is_a, diamonds, cycles and missing parents) compared the same way.
-Outputs: one line per difference and a final count line; exit 0 when identical, 1 otherwise.
+Outputs: for the pinned schema, one line per class that differs and a count line; for the random graphs, a count line
+  only; exit 0 when both counts are 0, 1 otherwise. Only the random graphs detect an order change: a walk with the
+  class order reversed gives 2,388 differences there, the slot order 536, both 2,730; the pinned schema gives 0 for
+  each (issue 6901).
 Serves: the follow-up PR to #6781 (PR 6886), issue 6890. Date: 2026-12-12.
 """
 

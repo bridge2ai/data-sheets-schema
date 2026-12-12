@@ -142,5 +142,6 @@ changed):
   structural error leaves unreported (#6808); section 4, the link rules for a chunk with no entry or an
   invalid entry (#6808, #6893); section 6, a pinned schema or chunk manifest that does not load, or a schema
   value the walker reads that does not have its type, is `E_AUTH_INCONSISTENT` at load (#6882, #6887, #6889,
-  #6891), a spelling inside the workspace is matched to the destination by file identity in its collapsed form
-  too (#6834), and a spelling that leaves the workspace but reaches the destination is a stated limit (#6888).
+  #6891, #6897, #6899; the rule is stated as narrower than what LinkML loads, #6898), a spelling that follows
+  section 1's path rule is matched to the destination by file identity in its collapsed form too (#6834), and a
+  spelling that does not follow it but reaches the destination is a stated limit (#6888).
