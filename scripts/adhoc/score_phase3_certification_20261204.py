@@ -1,32 +1,45 @@
 #!/usr/bin/env python3
-"""Single-replicate Phase 3 diagnostic + held-out certification scorer (CHORUS, CM4AI).
+"""Single-replicate Phase 3 diagnostic + held-out archival certification scorer (CHORUS, CM4AI).
 
 Purpose:
-  Evaluate the completed Phase 3 rep1 CHORUS and CM4AI runs
-  (`2026-12-02p3_claude-fable-5-2-claudecode-generic-v9_rep1`, source commit
-  `d0d1f538e37db58de5a584c7f6072e4c5f76d795`) alongside all pinned historical
-  baseline arms (`v8_api`, `v9_api_canary`, `v10_api_archived`, `v9_agentic_22b`,
-  `v9_release_25c`) on BOTH `diagnostic` and `held_out` splits of Benchmark v1
-  (PR #6533, merged on origin/main `66608aee5`).
+  Reproduce the archival single-replicate evaluation of the completed Phase 3 rep1
+  CHORUS and CM4AI runs (`2026-12-02p3_claude-fable-5-2-claudecode-generic-v9_rep1`,
+  source commit `d0d1f538e37db58de5a584c7f6072e4c5f76d795`) alongside all pinned
+  historical baseline arms (`v8_api`, `v9_api_canary`, `v10_api_archived`,
+  `v9_agentic_22b`, `v9_release_25c`) against Benchmark v1 using PR #6712's
+  split-file read-scope verifier (`scripts/adhoc/verify_and_score_benchmark_v1_20261209.py`).
+
+  Read-scope contract (Issue #6551 / PR #6712):
+    - Defaults strictly to `--splits diagnostic`; diagnostic mode opens only the
+      split manifest and registered diagnostic files (never any held-out file).
+    - Evaluating `held_out` requires BOTH `--allow-held-out` AND explicit
+      `--held-out-file PROJECT=PATH` for every project, checked before opening any file.
+    - Every preserved input record is read via `verifier.read_input()` (refusing
+      symlinks and benchmark-directory aliases) and verified by SHA-256.
+    - Output JSON is guarded via `verifier.check_output_destination()` before reads
+      and written via `verifier.write_output()`.
+    - `held_out_accessed` and `benchmark_files_read` are derived directly from
+      `verifier.ACCESS_LOG`.
 
 Inputs:
-  - Frozen Benchmark v1 files in `notes/v9_recall_benchmark_v1_20261202/`
-  - Verifier/scorer `scripts/adhoc/verify_and_score_benchmark_v1_20261202.py`
+  - Split Benchmark v1 files under `notes/v9_recall_benchmark_v1_20261202_split/`
+    via `scripts/adhoc/verify_and_score_benchmark_v1_20261209.py`
   - Preserved Phase 3 rep1 records in `notes/phase3_certification_20261204/records/`
     (extracted byte-for-byte from preservation commit `612fcf013` with SHA-256 check)
   - Pinned historical baseline YAMLs at `MAIN_COMMIT = 936158f3925b4da5cb896f9d27e2c667e21f093a`
 
 Outputs:
-  - `notes/phase3_certification_20261204/phase3_diagnostic_and_held_out_scores.json`
-  - Console summary of both `diagnostic` and `held_out` splits, plus item-level
-    breakdown of all `held_out` items and non-confirmed `diagnostic` items for
-    human claim-level adjudication.
+  - Optional pre-score JSON (`--out`, e.g.
+    `notes/phase3_certification_20261204/phase3_diagnostic_and_held_out_scores.json`)
+  - Console summary of requested splits plus per-item breakdown for human claim-level review.
 
-Serves: Phase 3 single-replicate certification (PR #6539 + PR #6533).
-Date: 2026-12-04
+Serves: Issue #6524 / #6548 / #6551 / PR #6533 / PR #6539 / PR #6712 archival certification record.
+Date: 2026-12-04 (ported to split-file read-scope verifier 2026-12-11)
 """
 from __future__ import annotations
 
+import argparse
+from functools import lru_cache
 import hashlib
 import importlib.util
 import json
@@ -41,8 +54,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 CERT_DIR = ROOT / "notes" / "phase3_certification_20261204"
 RECORDS_DIR = CERT_DIR / "records"
-VERIFIER_PATH = ROOT / "scripts" / "adhoc" / "verify_and_score_benchmark_v1_20261202.py"
-OUT_JSON = CERT_DIR / "phase3_diagnostic_and_held_out_scores.json"
+VERIFIER_REL = "scripts/adhoc/verify_and_score_benchmark_v1_20261209.py"
+VERIFIER_PATH = ROOT / VERIFIER_REL
+PROJECTS: tuple[str, ...] = ("CHORUS", "CM4AI")
 
 PHASE3_SOURCE_COMMIT = "d0d1f538e37db58de5a584c7f6072e4c5f76d795"
 PHASE3_PRESERVATION_COMMIT = "612fcf013c652ac11429b6e9cfb4352e57951289"
@@ -59,12 +73,12 @@ EXPECTED_SHA256 = {
     "CM4AI_gates.txt": "f29e836820567c75770d91a1210739282609100e10c4e9547a24c0361f71f4d4",
 }
 
-SPLITS: tuple[str, ...] = ("diagnostic", "held_out")
 
-
+@lru_cache(maxsize=1)
 def load_verifier():
-    spec = importlib.util.spec_from_file_location("verify_bench_v1", VERIFIER_PATH)
-    assert spec is not None and spec.loader is not None
+    spec = importlib.util.spec_from_file_location("verify_bench_v1_split", VERIFIER_PATH)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load split verifier from {VERIFIER_PATH}")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -88,8 +102,45 @@ def telemetry_for(doc: dict[str, Any], is_empty_fn) -> dict[str, int]:
     }
 
 
-def main() -> int:
-    mod = load_verifier()
+def access_summary(access_log: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "held_out_accessed": any(e.get("split") == "held_out" for e in access_log),
+        "benchmark_files_read": sorted({e["path"] for e in access_log}),
+    }
+
+
+def compute_certification_payload(
+    *,
+    splits: tuple[str, ...],
+    allow_held_out: bool,
+    held_out_files: dict[str, Path],
+    out_path: Path | None = None,
+    verifier: Any = None,
+) -> tuple[dict[str, Any], Any, list[Path]]:
+    mod = verifier if verifier is not None else load_verifier()
+    mod.ACCESS_LOG.clear()
+    reg = mod.REGISTRY
+    input_paths = [RECORDS_DIR / fname for fname in sorted(EXPECTED_SHA256)]
+    protected = [*input_paths, *held_out_files.values(), Path(__file__)]
+
+    # Decide held_out authority and output destination safety BEFORE opening any file.
+    if "held_out" not in splits and (held_out_files or allow_held_out):
+        raise mod.SplitReadScopeError(
+            "--held-out-file / --allow-held-out given but held_out was not requested"
+        )
+    if "held_out" in splits:
+        if not allow_held_out:
+            raise mod.SplitReadScopeError(
+                "held_out access requires explicit --allow-held-out (Issue #6551 / PR #6712)"
+            )
+        missing = sorted(set(PROJECTS) - set(held_out_files))
+        extra = sorted(set(held_out_files) - set(PROJECTS))
+        if missing or extra:
+            raise mod.SplitReadScopeError(
+                f"held_out --held-out-file missing for {missing} / given for unrequested {extra}"
+            )
+    if out_path is not None:
+        mod.check_output_destination(out_path, reg, protected)
 
     auth_errs = mod.verify_pinned_authorities()
     if auth_errs:
@@ -98,45 +149,49 @@ def main() -> int:
     if len(dataset_slots) != 98:
         raise RuntimeError(f"Expected 98 Dataset slots at 3.2.1, got {len(dataset_slots)}")
 
-    benches: dict[str, dict[str, Any]] = {}
-    summaries: dict[str, dict[str, Any]] = {}
-    for proj in ("CHORUS", "CM4AI"):
-        data, errs, summary = mod.verify_benchmark_file(mod.PROJECT_BENCH_FILES[proj], dataset_slots)
-        if errs:
-            raise RuntimeError(f"{proj} benchmark verification failed: {errs}")
-        benches[proj] = data
-        summaries[proj] = summary
-
-    # Verify SHA-256 of all preserved Phase 3 rep1 records
+    # Verify preserved Phase 3 rep1 records via guarded read_input + SHA-256 check
     file_hashes: dict[str, dict[str, Any]] = {}
+    record_bytes: dict[str, bytes] = {}
     for fname, expected in EXPECTED_SHA256.items():
         fpath = RECORDS_DIR / fname
-        raw = fpath.read_bytes()
+        raw = mod.read_input(fpath, reg)
         actual = hashlib.sha256(raw).hexdigest()
         if actual != expected:
             raise RuntimeError(f"SHA-256 mismatch for {fname}: actual={actual}, expected={expected}")
         file_hashes[fname] = {"bytes": len(raw), "sha256": actual}
+        record_bytes[fname] = raw
 
-    # Check report_claims (PR #6539 live sentinel) on reconciliation reports
-    sys.path.insert(0, str(ROOT / "src"))
+    mod.ACCESS_LOG.clear()
+    benches, summaries, errs = mod.load_verified_benchmarks(
+        list(PROJECTS),
+        splits,
+        dataset_slots,
+        held_out_files,
+        allow_held_out=allow_held_out,
+        registry=reg,
+    )
+    if errs:
+        raise RuntimeError(f"Benchmark verification failed: {errs}")
+
+    # Check report_claims (PR #6539 live sentinel) on preserved reconciliation reports
+    if str(ROOT / "src") not in sys.path:
+        sys.path.insert(0, str(ROOT / "src"))
     from data_sheets_schema.report_claims import check_report, has_no_removals_sentinel
 
-    # Compute baseline scores on BOTH diagnostic and held_out
-    baseline_scores = mod.compute_baseline_scores(benches, summaries, ["CHORUS", "CM4AI"], splits=SPLITS)
+    # Compute baseline scores on requested splits
+    baseline_scores = mod.compute_baseline_scores(benches, summaries, list(PROJECTS), splits=splits)
 
-    # Evaluate Phase 3 rep1 on BOTH diagnostic and held_out
+    # Evaluate Phase 3 rep1 on requested splits
     phase3_results: dict[str, dict[str, Any]] = {}
-    for proj in ("CHORUS", "CM4AI"):
-        d4d_path = RECORDS_DIR / f"{proj}_d4d.yaml"
-        core_path = RECORDS_DIR / f"{proj}_d4d_core.yaml"
+    for proj in PROJECTS:
+        doc = yaml.safe_load(record_bytes[f"{proj}_d4d.yaml"].decode("utf-8"))
+        core_doc = yaml.safe_load(record_bytes[f"{proj}_d4d_core.yaml"].decode("utf-8"))
         rec_path = RECORDS_DIR / f"{proj}_reconciliation.md"
-        doc = yaml.safe_load(d4d_path.read_text(encoding="utf-8"))
-        core_doc = yaml.safe_load(core_path.read_text(encoding="utf-8"))
         scored = mod.score_record(
             doc,
             benches[proj],
             f"notes/phase3_certification_20261204/records/{proj}_d4d.yaml",
-            splits=SPLITS,
+            splits=splits,
         )
         scored["telemetry"] = telemetry_for(doc, mod.is_empty)
         sentinel_ok = has_no_removals_sentinel(rec_path)
@@ -150,25 +205,29 @@ def main() -> int:
         }
         phase3_results[proj] = scored
 
-    # Also add telemetry to baseline records for complete comparison
-    for proj in ("CHORUS", "CM4AI"):
+    # Add telemetry to baseline records for complete comparison
+    for proj in PROJECTS:
         for arm_name, paths in mod.BASELINE_ARMS[proj].items():
             for rel, rec_score in zip(paths, baseline_scores["projects"][proj][arm_name]):
                 raw = mod.git_show_strict(mod.MAIN_COMMIT, rel)
                 doc = yaml.safe_load(raw.decode("utf-8"))
                 rec_score["telemetry"] = telemetry_for(doc, mod.is_empty)
 
-    payload = {
+    payload: dict[str, Any] = {
         "kind": "phase3_single_replicate_certification_prescore",
         "benchmark_version": 1,
+        "benchmark_verifier": VERIFIER_REL,
+        "split_read_scope": True,
         "certifying": False,
         "note": (
-            "Machine-assisted pre-scores on BOTH diagnostic and held_out splits for the completed "
-            "Phase 3 rep1 CHORUS + CM4AI runs alongside pinned historical baselines. Final certification "
-            "verdicts pair these deterministic pre-scores with direct claim-level human inspection of "
-            "every held_out item and every non-confirmed diagnostic item."
+            "Machine-assisted pre-scores via PR #6712 split-file read-scope verifier for the "
+            "archived Phase 3 rep1 CHORUS + CM4AI runs alongside pinned historical baselines. "
+            "Final certification verdicts pair these deterministic pre-scores with direct "
+            "claim-level human inspection of every held_out item and every non-confirmed "
+            "diagnostic item."
         ),
-        "evaluated_splits": list(SPLITS),
+        "evaluated_splits": list(splits),
+        "held_out_evaluated": "held_out" in splits,
         "phase3_run": {
             "label": PHASE3_LABEL,
             "model": "claude-fable-5-2",
@@ -182,56 +241,103 @@ def main() -> int:
         "phase3_rep1": phase3_results,
         "historical_baselines": baseline_scores["projects"],
     }
+    payload.update(access_summary(mod.ACCESS_LOG))
+    return payload, mod, protected
 
-    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    OUT_JSON.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    print(f"Wrote {OUT_JSON} ({OUT_JSON.stat().st_size} bytes)\n")
-    for proj in ("CHORUS", "CM4AI"):
-        print(f"================ {proj} ================")
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        description="Reproduce archival Phase 3 rep1 CHORUS + CM4AI Benchmark v1 pre-scores (split-file read scope)."
+    )
+    ap.add_argument(
+        "--splits",
+        nargs="+",
+        choices=("diagnostic", "held_out"),
+        default=["diagnostic"],
+        help="Splits to evaluate (default: diagnostic only; held_out requires --allow-held-out and --held-out-file).",
+    )
+    ap.add_argument(
+        "--allow-held-out",
+        action="store_true",
+        help="Explicitly authorise opening per-split held_out files.",
+    )
+    ap.add_argument(
+        "--held-out-file",
+        action="append",
+        default=None,
+        metavar="PROJECT=PATH",
+        help="Held-out split file for a project (required for CHORUS and CM4AI when held_out is requested).",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Optional output JSON path (guarded against aliasing benchmark or input files).",
+    )
+    args = ap.parse_args(argv)
+    splits = tuple(dict.fromkeys(args.splits))
+
+    mod = load_verifier()
+    try:
+        held_out_files = mod.parse_project_paths(args.held_out_file)
+        payload, mod, protected = compute_certification_payload(
+            splits=splits,
+            allow_held_out=args.allow_held_out,
+            held_out_files=held_out_files,
+            out_path=args.out,
+            verifier=mod,
+        )
+    except mod.SplitReadScopeError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+
+    if args.out is not None:
+        try:  # repeat output check at write time (Issue #6737 parity)
+            out_raw = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            mod.write_output(args.out, out_raw, mod.REGISTRY, protected)
+            print(f"Wrote {args.out} ({len(out_raw)} bytes)\n")
+        except mod.SplitReadScopeError as exc:
+            print(f"REFUSED: {exc}", file=sys.stderr)
+            return 2
+
+    phase3_results = payload["phase3_rep1"]
+    historical = payload["historical_baselines"]
+    for proj in PROJECTS:
+        print(f"================ {proj} (splits={list(splits)}, held_out_accessed={payload['held_out_accessed']}) ================")
         all_rows = []
-        for arm_name, arm_recs in baseline_scores["projects"][proj].items():
+        for arm_name, arm_recs in historical[proj].items():
             for idx, r in enumerate(arm_recs, start=1):
                 all_rows.append((f"{arm_name} r{idx}", r))
         all_rows.append(("PHASE3_REP1 (p3)", phase3_results[proj]))
 
         for label, r in all_rows:
-            d = r["metrics_by_split"]["diagnostic"]
-            h = r["metrics_by_split"]["held_out"]
             t = r["telemetry"]
-            dr, dp, dt = d["recall"], d["structured_placement"], d["negative_trap_avoidance"]
-            hr, hp = h["recall"], h["structured_placement"]
+            parts = []
+            if "diagnostic" in splits:
+                d = r["metrics_by_split"]["diagnostic"]
+                dr, dp, dt = d["recall"], d["structured_placement"], d["negative_trap_avoidance"]
+                parts.append(
+                    f"DIAG rec={dr['auto_confirmed']:2d}/{dr['denom']:2d} "
+                    f"(st={dr['needs_review_status_scope']} oth={dr['present_other_slot_unverified']} "
+                    f"dis={dr['disallowed_slot_hits']} abs={dr['absent']}) "
+                    f"plc={dp['auto_confirmed']:2d}/{dp['denom']:2d}(+{dp['needs_review_structured_candidate']}) "
+                    f"trp={dt['avoided']}/{dt['denom']} {dt['triggered_ids']}"
+                )
+            if "held_out" in splits:
+                h = r["metrics_by_split"]["held_out"]
+                hr, hp = h["recall"], h["structured_placement"]
+                parts.append(
+                    f"HELD rec={hr['auto_confirmed']}/{hr['denom']} "
+                    f"(oth={hr['present_other_slot_unverified']} abs={hr['absent']}) "
+                    f"plc={hp['auto_confirmed']}/{hp['denom']}"
+                )
             print(
                 f"  {label:20s} ref={str(r['referent_consistent']):5s} "
                 f"slots={t['top_slots_excl_caveats']:2d} leaves={t['raw_leaves']:4d} | "
-                f"DIAG rec={dr['auto_confirmed']:2d}/{dr['denom']:2d} "
-                f"(st={dr['needs_review_status_scope']} oth={dr['present_other_slot_unverified']} "
-                f"dis={dr['disallowed_slot_hits']} abs={dr['absent']}) "
-                f"plc={dp['auto_confirmed']:2d}/{dp['denom']:2d}(+{dp['needs_review_structured_candidate']}) "
-                f"trp={dt['avoided']}/{dt['denom']} {dt['triggered_ids']} | "
-                f"HELD rec={hr['auto_confirmed']}/{hr['denom']} "
-                f"(oth={hr['present_other_slot_unverified']} abs={hr['absent']}) "
-                f"plc={hp['auto_confirmed']}/{hp['denom']}"
+                + " | ".join(parts)
             )
-
-        p3 = phase3_results[proj]
-        print(f"\n  --- {proj} PHASE 3 REP 1: ALL HELD-OUT ITEMS ---")
-        for it in p3["items"]:
-            if it["split"] == "held_out":
-                print(f"    {it['id']}: status={it['status']} auto={it['auto_confirmed_recall']} "
-                      f"plc={it['placed_structured']} struct={it['matched_structured_slots']} "
-                      f"prose={it['matched_prose_slots']} other={it['matched_other_slots']}")
-        print(f"  --- {proj} PHASE 3 REP 1: NON-CONFIRMED DIAGNOSTIC ITEMS ---")
-        for it in p3["items"]:
-            if it["split"] == "diagnostic":
-                if it["disposition"] in mod.TRAP_DISPOSITIONS:
-                    if it["status"] != "trap_avoided":
-                        print(f"    TRAP {it['id']}: {it['status']} triggers={it['triggers']}")
-                elif not it["auto_confirmed_recall"] or it["disposition"] in ("disputed_destination", "unresolved"):
-                    print(f"    {it['id']} ({it['disposition']}): status={it['status']} "
-                          f"struct={it['matched_structured_slots']} prose={it['matched_prose_slots']} "
-                          f"other={it['matched_other_slots']} disall={it.get('disallowed_slot_hits')}")
-        print(f"  --- {proj} REPORT_CLAIMS CHECK: {p3['report_claims_check']}\n")
+        print(f"  --- {proj} REPORT_CLAIMS CHECK: {phase3_results[proj]['report_claims_check']}\n")
 
     return 0
 

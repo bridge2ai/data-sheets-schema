@@ -1,9 +1,10 @@
 # Phase 3 Single-Replicate Certification Report (`--splits diagnostic held_out`)
 
-**Date:** 2026-12-04  
+**Date:** 2026-12-04 (archival split-verifier port 2026-12-11)  
+**Status:** Archival historical record on Schema `3.2.1` / pre-December bundles (superseded operationally by Schema `3.3.0`, December 2026 refreshed bundles, the PR #6666 manifest-driven release driver, and Benchmark v2 in PR #6752).  
 **Scope:** Single-replicate certification (`n = 1` per project) on completed Phase 3 `rep1` CHORUS and CM4AI runs (`2026-12-02p3_claude-fable-5-2-claudecode-generic-v9_rep1`, generated on isolated commit `d0d1f538e37db58de5a584c7f6072e4c5f76d795` with zero benchmark/report files present on disk; preserved byte-for-byte with SHA-256 verification from `612fcf013`).  
-**Benchmark Authority:** Frozen Benchmark v1 (`notes/v9_recall_benchmark_v1_20261202/`, merged via PR [#6533](https://github.com/bridge2ai/data-sheets-schema/pull/6533), `origin/main` `66608aee5`) + Release-Pipeline Upgrades (merged via PR [#6539](https://github.com/bridge2ai/data-sheets-schema/pull/6539), `origin/main` `e87756277`).  
-**Scorer & JSON Output:** `scripts/adhoc/score_phase3_certification_20261204.py` → `notes/phase3_certification_20261204/phase3_diagnostic_and_held_out_scores.json`.
+**Benchmark Authority:** Frozen Benchmark v1 (`notes/v9_recall_benchmark_v1_20261202/`, merged via PR [#6533](https://github.com/bridge2ai/data-sheets-schema/pull/6533), split per Issue #6551 / PR [#6712](https://github.com/bridge2ai/data-sheets-schema/pull/6712) under `notes/v9_recall_benchmark_v1_20261202_split/`) + Release-Pipeline Upgrades (merged via PR [#6539](https://github.com/bridge2ai/data-sheets-schema/pull/6539)).  
+**Scorer & JSON Output:** `scripts/adhoc/score_phase3_certification_20261204.py` (using PR #6712's split-file read-scope verifier `scripts/adhoc/verify_and_score_benchmark_v1_20261209.py` with explicit `--allow-held-out` and `--held-out-file PROJECT=PATH`) → `notes/phase3_certification_20261204/phase3_diagnostic_and_held_out_scores.json`.
 
 ---
 
@@ -109,4 +110,24 @@
 
 1. **Statistical Power (`n = 1`):** Single-replicate evaluation cannot bound stochastic variance (for reference, `v9_release_25c` varied by `6` placement items on CHORUS and `1` held-out item on CM4AI across 3 replicates).
 2. **Project Generalization:** Only CHORUS and CM4AI have adjudicated Benchmark v1 splits; held-out projects (`AI_READI`, `VOICE`, `VOICE_PEDIATRIC`) remain unevaluated for claim-level recall here.
-3. **Model / Effort Trade-off:** Because `held_out` remained flat (`0/3` CHORUS, `1/4` CM4AI) under Fable 5.2 `high`, the exploratory Opus 5.5 `xhigh` pilot (PR #6550, populating `36–37` slots on CHORUS and `45–49` on CM4AI) is a natural next comparison — evaluated on fresh unexposed projects (`AI_READI`, `VOICE`) rather than tuning on the now-unsealed Benchmark v1 `held_out` split.
+3. **Model / Effort Trade-off & Benchmark v2 Hand-off:** Because `held_out` remained flat (`0/3` CHORUS, `1/4` CM4AI) under Fable 5.2 `high`, subsequent evaluation moved to Benchmark v2 (`notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md`, PR #6752) on unexposed projects (`AI_READI`, `VOICE`) with December 2026 bundles and Schema `3.3.0`, rather than tuning on the now-unsealed Benchmark v1 `held_out` split.
+
+---
+
+## 7. Reproducing Verification & Archival Scores
+
+```bash
+# Diagnostic-only check (opens only split_manifest.json + registered *.diagnostic.yaml files)
+python scripts/adhoc/score_phase3_certification_20261204.py --splits diagnostic
+
+# Explicit archival diagnostic + held_out reproduction (PR #6712 split-file read scope)
+python scripts/adhoc/score_phase3_certification_20261204.py \
+  --splits diagnostic held_out \
+  --allow-held-out \
+  --held-out-file CHORUS=notes/v9_recall_benchmark_v1_20261202_split/chorus_adjudication_v1.held_out.yaml \
+  --held-out-file CM4AI=notes/v9_recall_benchmark_v1_20261202_split/cm4ai_adjudication_v1.held_out.yaml \
+  --out notes/phase3_certification_20261204/phase3_diagnostic_and_held_out_scores.json
+
+# Regression and read-scope guard tests
+pytest tests/test_phase3_single_rep_certification_archive.py
+```
