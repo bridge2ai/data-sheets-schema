@@ -9,37 +9,42 @@ Purpose:
   `v9_agentic_22b`, `v9_release_25c`) against Benchmark v1 using PR #6712's
   split-file read-scope verifier (`scripts/adhoc/verify_and_score_benchmark_v1_20261209.py`).
 
-  Read-scope contract (Issue #6551 / PR #6712):
+  Read-scope contract (Issue #6551 / PR #6712 / Issue #6905):
     - Defaults strictly to `--splits diagnostic`; diagnostic mode opens only the
       split manifest and registered diagnostic files (never any held-out file).
     - Evaluating `held_out` requires BOTH `--allow-held-out` AND explicit
       `--held-out-file PROJECT=PATH` for every project, checked before opening any file.
-    - Every preserved input record is read via `verifier.read_input()` (refusing
-      symlinks and benchmark-directory aliases) and verified by SHA-256.
-    - Output JSON is guarded via `verifier.check_output_destination()` before reads
-      and written via `verifier.write_output()`.
-    - `held_out_accessed` and `benchmark_files_read` are derived directly from
-      `verifier.ACCESS_LOG`.
+    - Every preserved input record is alias-checked before I/O, read once via
+      `verifier.read_input()` (refusing symlinks and benchmark-directory aliases),
+      verified by SHA-256, and passed in-memory to YAML parsing and `report_claims`
+      (zero unguarded re-opens from disk).
+    - `report_claims` checks run with `recognize_no_removals_sentinel=True` against
+      pinned Schema `3.2.1` blobs at `MAIN_COMMIT = 936158f39` (never working-tree schema).
+    - Output JSON is guarded via `verifier.check_output_destination()` before reads,
+      again before `mkdir`, and again inside `verifier.write_output()`.
+    - Each invocation loads a fresh verifier module (never cached, never clearing
+      `verifier.ACCESS_LOG`), and derives `held_out_accessed` and `benchmark_files_read`
+      directly from `verifier.ACCESS_LOG`.
 
 Inputs:
   - Split Benchmark v1 files under `notes/v9_recall_benchmark_v1_20261202_split/`
     via `scripts/adhoc/verify_and_score_benchmark_v1_20261209.py`
   - Preserved Phase 3 rep1 records in `notes/phase3_certification_20261204/records/`
     (extracted byte-for-byte from preservation commit `612fcf013` with SHA-256 check)
-  - Pinned historical baseline YAMLs at `MAIN_COMMIT = 936158f3925b4da5cb896f9d27e2c667e21f093a`
+  - Pinned historical baseline YAMLs and Schema 3.2.1 blobs at
+    `MAIN_COMMIT = 936158f3925b4da5cb896f9d27e2c667e21f093a`
 
 Outputs:
   - Optional pre-score JSON (`--out`, e.g.
     `notes/phase3_certification_20261204/phase3_diagnostic_and_held_out_scores.json`)
   - Console summary of requested splits plus per-item breakdown for human claim-level review.
 
-Serves: Issue #6524 / #6548 / #6551 / PR #6533 / PR #6539 / PR #6712 archival certification record.
-Date: 2026-12-04 (ported to split-file read-scope verifier 2026-12-11)
+Serves: Issue #6524 / #6548 / #6551 / #6905 / PR #6533 / PR #6539 / PR #6712 / PR #6904.
+Date: 2026-12-04 (ported to split-file read-scope verifier 2026-12-11; hardened 2026-12-12)
 """
 from __future__ import annotations
 
 import argparse
-from functools import lru_cache
 import hashlib
 import importlib.util
 import json
@@ -58,6 +63,9 @@ VERIFIER_REL = "scripts/adhoc/verify_and_score_benchmark_v1_20261209.py"
 VERIFIER_PATH = ROOT / VERIFIER_REL
 PROJECTS: tuple[str, ...] = ("CHORUS", "CM4AI")
 
+CORE_SCHEMA_REL = "src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml"
+PINNED_CORE_SCHEMA_SHA256 = "e174a7a6ec1b5eccef5ee4a8b9f8f773f48243c2d6012ff8a1b846b45a40d088"
+
 PHASE3_SOURCE_COMMIT = "d0d1f538e37db58de5a584c7f6072e4c5f76d795"
 PHASE3_PRESERVATION_COMMIT = "612fcf013c652ac11429b6e9cfb4352e57951289"
 PHASE3_LABEL = "2026-12-02p3_claude-fable-5-2-claudecode-generic-v9_rep1"
@@ -74,14 +82,46 @@ EXPECTED_SHA256 = {
 }
 
 
-@lru_cache(maxsize=1)
 def load_verifier():
+    """Load a fresh PR #6712 split-file verifier module per invocation (never cached)."""
     spec = importlib.util.spec_from_file_location("verify_bench_v1_split", VERIFIER_PATH)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"Could not load split verifier from {VERIFIER_PATH}")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def load_pinned_schema_321(mod: Any) -> tuple[set[str], dict[str, set[str]], dict[str, dict[str, str | None]]]:
+    """Load pinned Schema 3.2.1 full & core views from immutable MAIN_COMMIT Git blobs."""
+    full_raw = mod.git_show_strict(mod.MAIN_COMMIT, mod.SCHEMA_REL)
+    full_sha = mod.sha256_bytes(full_raw)
+    expected_full = mod.PINNED_AUTHORITY_SHA256[mod.SCHEMA_REL]
+    if full_sha != expected_full:
+        raise RuntimeError(
+            f"{mod.SCHEMA_REL} at {mod.MAIN_COMMIT} SHA-256 mismatch "
+            f"(actual={full_sha[:12]}, expected={expected_full[:12]})"
+        )
+
+    core_raw = mod.git_show_strict(mod.MAIN_COMMIT, CORE_SCHEMA_REL)
+    core_sha = mod.sha256_bytes(core_raw)
+    if core_sha != PINNED_CORE_SCHEMA_SHA256:
+        raise RuntimeError(
+            f"{CORE_SCHEMA_REL} at {mod.MAIN_COMMIT} SHA-256 mismatch "
+            f"(actual={core_sha[:12]}, expected={PINNED_CORE_SCHEMA_SHA256[:12]})"
+        )
+
+    full_view = mod.SchemaView(full_raw.decode("utf-8"))
+    core_view = mod.SchemaView(core_raw.decode("utf-8"))
+    dataset_slots = {sl.name for sl in full_view.class_induced_slots("Dataset")}
+
+    if str(ROOT / "src") not in sys.path:
+        sys.path.insert(0, str(ROOT / "src"))
+    from data_sheets_schema.report_claims import declared_ranges_of, declared_slots_of
+
+    declared = declared_slots_of(full_view, core_view)
+    ranges = declared_ranges_of(core_view)
+    return dataset_slots, declared, ranges
 
 
 def count_leaves(obj: Any, is_empty_fn) -> int:
@@ -118,12 +158,15 @@ def compute_certification_payload(
     verifier: Any = None,
 ) -> tuple[dict[str, Any], Any, list[Path]]:
     mod = verifier if verifier is not None else load_verifier()
-    mod.ACCESS_LOG.clear()
+    log_start = len(mod.ACCESS_LOG)
     reg = mod.REGISTRY
     input_paths = [RECORDS_DIR / fname for fname in sorted(EXPECTED_SHA256)]
     protected = [*input_paths, *held_out_files.values(), Path(__file__)]
 
-    # Decide held_out authority and output destination safety BEFORE opening any file.
+    # Decide split validity, held_out authority, input alias safety, and output
+    # destination safety BEFORE opening any file or running git show.
+    if not splits or any(sp not in mod.VALID_SPLITS for sp in splits):
+        raise mod.SplitReadScopeError(f"invalid splits requested: {list(splits)!r}")
     if "held_out" not in splits and (held_out_files or allow_held_out):
         raise mod.SplitReadScopeError(
             "--held-out-file / --allow-held-out given but held_out was not requested"
@@ -141,15 +184,17 @@ def compute_certification_payload(
             )
     if out_path is not None:
         mod.check_output_destination(out_path, reg, protected)
+    for fpath in input_paths:
+        mod.refuse_benchmark_alias(fpath, reg)
 
     auth_errs = mod.verify_pinned_authorities()
     if auth_errs:
         raise RuntimeError(f"Pinned authority verification failed: {auth_errs}")
-    dataset_slots = mod.load_dataset_slots()
+    dataset_slots, declared_321, ranges_321 = load_pinned_schema_321(mod)
     if len(dataset_slots) != 98:
         raise RuntimeError(f"Expected 98 Dataset slots at 3.2.1, got {len(dataset_slots)}")
 
-    # Verify preserved Phase 3 rep1 records via guarded read_input + SHA-256 check
+    # Verify preserved Phase 3 rep1 records once via guarded read_input + SHA-256 check
     file_hashes: dict[str, dict[str, Any]] = {}
     record_bytes: dict[str, bytes] = {}
     for fname, expected in EXPECTED_SHA256.items():
@@ -161,7 +206,6 @@ def compute_certification_payload(
         file_hashes[fname] = {"bytes": len(raw), "sha256": actual}
         record_bytes[fname] = raw
 
-    mod.ACCESS_LOG.clear()
     benches, summaries, errs = mod.load_verified_benchmarks(
         list(PROJECTS),
         splits,
@@ -173,7 +217,7 @@ def compute_certification_payload(
     if errs:
         raise RuntimeError(f"Benchmark verification failed: {errs}")
 
-    # Check report_claims (PR #6539 live sentinel) on preserved reconciliation reports
+    # Check report_claims (PR #6539 live sentinel, pinned Schema 3.2.1) on in-memory verified text
     if str(ROOT / "src") not in sys.path:
         sys.path.insert(0, str(ROOT / "src"))
     from data_sheets_schema.report_claims import check_report, has_no_removals_sentinel
@@ -186,7 +230,7 @@ def compute_certification_payload(
     for proj in PROJECTS:
         doc = yaml.safe_load(record_bytes[f"{proj}_d4d.yaml"].decode("utf-8"))
         core_doc = yaml.safe_load(record_bytes[f"{proj}_d4d_core.yaml"].decode("utf-8"))
-        rec_path = RECORDS_DIR / f"{proj}_reconciliation.md"
+        rec_text = record_bytes[f"{proj}_reconciliation.md"].decode("utf-8")
         scored = mod.score_record(
             doc,
             benches[proj],
@@ -194,11 +238,24 @@ def compute_certification_payload(
             splits=splits,
         )
         scored["telemetry"] = telemetry_for(doc, mod.is_empty)
-        sentinel_ok = has_no_removals_sentinel(rec_path)
-        rc_result = check_report(rec_path, doc, core_doc)
+        sentinel_ok = has_no_removals_sentinel(rec_text)
+        rc_result = check_report(
+            rec_text,
+            doc,
+            core_doc,
+            declared=declared_321,
+            ranges=ranges_321,
+            recognize_no_removals_sentinel=True,
+        )
+        rc_sentinel = bool(rc_result.get("no_removals_sentinel", False))
+        if rc_sentinel != sentinel_ok:
+            raise RuntimeError(
+                f"{proj} report_claims sentinel disagreement: "
+                f"has_no_removals_sentinel={sentinel_ok}, check_report={rc_sentinel}"
+            )
         scored["report_claims_check"] = {
             "instrument": rc_result.get("instrument"),
-            "has_no_removals_sentinel": sentinel_ok,
+            "no_removals_sentinel": rc_sentinel,
             "claims_checked": rc_result.get("claims_checked", 0),
             "findings": rc_result.get("findings") or [],
             "removals_unrecorded_count": rc_result.get("removals_unrecorded_count", 0),
@@ -241,7 +298,7 @@ def compute_certification_payload(
         "phase3_rep1": phase3_results,
         "historical_baselines": baseline_scores["projects"],
     }
-    payload.update(access_summary(mod.ACCESS_LOG))
+    payload.update(access_summary(mod.ACCESS_LOG[log_start:]))
     return payload, mod, protected
 
 
@@ -259,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--allow-held-out",
         action="store_true",
-        help="Explicitly authorise opening per-split held_out files.",
+        help="Explicitly authorize opening per-split held_out files.",
     )
     ap.add_argument(
         "--held-out-file",
@@ -279,7 +336,10 @@ def main(argv: list[str] | None = None) -> int:
 
     mod = load_verifier()
     try:
-        held_out_files = mod.parse_project_paths(args.held_out_file)
+        raw_pairs = args.held_out_file or []
+        held_out_files = mod.parse_project_paths(raw_pairs)
+        if len(held_out_files) != len(raw_pairs):
+            raise mod.SplitReadScopeError("duplicate project given in --held-out-file")
         payload, mod, protected = compute_certification_payload(
             splits=splits,
             allow_held_out=args.allow_held_out,
@@ -290,9 +350,13 @@ def main(argv: list[str] | None = None) -> int:
     except mod.SplitReadScopeError as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
 
     if args.out is not None:
-        try:  # repeat output check at write time (Issue #6737 parity)
+        try:  # repeat output check before mkdir and again at write time (Issue #6737 parity)
+            mod.check_output_destination(args.out, mod.REGISTRY, protected)
             out_raw = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
             args.out.parent.mkdir(parents=True, exist_ok=True)
             mod.write_output(args.out, out_raw, mod.REGISTRY, protected)
