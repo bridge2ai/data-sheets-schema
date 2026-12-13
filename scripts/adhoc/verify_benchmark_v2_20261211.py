@@ -12,9 +12,11 @@ Outputs: the --diagnostics file inside the workspace (one finding per line, may 
   line of counts on standard output (no ids, quotes, facts, reasons or paths); exit 0 clean, 1 findings,
   2 could not verify.
 Serves: benchmark v2 step 2, the verifier PR #6781 (spec section 8). Issues 6753, 6755, 6758, 6763, 6766, 6770;
-  review issues 6782 to 6879.
-Requires: Python 3.11 or later (the integer-string limit it sets, issue 6874), PyYAML.
-Date: 2026-12-11; revised 2026-12-12 (version 6).
+  review issues 6782 to 6884; follow-up issues 6834, 6882, 6885 and review issues 6887 to 6901.
+Requires: PyYAML, and a Python 3.10 or later whose sys module has the integer-string limit it sets and restores
+  (sys.get_int_max_str_digits and sys.set_int_max_str_digits; issues 6874, 6885, 6901). Run on CPython 3.10.16,
+  3.12 and 3.13.
+Date: 2026-12-11; revised 2026-12-12 (version 7).
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ from typing import Any, NoReturn, TypeGuard
 
 import yaml
 
-VERIFIER_VERSION = 6
+VERIFIER_VERSION = 7
 
 # The longest decimal integer an input may hold, in digits, a sign and YAML's "_" separators not counted: the
 # interpreter's default integer-string limit, applied for the run whatever limit the interpreter was started with
@@ -488,33 +490,37 @@ class SchemaModel:
         self._cache: dict[str, dict[str, tuple[str, bool]]] = {}
 
     def mro(self, cname: str) -> list[str]:
+        """The class, then its mixins and its is_a ancestor, depth first in that order, each once. An explicit stack
+        rather than recursion, so a chain of any depth resolves (issue 6890)."""
         order: list[str] = []
-
-        def visit(c: str) -> None:
-            if c in order or c not in self.classes:
-                return
+        seen: set[str] = set()
+        stack = [cname]
+        while stack:
+            c = stack.pop()
+            if c in seen or c not in self.classes:
+                continue
+            seen.add(c)
             order.append(c)
             cd = self.classes[c]
-            for m in cd.get("mixins") or []:
-                visit(m)
-            if cd.get("is_a"):
-                visit(cd["is_a"])
-
-        visit(cname)
+            nxt = list(cd.get("mixins") or []) + ([cd["is_a"]] if cd.get("is_a") else [])
+            stack.extend(reversed(nxt))
         return order
 
-    def _slot_prop(self, name: str, prop: str, seen: set[str] | None = None) -> Any:
-        seen = seen or set()
-        if name in seen:
-            return None
-        seen.add(name)
-        sd = self.slots.get(name) or {}
-        if sd.get(prop) is not None:
-            return sd[prop]
-        for parent in ([sd["is_a"]] if sd.get("is_a") else []) + list(sd.get("mixins") or []):
-            val = self._slot_prop(parent, prop, seen)
-            if val is not None:
-                return val
+    def _slot_prop(self, name: str, prop: str) -> Any:
+        """The first value of prop on the slot, then its is_a ancestor and its mixins, depth first in that order,
+        each once; an explicit stack, as in mro (issue 6890)."""
+        seen: set[str] = set()
+        stack = [name]
+        while stack:
+            n = stack.pop()
+            if n in seen:
+                continue
+            seen.add(n)
+            sd = self.slots.get(n) or {}
+            if sd.get(prop) is not None:
+                return sd[prop]
+            parents = ([sd["is_a"]] if sd.get("is_a") else []) + list(sd.get("mixins") or [])
+            stack.extend(reversed(parents))
         return None
 
     def induced(self, cname: str) -> dict[str, tuple[str, bool]]:
@@ -533,7 +539,7 @@ class SchemaModel:
             if rng is None:
                 rng = self.default_range
             mv = self._prop(chain, n, "multivalued")
-            out[n] = (str(rng), bool(mv))
+            out[n] = (rng, bool(mv))  # every range is a name: load_schema checks it (issues 6882, 6891)
         self._cache[cname] = out
         return out
 
@@ -638,7 +644,7 @@ class Authorities:
         self.lines = split_lines(text)
         try:
             cm, _ = load_yaml(self.cm_raw)
-        except (yaml.YAMLError, UnicodeDecodeError):
+        except Exception:  # any failure to load, not only a YAML error (issue 6882)
             f.fatal("E_AUTH_INCONSISTENT", f"{project}:chunk_manifest", "chunk manifest does not parse")
         loc = f"{project}:chunk_manifest"
         if not isinstance(cm, dict) or not isinstance(cm.get("chunks"), list):
@@ -1154,13 +1160,82 @@ def load_schema(f: Findings, workspace: Path, registry: Registry) -> SchemaModel
     raw = read_authority(f, workspace, registry.schema, "schema")
     try:
         doc, _ = load_yaml(raw)
-    except (yaml.YAMLError, UnicodeDecodeError):
+    except Exception:  # any failure to load, not only a YAML error (issue 6882)
         f.fatal("E_AUTH_INCONSISTENT", "schema", "schema does not parse")
-    if not isinstance(doc, dict) or "Dataset" not in (doc.get("classes") or {}):
+    if not isinstance(doc, dict) or not isinstance(doc.get("classes"), dict) or "Dataset" not in doc["classes"]:
         f.fatal("E_AUTH_INCONSISTENT", "schema", "schema defines no Dataset class")
     # The registry's schema_version is a property of the registry, checked by a test on the real registry; the
     # interface states no rule tying it to the schema's own version field, so none is applied here.
+    # Every value the walker reads is checked for its type here, so a schema of the wrong shape is an inconsistent
+    # authority at load rather than an internal error or a silent skip during the item checks (issues 6882, 6887,
+    # 6889, 6891, 6897, 6899). A range that is a name but is not defined is still reported where a path walks
+    # through it.
+    problem = schema_shape_problem(doc)
+    if problem is not None:
+        f.fatal("E_AUTH_INCONSISTENT", "schema", f"schema shape: {problem}")
     return SchemaModel(doc)
+
+
+def schema_shape_problem(doc: dict[str, Any]) -> str | None:
+    """Why a value the walker reads does not have its type, or None. A name is a non-empty string, a flag is true or
+    false, and the keys of a section and of a class's attributes and slot_usage are names. A null section or property
+    counts as not given, and a null definition counts as an empty one; any other value must have its type (issues
+    6882, 6887, 6889, 6891, 6897, 6899, 6903)."""
+
+    def is_name(x: Any) -> bool:
+        return isinstance(x, str) and x != ""
+
+    def name(x: Any) -> bool:
+        return x is None or is_name(x)
+
+    def names(x: Any) -> bool:
+        return x is None or (isinstance(x, list) and all(is_name(i) for i in x))
+
+    def mapping(x: Any) -> bool:
+        return x is None or isinstance(x, dict)
+
+    def named_mapping(x: Any) -> bool:
+        """A mapping whose keys are names: a section, or a class's attributes or slot_usage."""
+        return x is None or (isinstance(x, dict) and all(is_name(k) for k in x))
+
+    def flag(x: Any) -> bool:
+        return x is None or isinstance(x, bool)
+
+    def definition(d: Any, what: str) -> str | None:
+        """A slot, attribute or slot_usage definition: its range is a name and its multivalued a boolean."""
+        if not mapping(d):
+            return f"{what} is not a mapping"
+        if not name((d or {}).get("range")):
+            return f"a range in {what} is not a name"
+        if not flag((d or {}).get("multivalued")):
+            return f"multivalued in {what} is not true or false"
+        return None
+
+    for section in ("classes", "slots", "enums", "types"):
+        if not named_mapping(doc.get(section)):
+            return f"{section} is not a mapping of names"
+    if not name(doc.get("default_range")):
+        return "default_range is not a name"
+    for cd in (doc.get("classes") or {}).values():
+        if not mapping(cd):
+            return "a class is not a mapping"
+        cd = cd or {}
+        if not (name(cd.get("is_a")) and names(cd.get("mixins")) and names(cd.get("slots"))):
+            return "a class's is_a, mixins or slots is not a name or a list of names"
+        for block in ("attributes", "slot_usage"):
+            if not named_mapping(cd.get(block)):
+                return f"a class's {block} is not a mapping of names"
+            for entry in (cd.get(block) or {}).values():
+                problem = definition(entry, f"an entry of a class's {block}")
+                if problem is not None:
+                    return problem
+    for sd in (doc.get("slots") or {}).values():
+        problem = definition(sd, "a slot")
+        if problem is not None:
+            return problem
+        if not (name((sd or {}).get("is_a")) and names((sd or {}).get("mixins"))):
+            return "a slot's is_a or mixins is not a name or a list of names"
+    return None
 
 
 def diagnostics_shaped(raw: bytes) -> bool:
@@ -1254,10 +1329,16 @@ def _output_destination(workspace: Path, rel: Any, forbidden: list[Any], given: 
     for other in forbidden:
         if _alias(workspace, other, given) == mine:
             return "diagnostics path names an input, an authority or a manifest row's file"
-        o = lexical_inside(workspace, other)
-        if o is None:
+        if st is None:
             continue
-        if st is not None and no_symlink_components(workspace, o):
+        # By file identity, as written and in its collapsed form, so a spelling refused as a row ("./KEYS/ITEMS.YAML")
+        # still matches the destination's file on a volume where case or Unicode form does not tell names apart
+        # (issue 6834). A spelling that leaves the workspace or passes through a symlink is not followed.
+        other_alias = _alias(workspace, other, given)
+        for spelling in (other, other_alias):
+            o = lexical_inside(workspace, spelling)
+            if o is None or not no_symlink_components(workspace, o):
+                continue
             try:
                 ost = os.lstat(o)
             except OSError:
@@ -1339,7 +1420,7 @@ def main(argv: list[str] | None = None, *, registry: Registry | None = None, out
         get = getattr(sys, "get_int_max_str_digits", None)
         put = getattr(sys, "set_int_max_str_digits", None)
         if get is None or put is None:
-            raise RuntimeError("this Python has no integer-string limit; use Python 3.11 or later")
+            raise RuntimeError("this Python has no sys.set_int_max_str_digits, which the verifier needs (issue 6885)")
         before = get()
         put(MAX_INT_DIGITS)
         try:

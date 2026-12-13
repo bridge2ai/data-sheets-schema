@@ -135,4 +135,13 @@ changed):
   every case still agrees): section 1, the manifest row files are read (#6879) and Python 3.11 or later is
   required (#6874); section 6, the 4,300-digit bound holds whatever the interpreter's own limit (#6874), every
   `file` member counts as a row name (#6876), an absolute spelling under the workspace as given is matched
-  (#6880), an empty option value is given (#6881), and `quotes_checked` counts every comparison (#6878).
+  (#6880), an empty option value is given (#6881), and `quotes_checked` counts every comparison (#6878);
+- in the follow-up after PR 6781 merged (PR 6886; verifier version 7, which changes behaviour on these inputs
+  only; every case still agrees): section 1, the Python requirement is stated as the capability the verifier
+  checks (#6885, #6893); section 2, which items are trap and non-trap items (#6871) and which codes a
+  structural error leaves unreported (#6808); section 4, the link rules for a chunk with no entry or an
+  invalid entry (#6808, #6893); section 6, a pinned schema or chunk manifest that does not load, or a schema
+  value the walker reads that does not have its type, is `E_AUTH_INCONSISTENT` at load (#6882, #6887, #6889,
+  #6891, #6897, #6899; the rule is stated as narrower than what LinkML loads, #6898), a spelling that follows
+  section 1's path rule is matched to the destination by file identity in its collapsed form too (#6834), and a
+  spelling that does not follow it but reaches the destination is a stated limit (#6888).

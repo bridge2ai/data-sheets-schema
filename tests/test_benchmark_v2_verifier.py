@@ -8,13 +8,15 @@ Two kinds of test live here:
   - the fixture cases under tests/fixtures/benchmark_v2/cases/, whose cases and expected answers were chosen
     by a fresh session blind to target outputs (spec section 5). A disagreement between a case and the
     verifier is fixed in the verifier or filed as a finding; an expected answer is never edited.
-Serves: benchmark v2 step 2, the verifier PR (#6781; review issues #6782-#6826). Date: 2026-12-11.
+Serves: benchmark v2 step 2, the verifier PR (#6781; review issues #6782-#6826); follow-up issues 6808, 6834, 6871,
+6882. Date: 2026-12-11; revised 2026-12-12.
 """
 
 from __future__ import annotations
 
 import ast
 import contextlib
+import dataclasses
 import errno
 import hashlib
 import importlib.util
@@ -1102,6 +1104,344 @@ def test_the_harness_refuses_to_auto_pin_a_path_outside_the_rule(tmp_path: Path,
     """Issue 6883: the fixture helper pins automatically only a path that follows section 1's rule."""
     with pytest.raises(pytest.fail.Exception):
         _pin(tmp_path, {"path": path, "sha256": "auto", "bytes": "auto"})
+
+
+def _with_authority(tmp_path: Path, which: str, text: str):
+    """clean-items with its schema or chunk manifest replaced by text, pinned to the new bytes."""
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    project = case["project"]
+    old = registry.schema if which == "schema" else registry.projects[project].chunk_manifest
+    raw = text.encode("utf-8")
+    (ws / old.path).write_bytes(raw)
+    new = v.Pin(old.path, hashlib.sha256(raw).hexdigest(), len(raw))
+    if which == "schema":
+        return case, ws, dataclasses.replace(registry, schema=new)
+    projects = dict(registry.projects)
+    projects[project] = dataclasses.replace(projects[project], chunk_manifest=new)
+    return case, ws, dataclasses.replace(registry, projects=projects)
+
+
+_UNLOADABLE = {
+    "bool_maybe": "x: !!bool maybe\n",
+    "deep_nesting": "[" * 3000 + "\n",
+    "long_integer": "x: " + "9" * 4500 + "\n",
+}
+_MISSHAPEN_SCHEMA = {
+    "classes_list": "classes: [Dataset]\n",
+    "class_not_mapping": "classes:\n  Dataset: oops\n",
+    "slots_list": "classes:\n  Dataset: {}\nslots: [foo]\n",
+    "enums_list": "classes:\n  Dataset: {}\nenums: [foo]\n",
+    "class_slots_mapping": "classes:\n  Dataset:\n    slots: {foo: 1}\n",
+    "long_hex_range": "classes:\n  Dataset:\n    attributes:\n      distribution_formats:\n        range: 0x"
+    + "f" * 4000
+    + "\n        multivalued: true\n",
+}
+# The reason each is refused with, pinned so a finding at another place or for another cause fails (issue 6891).
+_MISSHAPEN_REASON = {
+    "classes_list": "schema defines no Dataset class",
+    "class_not_mapping": "schema shape: a class is not a mapping",
+    "slots_list": "schema shape: slots is not a mapping of names",
+    "enums_list": "schema shape: enums is not a mapping of names",
+    "class_slots_mapping": "schema shape: a class's is_a, mixins or slots is not a name or a list of names",
+    "long_hex_range": "schema shape: a range in an entry of a class's attributes is not a name",
+}
+
+
+@pytest.mark.parametrize(
+    "which,text",
+    [("schema", t) for t in _UNLOADABLE.values()]
+    + [("chunk_manifest", t) for t in _UNLOADABLE.values()]
+    + [("schema", t) for t in _MISSHAPEN_SCHEMA.values()],
+    ids=[f"schema-{k}" for k in _UNLOADABLE]
+    + [f"chunk_manifest-{k}" for k in _UNLOADABLE]
+    + [f"schema-{k}" for k in _MISSHAPEN_SCHEMA],
+)
+def test_a_malformed_pinned_authority_is_inconsistent(tmp_path: Path, which: str, text: str):
+    """Issue 6882: a pinned authority that does not load, or a schema whose sections or entries do not have the
+    shape of a LinkML schema, is E_AUTH_INCONSISTENT with a diagnostics file when it loads, never an internal error.
+    A range that is a very long integer is not a name, so it is refused at load too (issue 6891)."""
+    case, ws, registry = _with_authority(tmp_path, which, text)
+    code, out = _invoke(registry, _argv(case, ws))
+    summary = json.loads(out)
+    assert "internal_error" not in summary
+    assert code == 2 and summary["findings_by_code"].get("E_AUTH_INCONSISTENT") == 1, (code, sorted(summary["findings_by_code"]))
+    rows = [r.split("\t") for r in (ws / "diagnostics.tsv").read_text(encoding="utf-8").splitlines()]
+    [row] = [r for r in rows if r[0] == "E_AUTH_INCONSISTENT"]
+    # Reported when the authority loads, with its locator and reason, not later during the item checks (issues
+    # 6882, 6891).
+    misshapen = {t: k for k, t in _MISSHAPEN_SCHEMA.items()}
+    if which == "schema":
+        want = _MISSHAPEN_REASON[misshapen[text]] if text in misshapen else "schema does not parse"
+        assert (row[1], row[2]) == ("schema", want), row[1:3]
+    else:
+        assert (row[1], row[2]) == (f"{case['project']}:chunk_manifest", "chunk manifest does not parse"), row[1:3]
+
+
+# A small schema that has every key the walker reads, for the shape matrix below (issues 6887, 6889, 6890, 6891).
+_WALKER_SCHEMA = {
+    "default_range": "string",
+    "classes": {
+        "Dataset": {
+            "is_a": "Base",
+            "mixins": ["Mix"],
+            "slots": ["distribution_formats"],
+            "attributes": {"title": {"range": "string"}},
+            "slot_usage": {"distribution_formats": {"multivalued": True}},
+        },
+        "Base": None,
+        "Mix": {},
+        "DistributionFormat": {"attributes": {"format": {"range": "string"}}},
+    },
+    "slots": {
+        "distribution_formats": {"is_a": "base_slot", "mixins": ["mix_slot"], "range": "DistributionFormat"},
+        "base_slot": {"multivalued": True},
+        "mix_slot": None,
+    },
+    "enums": {"E1": {}},
+    "types": {"string": {}},
+}
+_LONG_HEX = "0x" + "f" * 4000
+
+
+def _walker_schema_text(path: tuple, value) -> str:
+    doc = json.loads(json.dumps(_WALKER_SCHEMA))
+    node = doc
+    for key in path[:-1]:
+        node = node[key]
+    node[path[-1]] = "LONG_HEX_PLACEHOLDER" if value == _LONG_HEX else value
+    return yaml.safe_dump(doc, sort_keys=False).replace("LONG_HEX_PLACEHOLDER", _LONG_HEX)
+
+
+def _walker_codes(tmp_path: Path, text: str):
+    case, ws, registry = _with_authority(tmp_path, "schema", text)
+    code, out = _invoke(registry, _argv(case, ws))
+    return code, json.loads(out)
+
+
+def test_the_walker_schema_is_consistent(tmp_path: Path):
+    """The positive control for the shape matrix: the unmutated small schema verifies clean (issue 6900)."""
+    code, summary = _walker_codes(tmp_path, yaml.safe_dump(_WALKER_SCHEMA, sort_keys=False))
+    assert "internal_error" not in summary and (code, summary["findings_by_code"]) == (0, {}), (code, summary)
+
+
+_CLASS_NAMES = "a class's is_a, mixins or slots is not a name or a list of names"
+_SLOT_NAMES = "a slot's is_a or mixins is not a name or a list of names"
+_ATTR = "an entry of a class's attributes"
+_USAGE = "an entry of a class's slot_usage"
+
+# (where, wrong value, the reason after "schema shape: ") for each value the walker reads.
+_SHAPE_MATRIX = [
+    (("classes", "Dataset", "is_a"), 7, _CLASS_NAMES),
+    (("classes", "Dataset", "is_a"), ["Base"], _CLASS_NAMES),
+    (("classes", "Dataset", "is_a"), "", _CLASS_NAMES),
+    (("classes", "Dataset", "mixins"), "Mix", _CLASS_NAMES),
+    (("classes", "Dataset", "mixins"), [1], _CLASS_NAMES),
+    (("classes", "Dataset", "mixins"), [""], _CLASS_NAMES),
+    (("classes", "Dataset", "slots"), "distribution_formats", _CLASS_NAMES),
+    (("classes", "Dataset", "slots"), {"distribution_formats": 1}, _CLASS_NAMES),
+    (("classes", "Dataset", "attributes"), [], "a class's attributes is not a mapping of names"),
+    (("classes", "Dataset", "attributes"), "", "a class's attributes is not a mapping of names"),
+    (("classes", "Dataset", "attributes"), {1: {"range": "string"}}, "a class's attributes is not a mapping of names"),
+    (("classes", "Dataset", "attributes", "title"), "oops", f"{_ATTR} is not a mapping"),
+    (("classes", "Dataset", "attributes", "title"), ["x"], f"{_ATTR} is not a mapping"),
+    (("classes", "Dataset", "attributes", "title", "range"), 5, f"a range in {_ATTR} is not a name"),
+    (("classes", "Dataset", "attributes", "title", "range"), ["string"], f"a range in {_ATTR} is not a name"),
+    (("classes", "Dataset", "attributes", "title", "range"), "", f"a range in {_ATTR} is not a name"),
+    (("classes", "Dataset", "attributes", "title", "range"), _LONG_HEX, f"a range in {_ATTR} is not a name"),
+    (("classes", "Dataset", "attributes", "title", "multivalued"), {}, f"multivalued in {_ATTR} is not true or false"),
+    (("classes", "Dataset", "attributes", "title", "multivalued"), ["false"], f"multivalued in {_ATTR} is not true or false"),
+    (("classes", "Dataset", "slot_usage"), ["distribution_formats"], "a class's slot_usage is not a mapping of names"),
+    (("classes", "Dataset", "slot_usage"), {"": {}}, "a class's slot_usage is not a mapping of names"),
+    (("classes", "Dataset", "slot_usage", "distribution_formats"), "oops", f"{_USAGE} is not a mapping"),
+    (("classes", "Dataset", "slot_usage", "distribution_formats", "range"), {"a": 1}, f"a range in {_USAGE} is not a name"),
+    (("classes", "Dataset", "slot_usage", "distribution_formats", "multivalued"), "yes", f"multivalued in {_USAGE} is not true or false"),
+    (("classes", "Mix"), "oops", "a class is not a mapping"),
+    (("classes", "Mix"), "", "a class is not a mapping"),
+    (("slots", "distribution_formats"), "oops", "a slot is not a mapping"),
+    (("slots", "distribution_formats", "is_a"), 3, _SLOT_NAMES),
+    (("slots", "distribution_formats", "is_a"), "", _SLOT_NAMES),
+    (("slots", "distribution_formats", "mixins"), [""], _SLOT_NAMES),
+    (("slots", "distribution_formats", "mixins"), "mix_slot", _SLOT_NAMES),
+    (("slots", "distribution_formats", "range"), 0, "a range in a slot is not a name"),
+    (("slots", "distribution_formats", "range"), "", "a range in a slot is not a name"),
+    (("slots", "distribution_formats", "range"), _LONG_HEX, "a range in a slot is not a name"),
+    (("slots", "distribution_formats", "multivalued"), 1, "multivalued in a slot is not true or false"),
+    (("classes",), {7: {}, "Dataset": {}}, "classes is not a mapping of names"),
+    (("slots",), {True: {}}, "slots is not a mapping of names"),
+    (("types",), {1: {}}, "types is not a mapping of names"),
+    (("slots",), [], "slots is not a mapping of names"),
+    (("slots",), "", "slots is not a mapping of names"),
+    (("enums",), False, "enums is not a mapping of names"),
+    (("enums",), {True: {}}, "enums is not a mapping of names"),
+    (("types",), 0, "types is not a mapping of names"),
+    (("default_range",), 1, "default_range is not a name"),
+    (("default_range",), [], "default_range is not a name"),
+]
+
+
+@pytest.mark.parametrize(
+    "path,value,reason",
+    _SHAPE_MATRIX,
+    ids=[f"{i}-" + ".".join(p) + "-" + type(val).__name__ for i, (p, val, _r) in enumerate(_SHAPE_MATRIX)],
+)
+def test_every_value_the_walker_reads_is_checked_for_its_type(tmp_path: Path, path: tuple, value, reason: str):
+    """Issues 6887, 6889 and 6891: a null section or property counts as not given, and any other value the walker
+    reads must have its type (a name is a non-empty string, a flag true or false, and the keys of a section and of a
+    class's attributes and slot_usage are names). So each wrong type here is E_AUTH_INCONSISTENT when the schema
+    loads, at the schema and for that reason, never an internal error or a silent skip."""
+    code, summary = _walker_codes(tmp_path, _walker_schema_text(path, value))
+    assert "internal_error" not in summary
+    assert code == 2 and summary["findings_by_code"].get("E_AUTH_INCONSISTENT") == 1, (code, sorted(summary["findings_by_code"]))
+    ws = tmp_path / "ws"
+    rows = [r.split("\t") for r in (ws / "diagnostics.tsv").read_text(encoding="utf-8").splitlines()]
+    [row] = [r for r in rows if r[0] == "E_AUTH_INCONSISTENT"]
+    assert (row[1], row[2]) == ("schema", "schema shape: " + reason), row[1:3]
+
+
+@pytest.mark.parametrize(
+    "path,value",
+    [
+        (("classes", "DistributionFormat", "attributes", "format"), None),
+        (("classes", "Mix"), None),
+        (("slots", "mix_slot"), None),
+        (("classes", "Dataset", "mixins"), None),
+        (("classes", "Dataset", "attributes", "title", "multivalued"), False),
+        (("enums",), {}),
+        (("classes", "Mix"), {1: 2}),
+        (("slots", "mix_slot"), {True: "x"}),
+    ],
+    ids=["null-attribute", "null-class", "null-slot", "null-mixins", "multivalued-false", "empty-enums",
+         "class-definition-other-key", "slot-definition-other-key"],
+)
+def test_a_null_definition_or_property_is_accepted(tmp_path: Path, path: tuple, value):
+    """Issue 6889, the other side: a null definition counts as an empty one, a null property counts as not given,
+    false is a flag, and a key the walker does not read inside a definition is not checked, so each of these verifies
+    clean. The null attribute is the one the item's path ends at (distribution_formats[].format), so it must still
+    declare its name (issue 6902)."""
+    code, summary = _walker_codes(tmp_path, _walker_schema_text(path, value))
+    assert "internal_error" not in summary and (code, summary["findings_by_code"]) == (0, {}), (code, summary)
+
+
+@pytest.mark.parametrize("used", [False, True], ids=["unused", "used"])
+@pytest.mark.parametrize("kind", ["class", "slot"])
+def test_a_deep_inheritance_chain_resolves(tmp_path: Path, kind: str, used: bool):
+    """Issue 6890: a valid, acyclic is_a chain of 1,101 classes or slots resolves whether or not an item's path walks
+    it: clean, as the small schema alone is. In the used class chain everything Dataset declared sits at the far end,
+    so a walk that stopped early would lose its slots (issue 6900)."""
+    doc = json.loads(json.dumps(_WALKER_SCHEMA))
+    depth = 1100
+    if kind == "class":
+        doc["classes"].update({f"C{i}": {"is_a": f"C{i + 1}"} for i in range(depth)})
+        doc["classes"][f"C{depth}"] = {}
+        if used:
+            # Everything Dataset declared moves to the far end of the chain, so its slots resolve only through it.
+            doc["classes"][f"C{depth}"] = doc["classes"]["Dataset"]
+            doc["classes"]["Dataset"] = {"is_a": "C0"}
+    else:
+        doc["slots"].update({f"s{i}": {"is_a": f"s{i + 1}"} for i in range(depth)})
+        doc["slots"][f"s{depth}"] = {"range": "DistributionFormat", "multivalued": True}
+        if used:
+            doc["slots"]["distribution_formats"] = {"is_a": "s0"}
+    code, summary = _walker_codes(tmp_path, yaml.safe_dump(doc, sort_keys=False))
+    assert "internal_error" not in summary and (code, summary["findings_by_code"]) == (0, {}), (code, summary)
+
+
+def _volume_ignores(tmp_path: Path, a: str, b: str) -> bool:
+    """True when this volume names one file by both spellings."""
+    probe = tmp_path / "probe"
+    probe.mkdir()
+    (probe / a).write_bytes(b"")
+    return (probe / b).exists()
+
+
+@pytest.mark.parametrize("variant", ["case", "unicode_form"])
+def test_a_row_spelled_in_another_form_still_protects_its_file(tmp_path: Path, variant: str):
+    """Issue 6834: a row refused for its spelling ("./" and another case or Unicode form) is matched to the
+    destination by file identity, so where the volume names one file by both spellings the empty file is left as
+    it was (E_OUTPUT, exit 2). Where the volume tells them apart they are two files: the row is reported and the
+    destination written."""
+    # The two forms of "cafe" with an acute accent, written by code point so no editor can merge them (issue 6892).
+    dest, row = ("named.tsv", "NAMED.TSV") if variant == "case" else ("caf" + chr(0xE9) + ".tsv", "cafe" + chr(0x301) + ".tsv")
+    assert dest != row
+    same_file = _volume_ignores(tmp_path, dest, row)
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    (ws / dest).write_bytes(b"")
+    m = json.loads(text)
+    m["files"][0]["file"] = "./" + row
+    mpath.write_text(json.dumps(m), encoding="utf-8")
+    code, got = _codes(registry, _argv(case, ws, diagnostics=dest))
+    if same_file:
+        assert (code, got) == (2, {"E_OUTPUT": 1})
+        assert (ws / dest).read_bytes() == b""
+    else:
+        assert code == 1 and "E_OUTPUT" not in got and got.get("E_MANIFEST_PATH") == 1, (code, sorted(got))
+        written = (ws / dest).read_text(encoding="utf-8").splitlines()
+        assert sum(r.startswith("E_MANIFEST_PATH\t") for r in written) == 1  # the destination was written (issue 6892)
+
+
+def test_a_row_spelling_is_matched_by_identity_on_any_volume(tmp_path: Path, monkeypatch):
+    """Issue 6892: the #6834 match does not depend on the volume. Where lstat says a refused row spelling names the
+    destination's file, the empty destination is left as it was (E_OUTPUT, exit 2). Here lstat is made to say that a
+    spelling naming no file on any volume names the destination's file, as a volume that folds case or Unicode form
+    does for another spelling, so the test runs the same everywhere."""
+    case, ws, registry, mpath, text = _manifest_case(tmp_path)
+    dest = ws / "named.tsv"
+    dest.write_bytes(b"")
+    m = json.loads(text)
+    m["files"][0]["file"] = "./ELSEWHERE.TSV"
+    assert not (ws / "ELSEWHERE.TSV").exists()
+    mpath.write_text(json.dumps(m), encoding="utf-8")
+    real_lstat = os.lstat
+
+    def folding_lstat(p, *a, **k):
+        return real_lstat(dest, *a, **k) if os.fspath(p) == os.fspath(ws / "ELSEWHERE.TSV") else real_lstat(p, *a, **k)
+
+    monkeypatch.setattr(v.os, "lstat", folding_lstat)
+    assert _codes(registry, _argv(case, ws, diagnostics="named.tsv")) == (2, {"E_OUTPUT": 1})
+    monkeypatch.undo()
+    assert dest.read_bytes() == b""
+
+
+def _first_item_edited(tmp_path: Path, change):
+    case, ws, registry = _prepare(CASES / "clean-items", tmp_path)
+    path = ws / case["items"]
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    change(doc["items"][0])
+    path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return _codes(registry, _argv(case, ws))
+
+
+def test_match_spec_is_required_only_after_a_valid_non_trap_disposition(tmp_path: Path):
+    """Issue 6871: an item whose disposition is not valid is neither a trap nor a non-trap item, so a missing
+    match_spec is not reported beside its disposition finding; a valid non-trap disposition requires one."""
+    assert _first_item_edited(tmp_path / "a", lambda it: it.pop("match_spec")) == (1, {"E_MATCH_SPEC": 1})
+
+    def invalid(it):
+        it.pop("match_spec")
+        it["disposition"] = "not_a_disposition"
+
+    assert _first_item_edited(tmp_path / "b", invalid) == (1, {"E_DISPOSITION": 1})
+
+    # Either is still checked where given (issue 6894).
+    def invalid_with_empty_match_spec(it):
+        invalid(it)
+        it["match_spec"] = {}
+
+    def invalid_with_list_trap_spec(it):
+        invalid(it)
+        it["trap_spec"] = []
+
+    assert _first_item_edited(tmp_path / "c", invalid_with_empty_match_spec) == (1, {"E_DISPOSITION": 1, "E_MATCH_SPEC": 1})
+    assert _first_item_edited(tmp_path / "d", invalid_with_list_trap_spec) == (1, {"E_DISPOSITION": 1, "E_TRAP_SPEC": 1})
+
+
+@pytest.mark.parametrize(
+    "key,expected",
+    [("split", {"E_ITEM_KEY": 1, "E_SPLIT": 1}), ("historical_slot", {"E_ITEM_KEY": 1}), ("historical_transition", {"E_ITEM_KEY": 1})],
+)
+def test_a_missing_item_key_is_reported_as_the_interface_states(tmp_path: Path, key: str, expected: dict):
+    """Issue 6808: a missing split key fails the split rule too; a missing historical_* key is only a missing key."""
+    assert _first_item_edited(tmp_path, lambda it: it.pop(key)) == (1, expected)
 
 
 def test_a_failed_temp_name_is_an_output_error(tmp_path: Path, monkeypatch):

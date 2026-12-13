@@ -8,7 +8,8 @@ cases and expected answers the tests use, are not decided here (spec section 4, 
 ## 1. Where the verifier runs and what it reads
 
 - It is one file, `scripts/adhoc/verify_benchmark_v2_20261211.py`, using the Python standard library (Python
-  3.11 or later, for the integer-string limit it sets: issue 6874) and PyYAML only. It runs no git command, makes no network call and imports nothing from this repository.
+  3.10 or later whose `sys` module has `get_int_max_str_digits` and `set_int_max_str_digits`, the integer-string
+  limit it sets and restores: issues 6874, 6885, 6893; run on CPython 3.10.16, 3.12 and 3.13) and PyYAML only. It runs no git command, makes no network call and imports nothing from this repository.
 - It runs inside a workspace directory (`--workspace`, default the current directory). Every path it
   takes is relative to the workspace and uses `/` as its only separator. A path is refused if it is
   absolute, has a `.`, `..` or empty part, contains a backslash, or passes through a symlink anywhere
@@ -88,7 +89,17 @@ Optional: `forbidden_slots`, `disallowed_slots`, `match_spec`, `trap_spec`, `sch
 | a trap item has a non-empty `trap_spec` mapping with valid values and at least one effective rule (below); a non-trap item's `trap_spec`, where given, is checked the same way (issues 6805, 6806) | `E_TRAP_SPEC` |
 | `trap_spec` keys are among the six v1 keys | `E_TRAP_SPEC_KEY` |
 
-A `match_spec` or `trap_spec` whose value is null counts as not given.
+A `match_spec` or `trap_spec` whose value is null counts as not given. A trap item is one whose disposition
+is `must_omit_inference` or `must_omit_wrong_scope_or_absence`; a non-trap item is one whose disposition is
+any other of the eight. An item whose disposition is not one of the eight is neither: it needs neither
+`match_spec` nor `trap_spec`, and either is checked where given (issue 6871).
+
+Under a structural error some rules report nothing more, which changes the codes reported but never the exit
+code (issue 6808): a missing `split` key is reported as `E_ITEM_KEY` and `E_SPLIT`, a missing
+`historical_transition` or `historical_slot` key only as `E_ITEM_KEY`; and the checks of one evidence entry
+stop at the first of `E_CHUNK_UNKNOWN`, `E_CHUNK_PREAMBLE`, `E_LINES_INVALID`, `E_LINES_OUTSIDE_CHUNK` and
+`E_QUOTE_EMPTY` it fails (and at `E_EVIDENCE_KEY` for an entry that is not a mapping), so its quote is then not
+compared.
 
 `trap_spec` values: `forbid_slot_populated` and `forbid_nested_key_populated` are lists of paths;
 `forbid_slot_values` maps a path to a non-empty list of scalars, where a scalar is a string, a number or a
@@ -176,7 +187,10 @@ Codes are reported once per (item, chunk) pair for the two link rules. An eviden
 once its `chunk_id` is a known, non-preamble chunk, whatever its `lines` and `quote`; a citation reported
 as `E_CHUNK_UNKNOWN` or `E_CHUNK_PREAMBLE`, and an id reported as `E_SWEEP_ITEM_UNKNOWN`, take no part in
 the link rules. An item's citations count under its id whether or not the id passes the id rule, as its
-listings do (issue 6794).
+listings do (issue 6794). A chunk with no entry (`E_SWEEP_CHUNK_MISSING`) takes no part in the link rules, so
+an item citing it gets no `E_LINK_NOT_LISTED`. An entry that breaks the entry rule through its `items`, or by
+having both `items` and `no_items`, lists nothing, and so does a second entry for a chunk
+(`E_SWEEP_CHUNK_DUPLICATE`); an extra key alone does not stop an entry's listing (issues 6808, 6893).
 
 ## 5. Split manifest (v2)
 
@@ -234,12 +248,12 @@ count is not checked (issue 6827).
 |---|---|
 | an authority exists, is a regular file and not a symlink | `E_AUTH_MISSING` |
 | its size and sha256 equal the pin | `E_AUTH_PIN` |
-| the chunk manifest agrees with its bundle (`bundle` is the bundle's file name; `bundle_sha256`, `bundle_md5`, `bundle_bytes`, `bundle_lines`), `chunk_count` equals its chunks, chunk ids are unique, at most one chunk is the preamble, every chunk's lines lie inside the bundle | `E_AUTH_INCONSISTENT` |
-| the schema defines `Dataset` and every range the walker meets (the schema's own `version` field is not compared with the registry: issue 6866) | `E_AUTH_INCONSISTENT` |
+| the chunk manifest loads (any failure to load it, not only a YAML error: issue 6882) and agrees with its bundle (`bundle` is the bundle's file name; `bundle_sha256`, `bundle_md5`, `bundle_bytes`, `bundle_lines`), `chunk_count` equals its chunks, chunk ids are unique, at most one chunk is the preamble, every chunk's lines lie inside the bundle | `E_AUTH_INCONSISTENT` |
+| the schema loads, defines `Dataset` and every range the walker meets, and every value the walker reads has its type, checked when the schema loads. A name is a non-empty string and a flag is true or false. A null section or property counts as not given, and a null class, slot, attribute or `slot_usage` definition counts as an empty one (so a null class or attribute still declares its name). `classes`, `slots`, `enums` and `types` are mappings whose keys are names; `default_range` is a name; every class and slot definition is a mapping; a class's or slot's `is_a` is a name and its `mixins` (and a class's `slots`) a list of names; a class's `attributes` and `slot_usage` are mappings whose keys are names and whose definitions are mappings; and in every slot, attribute or `slot_usage` definition, `range` is a name and `multivalued` a flag (issues 6882, 6887, 6889, 6891, 6897, 6899). This is narrower than what LinkML loads (issue 6898): an empty list for a section (`slots: []`) or for a class's `attributes`, a bare name for `mixins` (`mixins: Foo`), an attribute written as a bare scalar (`sorting: oops`), an empty string as `is_a` or `range`, and `multivalued` written as `"false"`, `"true"` or `1` are refused (issue 6903). A range that is a name but is not defined is reported where a path walks through it (the schema's own `version` field is not compared with the registry: issue 6866) | `E_AUTH_INCONSISTENT` |
 | an input file named on the command line follows section 1's path rule, exists, and is a regular file, not a symlink | `E_INPUT` |
 | an input file is UTF-8 (section 1) and parses (YAML or JSON) to a mapping | `E_PARSE` |
 | duplicate mapping keys: a key a mapping states twice, judged on the mapping's own keys before YAML merges (a key given beside a merge overrides it; a repeated `<<` is a duplicate), and two keys that load as one value (`true` and `1`) | `E_DUPLICATE_KEY` |
-| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names (spellings compared after collapsing `.`, `..` and repeated slashes, an absolute spelling taken relative to the workspace both as resolved and as `--workspace` spells it, issue 6880; the manifest's row names are read first, best effort, so a run that stops early still knows them; every string value of a `file` member anywhere in the manifest counts, an earlier occurrence of a repeated member included, issue 6876; a manifest that does not parse, one with `NaN` included, yields no names, issue 6870), and, if it exists, is readable and is empty or a diagnostics file: newline-terminated lines, each exactly three TAB-separated fields, the first a known code, every character printable (issues 6784, 6821); it is checked before the run and again before the write. Limit: a row spelled through an in-workspace symlinked directory (refused as a row, `E_MANIFEST_PATH`) is not matched to the file it reaches, so an empty or diagnostics-shaped file there can be replaced; this limit is kept (issue 6807) | `E_OUTPUT` |
+| the diagnostics destination is inside the workspace, is not a symlink, is not an input, an authority or a file a split-manifest row names (spellings compared after collapsing `.`, `..` and repeated slashes, an absolute spelling taken relative to the workspace both as resolved and as `--workspace` spells it, issue 6880; the manifest's row names are read first, best effort, so a run that stops early still knows them; every string value of a `file` member anywhere in the manifest counts, an earlier occurrence of a repeated member included, issue 6876; a manifest that does not parse, one with `NaN` included, yields no names, issue 6870), and, if it exists, is readable and is empty or a diagnostics file: newline-terminated lines, each exactly three TAB-separated fields, the first a known code, every character printable (issues 6784, 6821); it is checked before the run and again before the write. A spelling that follows section 1's path rule after collapsing (relative, `/` only, no backslash) and passes through no symlink is also compared with the destination by file identity, as written and collapsed, so a row refused for its spelling still matches the destination's file where the volume names one file in another case or Unicode form (issue 6834). Limits: a spelling that does not follow that rule but reaches the destination's file is not matched (issue 6888): an absolute path whose workspace part differs in case or Unicode form from the workspace path, a path through a symlink to the workspace, or a name containing a backslash that is another hard link to the destination; and a row spelled through an in-workspace symlinked directory (refused as a row, `E_MANIFEST_PATH`) is not matched to the file it reaches, so an empty or diagnostics-shaped file there can be replaced; this limit is kept (issue 6807) | `E_OUTPUT` |
 
 ```
 verify_benchmark_v2_20261211.py [--workspace DIR] --project P --items REL --sweep REL --diagnostics REL
