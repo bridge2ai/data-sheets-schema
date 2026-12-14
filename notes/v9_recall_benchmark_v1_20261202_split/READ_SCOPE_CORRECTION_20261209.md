@@ -57,7 +57,10 @@ The successors `verify_and_score_benchmark_v1_20261209.py` and `score_phase2_can
   unrequested role's file under another name is not detected. The name checks cover the whole manifest,
   so a manifest with one bad row refuses every read, single-file reads included. A file that changes after
   the check is checked again when it is read: a replacement holding the pinned bytes is accepted, and any
-  other change is refused after the files read before it. The content checks (sha256,
+  other change is refused after the files read before it. These pre-open checks are complete for the committed
+  registry and manifest, and for any pinned registry and manifest that agree with each other. Pinned
+  metadata that contradicts itself can only come from a caller passing its own registry to the library;
+  the name checks refuse the cases listed here, and do not claim to refuse every such case. The content checks (sha256,
   embedded split, project and source hash) still run on each file as it is read, so a file that passes its
   metadata check but fails a content check is refused after the files before it were opened. The library
   refuses an empty or repeated split and a repeated project; the CLI removes repeated splits and projects;
