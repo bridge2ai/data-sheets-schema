@@ -24,14 +24,18 @@ Changes, Issue #6551, 2026-12-09:
     two requested pairs reach the same file; and, by name, that no manifest row names the split
     manifest, another row's file or another project's registered diagnostic file. The split
     manifest is opened for this. So a request whose second
-    held-out file is the wrong file, or missing, when the check runs opens no item file. The checks
-    see the files as they are at that moment: a file that changes or disappears afterwards is
-    caught by the read's own checks, after the files read before it.
+    held-out file is the wrong file, or missing, when the check runs opens no item file. Names are
+    compared caseless and Unicode-normalized. The verifier never examines unrequested files, so a
+    hard link from a requested file to an unrequested role's file under another name is not
+    detected. The name checks cover the whole manifest, so a manifest with one bad row refuses
+    every read, single-file reads included. The checks see the files as they are at that moment.
+    A file that changes afterwards is checked again when it is read: a replacement holding the
+    pinned bytes is accepted, and any other change is refused after the files read before it.
     Content checks (sha256, embedded split, project, source hash) need the bytes and still run
     on each file as it is read, so a file that passes its metadata check but fails a content
     check is refused after the files before it were opened. The library refuses an empty or
     repeated split and a repeated project; the CLI removes repeated splits and projects
-    (issues 6910, 6913, 6916, 6917, 6919, 6920, 6922; 2026-12-14).
+    (issues 6910, 6913, 6916, 6917, 6919, 6920, 6922, 6923, 6924, 6925; 2026-12-14).
   - --out and --write-manifest are refused when they are, or lie inside, a benchmark
     directory, or name a registered input or a code file the freeze records, and they replace
     the destination rather than truncate it. The freeze records the scores bytes this run
@@ -109,6 +113,7 @@ import re
 import stat
 import subprocess
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
@@ -285,7 +290,9 @@ def load_split_manifest(registry: BenchmarkRegistry = REGISTRY) -> tuple[dict[st
     """Read the registered split manifest and return (manifest, raw bytes); nothing else is opened.
 
     Its rows are shape-checked, and checked by name against the registry: no row may name the split manifest, a file
-    another row names, or a registered diagnostic file other than its own (issue 6920).
+    another row names, or a registered diagnostic file other than its own (issue 6920); no two projects' diagnostic
+    pins may name one file (issue 6924). Names are compared caseless and Unicode-normalized (issue 6923). These checks
+    cover the whole manifest, so a manifest with one bad row refuses every read, single-file reads included.
     """
     m = registry.split_manifest
     raw = _read_registered(
@@ -310,23 +317,41 @@ def load_split_manifest(registry: BenchmarkRegistry = REGISTRY) -> tuple[dict[st
             raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: duplicate row for {key}")
         seen.add(key)
     # Issue 6920: by name only, so no row can send a read to a file the registry gives another role. A row may not
-    # name the split manifest, a file another row names, or a registered diagnostic file other than its own.
+    # name the split manifest, a file another row names, or a registered diagnostic file other than its own. Names are
+    # compared caseless and Unicode-normalized (issue 6923): on a case-insensitive volume two spellings are one file,
+    # and the verifier never examines unrequested files, so the name is all it can compare for them.
     split_dir = _split_dir_rel(registry)
-    owner_of = {pin.path: (proj, "diagnostic") for proj, pin in registry.diagnostic.items()}
+    manifest_key = _name_key(m.path)
+    owner_of: dict[str, tuple[str, str]] = {}
+    for proj, pin in registry.diagnostic.items():
+        k = _name_key(pin.path)
+        if k == manifest_key:
+            raise SplitReadScopeError(f"the registry pins the split manifest as the diagnostic file of {proj}")
+        if k in owner_of:  # issue 6924: one owner per file, whatever the registry's order
+            raise SplitReadScopeError(
+                f"the registry pins one diagnostic file for both {owner_of[k][0]} and {proj}; refusing to open"
+            )
+        owner_of[k] = (proj, "diagnostic")
     named: set[str] = set()
     for e in manifest["files"]:
-        rel = f"{split_dir}/{e['file']}"
+        k = _name_key(f"{split_dir}/{e['file']}")
         key = (e["project"], e["split"])
-        if rel == m.path:
+        if k == manifest_key:
             raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: the {key} row names the split manifest")
-        if rel in named:
+        if k in named:
             raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: {e['file']} is named by more than one row")
-        if rel in owner_of and owner_of[rel] != key:
+        if k in owner_of and owner_of[k] != key:
             raise SplitReadScopeError(
-                f"{SPLIT_MANIFEST_NAME}: the {key} row names the registered diagnostic file of {owner_of[rel][0]}"
+                f"{SPLIT_MANIFEST_NAME}: the {key} row names the registered diagnostic file of {owner_of[k][0]}"
             )
-        named.add(rel)
+        named.add(k)
     return manifest, raw
+
+
+def _name_key(rel: str) -> str:
+    """A path as the name checks compare it: Unicode-normalized and case-folded (caseless matching), so two spellings
+    a case-insensitive or normalization-insensitive volume treats as one file compare equal (issue 6923)."""
+    return unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", rel).casefold())
 
 
 def manifest_entry_for(manifest: dict[str, Any], project: str, split: str) -> dict[str, Any]:

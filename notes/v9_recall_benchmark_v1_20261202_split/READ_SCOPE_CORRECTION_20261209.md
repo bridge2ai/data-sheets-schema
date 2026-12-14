@@ -45,14 +45,19 @@ The successors `verify_and_score_benchmark_v1_20261209.py` and `score_phase2_can
 - in the verifier only (the Phase 2 scorer has no held-out mode), need both `--allow-held-out` and an
   explicit `--held-out-file PROJECT=PATH` to open held_out data (in the library, `allow_held_out` and
   `held_out_file`). That file must be the one the manifest's
-  held_out row names and is checked the same way. Since 2026-12-14 (issues 6910, 6913, 6916, 6917, 6919, 6920, 6922),
+  held_out row names and is checked the same way. Since 2026-12-14 (issues 6910, 6913, 6916, 6917, 6919, 6920, 6922 to 6925),
   the verifier's loader checks the metadata of every requested file of every project before it opens the
   first benchmark item file. Those checks are the manifest row, `lstat`, the real path and the size; that
   no two requested pairs reach the same file; and, by name, that no manifest row names the split manifest,
-  a file another row names, or another role's registered diagnostic file (issue 6920). The split manifest is
-  opened for them. So a request whose second held-out file is the wrong file, or missing, when the check
-  runs opens no item file. A file that changes or disappears after the check is caught by the read's own
-  checks, after the files read before it. The content checks (sha256,
+  a file another row names, or another role's registered diagnostic file (issue 6920), and that no two
+  projects' diagnostic pins name one file. Names are compared caseless and Unicode-normalized, because two
+  spellings can be one file on a case-insensitive volume. The split manifest is opened for these checks. So
+  a request whose second held-out file is the wrong file, or missing, when the check runs opens no item
+  file. The verifier never examines unrequested files, so a hard link from a requested file to an
+  unrequested role's file under another name is not detected. The name checks cover the whole manifest,
+  so a manifest with one bad row refuses every read, single-file reads included. A file that changes after
+  the check is checked again when it is read: a replacement holding the pinned bytes is accepted, and any
+  other change is refused after the files read before it. The content checks (sha256,
   embedded split, project and source hash) still run on each file as it is read, so a file that passes its
   metadata check but fails a content check is refused after the files before it were opened. The library
   refuses an empty or repeated split and a repeated project; the CLI removes repeated splits and projects;

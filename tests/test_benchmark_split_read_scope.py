@@ -466,12 +466,15 @@ def test_registry_entry_naming_a_held_out_file_is_refused_unopened(tree):
 def test_registry_and_manifest_disagreeing_on_a_diagnostic_file_is_refused_unopened(tree):
     """The registry pins ALPHA's diagnostic file under a name no manifest row uses: the agreement check refuses it."""
     diag, diag_bytes = tree.path("ALPHA", "diagnostic"), tree.data("ALPHA", "diagnostic")
-    bad = registry_for(tree.root, tree.files, tree.plan["entries"],
-                       ALPHA=_registered("alpha_other.diagnostic.yaml", diag_bytes))
+    other = tree.split / "alpha_other.diagnostic.yaml"
+    other.write_bytes(diag_bytes)  # the wrongly pinned file exists, so an lstat or open of it would show
+    bad = registry_for(tree.root, tree.files, tree.plan["entries"], ALPHA=_registered(other.name, diag_bytes))
     mark = Mark()
     with pytest.raises(VERIFIER.SplitReadScopeError, match="disagree"):
         VERIFIER.read_split_benchmark("ALPHA", "diagnostic", registry=bad)
-    assert_untouched(mark.snap(), diag, diag_bytes)
+    snap = mark.snap()
+    assert_untouched(snap, diag, diag_bytes)
+    assert_untouched(snap, other)
 
 
 def test_embedded_project_is_checked_before_items_are_used(tree):
@@ -643,9 +646,16 @@ def test_a_held_out_row_naming_another_roles_file_is_refused_before_any_open(tre
     diag_bytes = tree.data("BETA", "diagnostic")
     pins: dict[str, Any] = {}
     extra: dict[str, bytes] = {}
-    if conflict == "split_manifest":
+    if conflict == "split_manifest":  # the row pins the manifest's own size, as the round-2 reproduction did
         target = tree.manifest
-        edits = {("BETA", "held_out"): dict(file=target.name)}
+        size = 0
+        for _ in range(5):
+            edits = {("BETA", "held_out"): dict(file=target.name, bytes=size)}
+            got = _rewrite_manifest(tree, edits).split_manifest.size
+            if got == size:
+                break
+            size = got
+        assert size == len(tree.manifest.read_bytes())
     elif conflict == "own_diagnostic_row_file":
         target = b_diag
         edits = {("BETA", "held_out"): dict(file=target.name, sha256=_digest(diag_bytes), bytes=len(diag_bytes))}
@@ -663,6 +673,46 @@ def test_a_held_out_row_naming_another_roles_file_is_refused_before_any_open(tre
     _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
     with pytest.raises(VERIFIER.SplitReadScopeError, match=message):  # a single-file read is refused the same way
         VERIFIER.read_split_benchmark("BETA", "held_out", held_out_file=target, allow_held_out=True, registry=registry)
+    _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
+
+
+@pytest.mark.parametrize("direction", ["held_out_row_spelled_as_diagnostic", "diagnostic_pin_spelled_as_held_out"])
+def test_names_that_differ_only_in_case_are_one_file_to_the_name_checks(tree, capsys, direction):
+    """Issue 6923: on a case-insensitive volume two spellings are one file. Before, a held-out row spelled as BETA's
+    diagnostic file in another case opened ALPHA's held-out file first; and a diagnostic pin and row spelled as BETA's
+    held-out file let diagnostic mode parse held-out bytes, logged as diagnostic."""
+    b_diag, b_held = tree.path("BETA", "diagnostic"), tree.path("BETA", "held_out")
+    if direction == "held_out_row_spelled_as_diagnostic":
+        alias, data = b_diag.name.upper(), tree.data("BETA", "diagnostic")
+        registry = _rewrite_manifest(
+            tree, {("BETA", "held_out"): dict(file=alias, sha256=_digest(data), bytes=len(data))})
+        args = (["ALPHA", "BETA"], ("held_out",), set(),
+                {"ALPHA": tree.path("ALPHA", "held_out"), "BETA": tree.split / alias}, True, registry)
+    else:
+        alias, data = b_held.name.upper(), tree.data("BETA", "held_out")
+        registry = _rewrite_manifest(
+            tree, {("BETA", "diagnostic"): dict(file=alias, sha256=_digest(data), bytes=len(data))},
+            {alias: data}, BETA=_registered(alias, data))
+        args = (["ALPHA", "BETA"], ("diagnostic",), set(), {}, False, registry)
+    access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="named by more than one row"):
+        VERIFIER.load_verified_benchmarks(*args)
+    _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
+    if direction == "diagnostic_pin_spelled_as_held_out":  # the default CLI request, diagnostic only
+        assert VERIFIER.main([], registry=registry) == 2
+        assert "named by more than one row" in capsys.readouterr().err
+        _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
+
+
+@pytest.mark.parametrize("order", [("ALPHA", "BETA"), ("BETA", "ALPHA")])
+def test_two_projects_pinning_one_diagnostic_file_is_refused_in_either_order(tree, order):
+    """Issue 6924: the verdict must not depend on the registry's dictionary order."""
+    b_diag, b_bytes = tree.path("BETA", "diagnostic"), tree.data("BETA", "diagnostic")
+    pins = {proj: _registered(b_diag.name, b_bytes) for proj in order}
+    registry = VERIFIER.BenchmarkRegistry(root=tree.root, split_manifest=tree.registry.split_manifest, diagnostic=pins)
+    access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="pins one diagnostic file for both"):
+        VERIFIER.read_split_benchmark("BETA", "diagnostic", registry=registry)
     _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
 
 
