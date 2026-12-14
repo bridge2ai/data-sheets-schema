@@ -704,6 +704,24 @@ def test_names_that_differ_only_in_case_are_one_file_to_the_name_checks(tree, ca
         _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
 
 
+def test_names_distinct_under_canonical_caseless_matching_are_accepted(tree):
+    """Issue 6927: compatibility forms are distinct names. A self-consistent registry whose diagnostic files differ only
+    by a superscript digit verifies; NFKD would have refused every read."""
+    names = {"ALPHA": "cohort2.diagnostic.yaml", "BETA": "cohort\u00b2.diagnostic.yaml"}
+    edits, extra, pins = {}, {}, {}
+    for proj, name in names.items():
+        data = tree.data(proj, "diagnostic")
+        (tree.split / name).write_bytes(data)
+        edits[(proj, "diagnostic")] = dict(file=name)
+        extra[name] = data
+        pins[proj] = _registered(name, data)
+    registry = _rewrite_manifest(tree, edits, extra, **pins)
+    benchmarks, _summaries, errors = VERIFIER.load_verified_benchmarks(
+        ["ALPHA", "BETA"], ("diagnostic",), {"description"}, {}, False, registry)
+    assert sorted(benchmarks) == ["ALPHA", "BETA"]
+    assert errors == []
+
+
 @pytest.mark.parametrize("order", [("ALPHA", "BETA"), ("BETA", "ALPHA")])
 def test_two_projects_pinning_one_diagnostic_file_is_refused_in_either_order(tree, order):
     """Issue 6924: the verdict must not depend on the registry's dictionary order."""
