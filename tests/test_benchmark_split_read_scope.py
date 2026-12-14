@@ -539,6 +539,68 @@ def test_verifier_cli_held_out_and_project_refusals_open_nothing(tree):
         assert_untouched(snap, tree.path(p, "held_out"), tree.data(p, "held_out"))
 
 
+def _assert_no_benchmark_file_opened(snap: list[tuple[str, str]], tree: Tree, access_before: int) -> None:
+    """Only the split manifest may have been opened; every split file was at most lstat'ed and resolved."""
+    assert _under(opened_real(snap), tree.root, *REAL_BENCH_DIRS) <= {_REAL_REALPATH(tree.manifest)}
+    assert not [e for e in VERIFIER.ACCESS_LOG[access_before:] if e.get("role") == "benchmark"]
+    for p in ("ALPHA", "BETA"):
+        for sp in ("diagnostic", "held_out"):
+            assert_untouched(snap, tree.path(p, sp), tree.data(p, sp), meta=False)
+
+
+@pytest.mark.parametrize("wrong", ["first_project_file", "own_diagnostic_file", "absent"])
+def test_a_wrong_second_held_out_file_is_refused_before_any_benchmark_file_is_opened(tree, tmp_path, wrong):
+    """Issue 6910: every requested file is checked before the first open. Before the fix, ALPHA's diagnostic and
+    held-out files and BETA's diagnostic file were opened before BETA's wrong held-out path was refused."""
+    second = {
+        "first_project_file": tree.path("ALPHA", "held_out"),
+        "own_diagnostic_file": tree.path("BETA", "diagnostic"),
+        "absent": tmp_path / "absent.held_out.yaml",
+    }[wrong]
+    files = {"ALPHA": tree.path("ALPHA", "held_out"), "BETA": second}
+    access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="not the registered file|not found"):
+        VERIFIER.load_verified_benchmarks(
+            ["ALPHA", "BETA"], ("diagnostic", "held_out"), set(), files, True, tree.registry)
+    _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
+
+
+def test_verifier_cli_refuses_a_wrong_second_held_out_file_before_any_benchmark_open(tree):
+    a_held = str(tree.path("ALPHA", "held_out"))
+    access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
+    rc = VERIFIER.main(["--splits", "diagnostic", "held_out", "--allow-held-out",
+                        "--held-out-file", f"ALPHA={a_held}", "--held-out-file", f"BETA={a_held}"], registry=tree.registry)
+    assert rc == 2
+    _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
+
+
+@pytest.mark.parametrize("splits", [("diagnostic", "diagnostic"), ("held_out", "diagnostic", "held_out")])
+def test_a_split_named_twice_is_refused_before_anything_is_opened(tree, splits):
+    """Issue 6913: a repeated split loaded its items twice but kept one summary, so denominators disagreed."""
+    files = {p: tree.path(p, "held_out") for p in ("ALPHA", "BETA")} if "held_out" in splits else {}
+    access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="more than once"):
+        VERIFIER.load_verified_benchmarks(["ALPHA", "BETA"], splits, set(), files, "held_out" in splits, tree.registry)
+    snap = mark.snap()
+    assert not _under(opened_real(snap), tree.root, *REAL_BENCH_DIRS)
+    assert not [e for e in VERIFIER.ACCESS_LOG[access_before:] if e.get("role") == "benchmark"]
+    for p in ("ALPHA", "BETA"):
+        for sp in ("diagnostic", "held_out"):
+            assert_untouched(snap, tree.path(p, sp), tree.data(p, sp))
+
+
+def test_preflight_passes_every_requested_file_then_the_load_opens_each_once(tree):
+    files = {p: tree.path(p, "held_out") for p in ("ALPHA", "BETA")}
+    mark = Mark()
+    benchmarks, _summaries, _errors = VERIFIER.load_verified_benchmarks(
+        ["ALPHA", "BETA"], ("diagnostic", "held_out"), set(), files, True, tree.registry)
+    assert sorted(benchmarks) == ["ALPHA", "BETA"]
+    opened = [_REAL_REALPATH(v) for k, v in mark.snap() if k == "open"]
+    for p in ("ALPHA", "BETA"):
+        for sp in ("diagnostic", "held_out"):
+            assert opened.count(_REAL_REALPATH(tree.path(p, sp))) == 1
+
+
 # --- outputs and the freeze (issue 6729) ----------------------------------------------------------------------------
 
 

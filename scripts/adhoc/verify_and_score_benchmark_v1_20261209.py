@@ -18,6 +18,9 @@ Changes, Issue #6551, 2026-12-09:
   - Held-out mode needs --allow-held-out AND --held-out-file PROJECT=PATH (library:
     allow_held_out and held_out_file, issue 6727). The file must be the one the pinned
     manifest's held_out row names and is checked the same way.
+  - Every requested file, held_out and diagnostic, for every project is checked by lstat and
+    realpath before the first one is opened, so a request whose second held-out file is
+    wrong opens nothing; a split named twice is refused (issues 6910, 6913, 2026-12-14).
   - --out and --write-manifest are refused when they are, or lie inside, a benchmark
     directory, or name a registered input or a code file the freeze records, and they replace
     the destination rather than truncate it. The freeze records the scores bytes this run
@@ -192,21 +195,11 @@ def _registered_real(registry: BenchmarkRegistry, rel: str) -> str:
     return os.path.join(os.path.realpath(registry.root), *parts)
 
 
-def _read_registered(
-    candidate: Path,
-    rel: str,
-    pinned_sha256: str,
-    pinned_size: int,
-    registry: BenchmarkRegistry,
-    *,
-    split: str | None,
-    role: str,
-) -> bytes:
-    """Open one registered file. This is the only route by which this module reads benchmark bytes.
+def _check_registered(candidate: Path, rel: str, pinned_size: int, registry: BenchmarkRegistry) -> os.stat_result:
+    """The checks _read_registered makes before its open, by lstat and realpath only; opens nothing (issue 6910).
 
-    Before the open: lstat must show a regular file, not a symlink, of the pinned size, and the candidate's realpath
-    must equal _registered_real(rel). The open does not follow links and must reach the inode lstat saw. The sha256
-    is checked on the bytes before anything parses them.
+    lstat must show a regular file, not a symlink, of the pinned size, and the candidate's realpath must equal
+    _registered_real(rel).
     """
     cand = os.fspath(candidate)
     shown = os.path.basename(cand)
@@ -222,6 +215,27 @@ def _read_registered(
         raise SplitReadScopeError(f"{shown}: not the registered file {rel}; refusing to open")
     if st.st_size != pinned_size:
         raise SplitReadScopeError(f"{shown}: size differs from the registered size; refusing to open")
+    return st
+
+
+def _read_registered(
+    candidate: Path,
+    rel: str,
+    pinned_sha256: str,
+    pinned_size: int,
+    registry: BenchmarkRegistry,
+    *,
+    split: str | None,
+    role: str,
+) -> bytes:
+    """Open one registered file. This is the only route by which this module reads benchmark bytes.
+
+    Before the open: _check_registered. The open does not follow links and must reach the inode lstat saw. The
+    sha256 is checked on the bytes before anything parses them.
+    """
+    cand = os.fspath(candidate)
+    shown = os.path.basename(cand)
+    st = _check_registered(candidate, rel, pinned_size, registry)
     raw = _open_checked(cand, st, shown, on_open=lambda: ACCESS_LOG.append({"path": rel, "split": split, "role": role}))
     if sha256_bytes(raw) != pinned_sha256:
         raise SplitReadScopeError(f"{shown}: sha256 does not match the registered value; not parsed")
@@ -291,24 +305,22 @@ def manifest_entry_for(manifest: dict[str, Any], project: str, split: str) -> di
     raise SplitReadScopeError(f"no {split} split file registered for project {project!r}")
 
 
-def read_split_benchmark(
+def _locate_split_file(
     project: str,
     split: str,
     *,
-    held_out_file: Path | None = None,
-    allow_held_out: bool = False,
-    registry: BenchmarkRegistry = REGISTRY,
-) -> dict[str, Any]:
-    """Open exactly one benchmark file for (project, split).
+    held_out_file: Path | None,
+    allow_held_out: bool,
+    registry: BenchmarkRegistry,
+) -> tuple[Path, str, dict[str, Any]]:
+    """Decide which file (project, split) may open: (candidate, registered relative path, manifest row).
 
-    diagnostic: the file the registry pins for the project, which must also be the split manifest's diagnostic row.
-    No path argument is accepted. held_out: needs allow_held_out AND an explicit held_out_file, which must be the
-    file the manifest's held_out row names (issue 6727). Both are refused from the arguments alone before anything
-    is opened. _read_registered checks identity before the open and sha256 before the parse. The embedded split,
-    project and source hash are checked before the items are used.
+    The arguments are refused before anything is opened; then only the split manifest is opened. No benchmark item
+    file is examined here.
     """
     if split not in VALID_SPLITS:
         raise SplitReadScopeError(f"invalid split {split!r}")
+    pinned = None
     if split == "diagnostic":
         if held_out_file is not None:
             raise SplitReadScopeError("diagnostic mode takes no file path; it opens only the registered file")
@@ -323,12 +335,61 @@ def read_split_benchmark(
     manifest, _ = load_split_manifest(registry)
     entry = manifest_entry_for(manifest, project, split)
     rel = f"{_split_dir_rel(registry)}/{entry['file']}"
-    if split == "diagnostic":
+    if pinned is not None:
         if (pinned.path, pinned.sha256, pinned.size) != (rel, entry["sha256"], entry["bytes"]):
             raise SplitReadScopeError(f"{project}: the registry and the split manifest disagree; refusing to open")
-        candidate = Path(registry.root) / pinned.path
-    else:
-        candidate = Path(held_out_file)
+        return Path(registry.root) / pinned.path, rel, entry
+    assert held_out_file is not None
+    return Path(held_out_file), rel, entry
+
+
+def preflight_split_files(
+    projects: list[str],
+    splits: tuple[str, ...],
+    held_out_files: dict[str, Path],
+    allow_held_out: bool,
+    registry: BenchmarkRegistry = REGISTRY,
+) -> None:
+    """Check every requested (project, split) file before any of them is opened (issue 6910).
+
+    The checks are those of _locate_split_file and _check_registered: the split manifest is opened, and each
+    benchmark file is examined by lstat and realpath only. A split named twice is refused (issue 6913). Without this,
+    a request whose second held-out file was wrong opened the first held-out file before refusing.
+    """
+    if len(set(splits)) != len(splits):
+        raise SplitReadScopeError(f"a split is requested more than once: {list(splits)}")
+    for proj in projects:
+        for sp in splits:
+            candidate, rel, entry = _locate_split_file(
+                proj,
+                sp,
+                held_out_file=held_out_files.get(proj) if sp == "held_out" else None,
+                allow_held_out=allow_held_out,
+                registry=registry,
+            )
+            _check_registered(candidate, rel, entry["bytes"], registry)
+
+
+def read_split_benchmark(
+    project: str,
+    split: str,
+    *,
+    held_out_file: Path | None = None,
+    allow_held_out: bool = False,
+    registry: BenchmarkRegistry = REGISTRY,
+) -> dict[str, Any]:
+    """Open exactly one benchmark file for (project, split).
+
+    diagnostic: the file the registry pins for the project, which must also be the split manifest's diagnostic row.
+    No path argument is accepted. held_out: needs allow_held_out AND an explicit held_out_file, which must be the
+    file the manifest's held_out row names (issue 6727). Both are refused from the arguments alone before anything
+    is opened. _read_registered checks identity before the open and sha256 before the parse. The embedded split,
+    project and source hash are checked before the items are used. A caller reading several files calls
+    preflight_split_files first, as load_verified_benchmarks does.
+    """
+    candidate, rel, entry = _locate_split_file(
+        project, split, held_out_file=held_out_file, allow_held_out=allow_held_out, registry=registry
+    )
     raw = _read_registered(candidate, rel, entry["sha256"], entry["bytes"], registry, split=split, role="benchmark")
     data = yaml.safe_load(raw.decode("utf-8"))
     name = posixpath.basename(rel)
@@ -1530,6 +1591,8 @@ def load_verified_benchmarks(
     """Load and verify per-split files; only the requested splits are touched.
 
     held_out needs allow_held_out and an explicit file for every project, refused before anything is opened (issue 6727).
+    Every requested file is then checked by preflight_split_files before the first one is opened, and a split named
+    twice is refused (issues 6910, 6913).
     """
     if "held_out" in splits:
         if not allow_held_out:
@@ -1537,6 +1600,7 @@ def load_verified_benchmarks(
         missing = sorted(set(projects) - set(held_out_files))
         if missing:
             raise SplitReadScopeError(f"held_out access requires an explicit held-out file for {missing}")
+    preflight_split_files(projects, splits, held_out_files, allow_held_out, registry)
     benchmarks: dict[str, dict[str, Any]] = {}
     summaries: dict[str, Any] = {}
     errors: list[str] = []
