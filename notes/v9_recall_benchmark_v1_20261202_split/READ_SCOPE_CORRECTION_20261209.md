@@ -42,13 +42,17 @@ The successors `verify_and_score_benchmark_v1_20261209.py` and `score_phase2_can
   real path equals the registered path under the real repository root. The open does not follow
   links. The sha256 is checked before parsing, and the embedded split and project before the items
   are used;
-- need both `--allow-held-out` and an explicit `--held-out-file PROJECT=PATH` to open held_out data
-  (in the library, `allow_held_out` and `held_out_file`). That file must be the one the manifest's
-  held_out row names and is checked the same way. Since 2026-12-14 (issues 6910, 6913, 6916, 6917, 6919),
+- in the verifier only (the Phase 2 scorer has no held-out mode), need both `--allow-held-out` and an
+  explicit `--held-out-file PROJECT=PATH` to open held_out data (in the library, `allow_held_out` and
+  `held_out_file`). That file must be the one the manifest's
+  held_out row names and is checked the same way. Since 2026-12-14 (issues 6910, 6913, 6916, 6917, 6919, 6920, 6922),
   the verifier's loader checks the metadata of every requested file of every project before it opens the
-  first benchmark item file. Those checks are the manifest row, `lstat`, the real path and the size, and that
-  no two requested pairs reach the same file; the split manifest is opened for them. So a request whose
-  second held-out file is the wrong file, or missing, opens no item file. The content checks (sha256,
+  first benchmark item file. Those checks are the manifest row, `lstat`, the real path and the size; that
+  no two requested pairs reach the same file; and, by name, that no manifest row names the split manifest,
+  a file another row names, or another role's registered diagnostic file (issue 6920). The split manifest is
+  opened for them. So a request whose second held-out file is the wrong file, or missing, when the check
+  runs opens no item file. A file that changes or disappears after the check is caught by the read's own
+  checks, after the files read before it. The content checks (sha256,
   embedded split, project and source hash) still run on each file as it is read, so a file that passes its
   metadata check but fails a content check is refused after the files before it were opened. The library
   refuses an empty or repeated split and a repeated project; the CLI removes repeated splits and projects;

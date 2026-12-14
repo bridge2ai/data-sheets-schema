@@ -21,13 +21,17 @@ Changes, Issue #6551, 2026-12-09:
   - load_verified_benchmarks (the CLI's loader) checks the metadata of every requested file,
     held_out and diagnostic, for every project before it opens the first benchmark item file:
     the manifest row, lstat (regular file, not a symlink, pinned size) and realpath, and that no
-    two requested pairs reach the same file. The split manifest is opened for this. So a
-    request whose second held-out file is the wrong file, or missing, opens no item file.
+    two requested pairs reach the same file; and, by name, that no manifest row names the split
+    manifest, another row's file or another project's registered diagnostic file. The split
+    manifest is opened for this. So a request whose second
+    held-out file is the wrong file, or missing, when the check runs opens no item file. The checks
+    see the files as they are at that moment: a file that changes or disappears afterwards is
+    caught by the read's own checks, after the files read before it.
     Content checks (sha256, embedded split, project, source hash) need the bytes and still run
     on each file as it is read, so a file that passes its metadata check but fails a content
     check is refused after the files before it were opened. The library refuses an empty or
     repeated split and a repeated project; the CLI removes repeated splits and projects
-    (issues 6910, 6913, 6916, 6917, 6919; 2026-12-14).
+    (issues 6910, 6913, 6916, 6917, 6919, 6920, 6922; 2026-12-14).
   - --out and --write-manifest are refused when they are, or lie inside, a benchmark
     directory, or name a registered input or a code file the freeze records, and they replace
     the destination rather than truncate it. The freeze records the scores bytes this run
@@ -278,7 +282,11 @@ def _split_dir_rel(registry: BenchmarkRegistry) -> str:
 
 
 def load_split_manifest(registry: BenchmarkRegistry = REGISTRY) -> tuple[dict[str, Any], bytes]:
-    """Read the registered split manifest and return (manifest, raw bytes); its rows are shape-checked, nothing else opened."""
+    """Read the registered split manifest and return (manifest, raw bytes); nothing else is opened.
+
+    Its rows are shape-checked, and checked by name against the registry: no row may name the split manifest, a file
+    another row names, or a registered diagnostic file other than its own (issue 6920).
+    """
     m = registry.split_manifest
     raw = _read_registered(
         Path(registry.root) / m.path, m.path, m.sha256, m.size, registry, split=None, role="split_manifest"
@@ -301,6 +309,23 @@ def load_split_manifest(registry: BenchmarkRegistry = REGISTRY) -> tuple[dict[st
         if key in seen:
             raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: duplicate row for {key}")
         seen.add(key)
+    # Issue 6920: by name only, so no row can send a read to a file the registry gives another role. A row may not
+    # name the split manifest, a file another row names, or a registered diagnostic file other than its own.
+    split_dir = _split_dir_rel(registry)
+    owner_of = {pin.path: (proj, "diagnostic") for proj, pin in registry.diagnostic.items()}
+    named: set[str] = set()
+    for e in manifest["files"]:
+        rel = f"{split_dir}/{e['file']}"
+        key = (e["project"], e["split"])
+        if rel == m.path:
+            raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: the {key} row names the split manifest")
+        if rel in named:
+            raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: {e['file']} is named by more than one row")
+        if rel in owner_of and owner_of[rel] != key:
+            raise SplitReadScopeError(
+                f"{SPLIT_MANIFEST_NAME}: the {key} row names the registered diagnostic file of {owner_of[rel][0]}"
+            )
+        named.add(rel)
     return manifest, raw
 
 
@@ -322,8 +347,9 @@ def _locate_split_file(
 ) -> tuple[Path, str, dict[str, Any]]:
     """Decide which file (project, split) may open: (candidate, registered relative path, manifest row).
 
-    The arguments are refused before anything is opened; then only the split manifest is opened. No benchmark item
-    file is examined here.
+    A missing permission or path argument is refused before anything is opened. Otherwise the split manifest is
+    opened, and a path that is not the manifest row's file is refused by the caller's identity check after that. No
+    benchmark item file is examined here.
     """
     if split not in VALID_SPLITS:
         raise SplitReadScopeError(f"invalid split {split!r}")
@@ -405,8 +431,9 @@ def read_split_benchmark(
 
     diagnostic: the file the registry pins for the project, which must also be the split manifest's diagnostic row.
     No path argument is accepted. held_out: needs allow_held_out AND an explicit held_out_file, which must be the
-    file the manifest's held_out row names (issue 6727). Both are refused from the arguments alone before anything
-    is opened. _read_registered checks identity before the open and sha256 before the parse. The embedded split,
+    file the manifest's held_out row names (issue 6727). A missing permission or path is refused from the arguments
+    alone, before anything is opened; a path that is not the row's file is refused after the split manifest is read
+    and before the file is opened. _read_registered checks identity before the open and sha256 before the parse. The embedded split,
     project and source hash are checked before the items are used. load_verified_benchmarks calls
     preflight_split_files before its reads. A caller that reads several files in turn without it (the Phase 2 scorer
     reads diagnostic files only) gets each file's own checks at its read, not a check of all of them first.
