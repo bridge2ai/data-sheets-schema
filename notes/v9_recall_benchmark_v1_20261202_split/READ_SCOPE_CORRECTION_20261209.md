@@ -44,9 +44,14 @@ The successors `verify_and_score_benchmark_v1_20261209.py` and `score_phase2_can
   are used;
 - need both `--allow-held-out` and an explicit `--held-out-file PROJECT=PATH` to open held_out data
   (in the library, `allow_held_out` and `held_out_file`). That file must be the one the manifest's
-  held_out row names and is checked the same way. Since issues 6910 and 6913 (2026-12-14), the verifier
-  checks every requested file of every project by `lstat` and real path before it opens the first one, so
-  a request whose second held-out file is wrong opens no held-out file; a split named twice is refused;
+  held_out row names and is checked the same way. Since 2026-12-14 (issues 6910, 6913, 6916, 6917, 6919),
+  the verifier's loader checks the metadata of every requested file of every project before it opens the
+  first benchmark item file. Those checks are the manifest row, `lstat`, the real path and the size, and that
+  no two requested pairs reach the same file; the split manifest is opened for them. So a request whose
+  second held-out file is the wrong file, or missing, opens no item file. The content checks (sha256,
+  embedded split, project and source hash) still run on each file as it is read, so a file that passes its
+  metadata check but fails a content check is refused after the files before it were opened. The library
+  refuses an empty or repeated split and a repeated project; the CLI removes repeated splits and projects;
 - refuse an output path that resolves to or inside a benchmark directory, a registered input or a
   code file. The Phase 2 scorer also refuses live-run files that are symlinks or resolve inside a
   benchmark directory, and it reports `held_out_accessed` from the verifier's own access log.

@@ -549,38 +549,92 @@ def _assert_no_benchmark_file_opened(snap: list[tuple[str, str]], tree: Tree, ac
 
 
 @pytest.mark.parametrize("wrong", ["first_project_file", "own_diagnostic_file", "absent"])
-def test_a_wrong_second_held_out_file_is_refused_before_any_benchmark_file_is_opened(tree, tmp_path, wrong):
+def test_a_wrong_second_held_out_file_is_refused_before_any_benchmark_file_is_opened(tree, wrong):
     """Issue 6910: every requested file is checked before the first open. Before the fix, ALPHA's diagnostic and
     held-out files and BETA's diagnostic file were opened before BETA's wrong held-out path was refused."""
     second = {
         "first_project_file": tree.path("ALPHA", "held_out"),
         "own_diagnostic_file": tree.path("BETA", "diagnostic"),
-        "absent": tmp_path / "absent.held_out.yaml",
+        "absent": tree.split / "absent.held_out.yaml",  # inside the synthetic root, so an open attempt would show
     }[wrong]
     files = {"ALPHA": tree.path("ALPHA", "held_out"), "BETA": second}
     access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
     with pytest.raises(VERIFIER.SplitReadScopeError, match="not the registered file|not found"):
         VERIFIER.load_verified_benchmarks(
             ["ALPHA", "BETA"], ("diagnostic", "held_out"), set(), files, True, tree.registry)
+    snap = mark.snap()
+    _assert_no_benchmark_file_opened(snap, tree, access_before)
+    assert_untouched(snap, second, None, meta=False)
+
+
+def test_a_bad_later_diagnostic_file_is_refused_before_any_held_out_file_is_opened(tree):
+    """Issue 6918: diagnostic files are in the preflight too. Held-out is requested first and BETA's diagnostic file,
+    the last pair, no longer has its pinned size."""
+    tree.path("BETA", "diagnostic").write_bytes(tree.data("BETA", "diagnostic") + b"\n")
+    files = {p: tree.path(p, "held_out") for p in ("ALPHA", "BETA")}
+    access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="size differs"):
+        VERIFIER.load_verified_benchmarks(
+            ["ALPHA", "BETA"], ("held_out", "diagnostic"), set(), files, True, tree.registry)
     _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
 
 
-def test_verifier_cli_refuses_a_wrong_second_held_out_file_before_any_benchmark_open(tree):
+def _registry_with_beta_held_out_row(tree: Tree, file_name: str) -> Any:
+    """Rewrite the synthetic split manifest so BETA's held_out row names file_name with ALPHA's held-out hash and
+    size, and return a registry that pins the rewritten manifest."""
+    manifest = _REAL_JSON(tree.files["split_manifest.json"])
+    a_bytes = tree.data("ALPHA", "held_out")
+    for e in manifest["files"]:
+        if (e["project"], e["split"]) == ("BETA", "held_out"):
+            e.update(file=file_name, sha256=_digest(a_bytes), bytes=len(a_bytes))
+    raw = json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8")
+    tree.manifest.write_bytes(raw)
+    return registry_for(tree.root, dict(tree.files, **{"split_manifest.json": raw}), manifest["files"])
+
+
+@pytest.mark.parametrize("route", ["same_name", "hard_link"])
+def test_two_requested_rows_that_reach_one_file_are_refused_before_it_is_opened(tree, route):
+    """Issue 6916: before, ALPHA's held-out file was opened and parsed twice and refused only at its embedded project."""
+    a_held = tree.path("ALPHA", "held_out")
+    if route == "same_name":
+        beta_file = a_held
+    else:
+        beta_file = tree.split / "beta_alias.held_out.yaml"
+        os.link(a_held, beta_file)
+    registry = _registry_with_beta_held_out_row(tree, beta_file.name)
+    access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
+    with pytest.raises(VERIFIER.SplitReadScopeError, match="reach the same file"):
+        VERIFIER.load_verified_benchmarks(
+            ["ALPHA", "BETA"], ("held_out",), set(), {"ALPHA": a_held, "BETA": beta_file}, True, registry)
+    _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
+
+
+def test_verifier_cli_refuses_a_wrong_second_held_out_file_before_any_benchmark_open(tree, capsys):
     a_held = str(tree.path("ALPHA", "held_out"))
     access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
     rc = VERIFIER.main(["--splits", "diagnostic", "held_out", "--allow-held-out",
                         "--held-out-file", f"ALPHA={a_held}", "--held-out-file", f"BETA={a_held}"], registry=tree.registry)
     assert rc == 2
+    assert "not the registered file" in capsys.readouterr().err
     _assert_no_benchmark_file_opened(mark.snap(), tree, access_before)
 
 
-@pytest.mark.parametrize("splits", [("diagnostic", "diagnostic"), ("held_out", "diagnostic", "held_out")])
-def test_a_split_named_twice_is_refused_before_anything_is_opened(tree, splits):
-    """Issue 6913: a repeated split loaded its items twice but kept one summary, so denominators disagreed."""
-    files = {p: tree.path(p, "held_out") for p in ("ALPHA", "BETA")} if "held_out" in splits else {}
+@pytest.mark.parametrize(
+    "projects, splits, message",
+    [
+        (["ALPHA", "BETA"], ("diagnostic", "diagnostic"), "split is requested more than once"),
+        (["ALPHA", "BETA"], ("held_out", "diagnostic", "held_out"), "split is requested more than once"),
+        (["ALPHA", "ALPHA"], ("diagnostic",), "project is requested more than once"),
+        (["ALPHA"], (), "no split requested"),
+    ],
+)
+def test_an_empty_or_repeated_request_is_refused_before_anything_is_opened(tree, projects, splits, message):
+    """Issues 6913 and 6919: a repeated split loaded its items twice but kept one summary, and an empty split tuple
+    reached an IndexError."""
+    files = {p: tree.path(p, "held_out") for p in set(projects)} if "held_out" in splits else {}
     access_before, mark = len(VERIFIER.ACCESS_LOG), Mark()
-    with pytest.raises(VERIFIER.SplitReadScopeError, match="more than once"):
-        VERIFIER.load_verified_benchmarks(["ALPHA", "BETA"], splits, set(), files, "held_out" in splits, tree.registry)
+    with pytest.raises(VERIFIER.SplitReadScopeError, match=message):
+        VERIFIER.load_verified_benchmarks(projects, splits, set(), files, "held_out" in splits, tree.registry)
     snap = mark.snap()
     assert not _under(opened_real(snap), tree.root, *REAL_BENCH_DIRS)
     assert not [e for e in VERIFIER.ACCESS_LOG[access_before:] if e.get("role") == "benchmark"]
@@ -592,9 +646,10 @@ def test_a_split_named_twice_is_refused_before_anything_is_opened(tree, splits):
 def test_preflight_passes_every_requested_file_then_the_load_opens_each_once(tree):
     files = {p: tree.path(p, "held_out") for p in ("ALPHA", "BETA")}
     mark = Mark()
-    benchmarks, _summaries, _errors = VERIFIER.load_verified_benchmarks(
-        ["ALPHA", "BETA"], ("diagnostic", "held_out"), set(), files, True, tree.registry)
+    benchmarks, _summaries, errors = VERIFIER.load_verified_benchmarks(
+        ["ALPHA", "BETA"], ("diagnostic", "held_out"), {"description"}, files, True, tree.registry)
     assert sorted(benchmarks) == ["ALPHA", "BETA"]
+    assert errors == []
     opened = [_REAL_REALPATH(v) for k, v in mark.snap() if k == "open"]
     for p in ("ALPHA", "BETA"):
         for sp in ("diagnostic", "held_out"):
