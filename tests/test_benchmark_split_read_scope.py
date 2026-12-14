@@ -705,8 +705,9 @@ def test_names_that_differ_only_in_case_are_one_file_to_the_name_checks(tree, ca
 
 
 def test_names_distinct_under_canonical_caseless_matching_are_accepted(tree):
-    """Issue 6927: compatibility forms are distinct names. A self-consistent registry whose diagnostic files differ only
-    by a superscript digit verifies; NFKD would have refused every read."""
+    """Issue 6927: a self-consistent registry whose diagnostic files differ only by a superscript digit verifies; NFKD
+    would have refused every read. (Full case folding still equates some other compatibility forms, such as the ff
+    ligature and ff; see _name_key.)"""
     names = {"ALPHA": "cohort2.diagnostic.yaml", "BETA": "cohort\u00b2.diagnostic.yaml"}
     edits, extra, pins = {}, {}, {}
     for proj, name in names.items():

@@ -355,8 +355,8 @@ def _name_key(rel: str) -> str:
     """A path as the name checks compare it, by Unicode canonical caseless matching, NFD(casefold(NFD(rel))): two
     spellings a case-insensitive, normalization-insensitive volume treats as one file compare equal (issue 6923).
     Canonical, not compatibility, decomposition, so a superscript digit stays distinct from the digit (issue 6927).
-    Full case folding can equate a few names such a volume keeps apart (such as ss and the sharp s); the check then
-    refuses, which is the safe direction."""
+    Full case folding still equates a few names that differ by more than case, such as the ff ligature and ff, or the
+    sharp s and ss. Where a volume keeps such names apart, the check refuses them, which is the safe direction."""
     return unicodedata.normalize("NFD", unicodedata.normalize("NFD", rel).casefold())
 
 
@@ -378,9 +378,10 @@ def _locate_split_file(
 ) -> tuple[Path, str, dict[str, Any]]:
     """Decide which file (project, split) may open: (candidate, registered relative path, manifest row).
 
-    A missing permission or path argument is refused before anything is opened. Otherwise the split manifest is
-    opened, and a path that is not the manifest row's file is refused by the caller's identity check after that. No
-    benchmark item file is examined here.
+    These refusals come from the arguments alone, before anything is opened: an invalid split, a path given in
+    diagnostic mode, a project with no registered diagnostic file, and a held-out request without permission or
+    without a path. Otherwise the split manifest is opened, and a path that is not the manifest row's file is refused
+    by the caller's identity check after that. No benchmark item file is examined here.
     """
     if split not in VALID_SPLITS:
         raise SplitReadScopeError(f"invalid split {split!r}")
