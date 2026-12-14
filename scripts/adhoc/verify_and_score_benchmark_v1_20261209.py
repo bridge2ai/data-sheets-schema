@@ -378,8 +378,8 @@ def _locate_split_file(
 ) -> tuple[Path, str, dict[str, Any]]:
     """Decide which file (project, split) may open: (candidate, registered relative path, manifest row).
 
-    These refusals come from the arguments alone, before anything is opened: an invalid split, a path given in
-    diagnostic mode, a project with no registered diagnostic file, and a held-out request without permission or
+    These refusals come from the arguments alone, before anything is opened: an invalid split; in diagnostic mode, a
+    path argument or a project with no registered diagnostic file; in held-out mode, a request without permission or
     without a path. Otherwise the split manifest is opened, and a path that is not the manifest row's file is refused
     by the caller's identity check after that. No benchmark item file is examined here.
     """
