@@ -1,6 +1,6 @@
 # Source-backed recall benchmark v2: AI-READI and VOICE validation on the December 2026 documents
 
-**Date:** 2026-12-09 (revision 4, after review rounds 1 to 3: #6753–#6764, #6765–#6768, #6769, #6770)
+**Date:** 2026-12-09 (revision 4, after review rounds 1 to 3: #6753–#6764, #6765–#6768, #6769, #6770); revision 5, 2026-12-15: the custody rules of #6771
 **Status:** protocol draft. It contains no benchmark items and no facts about either dataset. Section 10 lists the owner decisions it needs before the key build starts.
 **Lineage:** benchmark v1 (`notes/v9_recall_benchmark_v1_20261202/`, PR #6533), the held-out read-scope fix #6551 (PR #6712), the release-series driver (PR #6666), and the owner decision of 2026-12-09 that AI-READI and VOICE arms are validation-only, under a new benchmark version pinned to the December documents.
 
@@ -67,10 +67,15 @@ Keys are adjudicated only against these bytes, read from main at `47498a53d`. Th
 - **Network:** the model service is hosted, so the session's own model calls leave the machine. The tools the session runs have network access off. The launcher, not the session, confirms this with a failed probe in the same sandbox just before the session starts, and records the result beside the session log (#6765).
 - **Prompt:** this spec and the list of workspace files, nothing else.
 - **Audit:** the session's machine-readable event log is checked, and specifically every command it ran, not the text of its messages (#6754). Each command's path arguments are resolved and must stay inside the workspace. Any command reading outside it, any network command and any git command is a finding. A finding voids the build unless decision 1 allows it as a named residual.
+  - **Paths the audit cannot resolve** (#6771, rule 3): a path built at run time cannot be resolved, for example a variable, a command substitution, a glob with no literal directory or a `cd` to a non-literal directory. Such a path counts as a finding, like a read outside the workspace. A session that spells every path literally avoids this: it names each file by its literal relative path, runs the verifier with literal arguments, and uses no shell variable, loop over files, `xargs` or `eval`.
+  - **The Codex session directory** (#6771, rule 1): any command that reads Codex's own session directory (`$CODEX_HOME/sessions`) is a finding.
+  - **Programs:** paths named only inside program text (an inline `python3 -c` or a script the session runs) are scanned, but cannot be fully resolved. That residual is counted and stated in the report.
 - **Verifier feedback:** the builder runs the verifier inside the workspace and reads its diagnostics there. Only the exit code and the counts leave the workspace (#6753).
 - **Discretionary choices:** which facts become items, which match cues and trap terms an item carries, and which records or items a fixture uses are made only by the blind builder and reviewer, or by invented fixtures. The lead implements mechanics only (#6753).
 - **Key review:** a second fresh session, set up and audited the same way, reviews the items against the same workspace. It writes findings into the workspace, and the builder answers them there.
 - **Custody:** the item files, the sweep, the review findings and both session logs are item-bearing. They stay in the workspace until the freeze (section 8), when they go into custody under decision 2 (#6755).
+  - **Codex's own copies** (#6771, rule 1): Codex also writes a rollout file for every session under `$CODEX_HOME/sessions`, with every command's output in plain text. The builder's and the reviewer's rollout files are item-bearing too. At the freeze they go into the encrypted archive, and the originals are deleted with the owner's word.
+  - **Passphrase** (#6771, rule 2): the owner types the passphrase only in a plain Terminal window. It is never typed through an agent session, including a `!` command in Claude Code, because a session saves its commands and their output to a transcript on disk that a later generation run could read.
 
 ## 5. Verifier and scorer
 
@@ -134,7 +139,7 @@ Rules:
    - the frozen referent identities, the reduced rulings copy and the roster;
    - the populated split manifest and a freeze manifest, with the sha256 of every key file and every authority.
 
-   The key files themselves go into custody under decision 2, not into the repository. The repository is public.
+   The key files themselves go into custody under decision 2, not into the repository. The repository is public. The owner encrypts them in a plain Terminal window (section 4, Custody), and the freeze PR's custody check tests the three rules of #6771.
 6. Runs, starting with the canary, all under roster labels. Each transcript is also checked for the custody location.
 7. **Scoring:** once the roster is closed, the keys come out of custody and are verified against the freeze manifest. Every eligible record is pre-scored once and adjudicated if decision 4 includes it. Every original outcome is then locked (section 7), and the keys and logs are committed beside the results. Only then may an erratum be considered.
 
@@ -160,6 +165,7 @@ The decisions as they were put:
    - **Enforced isolation:** a container or a second macOS user, which means installing or configuring software.
 2. **Key custody.** A generation session can read any file your user account can read. Only a secret kept off this disk keeps the keys from it.
    - **Recommendation:** encrypt the item-bearing files with a passphrase only you hold. Commit the ciphertext and the plaintext hashes. You type the passphrase once at freeze and once at scoring.
+   - **Added 2026-12-10 (#6771, accepted by the owner):** the passphrase is typed only in a plain Terminal window, never through an agent session; both Codex rollout files go into the archive; a path the audit cannot resolve is a finding. Written into section 4 on 2026-12-15, before the key build, so that the builder reads them.
    - The plaintext copies in the workspace are then deleted, which needs your word at the time.
 3. **Roster and timing.** Recommendation:
    - three release-series replicates per project, current pipeline;
