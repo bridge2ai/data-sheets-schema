@@ -18,6 +18,26 @@ Changes, Issue #6551, 2026-12-09:
   - Held-out mode needs --allow-held-out AND --held-out-file PROJECT=PATH (library:
     allow_held_out and held_out_file, issue 6727). The file must be the one the pinned
     manifest's held_out row names and is checked the same way.
+  - load_verified_benchmarks (the CLI's loader) checks the metadata of every requested file,
+    held_out and diagnostic, for every project before it opens the first benchmark item file:
+    the manifest row, lstat (regular file, not a symlink, pinned size) and realpath, and that no
+    two requested pairs reach the same file; and, by name, that no manifest row names the split
+    manifest, another row's file or another project's registered diagnostic file. The split
+    manifest is opened for this. So a request whose second
+    held-out file is the wrong file, or missing, when the check runs opens no item file. Names are
+    compared by Unicode canonical caseless matching. The preflight and the name checks never
+    examine unrequested files, so a hard link from a requested file to an unrequested role's file
+    under another name is not detected. (The CLI's output guard does stat every registered
+    diagnostic path, without opening it, to refuse it as an output destination.) The name checks
+    cover the whole manifest, so a manifest with one bad row refuses every read, single-file reads
+    included. The checks see the files as they are at that moment. Each file is checked again, in
+    full, when it is read (path, type, size, descriptor identity, digest); a refusal at that point
+    comes after the files read before it.
+    Content checks (sha256, embedded split, project, source hash) need the bytes and still run
+    on each file as it is read, so a file that passes its metadata check but fails a content
+    check is refused after the files before it were opened. The library refuses an empty or
+    repeated split and a repeated project; the CLI removes repeated splits and projects
+    (issues 6910, 6913, 6916, 6917, 6919, 6920, 6922 to 6925, 6927, 6928; 2026-12-14).
   - --out and --write-manifest are refused when they are, or lie inside, a benchmark
     directory, or name a registered input or a code file the freeze records, and they replace
     the destination rather than truncate it. The freeze records the scores bytes this run
@@ -95,6 +115,7 @@ import re
 import stat
 import subprocess
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
@@ -192,21 +213,11 @@ def _registered_real(registry: BenchmarkRegistry, rel: str) -> str:
     return os.path.join(os.path.realpath(registry.root), *parts)
 
 
-def _read_registered(
-    candidate: Path,
-    rel: str,
-    pinned_sha256: str,
-    pinned_size: int,
-    registry: BenchmarkRegistry,
-    *,
-    split: str | None,
-    role: str,
-) -> bytes:
-    """Open one registered file. This is the only route by which this module reads benchmark bytes.
+def _check_registered(candidate: Path, rel: str, pinned_size: int, registry: BenchmarkRegistry) -> os.stat_result:
+    """The checks _read_registered makes before its open, by lstat and realpath only; opens nothing (issue 6910).
 
-    Before the open: lstat must show a regular file, not a symlink, of the pinned size, and the candidate's realpath
-    must equal _registered_real(rel). The open does not follow links and must reach the inode lstat saw. The sha256
-    is checked on the bytes before anything parses them.
+    lstat must show a regular file, not a symlink, of the pinned size, and the candidate's realpath must equal
+    _registered_real(rel).
     """
     cand = os.fspath(candidate)
     shown = os.path.basename(cand)
@@ -222,6 +233,27 @@ def _read_registered(
         raise SplitReadScopeError(f"{shown}: not the registered file {rel}; refusing to open")
     if st.st_size != pinned_size:
         raise SplitReadScopeError(f"{shown}: size differs from the registered size; refusing to open")
+    return st
+
+
+def _read_registered(
+    candidate: Path,
+    rel: str,
+    pinned_sha256: str,
+    pinned_size: int,
+    registry: BenchmarkRegistry,
+    *,
+    split: str | None,
+    role: str,
+) -> bytes:
+    """Open one registered file. This is the only route by which this module reads benchmark bytes.
+
+    Before the open: _check_registered. The open does not follow links and must reach the inode lstat saw. The
+    sha256 is checked on the bytes before anything parses them.
+    """
+    cand = os.fspath(candidate)
+    shown = os.path.basename(cand)
+    st = _check_registered(candidate, rel, pinned_size, registry)
     raw = _open_checked(cand, st, shown, on_open=lambda: ACCESS_LOG.append({"path": rel, "split": split, "role": role}))
     if sha256_bytes(raw) != pinned_sha256:
         raise SplitReadScopeError(f"{shown}: sha256 does not match the registered value; not parsed")
@@ -257,7 +289,14 @@ def _split_dir_rel(registry: BenchmarkRegistry) -> str:
 
 
 def load_split_manifest(registry: BenchmarkRegistry = REGISTRY) -> tuple[dict[str, Any], bytes]:
-    """Read the registered split manifest and return (manifest, raw bytes); its rows are shape-checked, nothing else opened."""
+    """Read the registered split manifest and return (manifest, raw bytes); nothing else is opened.
+
+    Its rows are shape-checked, and checked by name against the registry: no row may name the split manifest, a file
+    another row names, or a registered diagnostic file other than its own (issue 6920); no two projects' diagnostic
+    pins may name one file (issue 6924). Names are compared by canonical caseless matching (issues 6923, 6927).
+    These checks cover the whole manifest, so a manifest with one bad row refuses every read, single-file reads
+    included.
+    """
     m = registry.split_manifest
     raw = _read_registered(
         Path(registry.root) / m.path, m.path, m.sha256, m.size, registry, split=None, role="split_manifest"
@@ -280,7 +319,45 @@ def load_split_manifest(registry: BenchmarkRegistry = REGISTRY) -> tuple[dict[st
         if key in seen:
             raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: duplicate row for {key}")
         seen.add(key)
+    # Issue 6920: by name only, so no row can send a read to a file the registry gives another role. A row may not
+    # name the split manifest, a file another row names, or a registered diagnostic file other than its own. Names are
+    # compared by canonical caseless matching (issues 6923, 6927): on a case-insensitive volume two spellings are one
+    # file, and these checks never examine unrequested files, so the name is all they can compare for them.
+    split_dir = _split_dir_rel(registry)
+    manifest_key = _name_key(m.path)
+    owner_of: dict[str, tuple[str, str]] = {}
+    for proj, pin in registry.diagnostic.items():
+        k = _name_key(pin.path)
+        if k == manifest_key:
+            raise SplitReadScopeError(f"the registry pins the split manifest as the diagnostic file of {proj}")
+        if k in owner_of:  # issue 6924: one owner per file, whatever the registry's order
+            raise SplitReadScopeError(
+                f"the registry pins one diagnostic file for both {owner_of[k][0]} and {proj}; refusing to open"
+            )
+        owner_of[k] = (proj, "diagnostic")
+    named: set[str] = set()
+    for e in manifest["files"]:
+        k = _name_key(f"{split_dir}/{e['file']}")
+        key = (e["project"], e["split"])
+        if k == manifest_key:
+            raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: the {key} row names the split manifest")
+        if k in named:
+            raise SplitReadScopeError(f"{SPLIT_MANIFEST_NAME}: {e['file']} is named by more than one row")
+        if k in owner_of and owner_of[k] != key:
+            raise SplitReadScopeError(
+                f"{SPLIT_MANIFEST_NAME}: the {key} row names the registered diagnostic file of {owner_of[k][0]}"
+            )
+        named.add(k)
     return manifest, raw
+
+
+def _name_key(rel: str) -> str:
+    """A path as the name checks compare it, by Unicode canonical caseless matching, NFD(casefold(NFD(rel))): two
+    spellings a case-insensitive, normalization-insensitive volume treats as one file compare equal (issue 6923).
+    Canonical, not compatibility, decomposition, so a superscript digit stays distinct from the digit (issue 6927).
+    Full case folding still equates a few names that differ by more than case, such as the ff ligature and ff, or the
+    sharp s and ss. Where a volume keeps such names apart, the check refuses them, which is the safe direction."""
+    return unicodedata.normalize("NFD", unicodedata.normalize("NFD", rel).casefold())
 
 
 def manifest_entry_for(manifest: dict[str, Any], project: str, split: str) -> dict[str, Any]:
@@ -291,24 +368,24 @@ def manifest_entry_for(manifest: dict[str, Any], project: str, split: str) -> di
     raise SplitReadScopeError(f"no {split} split file registered for project {project!r}")
 
 
-def read_split_benchmark(
+def _locate_split_file(
     project: str,
     split: str,
     *,
-    held_out_file: Path | None = None,
-    allow_held_out: bool = False,
-    registry: BenchmarkRegistry = REGISTRY,
-) -> dict[str, Any]:
-    """Open exactly one benchmark file for (project, split).
+    held_out_file: Path | None,
+    allow_held_out: bool,
+    registry: BenchmarkRegistry,
+) -> tuple[Path, str, dict[str, Any]]:
+    """Decide which file (project, split) may open: (candidate, registered relative path, manifest row).
 
-    diagnostic: the file the registry pins for the project, which must also be the split manifest's diagnostic row.
-    No path argument is accepted. held_out: needs allow_held_out AND an explicit held_out_file, which must be the
-    file the manifest's held_out row names (issue 6727). Both are refused from the arguments alone before anything
-    is opened. _read_registered checks identity before the open and sha256 before the parse. The embedded split,
-    project and source hash are checked before the items are used.
+    These refusals come from the arguments alone, before anything is opened: an invalid split; in diagnostic mode, a
+    path argument or a project with no registered diagnostic file; in held-out mode, a request without permission or
+    without a path. Otherwise the split manifest is opened, and a path that is not the manifest row's file is refused
+    by the caller's identity check after that. No benchmark item file is examined here.
     """
     if split not in VALID_SPLITS:
         raise SplitReadScopeError(f"invalid split {split!r}")
+    pinned = None
     if split == "diagnostic":
         if held_out_file is not None:
             raise SplitReadScopeError("diagnostic mode takes no file path; it opens only the registered file")
@@ -323,12 +400,79 @@ def read_split_benchmark(
     manifest, _ = load_split_manifest(registry)
     entry = manifest_entry_for(manifest, project, split)
     rel = f"{_split_dir_rel(registry)}/{entry['file']}"
-    if split == "diagnostic":
+    if pinned is not None:
         if (pinned.path, pinned.sha256, pinned.size) != (rel, entry["sha256"], entry["bytes"]):
             raise SplitReadScopeError(f"{project}: the registry and the split manifest disagree; refusing to open")
-        candidate = Path(registry.root) / pinned.path
-    else:
-        candidate = Path(held_out_file)
+        return Path(registry.root) / pinned.path, rel, entry
+    assert held_out_file is not None
+    return Path(held_out_file), rel, entry
+
+
+def preflight_split_files(
+    projects: list[str],
+    splits: tuple[str, ...],
+    held_out_files: dict[str, Path],
+    allow_held_out: bool,
+    registry: BenchmarkRegistry = REGISTRY,
+) -> None:
+    """Check every requested (project, split) file's metadata before any benchmark item file is opened (issue 6910).
+
+    The checks are those of _locate_split_file and _check_registered: the split manifest is opened (once per pair),
+    and each benchmark file is examined by lstat and realpath only. No two requested pairs may reach the same file,
+    by registered path or by device and inode (issue 6916). An empty split tuple, a split named twice and a project
+    named twice are refused (issues 6913, 6919). Content checks (sha256, embedded split, project and source hash) need
+    the bytes, so they still run on each file as it is read: a file that passes these checks and fails a content
+    check is refused after the files read before it (issue 6917).
+    """
+    if not splits:
+        raise SplitReadScopeError("no split requested")
+    if len(set(splits)) != len(splits):
+        raise SplitReadScopeError(f"a split is requested more than once: {list(splits)}")
+    if len(set(projects)) != len(projects):
+        raise SplitReadScopeError(f"a project is requested more than once: {list(projects)}")
+    by_rel: dict[str, tuple[str, str]] = {}
+    by_inode: dict[tuple[int, int], tuple[str, str]] = {}
+    for proj in projects:
+        for sp in splits:
+            candidate, rel, entry = _locate_split_file(
+                proj,
+                sp,
+                held_out_file=held_out_files.get(proj) if sp == "held_out" else None,
+                allow_held_out=allow_held_out,
+                registry=registry,
+            )
+            st = _check_registered(candidate, rel, entry["bytes"], registry)
+            inode = (st.st_dev, st.st_ino)
+            other = by_rel.get(rel) or by_inode.get(inode)
+            if other is not None:
+                raise SplitReadScopeError(
+                    f"{proj} {sp} and {other[0]} {other[1]} reach the same file {posixpath.basename(rel)}; refusing to open"
+                )
+            by_rel[rel] = by_inode[inode] = (proj, sp)
+
+
+def read_split_benchmark(
+    project: str,
+    split: str,
+    *,
+    held_out_file: Path | None = None,
+    allow_held_out: bool = False,
+    registry: BenchmarkRegistry = REGISTRY,
+) -> dict[str, Any]:
+    """Open exactly one benchmark file for (project, split).
+
+    diagnostic: the file the registry pins for the project, which must also be the split manifest's diagnostic row.
+    No path argument is accepted. held_out: needs allow_held_out AND an explicit held_out_file, which must be the
+    file the manifest's held_out row names (issue 6727). A missing permission or path is refused from the arguments
+    alone, before anything is opened; a path that is not the row's file is refused after the split manifest is read
+    and before the file is opened. _read_registered checks identity before the open and sha256 before the parse. The embedded split,
+    project and source hash are checked before the items are used. load_verified_benchmarks calls
+    preflight_split_files before its reads. A caller that reads several files in turn without it (the Phase 2 scorer
+    reads diagnostic files only) gets each file's own checks at its read, not a check of all of them first.
+    """
+    candidate, rel, entry = _locate_split_file(
+        project, split, held_out_file=held_out_file, allow_held_out=allow_held_out, registry=registry
+    )
     raw = _read_registered(candidate, rel, entry["sha256"], entry["bytes"], registry, split=split, role="benchmark")
     data = yaml.safe_load(raw.decode("utf-8"))
     name = posixpath.basename(rel)
@@ -1530,6 +1674,8 @@ def load_verified_benchmarks(
     """Load and verify per-split files; only the requested splits are touched.
 
     held_out needs allow_held_out and an explicit file for every project, refused before anything is opened (issue 6727).
+    Every requested file is then checked by preflight_split_files before the first one is opened, and a split named
+    twice is refused (issues 6910, 6913).
     """
     if "held_out" in splits:
         if not allow_held_out:
@@ -1537,6 +1683,7 @@ def load_verified_benchmarks(
         missing = sorted(set(projects) - set(held_out_files))
         if missing:
             raise SplitReadScopeError(f"held_out access requires an explicit held-out file for {missing}")
+    preflight_split_files(projects, splits, held_out_files, allow_held_out, registry)
     benchmarks: dict[str, dict[str, Any]] = {}
     summaries: dict[str, Any] = {}
     errors: list[str] = []
