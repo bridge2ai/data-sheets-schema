@@ -8,17 +8,24 @@
 #   DIR, --codex-home DIR, and --custody DIR (repeatable). Script files the
 #   session ran from inside the workspace are read at audit time. Nothing
 #   outside the workspace is opened; outside paths are only resolved (stat).
-# Outputs: stdout only. One `FINDING<TAB>category<TAB>event line<TAB>detail`
-#   line per finding, then summary counts, then `AUDIT: CLEAN`,
-#   `AUDIT: FINDINGS n` or `AUDIT: CANNOT AUDIT`. A detail is a fixed construct
-#   name, a program name from a fixed list, or the deepest EXISTING ancestor of
-#   a path outside the workspace. Command text, outputs, messages, heredoc
-#   bodies, file contents and workspace paths are never printed, because the
-#   log is item-bearing. Residual counts (never findings, spec revision 5):
-#   inline and script programs scanned, and programs holding a relative `..`
-#   or an environment read. Search patterns, sed scripts, awk programs and
-#   echo/printf operands are not path arguments (awk programs and sed r/w
-#   file names are still checked). Exit 0 clean, 1 findings, 2 cannot audit.
+# Outputs: stdout only, in a closed vocabulary. One
+#   `FINDING<TAB>category<TAB>event line<TAB>detail` line per finding, one
+#   `INCOMPLETE<TAB>reason<TAB>event line` line per turn-order gap, then summary
+#   counts, then exactly one verdict: `AUDIT: CLEAN`, `AUDIT: FINDINGS n`,
+#   `AUDIT: INCOMPLETE` or `AUDIT: CANNOT AUDIT`. A detail is a fixed reason
+#   from FIXED_DETAILS; `add` refuses any other. No string from the log is
+#   printed: no path (inside or outside the workspace), command text, output,
+#   message, heredoc body, file content, event or item type, or id (#6932,
+#   #6933), because the log is item-bearing. Containment is decided by
+#   filesystem identity (device and inode), not by spelling (#6932). Residual
+#   counts (never findings, spec revision 5): inline and script programs
+#   scanned, and programs holding a relative `..` or an environment read.
+#   Search patterns, sed scripts, awk programs and echo/printf operands are not
+#   path arguments (awk programs and sed r/w file names are still checked).
+#   Completeness (#6938): every turn.started is closed by turn.completed or a
+#   failure event (turn.failed, error) before the next turn.started, and the
+#   log ends on a completed turn. Exit 0 clean, 1 findings, 2 incomplete or
+#   cannot audit.
 # Serves: issue #6771 (rules 1 and 3) and section 4 (Audit) of
 #   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
 # Date: 2026-12-15. Python 3.10+, standard library only.
@@ -141,8 +148,9 @@ NET_MODULES = {
     "websockets", "pycurl", "smtpd",
 }
 
-# Fixed detail vocabulary. Nothing outside this set, the program-name sets
-# above, or an existing path outside the workspace is ever printed.
+# Fixed detail vocabulary. A finding's detail is always one of these, a
+# program name from the fixed sets above, or a fixed implicit-reader label;
+# Auditor.add refuses anything else, so no string from the log is printed.
 D = {
     "variable", "command substitution", "backtick", "process substitution",
     "arithmetic expansion", "ansi-c quoting", "glob without literal directory",
@@ -151,18 +159,23 @@ D = {
     "unterminated quote", "unterminated substitution",
     "unterminated backtick", "unterminated expansion",
     "missing redirect target", "missing heredoc delimiter",
-    "missing shell code", "command not a string", "item without fields",
-    "file change without paths", "path not resolvable", "url",
-    "program network module", "program subprocess network",
+    "missing shell code", "command not a string", "empty command",
+    "item without fields", "file change without paths", "path not resolvable",
+    "url", "program network module", "program subprocess network",
     "web_search item", "mcp_tool_call item", "git", "program subprocess git",
-    "inside workspace", "unprintable path", "program absolute path",
-    "program home path", "program home directory",
+    "path argument", "file change path", "command cwd", "cd home",
+    "program absolute path", "program home path", "program home directory",
     "embedded path", "brace expansion too large", "workspace runner",
+    "unknown item type", "unknown event type",
 }
 FIXED_DETAILS = frozenset(
     D | NETWORK_PROGRAMS | set(PACKAGE_SAFE)
     | {"implicit outside read: " + n for n in IMPLICIT_READERS}
 )
+# Why a log is incomplete (#6938); printed as INCOMPLETE<TAB>reason<TAB>line.
+INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn")
+COUNT_KEYS = ("events", "threads", "turns", "commands", "file_changes",
+              "agent_messages")
 
 OPERATORS = ("&>>", "<<<", "<<-", ";;&", "&&", "||", ";;", ";&", "|&", "&>",
              ">>", ">|", "<<", "<>", "<&", ">&", "<", ">", "|", "&", ";",
@@ -175,8 +188,6 @@ DEV_ALLOWED = {"/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr"}
 DEV_FD_RE = re.compile(r"/dev/fd/\d+")
 FD_TARGET_RE = re.compile(r"\d+-?|-")
 ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\+?=")
-SAFE_PATH_RE = re.compile(r"[A-Za-z0-9._/@+=,:~-]{1,240}")
-SAFE_NAME_RE = re.compile(r"[A-Za-z0-9_.-]{1,40}")
 _STOP = r"""\s"'`;|&<>(),"""
 EMBED_RE = re.compile(
     r"(?:(?<=[\s=:,(<>\"'`])|^)("
@@ -227,10 +238,66 @@ class ParseError(Exception):
     """Raised with a fixed construct name from D; never carries command text."""
 
 
-def within(path, base):
-    if base == "/":
-        return path.startswith("/")
-    return path == base or path.startswith(base + "/")
+class VocabularyError(Exception):
+    """A finding outside the closed vocabulary: fail closed, print nothing."""
+
+
+def identity(path):
+    """(st_dev, st_ino) of an existing path, else None. Never raises."""
+    try:
+        st = os.stat(path)
+    except (OSError, ValueError):
+        return None
+    return (st.st_dev, st.st_ino)
+
+
+class Anchor:
+    """A directory from the command line, matched by filesystem identity (#6932).
+
+    Two spellings of one directory (a case-insensitive volume, a firmlink)
+    have different realpath strings but one (device, inode). A directory that
+    does not exist is held as its nearest existing ancestor plus the missing
+    components, which are compared casefolded, so a doubtful spelling counts
+    as a match (toward a finding, never toward silence)."""
+
+    def __init__(self, path, ident):
+        self.ident = ident
+        tail, p = [], path
+        while ident(p) is None:
+            parent = os.path.dirname(p)
+            if parent == p:
+                break
+            tail.append(os.path.basename(p))
+            p = parent
+        self.id = ident(p)
+        self.tail = [t.casefold() for t in reversed(tail)]
+
+    def below(self, r):
+        """Components of resolved path r below this directory, or None when r
+        is neither the directory nor under it. r and each ancestor are
+        compared by identity; a missing path is judged by its nearest existing
+        ancestor."""
+        if self.id is None:
+            return None
+        parts, p = [], r
+        while True:
+            if self.ident(p) == self.id:
+                rest = parts[::-1]
+                n = len(self.tail)
+                if [x.casefold() for x in rest[:n]] == self.tail:
+                    return rest[n:]
+                return None
+            parent = os.path.dirname(p)
+            if parent == p:
+                return None
+            parts.append(os.path.basename(p))
+            p = parent
+
+    def contains(self, r):
+        return self.below(r) is not None
+
+    def is_(self, r):
+        return self.below(r) == []
 
 
 def text_of(chars):
@@ -815,48 +882,49 @@ def read_workspace_text(path):
 class Auditor:
     def __init__(self, ws, codex_home, custody, home):
         self.ws = ws
-        self.codex_home = codex_home
-        self.sessions = os.path.join(codex_home, "sessions")
-        self.custody = custody
         self.home = home
+        self._ids = {}
+        self.ws_anchor = Anchor(ws, self.ident)
+        self.codex_home = Anchor(codex_home, self.ident)
+        self.sessions = Anchor(os.path.join(codex_home, "sessions"), self.ident)
+        self.custody = [Anchor(c, self.ident) for c in custody]
         self.line = 0
         self.findings = []
         self._seen = set()
         self.residuals = {k: 0 for k in RESIDUALS}
 
+    def ident(self, p):
+        if p not in self._ids:
+            self._ids[p] = identity(p)
+        return self._ids[p]
+
+    def in_ws(self, r):
+        """Inside the workspace by identity, never by spelling (#6932)."""
+        return self.ws_anchor.contains(r)
+
     # -- the only place a finding is recorded ---------------------------------
     def add(self, category, detail):
+        if category not in CATEGORIES or detail not in FIXED_DETAILS:
+            raise VocabularyError()
         key = (self.line, category, detail)
         if key not in self._seen:
             self._seen.add(key)
             self.findings.append(key)
 
-    def path_detail(self, r):
-        """Deepest existing ancestor of an outside path, else a fixed name."""
-        if within(r, self.ws):
-            return "inside workspace"
-        p = r
-        while p not in ("/", "") and not os.path.lexists(p):
-            p = os.path.dirname(p)
-        p = p or "/"
-        if within(p, self.ws) or not SAFE_PATH_RE.fullmatch(p):
-            return "unprintable path"
-        return p
-
-    def classify(self, r, role="arg", detail=None):
+    def classify(self, r, role="arg", detail="path argument"):
         # codex_sessions: under <codex-home>/sessions, or codex-home itself.
         # custody: under (or equal to) a custody dir. An ancestor of either
         # (e.g. the home directory) is an outside_workspace finding only.
+        # The detail is a fixed reason; the path itself is never printed.
         hits = []
-        if within(r, self.sessions) or r == self.codex_home:
+        if self.sessions.contains(r) or self.codex_home.is_(r):
             hits.append("codex_sessions")
-        if any(within(r, c) for c in self.custody):
+        if any(c.contains(r) for c in self.custody):
             hits.append("custody")
-        if not hits and (role == "program" or within(r, self.ws)):
+        if not hits and (role == "program" or self.in_ws(r)):
             return
-        d = detail if detail is not None else self.path_detail(r)
         for h in hits or ["outside_workspace"]:
-            self.add(h, d)
+            self.add(h, detail)
 
     def expand_tilde(self, text):
         if not text.startswith("~"):
@@ -879,7 +947,7 @@ class Auditor:
         except (OSError, ValueError):
             return None
 
-    def resolve_text(self, text, cwds, detail=None, role="arg"):
+    def resolve_text(self, text, cwds, detail="path argument", role="arg"):
         text = self.expand_tilde(text)
         for c in cwds:
             try:
@@ -936,7 +1004,7 @@ class Auditor:
                 self.add("unparseable", "path not resolvable")
                 continue
             self.classify(r, role)
-            if within(r, self.ws) and not os.path.isdir(r):
+            if self.in_ws(r) and not os.path.isdir(r):
                 self.add("unresolvable", "glob directory missing")
 
     def expansions(self, chars):
@@ -1019,6 +1087,9 @@ class Auditor:
     def audit_command(self, command, cwd0):
         cwds = frozenset([cwd0])
         if isinstance(command, list) and command and all(isinstance(x, str) for x in command):
+            if not any(x.strip() for x in command):
+                self.add("unparseable", "empty command")
+                return
             words = [plain_word(x) for x in command]
             if os.path.basename(command[0]) in SHELLS:
                 mode, k = shell_options(words[1:])
@@ -1031,6 +1102,9 @@ class Auditor:
             return
         if not isinstance(command, str):
             self.add("unparseable", "command not a string")
+            return
+        if not command.strip():
+            self.add("unparseable", "empty command")  # records nothing (#6938)
             return
         try:
             items = parse(Lexer(command).lex())
@@ -1223,7 +1297,7 @@ class Auditor:
         subshell = cmd.sep_before in PIPES or cmd.sep_after in PIPES or cmd.sep_after == "&"
         new = set()
         if not operands:
-            self.classify(self.home)
+            self.classify(self.home, detail="cd home")
             new.add(self.home)
         else:
             w = operands[0]
@@ -1290,7 +1364,7 @@ class Auditor:
         for c in cwds:
             for cand in (rel + ".py", rel + "/__main__.py"):
                 r = self.resolve(cand, c)
-                if r and within(r, self.ws) and os.path.isfile(r):
+                if r and self.in_ws(r) and os.path.isfile(r):
                     self.script_file(plain_word(cand), "python", frozenset([c]), depth)
                     return
 
@@ -1417,7 +1491,7 @@ class Auditor:
                 continue
             for c in cwds:
                 r = self.resolve(self.expand_tilde(f.text), c)
-                if r is not None and within(r, self.ws):
+                if r is not None and self.in_ws(r):
                     content = read_workspace_text(r)
                     if content is not None:
                         self.residuals["script_program"] += 1
@@ -1498,7 +1572,7 @@ class Auditor:
         text = self.expand_tilde(w.text)
         for c in cwds:
             r = self.resolve(text, c)
-            if r is None or not within(r, self.ws):
+            if r is None or not self.in_ws(r):
                 continue  # outside: the path check reports it; never opened
             self.residuals["script_program"] += 1
             content = read_workspace_text(r)
@@ -1512,7 +1586,7 @@ class Auditor:
                 self.scan_program(content, kind, cwds)
             return
         if not quiet_outside and not any(
-                (r := self.resolve(text, c)) is not None and not within(r, self.ws)
+                (r := self.resolve(text, c)) is not None and not self.in_ws(r)
                 for c in cwds):
             self.add("unresolvable", "script not readable")
 
@@ -1617,7 +1691,7 @@ class Auditor:
                     self.add(cat, "program subprocess " + cat)
 
     def audit_file_change(self, changes):
-        if not isinstance(changes, list):
+        if not isinstance(changes, list) or not changes:  # [] records nothing (#6938)
             self.add("unparseable", "file change without paths")
             return
         for ch in changes:
@@ -1629,35 +1703,81 @@ class Auditor:
                 paths.append(ch["kind"].get("move_path"))
             for p in paths:
                 if isinstance(p, str) and p:
-                    self.resolve_text(p, [self.ws])
+                    self.resolve_text(p, [self.ws], detail="file change path")
 
 
-def safe_name(x):
-    return x if isinstance(x, str) and SAFE_NAME_RE.fullmatch(x) else "<unnamed>"
+class TurnOrder:
+    """Completeness by event order (#6938). Every turn.started is closed by
+    turn.completed or a failure event (turn.failed, error) before the next
+    turn.started, and the log ends on a completed turn. An `error` inside a
+    turn may still be followed by that turn's turn.completed. A closing event
+    with no open turn changes nothing."""
+
+    def __init__(self):
+        self.started = 0
+        self.open_line = None    # line of the open turn's turn.started
+        self.failed_line = None  # first failure event inside the open turn
+        self.last = None         # (outcome, line) of the last closed turn
+        self.gaps = []
+
+    def event(self, etype, n):
+        if etype == "turn.started":
+            if self.open_line is not None and self.failed_line is None:
+                self.gaps.append(("turn not closed", self.open_line))
+            self.started += 1
+            self.open_line, self.failed_line = n, None
+        elif self.open_line is None:
+            return
+        elif etype == "error":
+            if self.failed_line is None:
+                self.failed_line = n
+        else:
+            self.last = ("completed" if etype == "turn.completed" else "failed", n)
+            self.open_line = self.failed_line = None
+
+    def finish(self, end_line):
+        gaps = list(self.gaps)
+        if self.started == 0:
+            gaps.append(("no turn", end_line))
+        elif self.open_line is not None:
+            if self.failed_line is not None:
+                gaps.append(("last turn failed", self.failed_line))
+            else:
+                gaps.append(("turn not closed", self.open_line))
+        elif self.last[0] != "completed":
+            gaps.append(("last turn failed", self.last[1]))
+        return gaps
+
+
+def cannot_audit(out, *errors):
+    for e in errors:
+        out("ERROR\t" + e)
+    out("AUDIT: CANNOT AUDIT")
+    return 2
 
 
 def run(args, out):
     ws = os.path.realpath(os.path.expanduser(args.workspace))
     if not os.path.isdir(ws):
-        out("ERROR\tworkspace missing")
-        return 2
+        return cannot_audit(out, "workspace missing")
     try:
         with open(args.events, "rb") as fh:
             data = fh.read()
     except OSError:
-        out("ERROR\tevents file unreadable")
-        return 2
+        return cannot_audit(out, "events file unreadable")
     home = os.path.realpath(os.path.expanduser("~"))
     codex_home = os.path.realpath(os.path.expanduser(args.codex_home))
     custody = [os.path.realpath(os.path.expanduser(c)) for c in args.custody]
     aud = Auditor(ws, codex_home, custody, home)
 
-    events, malformed, thread_ids, turns = 0, [], [], 0
+    events, malformed, threads, end_line = 0, [], 0, 0
+    turns = TurnOrder()
     commands, file_changes, messages, seen = set(), set(), set(), set()
     for n, raw in enumerate(data.split(b"\n"), 1):
         if not raw.strip():
             continue
         events += 1
+        end_line = n
         try:
             ev = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
@@ -1671,11 +1791,9 @@ def run(args, out):
         aud.line = n
         etype = ev.get("type")
         if etype == "thread.started":
-            thread_ids.append(safe_name(ev.get("thread_id")))
-        elif etype == "turn.completed":
-            turns += 1
-        elif etype in ("turn.started", "turn.failed", "error"):
-            pass
+            threads += 1  # the thread id is never printed (#6933)
+        elif etype in ("turn.started", "turn.completed", "turn.failed", "error"):
+            turns.event(etype, n)
         elif etype in ("item.started", "item.updated", "item.completed"):
             item = ev.get("item")
             if not isinstance(item, dict):
@@ -1694,7 +1812,7 @@ def run(args, out):
                 cwd0 = ws
                 if isinstance(cwd, str) and cwd:
                     cwd0 = aud.resolve(cwd, ws) or ws
-                    aud.classify(cwd0)
+                    aud.classify(cwd0, detail="command cwd")
                 aud.audit_command(command, cwd0)
             elif itype == "file_change":
                 file_changes.add(iid)
@@ -1712,34 +1830,33 @@ def run(args, out):
                     messages.add(iid)
             elif ("u", iid) not in seen:
                 seen.add(("u", iid))
-                aud.add("unknown_item", "unknown item type: " + safe_name(itype))
+                aud.add("unknown_item", "unknown item type")  # type never printed (#6933)
         else:
-            aud.add("unknown_item", "unknown event type: " + safe_name(etype))
+            aud.add("unknown_item", "unknown event type")  # type never printed (#6933)
 
     if malformed:
-        for n in malformed:
-            out("ERROR\tmalformed event\t%d" % n)
-        return 2
-    if not thread_ids:
-        out("ERROR\tno thread.started")
-        return 2
-    if turns == 0:
-        out("ERROR\tno turn.completed")
-        return 2
+        return cannot_audit(out, *("malformed event\t%d" % n for n in malformed))
+    if not threads:
+        return cannot_audit(out, "no thread.started")
+    gaps = turns.finish(end_line)
     counts = {c: 0 for c in CATEGORIES}
     for line, category, detail in aud.findings:
         counts[category] += 1
         out("FINDING\t%s\t%d\t%s" % (category, line, detail))
-    out("events %d" % events)
-    out("commands %d" % len(commands))
-    out("file_changes %d" % len(file_changes))
-    out("agent_messages %d" % len(messages))
+    for reason, line in gaps:
+        out("INCOMPLETE\t%s\t%d" % (reason, line))
+    tally = {"events": events, "threads": threads, "turns": turns.started,
+             "commands": len(commands), "file_changes": len(file_changes),
+             "agent_messages": len(messages)}
+    for k in COUNT_KEYS:
+        out("%s %d" % (k, tally[k]))
     for c in CATEGORIES:
         out("category %s %d" % (c, counts[c]))
-    for tid in thread_ids:
-        out("thread_id %s" % tid)
     for r in RESIDUALS:
         out("residual %s %d" % (r, aud.residuals[r]))
+    if gaps:  # incomplete outranks findings and clean: the log is not the session
+        out("AUDIT: INCOMPLETE")
+        return 2
     if aud.findings:
         out("AUDIT: FINDINGS %d" % len(aud.findings))
         return 1
@@ -1756,12 +1873,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     lines = []
     try:
-        code = run(args, lines.append)
+        code = run(args, lines.append)  # run writes exactly one verdict, last
     except BaseException:  # never let a traceback print item-bearing text
-        lines = ["ERROR\tinternal error"]
+        lines = ["ERROR\tinternal error", "AUDIT: CANNOT AUDIT"]
         code = 2
-    if code == 2:
-        lines.append("AUDIT: CANNOT AUDIT")
     sys.stdout.write("".join(line + "\n" for line in lines))
     sys.stdout.flush()
     return code

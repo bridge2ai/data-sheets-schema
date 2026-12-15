@@ -140,7 +140,7 @@ Rules:
    - the populated split manifest and a freeze manifest, with the sha256 of every key file and every authority.
 
    The key files themselves go into custody under decision 2, not into the repository. The repository is public. The owner encrypts them in a plain Terminal window (section 4, Custody), and the freeze PR's custody check tests the three rules of #6771.
-6. Runs, starting with the canary, all under roster labels. Each transcript is also checked for the custody location.
+6. Runs, starting with the canary, all under roster labels. Each transcript is also checked for reads of the custody location and of the Codex session directory (`$CODEX_HOME/sessions`, #6771, rule 1). The freeze PR's custody check covers both.
 7. **Scoring:** once the roster is closed, the keys come out of custody and are verified against the freeze manifest. Every eligible record is pre-scored once and adjudicated if decision 4 includes it. Every original outcome is then locked (section 7), and the keys and logs are committed beside the results. Only then may an erratum be considered.
 
 ## 9. Reporting

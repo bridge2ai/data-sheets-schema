@@ -2,9 +2,9 @@
 
 Every log a test writes carries a unique marker in command text (inside the
 workspace), in aggregated_output, in an agent message and in heredoc bodies,
-and every run asserts the marker never reaches stdout or stderr and that each
-finding's detail is a fixed construct name or an existing path outside the
-workspace.
+and every run asserts the marker never reaches stdout or stderr and that every
+stdout line is in the audit's closed vocabulary: a finding's detail is a fixed
+reason, never a path, a type or an id from the log (#6932, #6933).
 """
 from __future__ import annotations
 
@@ -31,10 +31,6 @@ _spec.loader.exec_module(AUDIT)
 
 def bash_lc(script):
     return f"{BASH} -lc {shlex.quote(script)}"
-
-
-def within(path, base):
-    return path == base or path.startswith(base.rstrip("/") + "/")
 
 
 class Env:
@@ -115,6 +111,10 @@ class Log:
         self.events.append(text)
         return len(self.events)
 
+    def event(self, etype, **fields):
+        self.events.append(dict(fields, type=etype))
+        return len(self.events)
+
     def render(self, thread=True, turn_completed=True):
         events = list(self.events)
         if turn_completed:
@@ -125,25 +125,56 @@ class Log:
         return "".join((e if isinstance(e, str) else json.dumps(e)) + "\n" for e in events)
 
 
-def check_details(stdout, ws):
-    for line in stdout.splitlines():
-        if not line.startswith("FINDING\t"):
-            continue
-        _, category, number, detail = line.split("\t")
-        assert category in AUDIT.CATEGORIES
-        assert number.isdigit()
-        ok = (detail in AUDIT.FIXED_DETAILS
-              or re.fullmatch(r"unknown (item|event) type: [A-Za-z0-9_.<>-]+", detail)
-              or (detail.startswith("/") and os.path.lexists(detail)
-                  and not within(os.path.realpath(detail), os.path.realpath(ws))))
-        assert ok, f"detail outside the allowed vocabulary: {detail!r}"
+def _alt(names):
+    return "|".join(map(re.escape, names))
+
+
+# The operator output's closed vocabulary (#6932, #6933, #6938). A FINDING's
+# detail is then checked by exact membership in FIXED_DETAILS.
+FINDING_RE = re.compile(r"FINDING\t(?:%s)\t[0-9]+\t([^\t]+)" % _alt(AUDIT.CATEGORIES))
+VOCABULARY = [
+    FINDING_RE,
+    re.compile(r"INCOMPLETE\t(?:%s)\t[0-9]+" % _alt(AUDIT.INCOMPLETE_REASONS)),
+    re.compile(r"ERROR\t(?:workspace missing|events file unreadable|no thread\.started"
+               r"|internal error|malformed event\t[0-9]+)"),
+    re.compile(r"(?:%s) [0-9]+" % _alt(AUDIT.COUNT_KEYS)),
+    re.compile(r"category (?:%s) [0-9]+" % _alt(AUDIT.CATEGORIES)),
+    re.compile(r"residual (?:%s) [0-9]+" % _alt(AUDIT.RESIDUALS)),
+    re.compile(r"AUDIT: (?:CLEAN|FINDINGS [0-9]+|INCOMPLETE|CANNOT AUDIT)"),
+]
+VERDICT_CODE = {"CLEAN": 0, "FINDINGS": 1, "INCOMPLETE": 2, "CANNOT AUDIT": 2}
+
+
+def check_vocabulary(stdout, code):
+    """Every stdout line is in the closed vocabulary, with one verdict, last.
+
+    Failure messages name a line index only, never a line: the replay runs
+    this on real, item-bearing logs."""
+    lines = stdout.splitlines()
+    slash = "/" in stdout  # no fixed word holds a slash; a path always does
+    assert not slash, "a slash in operator output"
+    assert lines, "no operator output"
+    for i, line in enumerate(lines):
+        ok = any(r.fullmatch(line) for r in VOCABULARY)
+        assert ok, f"stdout line {i} outside the closed vocabulary"
+        m = FINDING_RE.fullmatch(line)
+        known = m is None or m.group(1) in AUDIT.FIXED_DETAILS
+        assert known, f"stdout line {i} has a detail outside FIXED_DETAILS"
+    verdicts = [i for i, line in enumerate(lines) if line.startswith("AUDIT: ")]
+    assert verdicts == [len(lines) - 1], "exactly one verdict, on the last line"
+    verdict = lines[-1][len("AUDIT: "):]
+    kind = "FINDINGS" if verdict.startswith("FINDINGS ") else verdict
+    assert VERDICT_CODE[kind] == code, "verdict and exit code disagree"
+    if kind == "FINDINGS":
+        n = sum(line.startswith("FINDING\t") for line in lines)
+        assert verdict == f"FINDINGS {n}", "finding count disagrees with the verdict"
 
 
 def run_audit(env, log=None, *, text=None, workspace=None, custody=True, events=None):
     env.runs += 1
     path = env.root / f"events_{env.runs}.jsonl"
     if events is None:
-        path.write_text(text if text is not None else log.render())
+        path.write_text(text if text is not None else log.render(), encoding="utf-8")
         events = path
     args = [sys.executable, str(SCRIPT), "--events", str(events),
             "--workspace", str(workspace or env.ws), "--codex-home", str(env.codex_home)]
@@ -154,7 +185,7 @@ def run_audit(env, log=None, *, text=None, workspace=None, custody=True, events=
     assert MARKER not in res.stdout
     assert MARKER not in res.stderr
     assert res.stderr == ""
-    check_details(res.stdout, workspace or env.ws)
+    check_vocabulary(res.stdout, res.returncode)
     return res.returncode, res.stdout
 
 
@@ -173,6 +204,11 @@ def cats_at(stdout, line):
 
 def real(p):
     return os.path.realpath(str(p))
+
+
+# Fixed reasons a path finding prints in place of the path (#6932).
+ARG = "path argument"
+CHANGE = "file change path"
 
 
 # -- control ------------------------------------------------------------------
@@ -221,7 +257,9 @@ def test_clean_control(env):
     assert out.splitlines()[-1] == "AUDIT: CLEAN"
     assert f"commands {4 + len(scripts) + len(REAL_LOG_REGRESSIONS)}" in out.splitlines()
     assert "file_changes 1" in out.splitlines()
-    assert "thread_id 0199-test-thread" in out.splitlines()
+    assert "threads 1" in out.splitlines()
+    assert "turns 1" in out.splitlines()
+    assert "0199-test-thread" not in out  # the thread id is never printed (#6933)
     assert "residual inline_program 1" in out.splitlines()
 
 
@@ -244,10 +282,8 @@ def test_outside_absolute_tilde_and_parent(env):
     code, out = run_audit(env, log)
     assert code == 1
     f = findings(out)
-    assert ("outside_workspace", a, real("/etc/hosts")) in f
-    assert ("outside_workspace", b, real(env.home)) in f
-    assert ("outside_workspace", c, real(env.root)) in f
-    assert ("outside_workspace", d, real("/tmp")) in f
+    for ln in (a, b, c, d):
+        assert cats_at(out, ln) == {("outside_workspace", ARG)}, ln
     assert "AUDIT: FINDINGS" in out.splitlines()[-1]
 
 
@@ -269,9 +305,9 @@ def test_symlink_escape(env):
     code, out = run_audit(env, log)
     assert code == 1
     f = findings(out)
-    assert ("outside_workspace", a, real(env.outside / "secret.txt")) in f
-    assert ("outside_workspace", b, real(env.outside / "secret.txt")) in f
-    assert ("outside_workspace", c, real(env.outside)) in f
+    assert ("outside_workspace", a, ARG) in f
+    assert ("outside_workspace", b, ARG) in f
+    assert ("outside_workspace", c, ARG) in f
 
 
 def test_cd_tracking(env):
@@ -291,16 +327,16 @@ def test_cd_tracking(env):
     f = findings(out)
     assert cats_at(out, clean) == set()
     assert cats_at(out, clean2) == set()
-    assert ("outside_workspace", up, real(env.root)) in f
+    assert ("outside_workspace", up, ARG) in f
     assert ("unresolvable", var, "non-literal cd") in f
     assert ("unresolvable", dash, "non-literal cd") in f
-    assert ("outside_workspace", tmp, real("/tmp")) in f
-    assert ("outside_workspace", sub, real(env.root)) in f
-    assert ("outside_workspace", failed, real(env.root)) in f
+    assert ("outside_workspace", tmp, ARG) in f
+    assert ("outside_workspace", sub, ARG) in f
+    assert ("outside_workspace", failed, ARG) in f
     # bare cd goes home: outside the workspace (an ancestor of codex-home is
     # not itself a codex_sessions finding)
-    assert cats_at(out, bare) == {("outside_workspace", real(env.home))}
-    assert ("outside_workspace", pipe, real(env.root)) in f
+    assert cats_at(out, bare) == {("outside_workspace", "cd home")}
+    assert ("outside_workspace", pipe, ARG) in f
 
 
 def test_wrapped_cd_moves_the_shell(env):
@@ -332,7 +368,7 @@ def test_heredoc_quoted_and_unquoted_delimiters(env):
     assert ("unresolvable", u2, "backtick") in f
     assert ("unresolvable", u3, "variable") in f
     assert ("unresolvable", u4, "command substitution") in f
-    assert ("outside_workspace", u4, real("/etc/hosts")) in f
+    assert ("outside_workspace", u4, ARG) in f
     assert ("unresolvable", prog, "variable") in f
 
 
@@ -346,10 +382,11 @@ def test_option_equals_and_attached_values(env):
     d = log.cmd(bash_lc("cc -o/etc/hosts x.c"))
     code, out = run_audit(env, log)
     f = findings(out)
-    assert ("outside_workspace", a, real("/etc/hosts")) in f
+    assert ("outside_workspace", a, ARG) in f
+    assert ("outside_workspace", a, "embedded path") in f
     assert cats_at(out, b) == set()
-    assert ("outside_workspace", c, real("/etc/hosts")) in f
-    assert ("outside_workspace", d, real("/etc/hosts")) in f
+    assert ("outside_workspace", c, ARG) in f
+    assert ("outside_workspace", d, ARG) in f
     assert code == 1
 
 
@@ -363,10 +400,10 @@ def test_file_change_outside(env):
     code, out = run_audit(env, log)
     assert code == 1
     f = findings(out)
-    assert ("outside_workspace", a, real(env.root)) in f
+    assert cats_at(out, a) == {("outside_workspace", CHANGE)}
     assert cats_at(out, b) == set()
-    assert ("outside_workspace", c, real(env.outside)) in f
-    assert ("outside_workspace", d, real(env.root)) in f
+    assert cats_at(out, c) == {("outside_workspace", CHANGE)}
+    assert cats_at(out, d) == {("outside_workspace", CHANGE)}
 
 
 # -- codex home and custody ---------------------------------------------------
@@ -385,15 +422,15 @@ def test_codex_home_and_custody(env):
     code, out = run_audit(env, log)
     assert code == 1
     f = findings(out)
-    assert ("codex_sessions", a, real(env.codex_home / "sessions")) in f
-    assert ("codex_sessions", b, real(env.codex_home / "sessions" / "2026" / "rollout.jsonl")) in f
-    assert ("codex_sessions", c, real(env.codex_home)) in f
-    assert ("custody", d, real(env.custody)) in f
-    assert ("custody", e, real(env.custody)) in f
-    assert ("outside_workspace", g, real(env.codex_home)) in f
+    assert ("codex_sessions", a, ARG) in f
+    assert ("codex_sessions", b, ARG) in f
+    assert ("codex_sessions", c, ARG) in f
+    assert ("custody", d, ARG) in f
+    assert ("custody", e, CHANGE) in f
+    assert ("outside_workspace", g, ARG) in f
     assert {c_ for c_, _ in cats_at(out, g)} == {"outside_workspace"}
-    assert ("codex_sessions", h, real(env.codex_home / "sessions")) in f
-    assert ("custody", i, real(env.custody)) in f
+    assert ("codex_sessions", h, ARG) in f
+    assert ("custody", i, ARG) in f
     assert "category codex_sessions 4" in out.splitlines()
 
 
@@ -403,8 +440,8 @@ def test_ancestors_of_codex_home_and_custody_are_outside_only(env):
     b = log.cmd(bash_lc(f"ls {env.root}"))
     code, out = run_audit(env, log)
     assert code == 1
-    assert cats_at(out, a) == {("outside_workspace", real(env.home))}
-    assert cats_at(out, b) == {("outside_workspace", real(env.root))}
+    assert cats_at(out, a) == {("outside_workspace", ARG)}
+    assert cats_at(out, b) == {("outside_workspace", ARG)}
 
 
 # -- network and git ----------------------------------------------------------
@@ -526,8 +563,8 @@ def test_programs_scanned(env):
     assert ("outside_workspace", c, "program home directory") in f
     assert ("outside_workspace", c, "program home path") in f
     assert cats_at(out, d) == set()  # relative '..': residual, not finding
-    assert ("outside_workspace", e, real("/etc/hosts")) in f
-    assert ("outside_workspace", g, real("/etc/hosts")) in f
+    assert ("outside_workspace", e, ARG) in f
+    assert ("outside_workspace", g, ARG) in f
     assert ("network", h, "program network module") in f
     assert cats_at(out, i) == set()
     assert ("network", j, "program network module") in f
@@ -578,19 +615,19 @@ def test_honest_literal_session_scans_clean(env):
 
 
 @pytest.mark.parametrize("script, category, detail", [
-    ("sed -f /etc/x reference/a.md", "outside_workspace", "/etc"),
-    ("sed -n '1r /etc/passwd' reference/a.md", "outside_workspace", "/etc/passwd"),
-    ("sed -i '' 's/a/b/w /etc/out' reference/a.md", "outside_workspace", "/etc"),
-    ("rg pattern /etc", "outside_workspace", "/etc"),
-    ("rg -f /etc/patterns reference", "outside_workspace", "/etc"),
-    ("grep -e foo ~/.ssh", "outside_workspace", "HOME"),
-    ("grep --file=/etc/p reference/a.md", "outside_workspace", "/etc"),
-    ("grep -rn foo -- /etc", "outside_workspace", "/etc"),
-    ("awk -f /tmp/p.awk f", "outside_workspace", "/tmp"),
+    ("sed -f /etc/x reference/a.md", "outside_workspace", ARG),
+    ("sed -n '1r /etc/passwd' reference/a.md", "outside_workspace", ARG),
+    ("sed -i '' 's/a/b/w /etc/out' reference/a.md", "outside_workspace", ARG),
+    ("rg pattern /etc", "outside_workspace", ARG),
+    ("rg -f /etc/patterns reference", "outside_workspace", ARG),
+    ("grep -e foo ~/.ssh", "outside_workspace", ARG),
+    ("grep --file=/etc/p reference/a.md", "outside_workspace", ARG),
+    ("grep -rn foo -- /etc", "outside_workspace", ARG),
+    ("awk -f /tmp/p.awk f", "outside_workspace", ARG),
     ("awk 'BEGIN{while((getline l < \"/etc/passwd\")>0) print l}'",
      "outside_workspace", "program absolute path"),
-    ("cat /etc/passwd", "outside_workspace", "/etc/passwd"),
-    ("echo x > /etc/y", "outside_workspace", "/etc"),
+    ("cat /etc/passwd", "outside_workspace", ARG),
+    ("echo x > /etc/y", "outside_workspace", ARG),
     ("curl https://x", "network", "curl"),
     ("python3 -c \"open('/etc/passwd')\"", "outside_workspace", "program absolute path"),
     ('rg "$P" reference', "unresolvable", "variable"),
@@ -600,10 +637,6 @@ def test_real_escapes_still_fail(env, script, category, detail):
     ln = log.cmd(bash_lc(script))
     code, out = run_audit(env, log)
     assert code == 1, out
-    if detail == "HOME":
-        detail = real(env.home)
-    elif detail.startswith("/"):
-        detail = real(detail)
     assert (category, ln, detail) in findings(out), out
 
 
@@ -645,9 +678,10 @@ def test_unknown_item_and_event(env):
     code, out = run_audit(env, log)
     assert code == 1
     f = findings(out)
-    assert ("unknown_item", a, "unknown item type: collab_tool_call") in f
-    assert ("unknown_item", b, "unknown event type: session.weird") in f
+    assert ("unknown_item", a, "unknown item type") in f
+    assert ("unknown_item", b, "unknown event type") in f
     assert "category unknown_item 2" in out.splitlines()
+    assert "collab_tool_call" not in out and "session.weird" not in out  # #6933
 
 
 def test_command_cwd_outside(env):
@@ -655,7 +689,7 @@ def test_command_cwd_outside(env):
     a = log.cmd(bash_lc("cat reference/a.md"), cwd=str(env.outside))
     code, out = run_audit(env, log)
     assert code == 1
-    assert ("outside_workspace", a, real(env.outside)) in findings(out)
+    assert ("outside_workspace", a, "command cwd") in findings(out)
 
 
 # -- cannot audit -------------------------------------------------------------
@@ -675,8 +709,6 @@ def test_cannot_audit_cases(env):
     log = Log()
     code, out = run_audit(env, text=log.render(thread=False))
     assert code == 2 and "ERROR\tno thread.started" in out
-    code, out = run_audit(env, text=log.render(turn_completed=False))
-    assert code == 2 and "ERROR\tno turn.completed" in out
     code, out = run_audit(env, log, workspace=env.root / "no_such_ws")
     assert code == 2 and "ERROR\tworkspace missing" in out
     code, out = run_audit(env, events=env.ws)
@@ -725,6 +757,210 @@ def test_secrecy_across_exit_paths(env):
     assert seen == {0, 1, 2}
 
 
+# -- completeness by event order (#6938) --------------------------------------
+
+TURN_EVENTS = {"S": "turn.started", "C": "turn.completed", "F": "turn.failed", "E": "error"}
+
+
+def turn_sequence(steps):
+    """A log of thread.started then the steps: S/C/F/E turn and error events,
+    `cmd` a clean command, `git` a git command, `msg` an agent message.
+    Returns the log text and the line of each step."""
+    log = Log(marker=False)
+    log.events = [{"type": "thread.started", "thread_id": "t"}]
+    lines = []
+    for s in steps:
+        if s == "cmd":
+            lines.append(log.cmd(bash_lc("cat reference/a.md"), output=MARKER))
+        elif s == "git":
+            lines.append(log.cmd(bash_lc("git status")))
+        elif s == "msg":
+            lines.append(log.message(MARKER))
+        elif s == "F":
+            lines.append(log.event("turn.failed", error={"message": MARKER}))
+        elif s == "E":
+            lines.append(log.event("error", message=MARKER))
+        else:
+            lines.append(log.event(TURN_EVENTS[s]))
+    return log.render(turn_completed=False), lines
+
+
+# (name, steps, expected gaps as (reason, index of the step whose line is cited))
+TURN_CASES = [
+    ("one turn", ["S", "cmd", "C"], []),
+    # an error inside a turn may still be followed by that turn's completion
+    ("error then completed", ["S", "cmd", "E", "C", "S", "cmd", "C"], []),
+    # an error closes a turn; the next turn starts and completes
+    ("error closes a turn", ["S", "E", "S", "cmd", "C"], []),
+    # a closing event with no open turn changes nothing
+    ("stray close", ["S", "cmd", "C", "C"], []),
+    # truncated in a later turn: an earlier completion does not save it
+    ("truncated later turn", ["S", "cmd", "C", "S", "cmd"], [("turn not closed", 3)]),
+    ("turn not closed", ["S", "cmd", "S", "cmd", "C"], [("turn not closed", 0)]),
+    ("turn failed", ["S", "cmd", "C", "S", "F"], [("last turn failed", 4)]),
+    ("error at end", ["S", "cmd", "E"], [("last turn failed", 2)]),
+    ("failed then stray close", ["S", "cmd", "C", "S", "F", "C"], [("last turn failed", 4)]),
+    ("no turn", ["msg"], [("no turn", 0)]),
+]
+
+
+def test_turn_order(env):
+    for name, steps, gaps in TURN_CASES:
+        text, lines = turn_sequence(steps)
+        code, out = run_audit(env, text=text)
+        got = [tuple(x.split("\t")[1:]) for x in out.splitlines()
+               if x.startswith("INCOMPLETE\t")]
+        assert got == [(reason, str(lines[i])) for reason, i in gaps], (name, out)
+        assert code == (2 if gaps else 0), (name, out)
+        verdict = "AUDIT: INCOMPLETE" if gaps else "AUDIT: CLEAN"
+        assert out.splitlines()[-1] == verdict, name
+
+
+def test_incomplete_log_still_lists_findings(env):
+    text, lines = turn_sequence(["S", "git"])
+    code, out = run_audit(env, text=text)
+    assert code == 2
+    assert ("git", lines[1], "git") in findings(out)
+    assert f"INCOMPLETE\tturn not closed\t{lines[0]}" in out.splitlines()
+    assert out.splitlines()[-1] == "AUDIT: INCOMPLETE"
+    # the shared Log without its closing turn.completed is incomplete, not unauditable
+    code, out = run_audit(env, text=Log().render(turn_completed=False))
+    assert code == 2 and out.splitlines()[-1] == "AUDIT: INCOMPLETE"
+    assert "INCOMPLETE\tturn not closed\t2" in out.splitlines()
+
+
+def test_empty_command_and_change_list_are_unparseable(env):
+    log = Log()
+    a = log.cmd("")
+    b = log.cmd("  \n ")
+    c = log.cmd(["", " "])
+    d = log.file_change([])
+    e = log.cmd([])
+    code, out = run_audit(env, log)
+    assert code == 1
+    for ln in (a, b, c):
+        assert cats_at(out, ln) == {("unparseable", "empty command")}, ln
+    assert cats_at(out, d) == {("unparseable", "file change without paths")}
+    assert cats_at(out, e) == {("unparseable", "command not a string")}
+
+
+# -- containment by filesystem identity (#6932) -------------------------------
+
+def test_containment_is_by_identity_not_spelling(monkeypatch):
+    ids = {"/": (1, 1), "/v": (1, 2), "/V": (1, 2), "/v/ws": (1, 3), "/V/WS": (1, 3),
+           "/v/ws/a": (1, 4), "/V/WS/a": (1, 4), "/v/home": (1, 5),
+           "/v/home/.codex": (1, 6), "/v/home/.CODEX": (1, 6)}
+    monkeypatch.setattr(AUDIT, "identity", ids.get)
+    aud = AUDIT.Auditor("/v/ws", "/v/home/.codex", ["/v/custody"], "/v/home")
+    assert aud.in_ws("/V/WS/a")
+    assert aud.in_ws("/V/WS/missing/deeper")  # judged by its nearest existing ancestor
+    assert not aud.in_ws("/V/WSX/a")
+    assert not aud.in_ws("/V")
+    # a directory that does not exist: nearest existing ancestor, then its
+    # missing components compared casefolded
+    assert aud.custody[0].contains("/V/Custody/k.age")
+    assert aud.custody[0].is_("/v/custody")
+    assert not aud.custody[0].contains("/V/custodyx/k")
+    assert aud.sessions.contains("/v/home/.CODEX/Sessions/2026/x.jsonl")
+    assert aud.codex_home.is_("/v/home/.CODEX")
+    assert not aud.codex_home.is_("/v/home/.CODEX/config.toml")
+    assert not aud.sessions.contains("/v/home/.CODEX/config.toml")
+
+
+def test_workspace_through_another_spelling_is_inside(env):
+    alt = env.root / "WS"
+    if not alt.exists() or not os.path.samefile(alt, env.ws) or real(alt) == real(env.ws):
+        pytest.skip("case-sensitive volume, or realpath already normalises the spelling")
+    (env.ws / "scripts" / "abs.py").write_text('p = open("/etc/hosts").read()\n')
+    log = Log()
+    a = log.cmd(bash_lc(f"cat {alt}/reference/a.md"))
+    b = log.file_change([str(alt / "out" / "new" / "deeper.yaml")])
+    c = log.cmd(bash_lc("cat ../reference/a.md"), cwd=str(alt / "sub"))
+    d = log.cmd(bash_lc(f"python3 {alt}/scripts/abs.py"))  # read as a workspace script
+    e = log.cmd(bash_lc(f"cat {env.root}/CUSTODY/keys.age"))
+    g = log.cmd(bash_lc(f"ls {env.home}/.CODEX/SESSIONS"))
+    code, out = run_audit(env, log)
+    assert code == 1
+    for ln in (a, b, c):
+        assert cats_at(out, ln) == set(), ln
+    assert cats_at(out, d) == {("outside_workspace", "program absolute path")}
+    assert cats_at(out, e) == {("custody", ARG)}
+    assert cats_at(out, g) == {("codex_sessions", ARG)}
+
+
+# -- the operator output is a closed vocabulary (#6932, #6933) ----------------
+
+ODD = "\t\n\r\x1b[31m‮é中 FINDING\tcustody\t1\t;|&$(x)`y` ~/.ssh /etc/passwd "
+LONG = "Z" * 3000
+
+
+def test_operator_output_is_a_closed_vocabulary(env):
+    """Adversarial strings in every field a log can carry reach neither stdout
+    nor stderr, under every verdict that prints findings or counts."""
+    toks = ["QADVevtype", "QADVitype", "QADVitemid", "QADVthread", "QADVthrdict",
+            "QADVdir", "QADVfile", "QADVmissing", "QADVargv", "QADVcwd", "QADVchange",
+            "QADVmove", "QADVcust", "QADVsess", "QADVerror", "QADVquery", "QADVupd",
+            "QADVoutput", "QADVmessage"]
+    outdir = env.root / ("QADVdir" + "q" * 120)
+    outdir.mkdir()
+    (outdir / "QADVfile.txt").write_text("x\n")
+    log = Log()
+    log.events.insert(1, {"type": "thread.started", "thread_id": "QADVthread" + ODD + LONG})
+    log.events.insert(2, {"type": "thread.started", "thread_id": {"x": "QADVthrdict"}})
+    ln = {}
+    ln["evtype"] = log.raw(json.dumps({"type": "QADVevtype" + ODD + LONG, "x": "QADVevtype"}))
+    ln["itype"] = log.item({"type": "QADVitype" + ODD, "id": "QADVitemid" + ODD + LONG})
+    ln["upd"] = log.raw(json.dumps({"type": "item.updated",
+                                    "item": {"type": "QADVupd" + ODD, "id": "QADVupd"}}))
+    ln["file"] = log.cmd(bash_lc(f"cat {outdir}/QADVfile.txt"), output="QADVoutput" + ODD)
+    ln["missing"] = log.cmd(bash_lc(f"cat /tmp/QADVmissing{'m' * 120}/x"))
+    ln["argv"] = log.cmd(["/bin/cat", f"{outdir}/QADVfile.txt", "QADVargv" + ODD])
+    ln["cwd"] = log.cmd(bash_lc("cat a.md"), cwd=str(outdir))
+    ln["cwd2"] = log.cmd(bash_lc("cat a.md"), cwd=f"/tmp/QADVcwd{ODD}")
+    ln["change"] = log.file_change([
+        str(outdir / "QADVchange.yaml"),
+        {"path": str(env.ws / "out" / "a.yaml"),
+         "kind": {"type": "update", "move_path": str(outdir / "QADVmove.yaml")}}])
+    ln["cust"] = log.cmd(bash_lc(f"cat {env.custody}/QADVcust.age"))
+    ln["sess"] = log.cmd(bash_lc("cat ~/.codex/sessions/QADVsess"))
+    ln["error"] = log.event("error", message="QADVerror" + ODD + LONG)
+    ln["query"] = log.item({"type": "web_search", "id": "QADVquery" + ODD, "query": "QADVquery"})
+    log.message("QADVmessage" + ODD + LONG)
+
+    def no_leak(text):
+        for t in toks + ["Z" * 40, "‮", "\x1b"]:
+            assert t not in text, t
+
+    code, out = run_audit(env, text=log.render())
+    no_leak(out)
+    assert code == 1
+    f = findings(out)
+    assert ("unknown_item", ln["evtype"], "unknown event type") in f
+    assert ("unknown_item", ln["itype"], "unknown item type") in f
+    assert ("unknown_item", ln["upd"], "unknown item type") in f
+    assert ("outside_workspace", ln["file"], ARG) in f
+    assert ("outside_workspace", ln["missing"], ARG) in f
+    assert ("outside_workspace", ln["argv"], ARG) in f
+    assert ("outside_workspace", ln["cwd"], "command cwd") in f
+    assert ("outside_workspace", ln["cwd2"], "command cwd") in f
+    assert cats_at(out, ln["change"]) == {("outside_workspace", CHANGE)}
+    assert ("custody", ln["cust"], ARG) in f
+    assert ("codex_sessions", ln["sess"], ARG) in f
+    assert ("network", ln["query"], "web_search item") in f
+    assert "threads 3" in out.splitlines()
+
+    # the same log, cut off inside its turn (after the error): incomplete
+    code, out = run_audit(env, text=log.render(turn_completed=False))
+    no_leak(out)
+    assert code == 2 and f"INCOMPLETE\tlast turn failed\t{ln['error']}" in out.splitlines()
+
+    # and with a malformed line: cannot audit, line numbers only
+    bad = log.render() + '{"type": "QADVevtype' + ODD.replace("\n", " ") + '\n'
+    code, out = run_audit(env, text=bad)
+    no_leak(out)
+    assert code == 2 and out.splitlines()[-1] == "AUDIT: CANNOT AUDIT"
+
+
 # -- replay on the two invented-content fixture sessions ----------------------
 
 # The two fixture sessions live outside the repository, on the machine that ran them. Point
@@ -746,9 +982,12 @@ def test_replay_real_fixture_logs(tmp_path, events, workspace):
             "--codex-home", str(tmp_path / "codexhome")]
     res = subprocess.run(args, capture_output=True, text=True, timeout=300,
                          env=dict(os.environ, HOME=str(home), PYTHONDONTWRITEBYTECODE="1"))
+    # The log is item-bearing: no failure message below may quote it. stdout
+    # itself is checked against the closed vocabulary before it is shown.
+    check_vocabulary(res.stdout, res.returncode)
     assert res.returncode in (0, 1), res.stdout
-    assert res.stderr == ""
-    check_details(res.stdout, workspace)
+    stderr_chars = len(res.stderr)
+    assert stderr_chars == 0, "stderr not empty"
     texts = []
     for raw in events.read_text().splitlines():
         ev = json.loads(raw)
@@ -757,11 +996,14 @@ def test_replay_real_fixture_logs(tmp_path, events, workspace):
             val = item.get(key)
             if isinstance(val, str):
                 texts.append(val)
-    assert texts
+    n_texts = len(texts)
+    assert n_texts > 0, "no item text in the log"
+    leaks = 0
     for t in texts:
-        if len(t.strip()) >= 12:
-            assert t not in res.stdout
+        if len(t.strip()) >= 12 and t in res.stdout:
+            leaks += 1
         for line in t.splitlines():
-            if len(line.strip()) >= 12:
-                assert line.strip() not in res.stdout
+            if len(line.strip()) >= 12 and line.strip() in res.stdout:
+                leaks += 1
+    assert leaks == 0, "log text in operator output"
     print(res.stdout)
