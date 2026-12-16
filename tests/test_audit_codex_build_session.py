@@ -592,6 +592,7 @@ def test_spec_states_the_verifier_form():
     assert "`--split-manifest REL --diagnostics REL`" in text
     # the audit knows the verifier by this path in the workspace; nothing else places it
     assert "The launcher places the verifier at that path inside the workspace" in text
+    assert "A file change to the verifier, or to anything in its directory `scripts/adhoc/`" in text
     assert "**Programs:** paths named only inside program text" not in text  # #6936
 
 
@@ -757,6 +758,52 @@ def test_file_change_outside(env):
     assert cats_at(out, d) == {(OUT, CHANGE)}
     assert cats_at(out, e) == {(OUT, CHANGE)}
     assert "commands_refused 0" in out.splitlines()
+
+
+# -- the verifier's directory (#6936, owner decision of option (a)) -----------
+
+VDIR = {(NA, "file change in verifier directory")}
+VERIFIER_DIR_CHANGES = [
+    (["scripts/adhoc/yaml.py"], VDIR),  # beside the verifier: python would import it
+    ([VERIFIER], VDIR),  # an overwrite of the verifier
+    (["%WS%/" + VERIFIER], VDIR),
+    (["scripts/adhoc"], VDIR),  # the directory itself
+    (["scripts/adhoc/new/deeper.py"], VDIR),  # a directory that does not exist yet
+    (["out/../scripts/adhoc/yaml.py"], VDIR),  # reached through `..`
+    (["sub/../scripts/./adhoc/yaml.py"], VDIR),
+    ([{"path": "out/x.py", "move_path": "scripts/adhoc/x.py", "kind": "update"}], VDIR),
+    ([{"path": "out/x.py", "kind": {"type": "update", "move_path": "scripts/adhoc/x.py"}}], VDIR),
+    ([{"path": VERIFIER, "move_path": "out/v.py", "kind": "update"}], VDIR),  # out of it
+    ([{"path": VERIFIER, "kind": {"type": "update", "move_path": "out/v.py"}}], VDIR),
+    (["scripts/x.py"], set()),  # elsewhere in the workspace: allowed
+    (["scripts/adhocx/yaml.py"], set()),  # a sibling whose name only starts the same
+    (["out/yaml.py"], set()),
+    (["%ROOT%/elsewhere/scripts/adhoc/yaml.py"], {(OUT, CHANGE)}),
+]
+
+
+@pytest.mark.parametrize("changes, expected", VERIFIER_DIR_CHANGES)
+def test_file_change_in_verifier_directory(env, changes, expected):
+    log = Log()
+    filled = [env.fill(c) if isinstance(c, str) else c for c in changes]
+    ln = log.file_change(filled)
+    code, out = run_audit(env, log)
+    assert cats_at(out, ln) == expected, out
+    assert code == (1 if expected else 0), out
+
+
+def test_verifier_directory_through_another_spelling(env):
+    """By identity: a symbolic link in the workspace to scripts/adhoc, and an
+    upper-case spelling on a case-insensitive volume, are the same directory."""
+    (env.ws / "tools").symlink_to(env.ws / "scripts" / "adhoc")
+    log = Log()
+    a = log.file_change(["tools/yaml.py"])
+    upper = AUDIT.identity(str(env.ws / "SCRIPTS" / "ADHOC")) == AUDIT.identity(
+        str(env.ws / "scripts" / "adhoc"))
+    b = log.file_change(["SCRIPTS/ADHOC/yaml.py"])
+    code, out = run_audit(env, log)
+    assert cats_at(out, a) == VDIR, out
+    assert cats_at(out, b) == (VDIR if upper else set()), out
 
 
 # -- codex home and custody (#6771, rule 1) -----------------------------------

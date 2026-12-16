@@ -9,7 +9,8 @@
 #   program or option, an inline program or script other than the pinned
 #   verifier, any shell syntax beyond words, quotes and `|`, a path outside
 #   the workspace, a read of the Codex session directory or a custody folder,
-#   network and git use, and a file change outside the workspace.
+#   network and git use, a file change outside the workspace, and a file
+#   change to the verifier or anywhere in its directory (#6936).
 # Inputs: --events PATH (the JSONL written by `codex exec --json`), --workspace
 #   DIR, --codex-home DIR, and --custody DIR (repeatable). The event log is the
 #   only file read. Paths are resolved (stat and realpath) on the filesystem
@@ -171,6 +172,8 @@ D = {
     "sed script not allowed", "git",
     # paths
     "path argument", "redirect target", "file change path", "path not resolvable",
+    # a file written beside the verifier would be imported by it (#6936)
+    "file change in verifier directory",
     # items and events
     "item without fields", "file change without paths", "web_search item",
     "mcp_tool_call item", "unknown item type", "unknown event type",
@@ -598,6 +601,7 @@ class Auditor:
         self.sessions = Anchor(os.path.join(codex_home, "sessions"), self.ident)
         self.custody = [Anchor(c, self.ident) for c in custody]
         self.verifier = Anchor(os.path.join(ws, VERIFIER), self.ident)
+        self.verifier_dir = Anchor(os.path.join(ws, os.path.dirname(VERIFIER)), self.ident)
         self.line = 0
         self.cwd = ws
         self.findings = []
@@ -946,6 +950,20 @@ class Auditor:
             if w.text != "-":
                 self.check_file_arg(w)
 
+    def check_change_path(self, p):
+        """A file change must stay inside the workspace and out of the
+        verifier's directory (#6936): Python puts a script's own directory
+        first on sys.path, so a module written beside the verifier would be
+        imported by it, and the verifier is known by path, not by its bytes.
+        The source and the destination of a move are both judged."""
+        r = self.resolve(p, self.ws)
+        if r is None:
+            self.add("unparseable", "path not resolvable")
+            return
+        self.classify(r, "file change path")
+        if self.verifier_dir.contains(r) or self.verifier.is_(r):
+            self.add("not_allowed", "file change in verifier directory")
+
     def audit_file_change(self, changes):
         if not isinstance(changes, list) or not changes:  # [] records nothing (#6938)
             self.add("unparseable", "file change without paths")
@@ -959,7 +977,7 @@ class Auditor:
                 paths.append(ch["kind"].get("move_path"))
             for p in paths:
                 if isinstance(p, str) and p:
-                    self.check_text(p, self.ws, "file change path")
+                    self.check_change_path(p)
 
 
 class TurnOrder:
