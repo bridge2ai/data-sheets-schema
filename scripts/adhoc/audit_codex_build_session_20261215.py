@@ -17,7 +17,8 @@
 #   the event log, and the session's own rollout, found by thread id under
 #   <codex-home>/sessions/ (#6945, #6946). The rollout records what the event
 #   log does not: each command's working directory and argv, and each file
-#   change's shape and move destination. The two must agree, and the rollout
+#   change's shape and move destination. The two must agree, every record of
+#   a paired item id with its rollout record (#6971), and the rollout
 #   must come from a pinned Codex version whose shapes the audit knows; any
 #   other shape is a finding. Paths are resolved (stat and realpath) on the
 #   filesystem as it is when the audit runs (#6937).
@@ -51,12 +52,13 @@
 #   event log or the rollout missing, unreadable, ambiguous, unpinned or
 #   disagreeing, or an internal error).
 # Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941,
-#   the round-2 and round-3 review findings #6944-#6957 and #6964-#6970, and
+#   the review findings #6944-#6957, #6964-#6970 and #6971-#6974, and
 #   section 4 (Audit) of
 #   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
 # Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16;
 #   rollout, control-character and workspace-walk revision of 2026-12-16;
-#   unfinished-item and verifier-kind revision of 2026-12-16.
+#   unfinished-item and verifier-kind revision of 2026-12-16; every-record
+#   agreement revision of 2026-12-16.
 #   Python 3.10+, standard library only.
 """Default-deny command audit of a Codex `exec --json` event log (#6771)."""
 from __future__ import annotations
@@ -287,6 +289,7 @@ AUTOMOUNT_ROOTS = (
     "/system/volumes/data/home", "/system/volumes/data/network",
     "/private/var/automount", "/var/automount",
     "/system/volumes/data/private/var/automount", "/system/volumes/data/volumes",
+    "/system/volumes/data/net",  # #6973
 ) + (("/proc",) if sys.platform.startswith("linux") else ())
 
 
@@ -1428,6 +1431,7 @@ def run(args, out):
 
     # Pair the event log's completed commands and file changes with the
     # rollout's, in order; the two must describe the same session (#6945).
+    # (Each id's first completion; a second completion fails below, #6971.)
     done_cmds, done_changes = [], []
     for n, ev in parsed:
         item = ev.get("item")
@@ -1464,6 +1468,44 @@ def run(args, out):
             begun.setdefault(key, n)
     not_completed = sorted(n for key, n in begun.items() if key not in completed)
     change_partner = {iid: item for (iid, _), item in zip(done_changes, rollout.file_changes)}
+    # Every record of a paired id, started, updated or completed, must agree
+    # with its rollout record: the same words, or the same path set. An id
+    # completes once, and nothing about it changes after it completed. A
+    # second command or change under one id would have no rollout record of
+    # its own, so nothing would say where it ran or what it moved (#6971).
+    sightings = {}
+    for n, ev in parsed:
+        item = ev.get("item")
+        if (ev.get("type") not in ("item.started", "item.updated", "item.completed")
+                or not isinstance(item, dict) or not member(item.get("type"), PAIRED_ITEM_TYPES)):
+            continue
+        iid = item.get("id") if isinstance(item.get("id"), str) else "@%d" % n
+        field = "command" if item["type"] == "command_execution" else "changes"
+        sightings.setdefault((item["type"], iid), []).append((ev["type"], item.get(field)))
+
+    def agrees(records, same_as_partner):
+        done = None
+        for etype, value in records:
+            raw = json.dumps(value, sort_keys=True)
+            if done is not None and (etype == "item.completed" or raw != done):
+                return False  # completed again, or changed after completion
+            if etype == "item.completed":
+                done = raw
+            if not same_as_partner(value):
+                return False
+        return True
+
+    for iid, item in cmd_partner.items():
+        def same_words(value, argv=item.get("command")):
+            words = lex_words(value)  # text that is not plain words is a finding anyway
+            return words is None or words == argv
+        if not agrees(sightings.get(("command_execution", iid), []), same_words):
+            return cannot_audit(out, "rollout disagrees with event log")
+    for iid, item in change_partner.items():
+        paths = change_paths(aud, item.get("changes"), True)
+        if not agrees(sightings.get(("file_change", iid), []),
+                      lambda value: change_paths(aud, value, False) == paths):
+            return cannot_audit(out, "rollout disagrees with event log")
 
     turns = TurnOrder()
     commands, refused, file_changes, messages, seen = set(), set(), set(), set(), set()

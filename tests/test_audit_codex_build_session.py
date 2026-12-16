@@ -968,7 +968,7 @@ def test_spec_states_the_round_three_rules():
     text = SPEC.read_text(encoding="utf-8")
     for phrase in (
             # #6964
-            "command or file change that the event log shows starting but never completing",
+            "command or file change that the event log shows starting or updating but never completing",
             "(`item not completed`)",
             "the number and order of completed commands",
             # #6965
@@ -1003,6 +1003,35 @@ def test_spec_states_the_round_three_rules():
                   "the number and order of commands,",
                   "the reads that section 4 says the audit cannot see",
                   "the reads that section 4 lists under What the audit reads"):
+        assert stale not in text, stale
+
+
+def test_spec_states_the_round_four_rules():
+    """#6971-#6974: every record of a paired id, the launcher's configuration,
+    environment and model, the tools disabled by name, the mount-point
+    spellings, and what stays unmeasured."""
+    text = SPEC.read_text(encoding="utf-8")
+    for phrase in (
+            # #6971
+            "(started, updated or completed) must carry the same words or the same paths "
+            "as its rollout record",
+            "an id completed twice, or recorded again after its completion with other content",
+            # #6972
+            "`CODEX_HOME`, `TMPDIR` and every `PATH` entry are absolute paths outside the workspace",
+            "`--ignore-user-config` and `--ignore-rules`",
+            "no `shell_environment_policy`, `notify`, MCP server or rule file comes from a "
+            "configuration file",
+            "`-m gpt-6.3-astra`", "reasoning effort `ultra`",
+            "disabled by name", "`additional_tools`",
+            # #6973
+            "`/System/Volumes/Data/net`", "A path spelled under",
+            "a symbolic link into one of them is still resolved",
+            # #6974
+            "`shell` and `login`"):
+        assert phrase in text, phrase
+    for stale in ("shows starting but never completing",
+                  "shows a command or file change starting but never completing",
+                  "it is a residual (What the audit cannot see)."):
         assert stale not in text, stale
 
 
@@ -1221,13 +1250,14 @@ def test_completion_under_another_id_or_type_does_not_complete(env):
 
 
 def test_every_sighting_of_a_paired_command_is_placed_from_its_directory(env):
-    """The started and completed records of one command may differ; each is
-    judged from the directory the rollout records for that command."""
+    """The started and completed records of one command carry the same words,
+    perhaps quoted differently; each is judged from the directory the rollout
+    records for that command."""
     log = Log()
     started = log.event("item.started", item={"id": "item_s", "type": "command_execution",
                                               "command": bash_lc("cat reference/a.md")})
     done = log.event("item.completed", item={"id": "item_s", "type": "command_execution",
-                                             "command": bash_lc("cat reference/a1.md"),
+                                             "command": f'{BASH} -lc "cat reference/a.md"',
                                              "aggregated_output": "", "exit_code": 0,
                                              "status": "completed"})
     log.overrides["item_s"] = {"cwd": file_uri(env.custody)}
@@ -1237,6 +1267,110 @@ def test_every_sighting_of_a_paired_command_is_placed_from_its_directory(env):
     assert cats_at(out, started) == want, out
     assert cats_at(out, done) == want, out
     assert incomplete(out) == []
+
+
+# -- every record of a paired id agrees with its rollout record (#6971) -------
+# The rollout records one CommandExecution or FileChange per completed item.
+# A second command or change under an id that already completed would have
+# no rollout record of its own, so nothing would say where it ran: every
+# started, updated and completed record of the id must carry the words (or
+# the path set) of its rollout record, the id may complete once, and nothing
+# may change after it completed. Otherwise the audit cannot pair the two
+# files: exit 2.
+
+DISAGREES = "rollout disagrees with event log"
+
+
+def _sight(log, etype, iid, **item):
+    return log.event(etype, item=dict(item, id=iid))
+
+
+def _cmd_item(script):
+    return {"type": "command_execution", "command": bash_lc(script),
+            "aggregated_output": "", "exit_code": 0, "status": "completed"}
+
+
+def _change_item(*paths):
+    return {"type": "file_change", "status": "completed",
+            "changes": [{"path": p, "kind": "add"} for p in paths]}
+
+
+SIGHTING_CASES = {
+    # (the reviewer's shapes) a second completion under one id, one rollout record
+    "second completion, another command": lambda log, i: (
+        _sight(log, "item.started", i, **_cmd_item("cat keys.txt")),
+        _sight(log, "item.completed", i, **_cmd_item("cat keys.txt"))),
+    "second completion, the same command": lambda log, i: (
+        _sight(log, "item.completed", i, **_cmd_item("cat reference/a.md")),),
+    "update after completion, another command": lambda log, i: (
+        _sight(log, "item.updated", i, **_cmd_item("cat keys.txt")),),
+    # after completion, any other text, even text the audit cannot split
+    "update after completion, unsplittable text": lambda log, i: (
+        _sight(log, "item.updated", i, **_cmd_item("cat keys.txt; ls")),),
+}
+
+
+@pytest.mark.parametrize("name", SIGHTING_CASES)
+def test_a_completed_command_id_is_not_reused(env, name):
+    log = Log()
+    log.cmd(bash_lc("cat reference/a.md"))
+    SIGHTING_CASES[name](log, f"item_{log.n}")
+    code, out = run_audit(env, log)
+    assert code == 2 and cannot(out, DISAGREES), (name, out)
+
+
+def test_started_text_differs_from_the_completed_one(env):
+    log = Log()
+    _sight(log, "item.started", "item_x", **_cmd_item("cat keys.txt"))
+    _sight(log, "item.completed", "item_x", **_cmd_item("cat reference/a.md"))
+    code, out = run_audit(env, log)
+    assert code == 2 and cannot(out, DISAGREES), out
+    # an update before completion naming another command, too
+    log = Log()
+    _sight(log, "item.started", "item_y", **_cmd_item("cat reference/a.md"))
+    _sight(log, "item.updated", "item_y", **_cmd_item("cat keys.txt"))
+    _sight(log, "item.completed", "item_y", **_cmd_item("cat reference/a.md"))
+    code, out = run_audit(env, log)
+    assert code == 2 and cannot(out, DISAGREES), out
+
+
+def test_repeated_identical_records_before_completion_are_fine(env):
+    log = Log()
+    _sight(log, "item.started", "item_z", **_cmd_item("cat reference/a.md"))
+    _sight(log, "item.updated", "item_z", **_cmd_item("cat reference/a.md"))
+    _sight(log, "item.completed", "item_z", **_cmd_item("cat reference/a.md"))
+    _sight(log, "item.updated", "item_z", **_cmd_item("cat reference/a.md"))  # unchanged
+    code, out = run_audit(env, log)
+    assert code == 0, out
+
+
+def test_a_completed_file_change_id_is_not_reused(env):
+    log = Log()
+    log.file_change(["out/a.yaml"])
+    i = f"item_{log.n}"
+    _sight(log, "item.completed", i, **_change_item("out/b.md"))  # a second change
+    code, out = run_audit(env, log)
+    assert code == 2 and cannot(out, DISAGREES), out
+    log = Log()
+    log.file_change(["out/a.yaml"])
+    _sight(log, "item.completed", f"item_{log.n}", **_change_item("out/a.yaml"))  # repeated
+    code, out = run_audit(env, log)
+    assert code == 2 and cannot(out, DISAGREES), out
+    log = Log()
+    log.file_change(["out/a.yaml"])
+    after = _change_item("out/a.yaml")
+    after["changes"][0]["kind"] = "update"  # the same path, changed after completion
+    _sight(log, "item.updated", f"item_{log.n}", **after)
+    code, out = run_audit(env, log)
+    assert code == 2 and cannot(out, DISAGREES), out
+
+
+def test_started_file_change_paths_differ_from_the_completed_ones(env):
+    log = Log()
+    _sight(log, "item.started", "item_f", **_change_item("out/a.yaml", "out/b.yaml"))
+    _sight(log, "item.completed", "item_f", **_change_item("out/a.yaml"))
+    code, out = run_audit(env, log)
+    assert code == 2 and cannot(out, DISAGREES), out
 
 
 # -- file changes -------------------------------------------------------------
@@ -1763,10 +1897,12 @@ AUTOMOUNT = ["/net/qzhost/x", "/Network/Servers/qz/x", "/home/qzuser/.ssh/id",
              "/System/Volumes/Data/Network/Servers/qz/x", "/private/var/automount/qz/x",
              "/PRIVATE/VAR/AUTOMOUNT/qz", "/var/automount/qz/x",
              "/System/Volumes/Data/private/var/automount/qz/x",
-             "/System/Volumes/Data/Volumes/QZ/secret"]
+             "/System/Volumes/Data/Volumes/QZ/secret",
+             "/System/Volumes/Data/net/qzhost/x", "/SYSTEM/VOLUMES/DATA/NET"]  # #6973
 MOUNT_ROOTS = ("/net", "/network", "/home", "/volumes", "/system/volumes/data/home",
                "/system/volumes/data/network", "/private/var/automount", "/var/automount",
-               "/system/volumes/data/private/var/automount", "/system/volumes/data/volumes")
+               "/system/volumes/data/private/var/automount", "/system/volumes/data/volumes",
+               "/system/volumes/data/net")
 
 
 @pytest.mark.parametrize("path", AUTOMOUNT)
