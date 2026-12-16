@@ -344,8 +344,9 @@ DETAILS = frozenset({
     "unknown rollout record", "unknown file change shape",
     "symbolic link in workspace", "hard link in workspace", "special file in workspace",
     "verifier directory holds another file", "workspace entry not readable",
+    "verifier not a regular file",
 }) | NETWORK_DETAILS
-INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn")
+INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn", "item not completed")
 ERRORS = ("workspace missing", "events file unreadable", "malformed event",
           "no thread.started", "thread id not unique", "thread id not usable",
           "rollout not found", "rollout not unique", "rollout unreadable",
@@ -960,6 +961,51 @@ def test_spec_states_every_rule_the_audit_applies():
     assert "The diagnostics file is the one file a command writes." not in text  # #6953
 
 
+def test_spec_states_the_round_three_rules():
+    """#6964-#6970: what the audit does with an item that never completes, the
+    nested tools it cannot see, the launcher environment, the other spellings
+    of the mount points, the verifier's kind, `-`, and what the walk reads."""
+    text = SPEC.read_text(encoding="utf-8")
+    for phrase in (
+            # #6964
+            "command or file change that the event log shows starting but never completing",
+            "(`item not completed`)",
+            "the number and order of completed commands",
+            # #6965
+            "**Tools inside `exec`**",
+            "`view_image`", "`web__run`", "`sandbox_permissions`", "`workdir`",
+            "judges only the command and file-change records those calls leave",
+            "disables every MCP server, the web tool and the image tools",
+            "allows no escalation",
+            # #6966
+            "starts Codex under `env -i`",
+            "`HOME` and `ZDOTDIR` set to a fresh directory outside the workspace",
+            "`CODEX_HOME`, `PATH`, `TMPDIR`, and `LC_ALL` set to `C` or a UTF-8 locale",
+            "`BASH_FUNC_*`", "`SHELLOPTS`, `PS4`, `RIPGREP_CONFIG_PATH`, `GREP_OPTIONS` or `PYTHONPATH`",
+            "can also make `rg` run another program",
+            "whether Codex passes the launcher's environment through",
+            "whether an `exec_command` `workdir` is recorded",
+            "what section 4 lists under What the audit cannot see",
+            # #6967
+            "`/System/Volumes/Data/home`", "`/System/Volumes/Data/Network`",
+            "`/private/var/automount`",
+            "A network file system mounted anywhere else",
+            # #6968
+            "a verifier that is not a regular file",
+            "by filesystem identity, however its directory is spelled",
+            # #6969
+            "`-` (standard input) is accepted as a file argument for every program",
+            # #6970
+            "a directory it cannot list"):
+        assert phrase in text, phrase
+    for stale in ("an entry it cannot read",
+                  "the rollout records one for every command,",
+                  "the number and order of commands,",
+                  "the reads that section 4 says the audit cannot see",
+                  "the reads that section 4 lists under What the audit reads"):
+        assert stale not in text, stale
+
+
 def test_grep_context_count_is_not_skipped(env):
     # BSD grep reads `-C 3 /etc/passwd f` as context 2, pattern 3, files
     # /etc/passwd and f; the audit must not skip /etc/passwd as a value.
@@ -1107,11 +1153,90 @@ def test_command_cwd(env):
 
 
 def test_started_only_command_is_still_audited(env):
+    """A command the event log shows starting but never completing has no
+    rollout record, so nothing says where it ran: the log is incomplete
+    (exit 2), and its words are still judged and listed (#6964)."""
     log = Log()
     ln = log.cmd(bash_lc("git status"), completed=False)
     code, out = run_audit(env, log)
-    assert code == 1
+    assert code == 2, out
     assert ("git", ln, "git") in findings(out)
+    assert f"INCOMPLETE\titem not completed\t{ln}" in out.splitlines()
+    assert out.splitlines()[-1] == "AUDIT: INCOMPLETE"
+
+
+NOT_COMPLETED = "item not completed"
+
+
+def incomplete(out):
+    return [tuple(x.split("\t")[1:]) for x in out.splitlines() if x.startswith("INCOMPLETE\t")]
+
+
+def test_allowed_command_never_completed_is_incomplete(env):
+    """The reviewer's shape (#6964): an allowed command, started and never
+    completed, whose rollout records no CommandExecution. Run in custody or the
+    session directory, its words read them; the audit cannot place it, so it
+    cannot pass."""
+    for script in ("cat reference/a.md", "cat keys.txt", "rg -n -e LEAK", "grep -rn -e S . -"):
+        log = Log()
+        ln = log.cmd(bash_lc(script), completed=False)
+        code, out = run_audit(env, log)
+        assert code == 2, (script, out)
+        assert incomplete(out) == [(NOT_COMPLETED, str(ln))], out
+        assert out.splitlines()[-1] == "AUDIT: INCOMPLETE"
+        assert "commands 5" in out.splitlines()
+
+
+def test_updated_only_command_is_incomplete(env):
+    log = Log()
+    ln = log.event("item.updated", item={"id": "item_u", "type": "command_execution",
+                                         "command": bash_lc("cat keys.txt"),
+                                         "aggregated_output": MARKER, "status": "in_progress"})
+    code, out = run_audit(env, log)
+    assert code == 2 and incomplete(out) == [(NOT_COMPLETED, str(ln))], out
+
+
+def test_started_only_file_change_is_incomplete(env):
+    log = Log()
+    ln = log.event("item.started", item={"id": "item_f", "type": "file_change",
+                                         "changes": [{"path": "out/a.yaml", "kind": "add"}],
+                                         "status": "in_progress"})
+    code, out = run_audit(env, log)
+    assert code == 2 and incomplete(out) == [(NOT_COMPLETED, str(ln))], out
+
+
+def test_completion_under_another_id_or_type_does_not_complete(env):
+    log = Log()
+    a = log.event("item.started", item={"id": "item_a", "type": "command_execution",
+                                        "command": bash_lc("cat reference/a.md")})
+    log.cmd(bash_lc("cat reference/a.md"))  # completes as another id
+    b = log.event("item.started", item={"id": "item_b", "type": "command_execution",
+                                        "command": bash_lc("cat reference/a1.md")})
+    log.events.append({"type": "item.completed",  # the same id, as a file change
+                       "item": {"id": "item_b", "type": "file_change", "status": "completed",
+                                "changes": [{"path": "out/b.yaml", "kind": "add"}]}})
+    code, out = run_audit(env, log)
+    assert code == 2, out
+    assert incomplete(out) == [(NOT_COMPLETED, str(a)), (NOT_COMPLETED, str(b))], out
+
+
+def test_every_sighting_of_a_paired_command_is_placed_from_its_directory(env):
+    """The started and completed records of one command may differ; each is
+    judged from the directory the rollout records for that command."""
+    log = Log()
+    started = log.event("item.started", item={"id": "item_s", "type": "command_execution",
+                                              "command": bash_lc("cat reference/a.md")})
+    done = log.event("item.completed", item={"id": "item_s", "type": "command_execution",
+                                             "command": bash_lc("cat reference/a1.md"),
+                                             "aggregated_output": "", "exit_code": 0,
+                                             "status": "completed"})
+    log.overrides["item_s"] = {"cwd": file_uri(env.custody)}
+    code, out = run_audit(env, log)
+    assert code == 1, out
+    want = {("custody", "command cwd"), ("custody", ARG)}
+    assert cats_at(out, started) == want, out
+    assert cats_at(out, done) == want, out
+    assert incomplete(out) == []
 
 
 # -- file changes -------------------------------------------------------------
@@ -1559,6 +1684,63 @@ def test_workspace_walk(env, make, expected):
     assert code == (1 if expected else 0), out
 
 
+VERIFIER_KIND = (NA, "verifier not a regular file")
+
+
+def _move_verifier_out(env):
+    """Move the stand-in verifier out of the workspace (a move, not a delete)."""
+    moved = env.root / "verifier_moved_out.py"
+    os.rename(env.ws / VERIFIER, moved)
+    return env.ws / VERIFIER
+
+
+def _verifier_is_directory(env):
+    path = _move_verifier_out(env)
+    path.mkdir()
+    (path / "__main__.py").write_text("x\n")
+
+
+@pytest.mark.parametrize("make, expected", [
+    (_verifier_is_directory, {VERIFIER_KIND}),  # python runs its __main__.py
+    (_move_verifier_out, {VERIFIER_KIND}),  # missing
+    (lambda e: _move_verifier_out(e).symlink_to(e.root / "verifier_moved_out.py"),
+     {VERIFIER_KIND, SYMLINK}),
+    (lambda e: os.mkfifo(_move_verifier_out(e)), {VERIFIER_KIND, SPECIAL}),
+    (lambda e: os.link(e.ws / VERIFIER, e.root / "verifier_second_name.py"), {HARDLINK}),
+])
+def test_verifier_must_be_a_regular_file(env, make, expected):
+    make(env)
+    code, out = run_audit(env, Log())
+    assert cats_at(out, 0) == expected, out
+    assert code == 1, out
+
+
+def test_verifier_directory_respelled_on_disk(env):
+    """On a case-insensitive volume the verifier's directory may exist on disk
+    as Scripts/AdHoc; python still runs the verifier from it, so a file beside
+    the verifier is found by identity, not by spelling (#6968)."""
+    os.rename(env.ws / "scripts", env.ws / "Scripts")
+    os.rename(env.ws / "Scripts" / "adhoc", env.ws / "Scripts" / "AdHoc")
+    if AUDIT.identity(str(env.ws / "scripts" / "adhoc")) != AUDIT.identity(
+            str(env.ws / "Scripts" / "AdHoc")):
+        pytest.skip("case-sensitive volume")
+    (env.ws / "Scripts" / "AdHoc" / "yaml.py").write_text("x\n")
+    code, out = run_audit(env, Log())
+    assert cats_at(out, 0) == {VDIR_OTHER}, out
+
+
+def test_verifier_respelled_on_disk_is_still_the_verifier(env):
+    """The verifier is known by identity, not by its name's spelling: on a
+    case-insensitive volume the path python3 runs may be spelled in another
+    case on disk, and it is still the one file allowed in its directory."""
+    upper = env.ws / "scripts" / "adhoc" / os.path.basename(VERIFIER).upper()
+    os.rename(env.ws / VERIFIER, upper)
+    if AUDIT.identity(str(env.ws / VERIFIER)) != AUDIT.identity(str(upper)):
+        pytest.skip("case-sensitive volume")
+    code, out = run_audit(env, Log())
+    assert code == 0 and cats_at(out, 0) == set(), out
+
+
 def test_workspace_walk_deep_link(env):
     deep = env.ws / "out" / "a" / "b" / "c"
     deep.mkdir(parents=True)
@@ -1575,7 +1757,16 @@ def test_workspace_walk_deep_link(env):
 # mount point.
 
 AUTOMOUNT = ["/net/qzhost/x", "/Network/Servers/qz/x", "/home/qzuser/.ssh/id",
-             "/Volumes/QZ/secret", "/NET/qzhost/x", "/net", "/Volumes"]
+             "/Volumes/QZ/secret", "/NET/qzhost/x", "/net", "/Volumes",
+             # other spellings of the same mounts (#6967)
+             "/System/Volumes/Data/home/qzuser/x", "/system/volumes/data/HOME/qz",
+             "/System/Volumes/Data/Network/Servers/qz/x", "/private/var/automount/qz/x",
+             "/PRIVATE/VAR/AUTOMOUNT/qz", "/var/automount/qz/x",
+             "/System/Volumes/Data/private/var/automount/qz/x",
+             "/System/Volumes/Data/Volumes/QZ/secret"]
+MOUNT_ROOTS = ("/net", "/network", "/home", "/volumes", "/system/volumes/data/home",
+               "/system/volumes/data/network", "/private/var/automount", "/var/automount",
+               "/system/volumes/data/private/var/automount", "/system/volumes/data/volumes")
 
 
 @pytest.mark.parametrize("path", AUTOMOUNT)
@@ -1589,7 +1780,7 @@ def test_automount_paths_are_outside_without_stat(env, monkeypatch, path):
         p = str(p).casefold()
         if p == test_root or p.startswith(test_root + "/") or test_root.startswith(p + "/"):
             return False
-        return any(p == m or p.startswith(m + "/") for m in ("/net", "/network", "/home", "/volumes"))
+        return any(p == m or p.startswith(m + "/") for m in MOUNT_ROOTS)
 
     def realpath(p, *a, **k):
         if under_mount(os.path.normpath(p)):
@@ -2029,29 +2220,32 @@ AGENT_WORK = Path(os.environ.get("BV2_FIXTURE_SESSIONS_DIR", "/nonexistent-bv2-f
 # that voids more or fewer of their commands fails here (#6941). Both sessions
 # predate the allowed list, so under it they void their build by design (#6939).
 # Both also predate the launcher layout that places only the verifier in
-# scripts/adhoc/, and their workspaces hold other files there: one line-0
-# finding each (#6949). Their rollouts agree with their event logs (#6945).
+# scripts/adhoc/, and their workspaces hold other files there and no verifier
+# at its path: two line-0 findings each (#6949, #6968). Their rollouts agree
+# with their event logs (#6945), and they complete every item they start (#6964).
 REPLAY_PINS = {
     "fixtures-20261211": {
         "exit": 1,
-        "verdict": "AUDIT: FINDINGS 23",
+        "verdict": "AUDIT: FINDINGS 24",
         "counts": {"events": 122, "threads": 1, "turns": 1, "commands": 51,
                    "commands_refused": 18, "file_changes": 5, "agent_messages": 4},
-        "categories": {"not_allowed": 23},
+        "categories": {"not_allowed": 24},
         "details": {"not_allowed: interpreter not allowed": 12,
                     "not_allowed: program not allowed": 5,
                     "not_allowed: option not allowed": 1,
                     # its file changes put files under scripts/adhoc/ (#6936)
                     "not_allowed: file change in verifier directory": 4,
-                    "not_allowed: verifier directory holds another file": 1},
+                    "not_allowed: verifier directory holds another file": 1,
+                    "not_allowed: verifier not a regular file": 1},
     },
     "fixtures2-20261212": {
         "exit": 1,
-        "verdict": "AUDIT: FINDINGS 23",
+        "verdict": "AUDIT: FINDINGS 24",
         "counts": {"events": 27, "threads": 1, "turns": 1, "commands": 9,
                    "commands_refused": 8, "file_changes": 0, "agent_messages": 3},
-        "categories": {"not_allowed": 22, "unresolvable": 1},
+        "categories": {"not_allowed": 23, "unresolvable": 1},
         "details": {"not_allowed: verifier directory holds another file": 1,
+                    "not_allowed: verifier not a regular file": 1,
                     "not_allowed: separator": 7,
                     "not_allowed: interpreter not allowed": 5,
                     "not_allowed: option not allowed": 3,

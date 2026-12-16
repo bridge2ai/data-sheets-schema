@@ -33,24 +33,30 @@
 #   #6933), from either file, because both are item-bearing. A finding on line
 #   0 is not tied to an event-log line: a rollout record, a recorded session
 #   or turn directory, or the workspace walk (#6949), which lstat-walks the
-#   workspace and finds any symbolic link, hard link or special file, and
-#   anything in the verifier's directory but the verifier. A path under a
-#   network or volume mount point is outside and never stat-ed (#6956).
+#   workspace and finds any symbolic link, hard link or special file, a
+#   directory it cannot list, anything in the verifier's directory (found by
+#   identity) but the verifier, and a verifier that is not a regular file
+#   (#6968). A path under a network or volume mount point, in the spellings
+#   AUTOMOUNT_ROOTS lists, is outside and never stat-ed (#6956, #6967).
 #   Containment is decided by filesystem identity (device and inode), not by
 #   spelling (#6932); a path that does not exist is placed by its nearest
 #   existing ancestor (#6943). A control character anywhere in a command is a
 #   finding, so the audit splits words as the shell does (#6944).
 #   Completeness (#6938): every turn.started is closed by turn.completed or a
-#   failure event (turn.failed, error) before the next turn.started, and the
-#   log ends on a completed turn. Exit 0 clean, 1 findings, 2 incomplete or
-#   cannot audit (a fixed ERROR from ERRORS: the workspace, the event log or
-#   the rollout missing, unreadable, ambiguous, unpinned or disagreeing, or an
-#   internal error).
+#   failure event (turn.failed, error) before the next turn.started, the
+#   log ends on a completed turn, and every command or file change it shows
+#   starting or updating also completes, since only a completed item has a
+#   rollout record to place it (#6964). Exit 0 clean, 1 findings, 2
+#   incomplete or cannot audit (a fixed ERROR from ERRORS: the workspace, the
+#   event log or the rollout missing, unreadable, ambiguous, unpinned or
+#   disagreeing, or an internal error).
 # Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941,
-#   the round-2 review findings #6944-#6957, and section 4 (Audit) of
+#   the round-2 and round-3 review findings #6944-#6957 and #6964-#6970, and
+#   section 4 (Audit) of
 #   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
 # Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16;
-#   rollout, control-character and workspace-walk revision of 2026-12-16.
+#   rollout, control-character and workspace-walk revision of 2026-12-16;
+#   unfinished-item and verifier-kind revision of 2026-12-16.
 #   Python 3.10+, standard library only.
 """Default-deny command audit of a Codex `exec --json` event log (#6771)."""
 from __future__ import annotations
@@ -70,6 +76,7 @@ CATEGORIES = (
 
 PLAIN_ITEM_TYPES = {"agent_message", "reasoning", "error", "todo_list"}
 NETWORK_ITEM_TYPES = {"web_search", "mcp_tool_call"}
+PAIRED_ITEM_TYPES = frozenset({"command_execution", "file_change"})  # must complete (#6964)
 
 # -- the session's own rollout (#6945, #6946) ---------------------------------
 # The shapes below are the ones measured on the two fixture rollouts (Codex
@@ -230,6 +237,7 @@ D = {
     # the workspace as it is when the audit runs, on line 0 (#6949)
     "symbolic link in workspace", "hard link in workspace", "special file in workspace",
     "verifier directory holds another file", "workspace entry not readable",
+    "verifier not a regular file",
 }
 FIXED_DETAILS = frozenset(D | NETWORK_PROGRAMS)
 # Why a session cannot be audited; printed as ERROR<TAB>text, followed by
@@ -241,7 +249,7 @@ ERRORS = ("workspace missing", "events file unreadable", "malformed event",
           "codex version not pinned", "rollout thread mismatch",
           "rollout disagrees with event log", "internal error")
 # Why a log is incomplete (#6938); printed as INCOMPLETE<TAB>reason<TAB>line.
-INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn")
+INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn", "item not completed")
 COUNT_KEYS = ("events", "threads", "turns", "commands", "commands_refused",
               "file_changes", "agent_messages")
 
@@ -271,8 +279,15 @@ class ParseError(Exception):
 # volume (#6956). A path under one is outside, and is not stat-ed, unless it
 # is the workspace, codex home or a custody folder, under one, or an ancestor
 # of one. Compared casefolded, so a doubtful spelling is never stat-ed.
-AUTOMOUNT_ROOTS = ("/net", "/network", "/home", "/volumes") + (
-    ("/proc",) if sys.platform.startswith("linux") else ())
+AUTOMOUNT_ROOTS = (
+    "/net", "/network", "/home", "/volumes",
+    # other spellings of the same mounts on macOS (#6967): the data volume's
+    # own paths, where auto_home and the Network map are mounted, the
+    # automounter's directory, and the /var and /Volumes firmlink spellings
+    "/system/volumes/data/home", "/system/volumes/data/network",
+    "/private/var/automount", "/var/automount",
+    "/system/volumes/data/private/var/automount", "/system/volumes/data/volumes",
+) + (("/proc",) if sys.platform.startswith("linux") else ())
 
 
 def lexically_under(p, root):
@@ -760,12 +775,27 @@ class Auditor:
         """The workspace as it is when the audit runs, without following links
         (#6949): a symbolic link, a regular file with more than one name, or
         any other kind of file is a finding, and so is anything in the
-        verifier's directory but the verifier. On line 0."""
+        verifier's directory but the verifier, and a verifier that is not a
+        regular file (#6968). A directory it cannot list is a finding; it
+        never reads a file's content. On line 0."""
         self.line = 0
-        vdir = os.path.join(self.ws, os.path.dirname(VERIFIER))
-        stack = [self.ws]
+        # The verifier must be a regular file at its path (#6968): python runs
+        # a directory's __main__.py, and a link or a missing verifier is not
+        # the script the launcher placed.
+        try:
+            vst = os.lstat(os.path.join(self.ws, VERIFIER))
+        except (OSError, ValueError):
+            vst = None
+        if vst is None or not stat.S_ISREG(vst.st_mode):
+            self.add("not_allowed", "verifier not a regular file")
+        verifier_id = None if vst is None else (vst.st_dev, vst.st_ino)
+        # The verifier's directory, by identity: on a case-insensitive volume
+        # it may exist on disk as Scripts/AdHoc, and python still runs the
+        # verifier from it (#6968).
+        vdir_id = identity(os.path.join(self.ws, os.path.dirname(VERIFIER)))
+        stack = [(self.ws, identity(self.ws))]
         while stack:
-            d = stack.pop()
+            d, d_id = stack.pop()
             try:
                 with os.scandir(d) as it:
                     entries = list(it)
@@ -773,17 +803,18 @@ class Auditor:
                 self.add("unparseable", "workspace entry not readable")
                 continue
             for e in entries:
-                if d == vdir and e.name != os.path.basename(VERIFIER):
-                    self.add("not_allowed", "verifier directory holds another file")
                 try:
                     st = e.stat(follow_symlinks=False)
                 except OSError:
                     self.add("unparseable", "workspace entry not readable")
                     continue
+                if (d_id is not None and d_id == vdir_id
+                        and (st.st_dev, st.st_ino) != verifier_id):
+                    self.add("not_allowed", "verifier directory holds another file")
                 if stat.S_ISLNK(st.st_mode):
                     self.add("not_allowed", "symbolic link in workspace")
                 elif stat.S_ISDIR(st.st_mode):
-                    stack.append(e.path)
+                    stack.append((e.path, (st.st_dev, st.st_ino)))
                 elif not stat.S_ISREG(st.st_mode):
                     self.add("not_allowed", "special file in workspace")
                 elif st.st_nlink > 1:
@@ -1417,10 +1448,26 @@ def run(args, out):
         if change_paths(aud, changes, False) != change_paths(aud, item.get("changes"), True):
             return cannot_audit(out, "rollout disagrees with event log")
     cmd_partner = {iid: item for (iid, _), item in zip(done_cmds, rollout.commands)}
+    # A command or file change the event log shows starting or updating but
+    # never completing has no rollout record, so nothing says where it ran or
+    # what it changed: the log is incomplete (#6964). Ids are compared within
+    # the event log only; the rollout's ids are different.
+    begun, completed = {}, set()
+    for n, ev in parsed:
+        item = ev.get("item")
+        if not isinstance(item, dict) or not member(item.get("type"), PAIRED_ITEM_TYPES):
+            continue
+        key = (item["type"], item.get("id") if isinstance(item.get("id"), str) else "@%d" % n)
+        if ev.get("type") == "item.completed":
+            completed.add(key)
+        elif ev.get("type") in ("item.started", "item.updated"):
+            begun.setdefault(key, n)
+    not_completed = sorted(n for key, n in begun.items() if key not in completed)
     change_partner = {iid: item for (iid, _), item in zip(done_changes, rollout.file_changes)}
 
     turns = TurnOrder()
     commands, refused, file_changes, messages, seen = set(), set(), set(), set(), set()
+    argv_judged = set()
     for n, ev in parsed:
         aud.line = n
         etype = ev.get("type")
@@ -1450,11 +1497,14 @@ def run(args, out):
                 cwd0 = ws
                 if isinstance(cwd, str) and cwd:
                     cwd0 = aud.check_cwd(cwd) or cwd0
-                partner = cmd_partner.pop(iid, None)
+                # every sighting of a paired command is placed from the
+                # directory the rollout records for it (#6964)
+                partner = cmd_partner.get(iid)
                 if partner is not None:
                     cwd0 = aud.check_cwd(partner.get("cwd")) or cwd0
                 aud.audit_command(command, cwd0)
-                if partner is not None:  # the argv the rollout records, judged alike
+                if partner is not None and iid not in argv_judged:
+                    argv_judged.add(iid)  # the argv the rollout records, judged alike
                     aud.audit_command(partner.get("command"), cwd0)
                 if len(aud.findings) > before:
                     refused.add(iid)
@@ -1481,7 +1531,7 @@ def run(args, out):
         else:
             aud.add("unknown_item", "unknown event type")  # type never printed (#6933)
 
-    gaps = turns.finish(end_line)
+    gaps = turns.finish(end_line) + [("item not completed", n) for n in not_completed]
     counts = {c: 0 for c in CATEGORIES}
     for line, category, detail in aud.findings:
         counts[category] += 1
