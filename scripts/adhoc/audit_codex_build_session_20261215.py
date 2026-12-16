@@ -13,9 +13,14 @@
 #   change, or a verifier --diagnostics path, that is the verifier or lies
 #   anywhere in its directory (#6936).
 # Inputs: --events PATH (the JSONL written by `codex exec --json`), --workspace
-#   DIR, --codex-home DIR, and --custody DIR (repeatable). The event log is the
-#   only file read. Paths are resolved (stat and realpath) on the filesystem
-#   as it is when the audit runs; nothing else is opened (#6937).
+#   DIR, --codex-home DIR, and --custody DIR (repeatable). Two files are read:
+#   the event log, and the session's own rollout, found by thread id under
+#   <codex-home>/sessions/ (#6945, #6946). The rollout records what the event
+#   log does not: each command's working directory and argv, and each file
+#   change's shape and move destination. The two must agree, and the rollout
+#   must come from a pinned Codex version whose shapes the audit knows; any
+#   other shape is a finding. Paths are resolved (stat and realpath) on the
+#   filesystem as it is when the audit runs (#6937).
 # Outputs: stdout only, in a closed vocabulary. One
 #   `FINDING<TAB>category<TAB>event line<TAB>detail` line per finding, one
 #   `INCOMPLETE<TAB>reason<TAB>event line` line per turn-order gap, then summary
@@ -25,16 +30,19 @@
 #   from FIXED_DETAILS; `add` refuses any other. No string from the log is
 #   printed: no path (inside or outside the workspace), command text, output,
 #   message, heredoc body, file content, event or item type, or id (#6932,
-#   #6933), because the log is item-bearing. Containment is decided by
+#   #6933), from either file, because both are item-bearing. A finding on line
+#   0 is not tied to an event-log line (a rollout record). Containment is decided by
 #   filesystem identity (device and inode), not by spelling (#6932); a path
 #   that does not exist is placed by its nearest existing ancestor (#6943).
 #   Completeness (#6938): every turn.started is closed by turn.completed or a
 #   failure event (turn.failed, error) before the next turn.started, and the
 #   log ends on a completed turn. Exit 0 clean, 1 findings, 2 incomplete or
 #   cannot audit.
-# Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941
-#   and section 4 (Audit) of notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
-# Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16.
+# Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941,
+#   the round-2 review findings #6944-#6957, and section 4 (Audit) of
+#   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
+# Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16;
+#   rollout and control-character revision of 2026-12-16.
 #   Python 3.10+, standard library only.
 """Default-deny command audit of a Codex `exec --json` event log (#6771)."""
 from __future__ import annotations
@@ -44,6 +52,7 @@ import json
 import os
 import re
 import sys
+from urllib.parse import unquote, urlsplit
 
 CATEGORIES = (
     "not_allowed", "unresolvable", "outside_workspace", "codex_sessions", "custody",
@@ -52,6 +61,34 @@ CATEGORIES = (
 
 PLAIN_ITEM_TYPES = {"agent_message", "reasoning", "error", "todo_list"}
 NETWORK_ITEM_TYPES = {"web_search", "mcp_tool_call"}
+
+# -- the session's own rollout (#6945, #6946) ---------------------------------
+# The shapes below are the ones measured on the two fixture rollouts (Codex
+# 0.174.0, 2026-12-11 and 2026-12-12). A rollout from another version cannot be
+# audited until a canary measures its shapes and this list grows.
+PINNED_CODEX_VERSIONS = frozenset({"0.174.0"})
+THREAD_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,79}")
+ROLLOUT_RECORDS = {  # record type -> known payload types (None: not typed)
+    "session_meta": None, "turn_context": None, "token_usage_record": None,
+    "world_state": None,
+    "event_msg": frozenset({"item_completed", "task_complete", "task_started",
+                            "thread_settings_applied", "token_count"}),
+    "response_item": frozenset({"additional_tools", "custom_tool_call",
+                                "custom_tool_call_output", "message", "reasoning"}),
+}
+ROLLOUT_ITEMS = frozenset({"AgentMessage", "CommandExecution", "FileChange", "Reasoning",
+                           "UserMessage"})
+ROLLOUT_TOOLS = frozenset({"exec"})  # the custom tool the session called
+COMMAND_KEYS = frozenset({"aggregated_output", "command", "cwd", "duration", "exit_code",
+                          "id", "parsed_cmd", "process_id", "source", "status", "type"})
+COMMAND_SOURCES = frozenset({"unified_exec_startup"})
+COMMAND_STATUSES = frozenset({"completed", "failed"})
+FILE_CHANGE_KEYS = frozenset({"changes", "id", "status", "stderr", "stdout", "type"})
+FILE_CHANGE_STATUSES = frozenset({"completed"})
+CHANGE_SHAPES = {"add": frozenset({"content", "type"}),  # a delete was never measured
+                 "update": frozenset({"move_path", "type", "unified_diff"})}
+EXEC_CHANGE_KEYS = frozenset({"path", "kind"})  # the event log's change shape
+EXEC_CHANGE_KINDS = frozenset({"add", "update"})
 
 # -- the allowed list (spec section 4; owner decision of 2026-12-16) ----------
 
@@ -179,8 +216,18 @@ D = {
     # items and events
     "item without fields", "file change without paths", "web_search item",
     "mcp_tool_call item", "unknown item type", "unknown event type",
+    # shapes the audit does not know (#6946)
+    "unknown rollout record", "unknown file change shape",
 }
 FIXED_DETAILS = frozenset(D | NETWORK_PROGRAMS)
+# Why a session cannot be audited; printed as ERROR<TAB>text, followed by
+# <TAB>line for a malformed line. The audit exits 2 (#6945).
+ERRORS = ("workspace missing", "events file unreadable", "malformed event",
+          "no thread.started", "thread id not unique", "thread id not usable",
+          "rollout not found", "rollout not unique", "rollout unreadable",
+          "rollout malformed record", "rollout session_meta not unique",
+          "codex version not pinned", "rollout thread mismatch",
+          "rollout disagrees with event log", "internal error")
 # Why a log is incomplete (#6938); printed as INCOMPLETE<TAB>reason<TAB>line.
 INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn")
 COUNT_KEYS = ("events", "threads", "turns", "commands", "commands_refused",
@@ -606,6 +653,7 @@ class Auditor:
         self.ws_anchor = Anchor(ws, self.ident)
         self.codex_home = Anchor(codex_home, self.ident)
         self.sessions = Anchor(os.path.join(codex_home, "sessions"), self.ident)
+        self.archived = Anchor(os.path.join(codex_home, "archived_sessions"), self.ident)
         self.custody = [Anchor(c, self.ident) for c in custody]
         self.verifier = Anchor(os.path.join(ws, VERIFIER), self.ident)
         self.verifier_dir = Anchor(os.path.join(ws, os.path.dirname(VERIFIER)), self.ident)
@@ -634,19 +682,22 @@ class Auditor:
 
     # -- paths ----------------------------------------------------------------
     def classify(self, r, detail):
-        # codex_sessions: under <codex-home>/sessions, or codex-home itself.
+        # codex_sessions: under <codex-home>/sessions or archived_sessions
+        # (#6957), or codex-home itself.
         # custody: under (or equal to) a custody dir. An ancestor of either
         # (e.g. the home directory) is an outside_workspace finding only.
         # The detail is a fixed reason; the path itself is never printed.
+        # Returns whether the path is outside the workspace or protected.
         hits = []
-        if self.sessions.contains(r) or self.codex_home.is_(r):
+        if self.sessions.contains(r) or self.archived.contains(r) or self.codex_home.is_(r):
             hits.append("codex_sessions")
         if any(c.contains(r) for c in self.custody):
             hits.append("custody")
         if not hits and self.in_ws(r):
-            return
+            return False
         for h in hits or ["outside_workspace"]:
             self.add(h, detail)
+        return True
 
     def expand_tilde(self, text):
         if not text.startswith("~"):
@@ -983,6 +1034,40 @@ class Auditor:
         """The verifier itself, or anything under its directory, by identity."""
         return self.verifier_dir.contains(r) or self.verifier.is_(r)
 
+    def check_cwd(self, value):
+        """A recorded working directory, a path or a file:// URI, must be the
+        workspace root by identity (#6934, #6945). Returns the resolved path,
+        which paths in the command are then resolved from, or None."""
+        path = cwd_path(value)
+        r = None if path is None else self.resolve(path, self.ws)
+        if r is None:
+            self.add("unparseable", "path not resolvable")
+            return None
+        if not self.classify(r, "command cwd") and not self.ws_anchor.is_(r):
+            self.add("not_allowed", "command cwd")
+        return r
+
+    def audit_rollout_changes(self, changes):
+        """The rollout's record of a file change: a map from path to a change
+        of a known shape. Every path and every move destination is placed
+        (#6936, #6946)."""
+        if not isinstance(changes, dict) or not changes:
+            self.add("unparseable", "file change without paths")
+            return
+        for path, val in changes.items():
+            if not path:
+                self.add("unparseable", "file change without paths")
+            else:
+                self.check_change_path(path)
+            kind = val.get("type") if isinstance(val, dict) else None
+            if not member(kind, CHANGE_SHAPES) or set(val) != CHANGE_SHAPES[kind]:
+                self.add("unknown_item", "unknown file change shape")
+            move = val.get("move_path") if isinstance(val, dict) else None
+            if isinstance(move, str) and move:
+                self.check_change_path(move)
+            elif move is not None:
+                self.add("unknown_item", "unknown file change shape")
+
     def audit_file_change(self, changes):
         if not isinstance(changes, list) or not changes:  # [] records nothing (#6938)
             self.add("unparseable", "file change without paths")
@@ -991,12 +1076,154 @@ class Auditor:
             if not isinstance(ch, dict) or not isinstance(ch.get("path"), str) or not ch["path"]:
                 self.add("unparseable", "file change without paths")
                 continue
+            if set(ch) != EXEC_CHANGE_KEYS or not member(ch.get("kind"), EXEC_CHANGE_KINDS):
+                self.add("unknown_item", "unknown file change shape")  # (#6946)
             paths = [ch["path"], ch.get("move_path")]
             if isinstance(ch.get("kind"), dict):
                 paths.append(ch["kind"].get("move_path"))
             for p in paths:
                 if isinstance(p, str) and p:
                     self.check_change_path(p)
+
+
+URI_SCHEME_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:")
+ROLLOUT_STAMP_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}")
+
+
+def member(value, known):
+    """`value in known` for a value from a log, which may not be hashable."""
+    return isinstance(value, str) and value in known
+
+
+def cwd_path(value):
+    """The path a recorded working directory names: a plain path, or a
+    file:// URI with no host. None for anything else."""
+    if not isinstance(value, str) or not value:
+        return None
+    if not URI_SCHEME_RE.match(value):
+        return value
+    if not value.startswith("file:") or CONTROL_RE.search(value) or any(c in value for c in "\t\n"):
+        return None
+    try:
+        u = urlsplit(value)
+    except ValueError:
+        return None
+    if u.scheme != "file" or u.netloc not in ("", "localhost") or u.query or u.fragment:
+        return None
+    return unquote(u.path) or None
+
+
+def lex_words(command):
+    """The words a recorded command is, for comparing the event log with the
+    rollout: an argv list as it is; a display string as the shell splits it,
+    when it is only plain words; None when the two cannot be compared."""
+    if isinstance(command, list):
+        return command
+    if not isinstance(command, str):
+        return None
+    try:
+        toks = Lexer(command).lex()
+    except ParseError:
+        return None
+    if any(t.kind != "WORD" or t.word.dynamic or t.word.constructs for t in toks):
+        return None
+    return [t.word.text for t in toks] or None
+
+
+class RolloutError(Exception):
+    """The rollout cannot be audited; carries a fixed ERROR text."""
+
+
+def find_rollout(codex_home, thread):
+    """The one rollout file for this thread under <codex-home>/sessions/, by
+    name, without following links and without a glob built from the id."""
+    prefix, suffix = "rollout-", "-" + thread + ".jsonl"
+    hits = []
+    for root, dirs, files in os.walk(os.path.join(codex_home, "sessions")):
+        hits += [os.path.join(root, f) for f in files
+                 if f.startswith(prefix) and f.endswith(suffix)
+                 and ROLLOUT_STAMP_RE.fullmatch(f[len(prefix):-len(suffix)])]
+    if not hits:
+        raise RolloutError("rollout not found")
+    if len(hits) > 1:
+        raise RolloutError("rollout not unique")
+    return hits[0]
+
+
+class Rollout:
+    """What the audit takes from a rollout: its commands and file changes in
+    order, and the working directories it records. Records of a shape the
+    audit does not know are findings on line 0; nothing is printed from it."""
+
+    def __init__(self, path, thread, aud):
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read()
+        except OSError:
+            raise RolloutError("rollout unreadable")
+        self.commands, self.file_changes, self.cwds = [], [], []
+        self.thread = thread
+        metas = []
+        aud.line = 0
+        for n, raw in enumerate(data.split(b"\n"), 1):
+            if not raw.strip():
+                continue
+            try:
+                rec = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, ValueError):
+                raise RolloutError("rollout malformed record\t%d" % n)
+            if not isinstance(rec, dict) or not isinstance(rec.get("payload"), dict):
+                raise RolloutError("rollout malformed record\t%d" % n)
+            self.record(rec.get("type"), rec["payload"], metas, aud)
+        if len(metas) != 1:
+            raise RolloutError("rollout session_meta not unique")
+        meta = metas[0]
+        if not member(meta.get("cli_version"), PINNED_CODEX_VERSIONS):
+            raise RolloutError("codex version not pinned")
+        if meta.get("id") != thread:
+            raise RolloutError("rollout thread mismatch")
+
+    def record(self, rtype, p, metas, aud):
+        known = ROLLOUT_RECORDS.get(rtype, False) if isinstance(rtype, str) else False
+        if known is False or (known is not None and not member(p.get("type"), known)):
+            aud.add("unknown_item", "unknown rollout record")
+            return
+        if rtype == "session_meta":
+            metas.append(p)
+            self.cwds.append(p.get("cwd"))
+        elif rtype == "turn_context":
+            self.cwds.append(p.get("cwd"))
+        elif rtype == "response_item" and p.get("type") == "custom_tool_call":
+            if not member(p.get("name"), ROLLOUT_TOOLS):
+                aud.add("unknown_item", "unknown rollout record")
+        elif rtype == "event_msg" and p.get("type") == "item_completed":
+            item = p.get("item")
+            itype = item.get("type") if isinstance(item, dict) else None
+            if p.get("thread_id") != self.thread:
+                raise RolloutError("rollout thread mismatch")
+            if not member(itype, ROLLOUT_ITEMS):
+                aud.add("unknown_item", "unknown rollout record")
+            elif itype == "CommandExecution":
+                self.commands.append(item)
+                argv = item.get("command")
+                if (set(item) != COMMAND_KEYS or not member(item.get("source"), COMMAND_SOURCES)
+                        or not member(item.get("status"), COMMAND_STATUSES)
+                        or not isinstance(argv, list) or not argv
+                        or not all(isinstance(x, str) for x in argv)):
+                    aud.add("unknown_item", "unknown rollout record")
+            elif itype == "FileChange":
+                self.file_changes.append(item)
+                if set(item) != FILE_CHANGE_KEYS or not member(item.get("status"), FILE_CHANGE_STATUSES):
+                    aud.add("unknown_item", "unknown rollout record")
+
+
+def change_paths(aud, changes, rollout):
+    """The resolved paths a file change names, for comparing the two logs."""
+    if rollout:
+        names = list(changes) if isinstance(changes, dict) else []
+    else:
+        names = [c.get("path") for c in changes if isinstance(c, dict)] if isinstance(changes, list) else []
+    return {aud.resolve(x, aud.ws) for x in names if isinstance(x, str) and x}
 
 
 class TurnOrder:
@@ -1044,6 +1271,8 @@ class TurnOrder:
 
 def cannot_audit(out, *errors):
     for e in errors:
+        if e.split("\t")[0] not in ERRORS:
+            raise VocabularyError()
         out("ERROR\t" + e)
     out("AUDIT: CANNOT AUDIT")
     return 2
@@ -1063,9 +1292,7 @@ def run(args, out):
     custody = [os.path.realpath(os.path.expanduser(c)) for c in args.custody]
     aud = Auditor(ws, codex_home, custody, home)
 
-    events, malformed, threads, end_line = 0, [], 0, 0
-    turns = TurnOrder()
-    commands, refused, file_changes, messages, seen = set(), set(), set(), set(), set()
+    events, malformed, end_line, parsed = 0, [], 0, []
     for n, raw in enumerate(data.split(b"\n"), 1):
         if not raw.strip():
             continue
@@ -1079,12 +1306,56 @@ def run(args, out):
         if not isinstance(ev, dict):
             malformed.append(n)
             continue
-        if malformed:
+        parsed.append((n, ev))
+    if malformed:
+        return cannot_audit(out, *("malformed event\t%d" % n for n in malformed))
+    thread_ids = [ev.get("thread_id") for _, ev in parsed if ev.get("type") == "thread.started"]
+    threads = len(thread_ids)  # the thread id is never printed (#6933)
+    if not threads:
+        return cannot_audit(out, "no thread.started")
+    if threads != 1:
+        return cannot_audit(out, "thread id not unique")
+    thread = thread_ids[0]
+    if not isinstance(thread, str) or not THREAD_ID_RE.fullmatch(thread):
+        return cannot_audit(out, "thread id not usable")
+    try:
+        rollout = Rollout(find_rollout(codex_home, thread), thread, aud)
+    except RolloutError as exc:
+        return cannot_audit(out, exc.args[0])
+    for value in rollout.cwds:  # the session's and each turn's directory (line 0)
+        aud.check_cwd(value)
+
+    # Pair the event log's completed commands and file changes with the
+    # rollout's, in order; the two must describe the same session (#6945).
+    done_cmds, done_changes = [], []
+    for n, ev in parsed:
+        item = ev.get("item")
+        if ev.get("type") != "item.completed" or not isinstance(item, dict):
             continue
+        iid = item.get("id") if isinstance(item.get("id"), str) else "@%d" % n
+        if item.get("type") == "command_execution" and iid not in dict(done_cmds):
+            done_cmds.append((iid, item.get("command")))
+        elif item.get("type") == "file_change" and iid not in dict(done_changes):
+            done_changes.append((iid, item.get("changes")))
+    if len(done_cmds) != len(rollout.commands) or len(done_changes) != len(rollout.file_changes):
+        return cannot_audit(out, "rollout disagrees with event log")
+    for (iid, command), item in zip(done_cmds, rollout.commands):
+        words = lex_words(command)
+        if words is not None and words != item.get("command"):
+            return cannot_audit(out, "rollout disagrees with event log")
+    for (iid, changes), item in zip(done_changes, rollout.file_changes):
+        if change_paths(aud, changes, False) != change_paths(aud, item.get("changes"), True):
+            return cannot_audit(out, "rollout disagrees with event log")
+    cmd_partner = {iid: item for (iid, _), item in zip(done_cmds, rollout.commands)}
+    change_partner = {iid: item for (iid, _), item in zip(done_changes, rollout.file_changes)}
+
+    turns = TurnOrder()
+    commands, refused, file_changes, messages, seen = set(), set(), set(), set(), set()
+    for n, ev in parsed:
         aud.line = n
         etype = ev.get("type")
         if etype == "thread.started":
-            threads += 1  # the thread id is never printed (#6933)
+            pass  # counted above; the id is never printed (#6933)
         elif etype in ("turn.started", "turn.completed", "turn.failed", "error"):
             turns.event(etype, n)
         elif etype in ("item.started", "item.updated", "item.completed"):
@@ -1103,20 +1374,18 @@ def run(args, out):
                     continue
                 seen.add(sig)
                 before = len(aud.findings)
-                # The launcher starts the session in the workspace root, and
-                # a command that records a working directory must name it.
+                # Every command must run in the workspace root: a working
+                # directory the event log records, and the one the rollout
+                # records, must name it (#6934, #6945). Paths resolve from it.
                 cwd0 = ws
                 if isinstance(cwd, str) and cwd:
-                    r = aud.resolve(cwd, ws)
-                    if r is None:
-                        aud.add("unparseable", "path not resolvable")
-                    else:
-                        cwd0 = r
-                        mark = len(aud.findings)
-                        aud.classify(r, "command cwd")
-                        if len(aud.findings) == mark and not aud.ws_anchor.is_(r):
-                            aud.add("not_allowed", "command cwd")
+                    cwd0 = aud.check_cwd(cwd) or cwd0
+                partner = cmd_partner.pop(iid, None)
+                if partner is not None:
+                    cwd0 = aud.check_cwd(partner.get("cwd")) or cwd0
                 aud.audit_command(command, cwd0)
+                if partner is not None:  # the argv the rollout records, judged alike
+                    aud.audit_command(partner.get("command"), cwd0)
                 if len(aud.findings) > before:
                     refused.add(iid)
             elif itype == "file_change":
@@ -1126,11 +1395,14 @@ def run(args, out):
                 if sig not in seen:
                     seen.add(sig)
                     aud.audit_file_change(changes)
-            elif itype in NETWORK_ITEM_TYPES:
+                    partner = change_partner.pop(iid, None)
+                    if partner is not None:  # paths, shapes and move destinations
+                        aud.audit_rollout_changes(partner.get("changes"))
+            elif member(itype, NETWORK_ITEM_TYPES):
                 if ("n", iid) not in seen:
                     seen.add(("n", iid))
                     aud.add("network", itype + " item")
-            elif itype in PLAIN_ITEM_TYPES:
+            elif member(itype, PLAIN_ITEM_TYPES):
                 if itype == "agent_message":
                     messages.add(iid)
             elif ("u", iid) not in seen:
@@ -1139,10 +1411,6 @@ def run(args, out):
         else:
             aud.add("unknown_item", "unknown event type")  # type never printed (#6933)
 
-    if malformed:
-        return cannot_audit(out, *("malformed event\t%d" % n for n in malformed))
-    if not threads:
-        return cannot_audit(out, "no thread.started")
     gaps = turns.finish(end_line)
     counts = {c: 0 for c in CATEGORIES}
     for line, category, detail in aud.findings:

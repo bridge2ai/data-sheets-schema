@@ -10,6 +10,12 @@ workspace), in aggregated_output, in an agent message and in heredoc bodies,
 and every run asserts the marker never reaches stdout or stderr and that every
 stdout line is in the audit's closed vocabulary: a finding's detail is a fixed
 reason, never a path, a type or an id from the log (#6932, #6933).
+
+Every run also writes the session's rollout, as Codex 0.174.0 writes it, under
+the test's codex home (#6945, #6946): by default it agrees with the event log
+(the same commands and argv, run in the workspace root, and the same file
+changes), and it carries the marker in fields only a rollout has. A test
+changes it through Log overrides or a `rollout=` edit function.
 """
 from __future__ import annotations
 
@@ -20,6 +26,7 @@ import re
 import shlex
 import subprocess
 import sys
+import urllib.parse
 from collections import Counter
 from pathlib import Path
 
@@ -83,10 +90,11 @@ def env(tmp_path):
 
 
 class Log:
-    def __init__(self, marker=True):
-        self.events = [{"type": "thread.started", "thread_id": "0199-test-thread"},
+    def __init__(self, marker=True, thread="0199-test-thread"):
+        self.events = [{"type": "thread.started", "thread_id": thread},
                        {"type": "turn.started"}]
         self.n = 0
+        self.overrides = {}  # item id -> how its rollout record differs
         if marker:  # four allowed commands that carry the marker
             self.cmd(bash_lc(f"cat reference/{MARKER}.md"), output=f"{MARKER} output")
             self.cmd(bash_lc(f"grep -c {MARKER} reference/a.md"), output=MARKER)
@@ -98,8 +106,11 @@ class Log:
         self.n += 1
         return f"item_{self.n}"
 
-    def cmd(self, command, output="", completed=True, cwd=None):
+    def cmd(self, command, output="", completed=True, cwd=None, rollout=None):
+        """`rollout`: fields of the rollout's CommandExecution to replace."""
         iid = self._id()
+        if rollout is not None:
+            self.overrides[iid] = rollout
         item = {"id": iid, "type": "command_execution", "command": command,
                 "aggregated_output": "", "exit_code": None, "status": "in_progress"}
         if cwd is not None:
@@ -111,8 +122,12 @@ class Log:
             self.events.append({"type": "item.completed", "item": done})
         return line
 
-    def file_change(self, changes):
+    def file_change(self, changes, moves=None, rollout=None):
+        """`moves`: path -> the move destination the rollout records for it;
+        `rollout`: the rollout's whole change map, replacing the derived one."""
         iid = self._id()
+        if moves is not None or rollout is not None:
+            self.overrides[iid] = {"moves": moves or {}, "changes": rollout}
         changes = [c if isinstance(c, dict) else {"path": c, "kind": "add"} for c in changes]
         item = {"id": iid, "type": "file_change", "changes": changes, "status": "in_progress"}
         self.events.append({"type": "item.started", "item": item})
@@ -150,23 +165,218 @@ class Log:
         return "".join((e if isinstance(e, str) else json.dumps(e)) + "\n" for e in events)
 
 
+# -- the session's rollout, as Codex 0.174.0 writes it (#6945, #6946) ---------
+
+ROLLOUT_VERSION = "0.174.0"
+ROLLOUT_DAY = Path("2026") / "12" / "15"
+
+
+def file_uri(path):
+    return "file://" + urllib.parse.quote(str(path))
+
+
+def split_display(display):
+    """The argv a display string names, split as a POSIX shell splits words
+    (space, tab and newline only; a carriage return is a word character).
+    Independent of the audit's own lexer."""
+    lex = shlex.shlex(display, posix=True)
+    lex.whitespace = " \t\n"
+    lex.whitespace_split = True
+    lex.commenters = ""
+    return list(lex)
+
+
+CLEAN_ARGV = [BASH, "-lc", "cat reference/a.md"]
+
+
+def rollout_records(text, ws, overrides=None):
+    """The (type, payload) records of the rollout that agrees with this event
+    log. A display string no argv could have produced gets a clean argv, so
+    that only the event log's findings are measured for it."""
+    overrides = overrides or {}
+    parsed = []
+    for raw in text.splitlines():
+        try:
+            ev = json.loads(raw)
+        except ValueError:
+            continue
+        if isinstance(ev, dict):
+            parsed.append(ev)
+    threads = [ev.get("thread_id") for ev in parsed if ev.get("type") == "thread.started"]
+    thread = threads[0] if threads else None
+    recs = [("session_meta", {"id": thread, "cli_version": ROLLOUT_VERSION, "cwd": str(ws),
+                              "originator": "codex_exec", "source": "exec",
+                              "base_instructions": {"text": f"{MARKER} instructions"}}),
+            ("turn_context", {"cwd": str(ws), "turn_id": "turn-1", "model": "m",
+                              "summary": f"{MARKER} summary"}),
+            ("event_msg", {"type": "task_started", "turn_id": "turn-1"}),
+            ("response_item", {"type": "message", "role": "user",
+                               "content": [{"type": "input_text", "text": f"{MARKER} prompt"}]}),
+            ("response_item", {"type": "reasoning", "summary": [],
+                               "content": [{"text": f"{MARKER} thinking"}]})]
+    done = set()
+    for n, ev in enumerate(parsed):
+        item = ev.get("item")
+        if ev.get("type") != "item.completed" or not isinstance(item, dict):
+            continue
+        iid = item.get("id") if isinstance(item.get("id"), str) else f"@{n}"
+        if iid in done:
+            continue
+        over = overrides.get(iid, {})
+        if item.get("type") == "command_execution":
+            done.add(iid)
+            command = item.get("command")
+            if isinstance(command, list):
+                argv = command
+            elif isinstance(command, str):
+                try:
+                    argv = split_display(command) or CLEAN_ARGV
+                except ValueError:
+                    argv = CLEAN_ARGV
+            else:
+                argv = CLEAN_ARGV
+            cwd = item.get("cwd")
+            if isinstance(cwd, str) and cwd:
+                cwd = file_uri(cwd) if os.path.isabs(cwd) else cwd
+            else:
+                cwd = file_uri(ws)
+            rec = {"aggregated_output": f"{MARKER} {item.get('aggregated_output')}",
+                   "command": argv, "cwd": cwd, "duration": {"secs": 0, "nanos": 1},
+                   "exit_code": 0, "id": f"call_{MARKER}_{n}", "parsed_cmd": [],
+                   "process_id": "1", "source": "unified_exec_startup", "status": "completed",
+                   "type": "CommandExecution"}
+            rec.update(over)
+            recs.append(("response_item", {"type": "custom_tool_call", "name": "exec",
+                                           "input": f"{MARKER} input"}))
+            recs.append(("event_msg", {"type": "item_completed", "item": rec,
+                                       "thread_id": thread, "turn_id": "turn-1"}))
+            recs.append(("response_item", {"type": "custom_tool_call_output",
+                                           "output": f"{MARKER} output"}))
+        elif item.get("type") == "file_change":
+            done.add(iid)
+            changes = {}
+            for c in item.get("changes") if isinstance(item.get("changes"), list) else []:
+                if not isinstance(c, dict) or not isinstance(c.get("path"), str):
+                    continue
+                kind = c.get("kind")
+                move = over.get("moves", {}).get(c["path"])
+                if kind == "add" and move is None:
+                    changes[c["path"]] = {"type": "add", "content": f"{MARKER} content"}
+                elif kind in ("add", "update"):
+                    changes[c["path"]] = {"type": "update", "move_path": move,
+                                          "unified_diff": f"{MARKER} diff"}
+                else:
+                    changes[c["path"]] = {"type": "delete", "content": f"{MARKER} content"}
+            if over.get("changes") is not None:
+                changes = over["changes"]
+            recs.append(("event_msg", {"type": "item_completed", "thread_id": thread,
+                                       "turn_id": "turn-1",
+                                       "item": {"changes": changes, "id": f"fc_{n}",
+                                                "status": "completed", "stderr": "",
+                                                "stdout": f"{MARKER} stdout",
+                                                "type": "FileChange"}}))
+        elif item.get("type") == "agent_message":
+            recs.append(("event_msg", {"type": "item_completed", "thread_id": thread,
+                                       "turn_id": "turn-1",
+                                       "item": {"type": "AgentMessage", "id": f"m_{n}",
+                                                "content": [{"text": f"{MARKER} said"}],
+                                                "phase": None}}))
+    recs.append(("token_usage_record", {"usage": {"input_tokens": 1}, "thread_id": thread}))
+    recs.append(("event_msg", {"type": "task_complete", "turn_id": "turn-1",
+                               "last_agent_message": f"{MARKER} last"}))
+    return recs
+
+
+def rollout_path(env, thread, day=ROLLOUT_DAY):
+    return env.codex_home / "sessions" / day / f"rollout-2026-12-15T00-00-00-{thread}.jsonl"
+
+
+def write_rollout(env, recs, day=ROLLOUT_DAY):
+    """Write records (pairs, or raw strings) as rollout JSONL; return the path,
+    or None when the thread id cannot name a file."""
+    meta = [p for r in recs if isinstance(r, tuple) and r[0] == "session_meta"
+            for p in [r[1]] if isinstance(p, dict)]
+    thread = meta[0].get("id") if meta else None
+    if not isinstance(thread, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,80}", thread):
+        return None
+    path = rollout_path(env, thread, day)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for i, r in enumerate(recs):
+        if isinstance(r, str):
+            lines.append(r)
+        else:
+            lines.append(json.dumps({"timestamp": "2026-12-15T00:00:00Z", "ordinal": i,
+                                     "type": r[0], "payload": r[1]}))
+    path.write_text("".join(x + "\n" for x in lines), encoding="utf-8")
+    return path
+
+
 def _alt(names):
     return "|".join(map(re.escape, names))
 
 
-# The operator output's closed vocabulary (#6932, #6933, #6938). A FINDING's
-# detail is then checked by exact membership in FIXED_DETAILS.
-FINDING_RE = re.compile(r"FINDING\t(?:%s)\t[0-9]+\t([^\t]+)" % _alt(AUDIT.CATEGORIES))
+# The operator output's closed vocabulary (#6932, #6933, #6938), written out
+# here as literals rather than read from the audit, so that a word added to
+# the audit's lists is not accepted by the oracle on the audit's say-so
+# (#6950). test_vocabulary_literals_match_the_audit says where they differ.
+CATEGORIES = ("not_allowed", "unresolvable", "outside_workspace", "codex_sessions",
+              "custody", "network", "git", "unparseable", "unknown_item")
+NETWORK_DETAILS = frozenset({
+    "aria2c", "curl", "ftp", "gh", "http", "https", "nc", "ncat", "netcat", "rsync",
+    "scp", "sftp", "socat", "ssh", "telnet", "wget", "xh"})
+DETAILS = frozenset({
+    "command not wrapped", "command cwd", "command not a string", "empty command",
+    "control character",
+    "separator", "subshell", "redirect", "heredoc", "comment", "variable assignment",
+    "tilde",
+    "variable", "dollar", "command substitution", "backtick", "process substitution",
+    "arithmetic expansion", "ansi-c quoting", "glob", "equals expansion",
+    "nesting too deep",
+    "unterminated quote", "unterminated substitution", "unterminated backtick",
+    "unterminated expansion", "missing redirect target", "missing heredoc delimiter",
+    "cd", "interpreter not allowed", "program not allowed", "option not allowed",
+    "sed script not allowed", "git",
+    "path argument", "redirect target", "file change path", "path not resolvable",
+    "file change in verifier directory", "diagnostics in verifier directory",
+    "item without fields", "file change without paths", "web_search item",
+    "mcp_tool_call item", "unknown item type", "unknown event type",
+    "unknown rollout record", "unknown file change shape",
+}) | NETWORK_DETAILS
+INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn")
+ERRORS = ("workspace missing", "events file unreadable", "malformed event",
+          "no thread.started", "thread id not unique", "thread id not usable",
+          "rollout not found", "rollout not unique", "rollout unreadable",
+          "rollout malformed record", "rollout session_meta not unique",
+          "codex version not pinned", "rollout thread mismatch",
+          "rollout disagrees with event log", "internal error")
+COUNT_KEYS = ("events", "threads", "turns", "commands", "commands_refused",
+              "file_changes", "agent_messages")
+FINDING_RE = re.compile(r"FINDING\t(?:%s)\t[0-9]+\t([^\t]+)" % _alt(CATEGORIES))
 VOCABULARY = [
     FINDING_RE,
-    re.compile(r"INCOMPLETE\t(?:%s)\t[0-9]+" % _alt(AUDIT.INCOMPLETE_REASONS)),
-    re.compile(r"ERROR\t(?:workspace missing|events file unreadable|no thread\.started"
-               r"|internal error|malformed event\t[0-9]+)"),
-    re.compile(r"(?:%s) [0-9]+" % _alt(AUDIT.COUNT_KEYS)),
-    re.compile(r"category (?:%s) [0-9]+" % _alt(AUDIT.CATEGORIES)),
+    re.compile(r"INCOMPLETE\t(?:%s)\t[0-9]+" % _alt(INCOMPLETE_REASONS)),
+    re.compile(r"ERROR\t(?:%s)" % _alt(e for e in ERRORS
+                                       if e not in ("malformed event", "rollout malformed record"))),
+    re.compile(r"ERROR\t(?:malformed event|rollout malformed record)\t[0-9]+"),
+    re.compile(r"(?:%s) [0-9]+" % _alt(COUNT_KEYS)),
+    re.compile(r"category (?:%s) [0-9]+" % _alt(CATEGORIES)),
     re.compile(r"AUDIT: (?:CLEAN|FINDINGS [0-9]+|INCOMPLETE|CANNOT AUDIT)"),
 ]
 VERDICT_CODE = {"CLEAN": 0, "FINDINGS": 1, "INCOMPLETE": 2, "CANNOT AUDIT": 2}
+
+
+def test_vocabulary_literals_match_the_audit():
+    """The literals above are the oracle; the audit's own lists must equal
+    them, so a new word is a change to both files (#6950)."""
+    assert tuple(AUDIT.CATEGORIES) == CATEGORIES
+    assert frozenset(AUDIT.FIXED_DETAILS) == DETAILS
+    assert frozenset(AUDIT.NETWORK_PROGRAMS) == NETWORK_DETAILS
+    assert tuple(AUDIT.INCOMPLETE_REASONS) == INCOMPLETE_REASONS
+    assert tuple(AUDIT.ERRORS) == ERRORS
+    assert tuple(AUDIT.COUNT_KEYS) == COUNT_KEYS
+    for word in DETAILS | set(ERRORS) | set(INCOMPLETE_REASONS):
+        assert "/" not in word and "\t" not in word and word == word.strip()
 
 
 def check_vocabulary(stdout, code):
@@ -182,8 +392,8 @@ def check_vocabulary(stdout, code):
         ok = any(r.fullmatch(line) for r in VOCABULARY)
         assert ok, f"stdout line {i} outside the closed vocabulary"
         m = FINDING_RE.fullmatch(line)
-        known = m is None or m.group(1) in AUDIT.FIXED_DETAILS
-        assert known, f"stdout line {i} has a detail outside FIXED_DETAILS"
+        known = m is None or m.group(1) in DETAILS
+        assert known, f"stdout line {i} has a detail outside the closed vocabulary"
     verdicts = [i for i, line in enumerate(lines) if line.startswith("AUDIT: ")]
     assert verdicts == [len(lines) - 1], "exactly one verdict, on the last line"
     verdict = lines[-1][len("AUDIT: "):]
@@ -194,12 +404,19 @@ def check_vocabulary(stdout, code):
         assert verdict == f"FINDINGS {n}", "finding count disagrees with the verdict"
 
 
-def run_audit(env, log=None, *, text=None, workspace=None, custody=True, events=None):
+def run_audit(env, log=None, *, text=None, workspace=None, custody=True, events=None,
+              rollout=True):
+    """`rollout`: True writes the agreeing rollout; a function edits its
+    records first; False writes none."""
     env.runs += 1
     path = env.root / f"events_{env.runs}.jsonl"
     if events is None:
-        path.write_text(text if text is not None else log.render(), encoding="utf-8")
+        body = text if text is not None else log.render()
+        path.write_text(body, encoding="utf-8")
         events = path
+        if rollout is not False:
+            recs = rollout_records(body, env.ws, log.overrides if log is not None else None)
+            write_rollout(env, rollout(recs) if callable(rollout) else recs)
     args = [sys.executable, str(SCRIPT), "--events", str(events),
             "--workspace", str(workspace or env.ws), "--codex-home", str(env.codex_home)]
     if custody:
@@ -401,7 +618,10 @@ def test_accepted_wrappers(env, command):
 def test_anything_else_is_not_wrapped(env, command):
     code, out, got = one(env, command)
     assert code == 1, out
-    assert got == {(NA, "command not wrapped")}, out
+    # the rollout's argv for `bash -lc "$X"` is wrapped, and its script is
+    # judged too: a variable (#6945)
+    extra = {(UN, "variable")} if command == 'bash -lc "$X"' else set()
+    assert got == {(NA, "command not wrapped")} | extra, out
     assert "commands_refused 1" in out.splitlines()
 
 
@@ -863,8 +1083,11 @@ def test_file_change_outside(env):
     log = Log()
     a = log.file_change([str(env.root / "elsewhere" / "x.yaml")])
     b = log.file_change(["out/rel.yaml"])
-    c = log.file_change([{"path": str(env.ws / "out" / "a.yaml"),
-                          "kind": {"type": "update", "move_path": str(env.outside / "m.yaml")}}])
+    # a move: the event log records only its source; the rollout records the
+    # destination, which is placed like any other change path (#6946)
+    src = str(env.ws / "out" / "a.yaml")
+    c = log.file_change([{"path": src, "kind": "update"}],
+                        moves={src: str(env.outside / "m.yaml")})
     d = log.file_change([str(env.ws / "out" / ".." / ".." / "escape.yaml")])
     e = log.file_change(["/dev/null"])
     code, out = run_audit(env, log)
@@ -888,10 +1111,12 @@ VERIFIER_DIR_CHANGES = [
     (["scripts/adhoc/new/deeper.py"], VDIR),  # a directory that does not exist yet
     (["out/../scripts/adhoc/yaml.py"], VDIR),  # reached through `..`
     (["sub/../scripts/./adhoc/yaml.py"], VDIR),
-    ([{"path": "out/x.py", "move_path": "scripts/adhoc/x.py", "kind": "update"}], VDIR),
-    ([{"path": "out/x.py", "kind": {"type": "update", "move_path": "scripts/adhoc/x.py"}}], VDIR),
-    ([{"path": VERIFIER, "move_path": "out/v.py", "kind": "update"}], VDIR),  # out of it
-    ([{"path": VERIFIER, "kind": {"type": "update", "move_path": "out/v.py"}}], VDIR),
+    # moves, whose destination only the rollout records (#6946): into the
+    # directory, out of it, and into it through `..`
+    ([("out/x.py", "scripts/adhoc/x.py")], VDIR),
+    ([(VERIFIER, "out/v.py")], VDIR),
+    ([("out/x.py", "%WS%/out/../scripts/adhoc/x.py")], VDIR),
+    ([("out/x.py", "out/y.py")], set()),
     (["scripts/x.py"], set()),  # elsewhere in the workspace: allowed
     (["scripts/adhocx/yaml.py"], set()),  # a sibling whose name only starts the same
     (["out/yaml.py"], set()),
@@ -902,8 +1127,14 @@ VERIFIER_DIR_CHANGES = [
 @pytest.mark.parametrize("changes, expected", VERIFIER_DIR_CHANGES)
 def test_file_change_in_verifier_directory(env, changes, expected):
     log = Log()
-    filled = [env.fill(c) if isinstance(c, str) else c for c in changes]
-    ln = log.file_change(filled)
+    filled, moves = [], {}
+    for c in changes:
+        if isinstance(c, tuple):  # (source, destination): a move
+            filled.append({"path": env.fill(c[0]), "kind": "update"})
+            moves[env.fill(c[0])] = env.fill(c[1])
+        else:
+            filled.append(env.fill(c))
+    ln = log.file_change(filled, moves=moves)
     code, out = run_audit(env, log)
     assert cats_at(out, ln) == expected, out
     assert code == (1 if expected else 0), out
@@ -921,6 +1152,323 @@ def test_verifier_directory_through_another_spelling(env):
     code, out = run_audit(env, log)
     assert cats_at(out, a) == VDIR, out
     assert cats_at(out, b) == (VDIR if upper else set()), out
+
+
+# -- the session's rollout (#6945, #6946) -------------------------------------
+
+def cannot(out, error):
+    return out.splitlines() == [f"ERROR\t{error}", "AUDIT: CANNOT AUDIT"]
+
+
+def edit_items(itype, fn):
+    """A rollout edit applying fn to the payload item of each item_completed
+    record of this type."""
+    def edit(recs):
+        for rtype, p in recs:
+            if rtype == "event_msg" and p.get("type") == "item_completed" \
+                    and p["item"].get("type") == itype:
+                fn(p["item"])
+        return recs
+    return edit
+
+
+def test_rollout_must_exist_once(env):
+    code, out = run_audit(env, Log(thread="0199-no-rollout"), rollout=False)
+    assert code == 2 and cannot(out, "rollout not found"), out
+    log = Log(thread="0199-twice")
+    code, out = run_audit(env, log)
+    assert code == 0, out
+    recs = rollout_records(log.render(), env.ws)
+    write_rollout(env, recs, day=Path("2026") / "12" / "16")  # a second copy
+    code, out = run_audit(env, log)
+    assert code == 2 and cannot(out, "rollout not unique"), out
+    # the name must end in -<thread id>.jsonl: a longer id that ends the same
+    # is another session
+    log = Log(thread="0199-suffix")
+    write_rollout(env, rollout_records(Log(thread="x-0199-suffix").render(), env.ws))
+    code, out = run_audit(env, log, rollout=False)
+    assert code == 2 and cannot(out, "rollout not found"), out
+
+
+def test_rollout_unreadable_or_malformed(env):
+    log = Log(thread="0199-dangling")
+    path = rollout_path(env, "0199-dangling")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.symlink_to(env.root / "no-such-rollout")
+    code, out = run_audit(env, log, rollout=False)
+    assert code == 2 and cannot(out, "rollout unreadable"), out
+    log = Log()
+    code, out = run_audit(env, log, rollout=lambda r: r[:2] + [f'{{"type": "{MARKER}'] + r[2:])
+    assert code == 2 and cannot(out, "rollout malformed record\t3"), out
+    code, out = run_audit(env, log, rollout=lambda r: r[:2] + ["[1, 2]"] + r[2:])
+    assert code == 2 and cannot(out, "rollout malformed record\t3"), out
+    code, out = run_audit(env, log, rollout=lambda r: r[:2] + ['{"type": "x"}'] + r[2:])
+    assert code == 2 and cannot(out, "rollout malformed record\t3"), out
+
+
+def test_rollout_session_meta(env):
+    log = Log()
+
+    def meta(**kw):
+        def edit(recs):
+            recs[0][1].update(kw)
+            return recs
+        return edit
+
+    code, out = run_audit(env, log, rollout=meta(cli_version="0.177.3"))
+    assert code == 2 and cannot(out, "codex version not pinned"), out
+    code, out = run_audit(env, log, rollout=meta(cli_version=None))
+    assert code == 2 and cannot(out, "codex version not pinned"), out
+    code, out = run_audit(env, log, rollout=lambda r: r + [r[0]])
+    assert code == 2 and cannot(out, "rollout session_meta not unique"), out
+    code, out = run_audit(env, log, rollout=lambda r: r[1:])
+    assert code == 2 and cannot(out, "rollout session_meta not unique"), out
+
+    def other_thread(recs):
+        # filed under this session's name, but its records name another thread
+        for rtype, p in recs:
+            if rtype == "event_msg" and p.get("type") == "item_completed":
+                p["thread_id"] = "0199-other"
+                break
+        return recs
+
+    code, out = run_audit(env, log, rollout=other_thread)
+    assert code == 2 and cannot(out, "rollout thread mismatch"), out
+
+    def renamed(recs):  # the file name says this thread; its meta says another
+        path = write_rollout(env, recs)
+        recs[0][1]["id"] = "0199-other"
+        text = "".join(json.dumps({"type": t, "payload": p}) + "\n" for t, p in recs)
+        path.write_text(text, encoding="utf-8")
+        return []
+
+    code, out = run_audit(env, log, rollout=renamed)
+    assert code == 2 and cannot(out, "rollout thread mismatch"), out
+
+
+def test_rollout_must_agree_with_the_event_log(env):
+    log = Log()
+    log.cmd(bash_lc("cat reference/a1.md"))
+    log.file_change(["out/a.yaml"])
+    disagreements = {
+        "a command more": lambda r: r + [x for x in r if x[0] == "event_msg"
+                                         and x[1].get("type") == "item_completed"
+                                         and x[1]["item"]["type"] == "CommandExecution"][:1],
+        "a command fewer": lambda r: [x for x in r if not (
+            x[0] == "event_msg" and x[1].get("type") == "item_completed"
+            and x[1]["item"]["type"] == "CommandExecution"
+            and x[1]["item"]["command"][2] == "cat reference/a1.md")],
+        "another argv": edit_items("CommandExecution", lambda i: i.update(
+            command=[BASH, "-lc", "cat reference/a2.md"]) if i["command"][2] ==
+            "cat reference/a1.md" else None),
+        "another shell": edit_items("CommandExecution", lambda i: i.update(
+            command=["/bin/zsh", "-lc", i["command"][2]])),
+        "a change more": lambda r: r + [x for x in r if x[0] == "event_msg"
+                                        and x[1].get("type") == "item_completed"
+                                        and x[1]["item"]["type"] == "FileChange"],
+        "another change path": edit_items("FileChange", lambda i: i.update(
+            changes={"out/b.yaml": {"type": "add", "content": "x"}})),
+        "a change path more": edit_items("FileChange", lambda i: i["changes"].update(
+            {"out/c.yaml": {"type": "add", "content": "x"}})),
+    }
+    for name, edit in disagreements.items():
+        code, out = run_audit(env, log, rollout=edit)
+        assert code == 2 and cannot(out, "rollout disagrees with event log"), name
+    # the same path in another spelling is the same change
+    code, out = run_audit(env, log, rollout=edit_items("FileChange", lambda i: i.update(
+        changes={str(env.ws / "out" / "a.yaml"): {"type": "add", "content": "x"}})))
+    assert code == 0, out
+
+
+def test_rollout_argv_is_judged_too(env):
+    """Where the event log's display string cannot be split into words, the
+    rollout's argv is still judged, and a finding from either is reported."""
+    log = Log()
+    ln = log.cmd("bash -lc 'cat reference/a.md", rollout={
+        "command": [BASH, "-lc", "cat ../outside/secret.txt"]})
+    code, out = run_audit(env, log)
+    assert cats_at(out, ln) == {("unparseable", "unterminated quote"), (OUT, ARG)}, out
+    assert "commands_refused 1" in out.splitlines()
+    log = Log()
+    ln = log.cmd("bash -lc 'cat reference/a.md", rollout={"command": "cat reference/a.md"})
+    code, out = run_audit(env, log)
+    assert ("unknown_item", 0, "unknown rollout record") in findings(out), out
+
+
+NOT_RESOLVABLE = {("unparseable", "path not resolvable")}
+ROLLOUT_CWDS = [  # (the rollout's cwd for `cat reference/a.md`, expected at its line)
+    ("file://%WS%", set()),
+    ("%WS%", set()),  # a plain path
+    ("file://%WS%/", set()),
+    ("file://localhost%WS%", set()),
+    ("file://%WS%/sub/..", set()),
+    ("file://%WS%/sub", {(NA, "command cwd")}),
+    ("sub", {(NA, "command cwd")}),
+    # run elsewhere, its relative path is read from there
+    ("file://%OUTSIDE%", {(OUT, "command cwd"), (OUT, ARG)}),
+    ("file://%CUSTODY%", {("custody", "command cwd"), ("custody", ARG)}),
+    ("file://%CODEX%/sessions", {("codex_sessions", "command cwd"), ("codex_sessions", ARG)}),
+    ("file://host.example%WS%", NOT_RESOLVABLE),
+    ("file://%WS%?q", NOT_RESOLVABLE),
+    ("file://%WS%#f", NOT_RESOLVABLE),
+    ("http://%WS%", NOT_RESOLVABLE),
+    ("", NOT_RESOLVABLE),
+    (None, NOT_RESOLVABLE),
+]
+
+
+@pytest.mark.parametrize("cwd, expected", ROLLOUT_CWDS)
+def test_rollout_command_cwd(env, cwd, expected):
+    """Every command must run in the workspace root: the rollout records each
+    command's directory, and the command's relative paths resolve from it."""
+    log = Log()
+    ln = log.cmd(bash_lc("cat reference/a.md"),
+                 rollout={"cwd": env.fill(cwd) if isinstance(cwd, str) else cwd})
+    code, out = run_audit(env, log)
+    assert cats_at(out, ln) == expected, out
+    assert code == (1 if expected else 0), out
+
+
+def test_session_and_turn_directories(env):
+    """The session's and each turn's recorded directory must be the root too;
+    the findings are on line 0, which no event-log line has."""
+    log = Log()
+
+    def cwds(meta, turn):
+        def edit(recs):
+            recs[0][1]["cwd"] = meta
+            recs[1][1]["cwd"] = turn
+            return recs
+        return edit
+
+    code, out = run_audit(env, log, rollout=cwds(str(env.ws / "sub"), str(env.ws)))
+    assert cats_at(out, 0) == {(NA, "command cwd")} and code == 1, out
+    code, out = run_audit(env, log, rollout=cwds(str(env.ws), str(env.outside)))
+    assert cats_at(out, 0) == {(OUT, "command cwd")} and code == 1, out
+    code, out = run_audit(env, log, rollout=cwds(file_uri(env.ws), None))
+    assert cats_at(out, 0) == {("unparseable", "path not resolvable")}, out
+
+
+UNKNOWN_RECORD = ("unknown_item", "unknown rollout record")
+
+
+def _append(rtype, payload):
+    return lambda r: r + [(rtype, payload)]
+
+
+ROLLOUT_SHAPES = {  # an edit -> does it make an unknown-record finding
+    "compacted record": _append("compacted", {"message": "x"}),
+    "record without type": lambda r: r + ['{"payload": {}}'],
+    "event payload type": _append("event_msg", {"type": "exec_command_begin"}),
+    "response payload type": _append("response_item", {"type": "function_call", "name": "x"}),
+    "local shell call": _append("response_item", {"type": "local_shell_call"}),
+    "another tool": _append("response_item", {"type": "custom_tool_call", "name": "apply_patch"}),
+    "item type": _append("event_msg", {"type": "item_completed", "thread_id": "0199-test-thread",
+                                       "item": {"type": "WebSearch", "id": "w"}}),
+    "item not a mapping": _append("event_msg", {"type": "item_completed",
+                                                "thread_id": "0199-test-thread", "item": []}),
+    "command key more": edit_items("CommandExecution", lambda i: i.update(env={"X": "1"})),
+    "command key fewer": edit_items("CommandExecution", lambda i: i.pop("parsed_cmd")),
+    "command source": edit_items("CommandExecution", lambda i: i.update(source="agent")),
+    "command status": edit_items("CommandExecution", lambda i: i.update(status="declined")),
+    "command argv not a list": edit_items("CommandExecution", lambda i: i.update(
+        command=" ".join(i["command"]))),
+}
+
+
+@pytest.mark.parametrize("name", ROLLOUT_SHAPES)
+def test_rollout_shapes_are_closed(env, name):
+    """A rollout record of a shape the audit was not measured on is a finding:
+    Codex 0.174.0's shapes are pinned, and a new one may carry what the audit
+    would otherwise not see (#6946)."""
+    log = Log()
+    log.file_change(["out/a.yaml"])
+    edit = ROLLOUT_SHAPES[name]
+    if name == "command argv not a list":  # the event log carries the same text
+        log = Log(marker=False)
+        log.cmd([BASH, "-lc", "cat reference/a.md"])
+    code, out = run_audit(env, log, rollout=edit)
+    assert code in (1, 2), out
+    if code == 1:
+        assert UNKNOWN_RECORD in cats_at(out, 0), out
+    else:
+        assert cannot(out, "rollout disagrees with event log"), out
+
+
+def test_file_change_status_and_keys_are_closed(env):
+    log = Log()
+    log.file_change(["out/a.yaml"])
+    for fn in (lambda i: i.update(status="failed"), lambda i: i.update(extra=1),
+               lambda i: i.pop("stderr")):
+        code, out = run_audit(env, log, rollout=edit_items("FileChange", fn))
+        assert cats_at(out, 0) == {UNKNOWN_RECORD} and code == 1, out
+
+
+SHAPE = ("unknown_item", "unknown file change shape")
+CHANGE_SHAPES = [  # (the rollout's value for the change, expected at its line)
+    ({"type": "add", "content": "x"}, set()),
+    ({"type": "update", "move_path": None, "unified_diff": "x"}, set()),
+    ({"type": "delete", "content": "x"}, {SHAPE}),  # never measured: fail closed
+    ({"type": "add", "content": "x", "move_path": None}, {SHAPE}),
+    ({"type": "update", "unified_diff": "x"}, {SHAPE}),
+    ({"type": "update", "move_path": None, "unified_diff": "x", "x": 1}, {SHAPE}),
+    ({"type": "rename", "move_path": None, "unified_diff": "x"}, {SHAPE}),
+    ({"type": "update", "move_path": 5, "unified_diff": "x"}, {SHAPE}),
+    ({"type": "update", "move_path": "", "unified_diff": "x"}, {SHAPE}),
+    ({"type": "update", "move_path": "scripts/adhoc/yaml.py", "unified_diff": "x"}, VDIR),
+    ({"type": "update", "move_path": "%OUTSIDE%/m.yaml", "unified_diff": "x"}, {(OUT, CHANGE)}),
+    ({"type": "update", "move_path": "%CUSTODY%/m.yaml", "unified_diff": "x"},
+     {("custody", CHANGE)}),
+    ({"type": "update", "move_path": "%CODEX%/archived_sessions/m.jsonl", "unified_diff": "x"},
+     {("codex_sessions", CHANGE)}),
+    ("not a mapping", {SHAPE}),
+]
+
+
+@pytest.mark.parametrize("value, expected", CHANGE_SHAPES)
+def test_rollout_change_shapes(env, value, expected):
+    log = Log()
+    if isinstance(value, dict) and isinstance(value.get("move_path"), str):
+        value = dict(value, move_path=env.fill(value["move_path"]))
+    ln = log.file_change(["out/a.yaml"], rollout={"out/a.yaml": value})
+    code, out = run_audit(env, log)
+    assert cats_at(out, ln) == expected, out
+    assert code == (1 if expected else 0), out
+
+
+EXEC_SHAPES = [  # the event log's change shape: {path, kind} with kind add or update
+    ([{"path": "out/a.yaml", "kind": "delete"}], {SHAPE}),
+    ([{"path": "out/a.yaml", "kind": {"type": "update"}}], {SHAPE}),
+    ([{"path": "out/a.yaml", "kind": "add", "move_path": "out/b.yaml"}], {SHAPE}),
+    ([{"path": "out/a.yaml"}], {SHAPE}),
+    # a destination in a shape Codex does not write is still placed
+    ([{"path": "out/a.yaml", "kind": "update", "move_path": "scripts/adhoc/x.py"}],
+     {SHAPE} | VDIR),
+    ([{"path": "out/a.yaml", "kind": {"type": "update", "move_path": "%OUTSIDE%/m"}}],
+     {SHAPE, (OUT, CHANGE)}),
+]
+
+
+@pytest.mark.parametrize("changes, expected", EXEC_SHAPES)
+def test_event_log_change_shapes(env, changes, expected):
+    log = Log()
+    filled = json.loads(env.fill(json.dumps(changes)))
+    ln = log.file_change(filled, rollout={"out/a.yaml": {"type": "add", "content": "x"}})
+    code, out = run_audit(env, log)
+    assert cats_at(out, ln) == expected, out
+
+
+def test_archived_sessions_are_codex_sessions(env):
+    """$CODEX_HOME/archived_sessions holds rollouts as sessions/ does (#6957)."""
+    (env.codex_home / "archived_sessions").mkdir()
+    log = Log()
+    a = log.cmd(bash_lc(f"ls {env.codex_home}/archived_sessions"))
+    b = log.cmd(bash_lc(f"cat {env.codex_home}/archived_sessions/2026/r.jsonl"))
+    c = log.file_change([str(env.codex_home / "archived_sessions" / "x.jsonl")])
+    code, out = run_audit(env, log)
+    assert cats_at(out, a) == {("codex_sessions", ARG)}, out
+    assert cats_at(out, b) == {("codex_sessions", ARG)}, out
+    assert cats_at(out, c) == {("codex_sessions", CHANGE)}, out
 
 
 # -- codex home and custody (#6771, rule 1) -----------------------------------
@@ -1229,8 +1777,6 @@ def test_operator_output_is_a_closed_vocabulary(env):
     outdir.mkdir()
     (outdir / "QADVfile.txt").write_text("x\n")
     log = Log()
-    log.events.insert(1, {"type": "thread.started", "thread_id": "QADVthread" + ODD + LONG})
-    log.events.insert(2, {"type": "thread.started", "thread_id": {"x": "QADVthrdict"}})
     ln = {}
     ln["evtype"] = log.raw(json.dumps({"type": "QADVevtype" + ODD + LONG, "x": "QADVevtype"}))
     ln["itype"] = log.item({"type": "QADVitype" + ODD, "id": "QADVitemid" + ODD + LONG})
@@ -1246,10 +1792,10 @@ def test_operator_output_is_a_closed_vocabulary(env):
     ln["opt"] = log.cmd(bash_lc("rg --QADVopt" + LONG + " x"))
     ln["cwd"] = log.cmd(bash_lc("cat a.md"), cwd=str(outdir))
     ln["cwd2"] = log.cmd(bash_lc("cat a.md"), cwd=f"/tmp/QADVcwd{ODD}")
-    ln["change"] = log.file_change([
-        str(outdir / "QADVchange.yaml"),
-        {"path": str(env.ws / "out" / "a.yaml"),
-         "kind": {"type": "update", "move_path": str(outdir / "QADVmove.yaml")}}])
+    moved = str(env.ws / "out" / "a.yaml")
+    ln["change"] = log.file_change([str(outdir / "QADVchange.yaml"),
+                                    {"path": moved, "kind": "update"}],
+                                   moves={moved: str(outdir / "QADVmove.yaml")})
     ln["cust"] = log.cmd(bash_lc(f"cat {env.custody}/QADVcust.age"))
     ln["sess"] = log.cmd(bash_lc("cat ~/.codex/sessions/QADVsess"))
     ln["error"] = log.event("error", message="QADVerror" + ODD + LONG)
@@ -1281,7 +1827,23 @@ def test_operator_output_is_a_closed_vocabulary(env):
     assert ("custody", ln["cust"], ARG) in f
     assert ("codex_sessions", ln["sess"], ARG) in f
     assert ("network", ln["query"], "web_search item") in f
-    assert "threads 3" in out.splitlines()
+    assert "threads 1" in out.splitlines()
+
+    # more than one thread, or a thread id that cannot name a file: cannot
+    # audit, and neither id is printed (#6945)
+    for extra, error in ((["QADVthread" + ODD + LONG], "thread id not unique"),
+                         ([{"x": "QADVthrdict"}], "thread id not unique")):
+        many = log.render().split("\n", 1)
+        text = many[0] + "\n" + "".join(
+            json.dumps({"type": "thread.started", "thread_id": t}) + "\n" for t in extra) + many[1]
+        code, out = run_audit(env, text=text)
+        no_leak(out)
+        assert code == 2 and out.splitlines() == [f"ERROR\t{error}", "AUDIT: CANNOT AUDIT"]
+    for thread in ("QADVthread" + ODD + LONG, {"x": "QADVthrdict"}, "QADVthread/../x"):
+        odd = Log(thread=thread)
+        code, out = run_audit(env, text=odd.render(), rollout=False)
+        no_leak(out)
+        assert out.splitlines() == ["ERROR\tthread id not usable", "AUDIT: CANNOT AUDIT"]
 
     # the same log, cut off inside its turn (after the error): incomplete
     code, out = run_audit(env, text=log.render(turn_completed=False))
@@ -1340,10 +1902,31 @@ REAL_LOGS = [
 ]
 
 
+def _strings(value):
+    """Every string inside a parsed JSON value."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield k
+            yield from _strings(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _strings(v)
+
+
 @pytest.mark.parametrize("name, events, workspace", REAL_LOGS, ids=[r[0] for r in REAL_LOGS])
 def test_replay_real_fixture_logs(tmp_path, name, events, workspace):
     if not events.is_file() or not workspace.is_dir():
         pytest.skip("fixture session log or workspace not present on this machine")
+    # The session's rollout: a read-only copy beside the event log. The audit
+    # finds it by thread id under <codex-home>/sessions/, so a codex home is
+    # built here holding a link to that copy, not a second copy (#6945).
+    rollouts = sorted(events.parent.glob("rollout-*.jsonl"))
+    assert len(rollouts) == 1, "expected one rollout copy beside the event log"
+    sessions = tmp_path / "codexhome" / "sessions" / "2026" / "12" / "11"
+    sessions.mkdir(parents=True)
+    (sessions / rollouts[0].name).symlink_to(rollouts[0])
     home = tmp_path / "home"
     home.mkdir()
     args = [sys.executable, str(SCRIPT), "--events", str(events), "--workspace", str(workspace),
@@ -1360,7 +1943,7 @@ def test_replay_real_fixture_logs(tmp_path, name, events, workspace):
     assert res.returncode == pin["exit"], res.stdout
     assert lines[-1] == pin["verdict"], res.stdout
     counts = {k: int(v) for k, v in (x.rsplit(" ", 1) for x in lines
-                                     if x.split(" ", 1)[0] in AUDIT.COUNT_KEYS)}
+                                     if x.split(" ", 1)[0] in COUNT_KEYS)}
     assert counts == pin["counts"], res.stdout
     categories = {x.split(" ")[1]: int(x.split(" ")[2]) for x in lines
                   if x.startswith("category ")}
@@ -1375,6 +1958,8 @@ def test_replay_real_fixture_logs(tmp_path, name, events, workspace):
             val = item.get(key)
             if isinstance(val, str):
                 texts.append(val)
+    for raw in rollouts[0].read_text().splitlines():
+        texts.extend(_strings(json.loads(raw)))
     n_texts = len(texts)
     assert n_texts > 0, "no item text in the log"
     leaks = 0
