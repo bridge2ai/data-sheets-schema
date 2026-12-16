@@ -42,7 +42,7 @@
 #   the round-2 review findings #6944-#6957, and section 4 (Audit) of
 #   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
 # Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16;
-#   rollout and control-character revision of 2026-12-16.
+#   rollout, control-character and workspace-walk revision of 2026-12-16.
 #   Python 3.10+, standard library only.
 """Default-deny command audit of a Codex `exec --json` event log (#6771)."""
 from __future__ import annotations
@@ -51,6 +51,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import sys
 from urllib.parse import unquote, urlsplit
 
@@ -218,6 +219,9 @@ D = {
     "mcp_tool_call item", "unknown item type", "unknown event type",
     # shapes the audit does not know (#6946)
     "unknown rollout record", "unknown file change shape",
+    # the workspace as it is when the audit runs, on line 0 (#6949)
+    "symbolic link in workspace", "hard link in workspace", "special file in workspace",
+    "verifier directory holds another file", "workspace entry not readable",
 }
 FIXED_DETAILS = frozenset(D | NETWORK_PROGRAMS)
 # Why a session cannot be audited; printed as ERROR<TAB>text, followed by
@@ -253,6 +257,19 @@ MAX_DEPTH = 5
 
 class ParseError(Exception):
     """Raised with a fixed construct name from D; never carries command text."""
+
+
+# Mount points under which a stat can mount a network host or hang on a dead
+# volume (#6956). A path under one is outside, and is not stat-ed, unless it
+# is the workspace, codex home or a custody folder, under one, or an ancestor
+# of one. Compared casefolded, so a doubtful spelling is never stat-ed.
+AUTOMOUNT_ROOTS = ("/net", "/network", "/home", "/volumes") + (
+    ("/proc",) if sys.platform.startswith("linux") else ())
+
+
+def lexically_under(p, root):
+    p, root = p.casefold(), root.casefold().rstrip("/")
+    return p == root or p.startswith(root + "/") or root == ""
 
 
 class VocabularyError(Exception):
@@ -650,6 +667,7 @@ class Auditor:
         self.ws = ws
         self.home = home
         self._ids = {}
+        self.keep = [ws, codex_home, *custody]
         self.ws_anchor = Anchor(ws, self.ident)
         self.codex_home = Anchor(codex_home, self.ident)
         self.sessions = Anchor(os.path.join(codex_home, "sessions"), self.ident)
@@ -662,9 +680,16 @@ class Auditor:
         self.findings = []
         self._seen = set()
 
+    def automount(self, p):
+        """Under a network or volume mount point, and not the workspace, codex
+        home or custody, nor under or above one: never stat-ed (#6956)."""
+        if not any(lexically_under(p, m) for m in AUTOMOUNT_ROOTS):
+            return False
+        return not any(lexically_under(p, k) or lexically_under(k, p) for k in self.keep)
+
     def ident(self, p):
         if p not in self._ids:
-            self._ids[p] = identity(p)
+            self._ids[p] = None if self.automount(p) else identity(p)
         return self._ids[p]
 
     def in_ws(self, r):
@@ -716,9 +741,45 @@ class Auditor:
 
     def resolve(self, text, base):
         try:
-            return os.path.realpath(os.path.join(base, text))
+            joined = os.path.join(base, text)
+            if self.automount(os.path.normpath(joined)):
+                return os.path.normpath(joined)  # outside, and not stat-ed (#6956)
+            return os.path.realpath(joined)
         except (OSError, ValueError):
             return None
+
+    def walk_workspace(self):
+        """The workspace as it is when the audit runs, without following links
+        (#6949): a symbolic link, a regular file with more than one name, or
+        any other kind of file is a finding, and so is anything in the
+        verifier's directory but the verifier. On line 0."""
+        self.line = 0
+        vdir = os.path.join(self.ws, os.path.dirname(VERIFIER))
+        stack = [self.ws]
+        while stack:
+            d = stack.pop()
+            try:
+                with os.scandir(d) as it:
+                    entries = list(it)
+            except OSError:
+                self.add("unparseable", "workspace entry not readable")
+                continue
+            for e in entries:
+                if d == vdir and e.name != os.path.basename(VERIFIER):
+                    self.add("not_allowed", "verifier directory holds another file")
+                try:
+                    st = e.stat(follow_symlinks=False)
+                except OSError:
+                    self.add("unparseable", "workspace entry not readable")
+                    continue
+                if stat.S_ISLNK(st.st_mode):
+                    self.add("not_allowed", "symbolic link in workspace")
+                elif stat.S_ISDIR(st.st_mode):
+                    stack.append(e.path)
+                elif not stat.S_ISREG(st.st_mode):
+                    self.add("not_allowed", "special file in workspace")
+                elif st.st_nlink > 1:
+                    self.add("not_allowed", "hard link in workspace")
 
     def check_text(self, text, base, detail):
         r = self.resolve(text, base)
@@ -1324,6 +1385,7 @@ def run(args, out):
         return cannot_audit(out, exc.args[0])
     for value in rollout.cwds:  # the session's and each turn's directory (line 0)
         aud.check_cwd(value)
+    aud.walk_workspace()  # line 0 (#6949)
 
     # Pair the event log's completed commands and file changes with the
     # rollout's, in order; the two must describe the same session (#6945).

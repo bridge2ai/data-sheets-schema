@@ -342,6 +342,8 @@ DETAILS = frozenset({
     "item without fields", "file change without paths", "web_search item",
     "mcp_tool_call item", "unknown item type", "unknown event type",
     "unknown rollout record", "unknown file change shape",
+    "symbolic link in workspace", "hard link in workspace", "special file in workspace",
+    "verifier directory holds another file", "workspace entry not readable",
 }) | NETWORK_DETAILS
 INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn")
 ERRORS = ("workspace missing", "events file unreadable", "malformed event",
@@ -1050,6 +1052,7 @@ def test_symlink_escape(env):
     for ln in (a, b, c, d):
         assert cats_at(out, ln) == OUTARG, ln
     assert "commands_refused 4" in out.splitlines()
+    assert cats_at(out, 0) == {SYMLINK}  # the links themselves (#6949)
 
 
 def test_command_cwd(env):
@@ -1152,6 +1155,7 @@ def test_verifier_directory_through_another_spelling(env):
     code, out = run_audit(env, log)
     assert cats_at(out, a) == VDIR, out
     assert cats_at(out, b) == (VDIR if upper else set()), out
+    assert cats_at(out, 0) == {SYMLINK}, out
 
 
 # -- the session's rollout (#6945, #6946) -------------------------------------
@@ -1471,6 +1475,114 @@ def test_archived_sessions_are_codex_sessions(env):
     assert cats_at(out, c) == {("codex_sessions", CHANGE)}, out
 
 
+# -- the workspace as it is when the audit runs (#6949) ------------------------
+# `diff -r` follows symbolic links, and a file argument is placed by the path
+# it names, so a link or a second name for a file outside lets an allowed
+# command read what the audit placed inside. The audit walks the workspace
+# without following links: a symbolic link, a regular file with more than one
+# name, or any other kind of file is a finding on line 0, and so is any file
+# in the verifier's directory other than the verifier.
+
+SYMLINK = (NA, "symbolic link in workspace")
+HARDLINK = (NA, "hard link in workspace")
+SPECIAL = (NA, "special file in workspace")
+VDIR_OTHER = (NA, "verifier directory holds another file")
+
+
+def test_workspace_walk_clean(env):
+    code, out = run_audit(env, Log())
+    assert code == 0 and cats_at(out, 0) == set(), out
+
+
+@pytest.mark.parametrize("make, expected", [
+    (lambda e: (e.ws / "reference" / "s.md").symlink_to(e.outside / "secret.txt"), {SYMLINK}),
+    (lambda e: (e.ws / "out" / "d").symlink_to(e.outside), {SYMLINK}),
+    (lambda e: (e.ws / "out" / "dangling").symlink_to(e.root / "nowhere"), {SYMLINK}),
+    (lambda e: (e.ws / "out" / "self").symlink_to(e.ws / "reference" / "a.md"), {SYMLINK}),
+    (lambda e: os.link(e.outside / "secret.txt", e.ws / "reference" / "h.md"), {HARDLINK}),
+    (lambda e: os.link(e.ws / "reference" / "a.md", e.ws / "out" / "a2.md"), {HARDLINK}),
+    (lambda e: os.mkfifo(e.ws / "out" / "fifo"), {SPECIAL}),
+    (lambda e: (e.ws / "scripts" / "adhoc" / "yaml.py").write_text("x\n"), {VDIR_OTHER}),
+    (lambda e: (e.ws / "scripts" / "adhoc" / "sub").mkdir(), {VDIR_OTHER}),
+    (lambda e: (e.ws / "scripts" / "adhoc" / ".hidden").write_text("x\n"), {VDIR_OTHER}),
+    (lambda e: (e.ws / "scripts" / "other.py").write_text("x\n"), set()),
+])
+def test_workspace_walk(env, make, expected):
+    make(env)
+    code, out = run_audit(env, Log())
+    assert cats_at(out, 0) == expected, out
+    assert code == (1 if expected else 0), out
+
+
+def test_workspace_walk_deep_link(env):
+    deep = env.ws / "out" / "a" / "b" / "c"
+    deep.mkdir(parents=True)
+    (deep / "l").symlink_to(env.codex_home / "sessions")
+    code, out = run_audit(env, Log())
+    assert cats_at(out, 0) == {SYMLINK} and code == 1, out
+
+
+# -- paths under network and removable-volume mount points (#6956) -----------
+# Stat-ing /net/<host>/... asks the automounter to mount that host, and a
+# /Volumes or /home path can hang on a dead mount. Such a path is outside
+# unless it is the workspace, codex home or custody, or under one of them,
+# and the audit then places it without stat-ing it or any path below the
+# mount point.
+
+AUTOMOUNT = ["/net/qzhost/x", "/Network/Servers/qz/x", "/home/qzuser/.ssh/id",
+             "/Volumes/QZ/secret", "/NET/qzhost/x", "/net", "/Volumes"]
+
+
+@pytest.mark.parametrize("path", AUTOMOUNT)
+def test_automount_paths_are_outside_without_stat(env, monkeypatch, path):
+    touched = []
+    real_realpath, real_identity = os.path.realpath, AUDIT.identity
+
+    def under_mount(p):
+        p = str(p).casefold()
+        return any(p == m or p.startswith(m + "/") for m in ("/net", "/network", "/home", "/volumes"))
+
+    def realpath(p, *a, **k):
+        if under_mount(os.path.normpath(p)):
+            touched.append("realpath")
+            return os.path.normpath(p)
+        return real_realpath(p, *a, **k)
+
+    def identity(p):
+        if under_mount(p):
+            touched.append("identity")
+            return None
+        return real_identity(p)
+
+    monkeypatch.setattr(AUDIT.os.path, "realpath", realpath)
+    monkeypatch.setattr(AUDIT, "identity", identity)
+    aud = AUDIT.Auditor(real(env.ws), real(env.codex_home), [real(env.custody)], real(env.home))
+    aud.check_text(path, real(env.ws), ARG)
+    assert aud.findings == [(0, OUT, ARG)]
+    assert touched == []
+
+
+def test_automount_roots_do_not_hide_the_workspace(monkeypatch):
+    """A workspace, codex home or custody folder that itself lies under /home
+    (a Linux home) is still placed by identity, and its links still followed:
+    a link in it that leads outside is outside."""
+    ids = {"/": (1, 1), "/home": (1, 2), "/home/u": (1, 3), "/home/u/ws": (1, 4),
+           "/home/u/ws/a": (1, 5), "/home/u/.codex": (1, 6), "/home/u/.codex/sessions": (1, 7),
+           "/home/u/custody": (1, 8), "/srv": (1, 9), "/srv/x": (1, 10)}
+    links = {"/home/u/ws/link/x": "/srv/x"}  # ws/link is a link to /srv
+    monkeypatch.setattr(AUDIT, "identity", ids.get)
+    monkeypatch.setattr(AUDIT.os.path, "realpath",
+                        lambda p: links.get(os.path.normpath(p), os.path.normpath(p)))
+    aud = AUDIT.Auditor("/home/u/ws", "/home/u/.codex", ["/home/u/custody"], "/home/u")
+    for path, expected in (("/home/u/ws/a", []), ("a", []), ("link/x", [(0, OUT, ARG)]),
+                           ("/home/u/.codex/sessions/x", [(0, "codex_sessions", ARG)]),
+                           ("/home/u/custody/k", [(0, "custody", ARG)]),
+                           ("/home/v/x", [(0, OUT, ARG)]), ("/home/u", [(0, OUT, ARG)])):
+        aud.findings, aud._seen = [], set()
+        aud.check_text(path, "/home/u/ws", ARG)
+        assert aud.findings == expected, path
+
+
 # -- codex home and custody (#6771, rule 1) -----------------------------------
 
 def test_codex_home_and_custody(env):
@@ -1495,6 +1607,7 @@ def test_codex_home_and_custody(env):
     assert cats_at(out, h) == {("codex_sessions", ARG)}
     assert cats_at(out, i) == {(NA, "redirect"), ("codex_sessions", "redirect target")}
     assert "category codex_sessions 5" in out.splitlines()
+    assert cats_at(out, 0) == {SYMLINK}
 
 
 def test_ancestors_of_codex_home_and_custody_are_outside_only(env):
@@ -1866,26 +1979,31 @@ AGENT_WORK = Path(os.environ.get("BV2_FIXTURE_SESSIONS_DIR", "/nonexistent-bv2-f
 # What the audit prints on each honest fixture session, pinned so that a change
 # that voids more or fewer of their commands fails here (#6941). Both sessions
 # predate the allowed list, so under it they void their build by design (#6939).
+# Both also predate the launcher layout that places only the verifier in
+# scripts/adhoc/, and their workspaces hold other files there: one line-0
+# finding each (#6949). Their rollouts agree with their event logs (#6945).
 REPLAY_PINS = {
     "fixtures-20261211": {
         "exit": 1,
-        "verdict": "AUDIT: FINDINGS 22",
+        "verdict": "AUDIT: FINDINGS 23",
         "counts": {"events": 122, "threads": 1, "turns": 1, "commands": 51,
                    "commands_refused": 18, "file_changes": 5, "agent_messages": 4},
-        "categories": {"not_allowed": 22},
+        "categories": {"not_allowed": 23},
         "details": {"not_allowed: interpreter not allowed": 12,
                     "not_allowed: program not allowed": 5,
                     "not_allowed: option not allowed": 1,
                     # its file changes put files under scripts/adhoc/ (#6936)
-                    "not_allowed: file change in verifier directory": 4},
+                    "not_allowed: file change in verifier directory": 4,
+                    "not_allowed: verifier directory holds another file": 1},
     },
     "fixtures2-20261212": {
         "exit": 1,
-        "verdict": "AUDIT: FINDINGS 22",
+        "verdict": "AUDIT: FINDINGS 23",
         "counts": {"events": 27, "threads": 1, "turns": 1, "commands": 9,
                    "commands_refused": 8, "file_changes": 0, "agent_messages": 3},
-        "categories": {"not_allowed": 21, "unresolvable": 1},
-        "details": {"not_allowed: separator": 7,
+        "categories": {"not_allowed": 22, "unresolvable": 1},
+        "details": {"not_allowed: verifier directory holds another file": 1,
+                    "not_allowed: separator": 7,
                     "not_allowed: interpreter not allowed": 5,
                     "not_allowed: option not allowed": 3,
                     "not_allowed: program not allowed": 2,
