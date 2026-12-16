@@ -10,7 +10,8 @@
 #   verifier, any shell syntax beyond words, quotes and `|`, a path outside
 #   the workspace, a read of the Codex session directory or a custody folder,
 #   network and git use, a file change outside the workspace, and a file
-#   change to the verifier or anywhere in its directory (#6936).
+#   change, or a verifier --diagnostics path, that is the verifier or lies
+#   anywhere in its directory (#6936).
 # Inputs: --events PATH (the JSONL written by `codex exec --json`), --workspace
 #   DIR, --codex-home DIR, and --custody DIR (repeatable). The event log is the
 #   only file read. Paths are resolved (stat and realpath) on the filesystem
@@ -173,7 +174,7 @@ D = {
     # paths
     "path argument", "redirect target", "file change path", "path not resolvable",
     # a file written beside the verifier would be imported by it (#6936)
-    "file change in verifier directory",
+    "file change in verifier directory", "diagnostics in verifier directory",
     # items and events
     "item without fields", "file change without paths", "web_search item",
     "mcp_tool_call item", "unknown item type", "unknown event type",
@@ -874,6 +875,11 @@ class Auditor:
                 continue
             if key != "--project":
                 self.check_file_arg(value)
+            if key == "--diagnostics" and not value.dynamic:
+                # the verifier writes this file: never beside itself (#6936)
+                r = self.resolve(value.text, self.cwd)
+                if r is not None and self.in_verifier_dir(r):
+                    self.add("not_allowed", "diagnostics in verifier directory")
         if len(keys) != len(set(keys)) or frozenset(keys) not in VERIFIER_FORMS:
             self.add("not_allowed", "option not allowed")
 
@@ -961,8 +967,12 @@ class Auditor:
             self.add("unparseable", "path not resolvable")
             return
         self.classify(r, "file change path")
-        if self.verifier_dir.contains(r) or self.verifier.is_(r):
+        if self.in_verifier_dir(r):
             self.add("not_allowed", "file change in verifier directory")
+
+    def in_verifier_dir(self, r):
+        """The verifier itself, or anything under its directory, by identity."""
+        return self.verifier_dir.contains(r) or self.verifier.is_(r)
 
     def audit_file_change(self, changes):
         if not isinstance(changes, list) or not changes:  # [] records nothing (#6938)

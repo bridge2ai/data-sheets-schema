@@ -248,6 +248,7 @@ INTERP = {(NA, "interpreter not allowed")}
 PROG = {(NA, "program not allowed")}
 OPT = {(NA, "option not allowed")}
 SED = {(NA, "sed script not allowed")}
+VDIAG = {(NA, "diagnostics in verifier directory")}
 OUTARG = {(OUT, ARG)}
 
 
@@ -319,6 +320,8 @@ ALLOWED = [
     f"python3 ./{VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv",
     f"python3 %WS%/{VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv",
     f"{V} --split-manifest keys/m.json --diagnostics out/d.tsv | head -1",
+    f"{V} --split-manifest keys/m.json --diagnostics scripts/d.tsv",  # beside, not in, adhoc/
+    f"{V} --split-manifest scripts/adhoc/m.json --diagnostics out/d.tsv",  # a read there is allowed
 ]
 
 
@@ -593,6 +596,7 @@ def test_spec_states_the_verifier_form():
     # the audit knows the verifier by this path in the workspace; nothing else places it
     assert "The launcher places the verifier at that path inside the workspace" in text
     assert "A file change to the verifier, or to anything in its directory `scripts/adhoc/`" in text
+    assert "A `--diagnostics` path that is the verifier or lies in `scripts/adhoc/`" in text
     assert "**Programs:** paths named only inside program text" not in text  # #6936
 
 
@@ -657,12 +661,21 @@ VERIFIER_REFUSALS = [
     (f"{V} --project P --items /etc/x --sweep keys/s.yaml --diagnostics out/d.tsv", OUTARG),
     (f"{V} --split-manifest=../m.json --diagnostics out/d.tsv", OUTARG),
     (f"{V} --split-manifest keys/m.json --diagnostics /tmp/d.tsv", OUTARG),
+    # the verifier writes its diagnostics: never into its own directory (#6936)
+    (f"{V} --split-manifest keys/m.json --diagnostics scripts/adhoc/yaml.py", VDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics=scripts/adhoc/yaml.py", VDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics {VERIFIER}", VDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics=./{VERIFIER}", VDIAG),
+    (f"{V} --project P --items keys/i.yaml --sweep keys/s.yaml "
+     "--diagnostics out/../scripts/adhoc/d.tsv", VDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics=sub/../scripts/./adhoc/new/d.tsv", VDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics %WS%/scripts/adhoc", VDIAG),
 ]
 
 
 @pytest.mark.parametrize("script, expected", VERIFIER_REFUSALS)
 def test_verifier_form(env, script, expected):
-    code, out, got = one(env, bash_lc(script))
+    code, out, got = one(env, bash_lc(env.fill(script)))
     assert code == 1, out
     assert got == expected, out
 
@@ -1189,13 +1202,15 @@ AGENT_WORK = Path(os.environ.get("BV2_FIXTURE_SESSIONS_DIR", "/nonexistent-bv2-f
 REPLAY_PINS = {
     "fixtures-20261211": {
         "exit": 1,
-        "verdict": "AUDIT: FINDINGS 18",
+        "verdict": "AUDIT: FINDINGS 22",
         "counts": {"events": 122, "threads": 1, "turns": 1, "commands": 51,
                    "commands_refused": 18, "file_changes": 5, "agent_messages": 4},
-        "categories": {"not_allowed": 18},
+        "categories": {"not_allowed": 22},
         "details": {"not_allowed: interpreter not allowed": 12,
                     "not_allowed: program not allowed": 5,
-                    "not_allowed: option not allowed": 1},
+                    "not_allowed: option not allowed": 1,
+                    # its file changes put files under scripts/adhoc/ (#6936)
+                    "not_allowed: file change in verifier directory": 4},
     },
     "fixtures2-20261212": {
         "exit": 1,
