@@ -9,9 +9,11 @@
 #   program or option, an inline program or script other than the pinned
 #   verifier, any shell syntax beyond words, quotes and `|`, a path outside
 #   the workspace, a read of the Codex session directory or a custody folder,
-#   network and git use, a file change outside the workspace, and a file
+#   network and git use, a file change outside the workspace, a file
 #   change, or a verifier --diagnostics path, that is the verifier or lies
-#   anywhere in its directory (#6936).
+#   anywhere in its directory (#6936), and one that is, or lies under, a file
+#   Codex reads as project configuration: AGENTS.md, AGENTS.override.md,
+#   .codex, .agents or .git, at any depth and in any case (#6977).
 # Inputs: --events PATH (the JSONL written by `codex exec --json`), --workspace
 #   DIR, --codex-home DIR, and --custody DIR (repeatable). Two files are read:
 #   the event log, and the session's own rollout, found by thread id under
@@ -36,9 +38,12 @@
 #   or turn directory, or the workspace walk (#6949), which lstat-walks the
 #   workspace and finds any symbolic link, hard link or special file, a
 #   directory it cannot list, anything in the verifier's directory (found by
-#   identity) but the verifier, and a verifier that is not a regular file
-#   (#6968). A path under a network or volume mount point, in the spellings
-#   AUTOMOUNT_ROOTS lists, is outside and never stat-ed (#6956, #6967).
+#   identity) but the verifier, a verifier that is not a regular file
+#   (#6968), and any project-configuration entry (#6977). A path whose
+#   spelling passes through a network or volume mount point, in the
+#   spellings AUTOMOUNT_ROOTS lists, is outside and never stat-ed: every
+#   lexical prefix, with repeated slashes collapsed and before any `..` is
+#   applied, is tested (#6956, #6967, #6975).
 #   Containment is decided by filesystem identity (device and inode), not by
 #   spelling (#6932); a path that does not exist is placed by its nearest
 #   existing ancestor (#6943). A control character anywhere in a command is a
@@ -50,15 +55,17 @@
 #   rollout record to place it (#6964). Exit 0 clean, 1 findings, 2
 #   incomplete or cannot audit (a fixed ERROR from ERRORS: the workspace, the
 #   event log or the rollout missing, unreadable, ambiguous, unpinned or
-#   disagreeing, or an internal error).
+#   disagreeing, the event log or codex home inside the workspace (#6976),
+#   or an internal error).
 # Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941,
-#   the review findings #6944-#6957, #6964-#6970 and #6971-#6974, and
-#   section 4 (Audit) of
+#   the review findings #6944-#6957, #6964-#6970, #6971-#6974 and
+#   #6975-#6980, and section 4 (Audit) of
 #   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
 # Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16;
 #   rollout, control-character and workspace-walk revision of 2026-12-16;
 #   unfinished-item and verifier-kind revision of 2026-12-16; every-record
-#   agreement revision of 2026-12-16.
+#   agreement revision of 2026-12-16; spelled never-stat, event-log location
+#   and project-configuration revision of 2026-12-16.
 #   Python 3.10+, standard library only.
 """Default-deny command audit of a Codex `exec --json` event log (#6771)."""
 from __future__ import annotations
@@ -240,11 +247,15 @@ D = {
     "symbolic link in workspace", "hard link in workspace", "special file in workspace",
     "verifier directory holds another file", "workspace entry not readable",
     "verifier not a regular file",
+    # files Codex reads as project configuration (#6977)
+    "file change to project configuration", "diagnostics to project configuration",
+    "project configuration in workspace",
 }
 FIXED_DETAILS = frozenset(D | NETWORK_PROGRAMS)
 # Why a session cannot be audited; printed as ERROR<TAB>text, followed by
-# <TAB>line for a malformed line. The audit exits 2 (#6945).
-ERRORS = ("workspace missing", "events file unreadable", "malformed event",
+# <TAB>line for a malformed line. The audit exits 2 (#6945, #6976).
+ERRORS = ("workspace missing", "events file unreadable", "events file in workspace",
+          "codex home in workspace", "malformed event",
           "no thread.started", "thread id not unique", "thread id not usable",
           "rollout not found", "rollout not unique", "rollout unreadable",
           "rollout malformed record", "rollout session_meta not unique",
@@ -278,9 +289,10 @@ class ParseError(Exception):
 
 
 # Mount points under which a stat can mount a network host or hang on a dead
-# volume (#6956). A path under one is outside, and is not stat-ed, unless it
-# is the workspace, codex home or a custody folder, under one, or an ancestor
-# of one. Compared casefolded, so a doubtful spelling is never stat-ed.
+# volume (#6956). A path whose spelling passes through one is outside, and is
+# not stat-ed, unless every prefix it passes through there is the workspace,
+# codex home or a custody folder, under one, or an ancestor of one (#6975).
+# Compared casefolded, so a doubtful spelling is never stat-ed.
 AUTOMOUNT_ROOTS = (
     "/net", "/network", "/home", "/volumes",
     # other spellings of the same mounts on macOS (#6967): the data volume's
@@ -296,6 +308,15 @@ AUTOMOUNT_ROOTS = (
 def lexically_under(p, root):
     p, root = p.casefold(), root.casefold().rstrip("/")
     return p == root or p.startswith(root + "/") or root == ""
+
+
+# Names Codex reads as project configuration (#6977): AGENTS.md (and its
+# override) are loaded as instructions, and its own sandbox policy keeps
+# .codex, .agents and .git read-only as configuration. The key review starts
+# a second session in the same workspace, so a file the builder wrote there
+# under one of these names would give that session standing instructions or
+# settings. Compared casefolded, on every component below the workspace.
+PROJECT_NAMES = frozenset({"agents.md", "agents.override.md", ".codex", ".agents", ".git"})
 
 
 class VocabularyError(Exception):
@@ -713,6 +734,32 @@ class Auditor:
             return False
         return not any(lexically_under(p, k) or lexically_under(k, p) for k in self.keep)
 
+    def spelled_mount(self, path):
+        """The first lexical prefix of an absolute path, read as realpath reads
+        it (empty and `.` components dropped, so repeated slashes collapse)
+        and tested before any `..` is applied, that automount() refuses to
+        stat; else None. realpath lstat's each prefix in turn and applies a
+        `..` only afterwards, so /net/HOST/../..<ws>/a and //net/HOST/a both
+        stat a name under /net (#6975)."""
+        parts = []
+        for name in path.split("/"):
+            if name in ("", "."):
+                continue
+            if name == "..":
+                del parts[-1:]
+                continue
+            parts.append(name)
+            prefix = "/" + "/".join(parts)
+            if self.automount(prefix):
+                return prefix
+        return None
+
+    def project_config(self, r):
+        """Resolved path r is, or lies under, a workspace entry named in
+        PROJECT_NAMES, at any depth (#6977)."""
+        below = self.ws_anchor.below(r)
+        return below is not None and any(c.casefold() in PROJECT_NAMES for c in below)
+
     def ident(self, p):
         if p not in self._ids:
             self._ids[p] = None if self.automount(p) else identity(p)
@@ -766,10 +813,19 @@ class Auditor:
         return base + sep + rest
 
     def resolve(self, text, base):
+        """The path text names from base, resolved as realpath resolves it;
+        but a path whose spelling passes through a mount point is outside and
+        not stat-ed (#6956, #6975): its normalized form when that is still
+        under the mount point, else the prefix it passed through there."""
         try:
             joined = os.path.join(base, text)
-            if self.automount(os.path.normpath(joined)):
-                return os.path.normpath(joined)  # outside, and not stat-ed (#6956)
+            if not joined.startswith("/"):  # as realpath reads a relative path
+                joined = os.path.join(os.getcwd(), joined)
+            joined = re.sub(r"/+", "/", joined)
+            hit = self.spelled_mount(joined)
+            if hit is not None:
+                norm = os.path.normpath(joined)
+                return norm if self.automount(norm) else hit
             return os.path.realpath(joined)
         except (OSError, ValueError):
             return None
@@ -778,9 +834,10 @@ class Auditor:
         """The workspace as it is when the audit runs, without following links
         (#6949): a symbolic link, a regular file with more than one name, or
         any other kind of file is a finding, and so is anything in the
-        verifier's directory but the verifier, and a verifier that is not a
-        regular file (#6968). A directory it cannot list is a finding; it
-        never reads a file's content. On line 0."""
+        verifier's directory but the verifier, a verifier that is not a
+        regular file (#6968), and an entry named in PROJECT_NAMES (#6977). A
+        directory it cannot list is a finding; it never reads a file's
+        content. On line 0."""
         self.line = 0
         # The verifier must be a regular file at its path (#6968): python runs
         # a directory's __main__.py, and a link or a missing verifier is not
@@ -814,6 +871,8 @@ class Auditor:
                 if (d_id is not None and d_id == vdir_id
                         and (st.st_dev, st.st_ino) != verifier_id):
                     self.add("not_allowed", "verifier directory holds another file")
+                if e.name.casefold() in PROJECT_NAMES:
+                    self.add("not_allowed", "project configuration in workspace")
                 if stat.S_ISLNK(st.st_mode):
                     self.add("not_allowed", "symbolic link in workspace")
                 elif stat.S_ISDIR(st.st_mode):
@@ -1039,10 +1098,13 @@ class Auditor:
             if key != "--project":
                 self.check_file_arg(value)
             if key == "--diagnostics" and not value.dynamic:
-                # the verifier writes this file: never beside itself (#6936)
+                # the verifier writes this file: never beside itself (#6936),
+                # nor as a file Codex reads as configuration (#6977)
                 r = self.resolve(value.text, self.cwd)
                 if r is not None and self.in_verifier_dir(r):
                     self.add("not_allowed", "diagnostics in verifier directory")
+                if r is not None and self.project_config(r):
+                    self.add("not_allowed", "diagnostics to project configuration")
         if len(keys) != len(set(keys)) or frozenset(keys) not in VERIFIER_FORMS:
             self.add("not_allowed", "option not allowed")
 
@@ -1124,7 +1186,9 @@ class Auditor:
         verifier's directory (#6936): Python puts a script's own directory
         first on sys.path, so a module written beside the verifier would be
         imported by it, and the verifier is known by path, not by its bytes.
-        The source and the destination of a move are both judged."""
+        Nor may it touch a file Codex reads as project configuration, which
+        the review session would load (#6977). The source and the
+        destination of a move are both judged."""
         r = self.resolve(p, self.ws)
         if r is None:
             self.add("unparseable", "path not resolvable")
@@ -1132,6 +1196,8 @@ class Auditor:
         self.classify(r, "file change path")
         if self.in_verifier_dir(r):
             self.add("not_allowed", "file change in verifier directory")
+        if self.project_config(r):
+            self.add("not_allowed", "file change to project configuration")
 
     def in_verifier_dir(self, r):
         """The verifier itself, or anything under its directory, by identity."""
@@ -1394,6 +1460,14 @@ def run(args, out):
     codex_home = os.path.realpath(os.path.expanduser(args.codex_home))
     custody = [os.path.realpath(os.path.expanduser(c)) for c in args.custody]
     aud = Auditor(ws, codex_home, custody, home)
+    # The launcher writes the event log outside the workspace, and the
+    # rollout lives under CODEX_HOME, outside it too. Inside, an allowed file
+    # change could edit either, and remove what only the event log shows: a
+    # command that never completed, or a turn that never closed (#6976).
+    if aud.in_ws(os.path.realpath(args.events)):
+        return cannot_audit(out, "events file in workspace")
+    if aud.in_ws(codex_home):
+        return cannot_audit(out, "codex home in workspace")
 
     events, malformed, end_line, parsed = 0, [], 0, []
     for n, raw in enumerate(data.split(b"\n"), 1):

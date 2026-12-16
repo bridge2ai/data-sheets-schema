@@ -345,9 +345,12 @@ DETAILS = frozenset({
     "symbolic link in workspace", "hard link in workspace", "special file in workspace",
     "verifier directory holds another file", "workspace entry not readable",
     "verifier not a regular file",
+    "file change to project configuration", "diagnostics to project configuration",
+    "project configuration in workspace",
 }) | NETWORK_DETAILS
 INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn", "item not completed")
-ERRORS = ("workspace missing", "events file unreadable", "malformed event",
+ERRORS = ("workspace missing", "events file unreadable", "events file in workspace",
+          "codex home in workspace", "malformed event",
           "no thread.started", "thread id not unique", "thread id not usable",
           "rollout not found", "rollout not unique", "rollout unreadable",
           "rollout malformed record", "rollout session_meta not unique",
@@ -408,9 +411,11 @@ def check_vocabulary(stdout, code):
 
 
 def run_audit(env, log=None, *, text=None, workspace=None, custody=True, events=None,
-              rollout=True):
+              rollout=True, codex_home=None):
     """`rollout`: True writes the agreeing rollout; a function edits its
-    records first; False writes none."""
+    records first; False writes none. `events`: an event log already
+    written; `codex_home`: another codex home (the rollout is written under
+    env.codex_home either way)."""
     env.runs += 1
     path = env.root / f"events_{env.runs}.jsonl"
     if events is None:
@@ -421,7 +426,8 @@ def run_audit(env, log=None, *, text=None, workspace=None, custody=True, events=
             recs = rollout_records(body, env.ws, log.overrides if log is not None else None)
             write_rollout(env, rollout(recs) if callable(rollout) else recs)
     args = [sys.executable, str(SCRIPT), "--events", str(events),
-            "--workspace", str(workspace or env.ws), "--codex-home", str(env.codex_home)]
+            "--workspace", str(workspace or env.ws),
+            "--codex-home", str(codex_home or env.codex_home)]
     if custody:
         args += ["--custody", str(env.custody)]
     run_env = dict(os.environ, HOME=str(env.home), PYTHONDONTWRITEBYTECODE="1")
@@ -469,6 +475,7 @@ PROG = {(NA, "program not allowed")}
 OPT = {(NA, "option not allowed")}
 SED = {(NA, "sed script not allowed")}
 VDIAG = {(NA, "diagnostics in verifier directory")}
+PDIAG = {(NA, "diagnostics to project configuration")}
 OUTARG = {(OUT, ARG)}
 
 
@@ -1012,10 +1019,9 @@ def test_spec_states_the_round_four_rules():
     spellings, and what stays unmeasured."""
     text = SPEC.read_text(encoding="utf-8")
     for phrase in (
-            # #6971
-            "(started, updated or completed) must carry the same words or the same paths "
-            "as its rollout record",
-            "an id completed twice, or recorded again after its completion with other content",
+            # #6971 (worded again under #6978)
+            "(started, updated or completed) must carry the same words",
+            "an id completed twice, or recorded again after its completion with",
             # #6972
             "`CODEX_HOME`, `TMPDIR` and every `PATH` entry are absolute paths outside the workspace",
             "`--ignore-user-config` and `--ignore-rules`",
@@ -1032,6 +1038,37 @@ def test_spec_states_the_round_four_rules():
     for stale in ("shows starting but never completing",
                   "shows a command or file change starting but never completing",
                   "it is a residual (What the audit cannot see)."):
+        assert stale not in text, stale
+
+
+def test_spec_states_the_round_five_rules():
+    """#6975-#6978: the never-stat rule judges a path as spelled, the event
+    log and codex home lie outside the workspace, project-level Codex files
+    are findings, and the wording of the rollout agreement and the canary."""
+    text = SPEC.read_text(encoding="utf-8")
+    for phrase in (
+            # #6975
+            "with repeated slashes collapsed and before any `..` is applied",
+            "`/net/HOST/../..<workspace>/a.md` and `//net/HOST/x` are outside too",
+            "each prefix is tested with the same exceptions",
+            # #6976
+            "outside the workspace and outside `CODEX_HOME` while the session runs",
+            "(`events file in workspace`, `codex home in workspace`)",
+            "they go into custody at the freeze (#6976)",
+            # #6977
+            "`AGENTS.md`, `AGENTS.override.md`, `.codex`, `.agents` or `.git`",
+            "before the review session starts",
+            "whether project-level configuration is read",
+            # #6978
+            "where its display string is plain words",
+            "with another command text or change list",
+            "whether the Codex version the build will use honors these settings",
+            "must grow to that version (#6959)"):
+        assert phrase in text, phrase
+    for stale in ("must carry the same words or the same paths as its rollout record",
+                  "after its completion with other content",
+                  "whether Codex 0.174.0 honors these settings",
+                  "the review findings and both session logs are item-bearing"):
         assert stale not in text, stale
 
 
@@ -1105,6 +1142,13 @@ VERIFIER_REFUSALS = [
      "--diagnostics out/../scripts/adhoc/d.tsv", VDIAG),
     (f"{V} --split-manifest keys/m.json --diagnostics=sub/../scripts/./adhoc/new/d.tsv", VDIAG),
     (f"{V} --split-manifest keys/m.json --diagnostics %WS%/scripts/adhoc", VDIAG),
+    # nor into a file Codex reads as project configuration (#6977)
+    (f"{V} --split-manifest keys/m.json --diagnostics AGENTS.md", PDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics=out/agents.OVERRIDE.md", PDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics .codex/config.toml", PDIAG),
+    (f"{V} --project P --items keys/i.yaml --sweep keys/s.yaml "
+     "--diagnostics=sub/.Agents/d.tsv", PDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics out/../.git/d.tsv", PDIAG),
 ]
 
 
@@ -1373,6 +1417,18 @@ def test_started_file_change_paths_differ_from_the_completed_ones(env):
     assert code == 2 and cannot(out, DISAGREES), out
 
 
+@pytest.mark.parametrize("etype", ["item.started", "item.updated"])
+def test_file_change_record_naming_fewer_paths_than_its_rollout_record(env, etype):
+    """The path sets are equal, not one inside the other: a started or
+    updated record that names fewer paths than its rollout record disagrees
+    with it (#6980)."""
+    log = Log()
+    _sight(log, etype, "item_f", **_change_item("out/a.yaml"))
+    _sight(log, "item.completed", "item_f", **_change_item("out/a.yaml", "out/b.yaml"))
+    code, out = run_audit(env, log)
+    assert code == 2 and cannot(out, DISAGREES), out
+
+
 # -- file changes -------------------------------------------------------------
 
 def test_file_change_outside(env):
@@ -1449,6 +1505,72 @@ def test_verifier_directory_through_another_spelling(env):
     assert cats_at(out, a) == VDIR, out
     assert cats_at(out, b) == (VDIR if upper else set()), out
     assert cats_at(out, 0) == {SYMLINK}, out
+
+
+# -- project-level Codex files (#6977) ----------------------------------------
+# Codex loads AGENTS.md instructions from the workspace and keeps .codex,
+# .agents and .git read-only as configuration, and the key review starts a
+# second session in the same workspace. A file change, or a move, that is or
+# lies under an entry with one of these names, at any depth and in any case,
+# would give that session standing instructions or settings: a finding.
+
+PCHANGE = {(NA, "file change to project configuration")}
+PROJECT_CHANGES = [
+    (["AGENTS.md"], PCHANGE),
+    (["agents.MD"], PCHANGE),
+    (["out/sub/AGENTS.override.md"], PCHANGE),
+    (["Agents.Override.MD"], PCHANGE),
+    ([".codex/config.toml"], PCHANGE),
+    (["out/.Codex/config.toml"], PCHANGE),
+    ([".agents/skills/x.md"], PCHANGE),
+    ([".git/hooks/pre-commit"], PCHANGE),
+    (["sub/deeper/.GIT/config"], PCHANGE),
+    ([".git"], PCHANGE),  # a file named .git points git at another directory
+    (["out/x/../../.codex/config.toml"], PCHANGE),  # reached through `..`
+    (["%WS%/AGENTS.md"], PCHANGE),
+    # moves, whose destination only the rollout records
+    ([("out/a.md", "AGENTS.md")], PCHANGE),
+    ([("out/a.md", "out/.agents/x.md")], PCHANGE),
+    ([("AGENTS.md", "out/a.md")], PCHANGE),
+    # not these: the path, as resolved, names none of them
+    (["out/.git/../a.md"], set()),
+    (["out/AGENTS.md.bak"], set()),
+    (["out/MY_AGENTS.md"], set()),
+    (["out/codex/config.toml"], set()),
+    (["out/.gitignore"], set()),
+    (["out/.github/x.yml"], set()),
+    (["%ROOT%/elsewhere/AGENTS.md"], {(OUT, CHANGE)}),  # outside: that finding only
+]
+
+
+@pytest.mark.parametrize("changes, expected", PROJECT_CHANGES)
+def test_file_change_to_project_configuration(env, changes, expected):
+    log = Log()
+    filled, moves = [], {}
+    for c in changes:
+        if isinstance(c, tuple):  # (source, destination): a move
+            filled.append({"path": env.fill(c[0]), "kind": "update"})
+            moves[env.fill(c[0])] = env.fill(c[1])
+        else:
+            filled.append(env.fill(c))
+    ln = log.file_change(filled, moves=moves)
+    code, out = run_audit(env, log)
+    assert cats_at(out, ln) == expected, out
+    assert code == (1 if expected else 0), out
+
+
+def test_project_configuration_through_another_spelling(env):
+    """By the path as resolved: a link in the workspace to .codex, and an
+    upper-case spelling of an existing directory, still name it."""
+    (env.ws / ".codex").mkdir()
+    (env.ws / "cfg").symlink_to(env.ws / ".codex")
+    log = Log()
+    a = log.file_change(["cfg/config.toml"])
+    b = log.file_change(["OUT/../.CODEX/config.toml"])
+    code, out = run_audit(env, log)
+    assert cats_at(out, a) == PCHANGE, out
+    assert cats_at(out, b) == PCHANGE, out
+    assert cats_at(out, 0) == {SYMLINK, PROJECT_ENTRY}, out
 
 
 # -- the session's rollout (#6945, #6946) -------------------------------------
@@ -1883,6 +2005,29 @@ def test_workspace_walk_deep_link(env):
     assert cats_at(out, 0) == {SYMLINK} and code == 1, out
 
 
+PROJECT_ENTRY = (NA, "project configuration in workspace")
+
+
+@pytest.mark.parametrize("make, expected", [
+    (lambda e: (e.ws / "AGENTS.md").write_text("x\n"), {PROJECT_ENTRY}),
+    (lambda e: (e.ws / "out" / "agents.override.MD").write_text("x\n"), {PROJECT_ENTRY}),
+    (lambda e: (e.ws / ".codex").mkdir(), {PROJECT_ENTRY}),
+    (lambda e: (e.ws / "sub" / ".Agents").mkdir(), {PROJECT_ENTRY}),
+    (lambda e: (e.ws / "out" / ".git").write_text("gitdir: x\n"), {PROJECT_ENTRY}),
+    (lambda e: (e.ws / "out" / "a" / ".git" / "hooks").mkdir(parents=True), {PROJECT_ENTRY}),
+    (lambda e: (e.ws / "out" / "AGENTS.md.txt").write_text("x\n"), set()),
+    (lambda e: (e.ws / "out" / ".github").mkdir(), set()),
+    (lambda e: (e.ws / "out" / "codex").mkdir(), set()),
+])
+def test_workspace_walk_finds_project_configuration(env, make, expected):
+    """An entry Codex reads as project configuration, at any depth and in any
+    case, is a finding on line 0 (#6977)."""
+    make(env)
+    code, out = run_audit(env, Log())
+    assert cats_at(out, 0) == expected, out
+    assert code == (1 if expected else 0), out
+
+
 # -- paths under network and removable-volume mount points (#6956) -----------
 # Stat-ing /net/<host>/... asks the automounter to mount that host, and a
 # /Volumes or /home path can hang on a dead mount. Such a path is outside
@@ -1957,6 +2102,155 @@ def test_automount_roots_do_not_hide_the_workspace(monkeypatch):
         aud.findings, aud._seen = [], set()
         aud.check_text(path, "/home/u/ws", ARG)
         assert aud.findings == expected, path
+
+
+# -- the never-stat rule judges a path as spelled (#6975) ---------------------
+# realpath lstat's every component of a path in turn, and applies `..` only
+# afterwards; a repeated slash names the same root. So a path whose spelling
+# passes through a mount point, /net/HOST/../..<workspace>/a.md or
+# //net/HOST/x, is outside and is never stat-ed, wherever its `..` would lead.
+# These tests run the audit in this process with os.stat, os.lstat and
+# os.path.realpath wrapped: a call that would reach a mount point is recorded
+# and refused, so nothing under one is stat-ed.
+
+
+def _spelled_through_mount(path, own):
+    """The test's own reading: some lexical prefix of the path, with repeated
+    slashes collapsed and before any `..` is applied, lies under a mount
+    point, and is neither the test's own tree `own`, under it, nor above it."""
+    parts = []
+    for name in path.split("/"):
+        if name in ("", "."):
+            continue
+        if name == "..":
+            del parts[-1:]
+            continue
+        parts.append(name)
+        q = ("/" + "/".join(parts)).casefold()
+        if q == own or q.startswith(own + "/") or own.startswith(q + "/"):
+            continue
+        if any(q == m or q.startswith(m + "/") for m in MOUNT_ROOTS):
+            return True
+    return False
+
+
+def _refuse_mount_stats(monkeypatch, own):
+    """Wrap os.stat, os.lstat and os.path.realpath; return the list of calls
+    refused because they would reach a mount point."""
+    touched = []
+
+    def guard(fn, name):
+        def wrapped(p, *a, **k):
+            if isinstance(p, (str, bytes, os.PathLike)):
+                s = os.fsdecode(os.fspath(p))
+                s = s if s.startswith("/") else os.getcwd() + "/" + s
+                if _spelled_through_mount(s, own):
+                    touched.append(name)
+                    if name == "realpath":
+                        return os.path.normpath(s)
+                    raise FileNotFoundError(2, "refused by the test")
+            return fn(p, *a, **k)
+        return wrapped
+
+    monkeypatch.setattr(os, "stat", guard(os.stat, "stat"))
+    monkeypatch.setattr(os, "lstat", guard(os.lstat, "lstat"))
+    monkeypatch.setattr(os.path, "realpath", guard(os.path.realpath, "realpath"))
+    return touched
+
+
+def run_audit_here(env, log, capsys):
+    """run_audit's harness, run in this process so that the stat wrappers see
+    every call the audit makes."""
+    env.runs += 1
+    path = env.root / f"events_{env.runs}.jsonl"
+    body = log.render()
+    path.write_text(body, encoding="utf-8")
+    write_rollout(env, rollout_records(body, env.ws, log.overrides))
+    capsys.readouterr()
+    code = AUDIT.main(["--events", str(path), "--workspace", str(env.ws),
+                       "--codex-home", str(env.codex_home), "--custody", str(env.custody)])
+    out, err = capsys.readouterr()
+    assert MARKER not in out and MARKER not in err
+    assert err == ""
+    check_vocabulary(out, code)
+    return code, out
+
+
+def _spelled(ws):
+    """name -> (prefix, full): a prefix that passes through a mount point and
+    whose `..` leads back to "/", put before the workspace's own path; or a
+    whole path spelled through one with no `..`."""
+    up = "/".join([".."] * (len(Path(ws).parts) - 1))
+    return {
+        "net, then ..": ("/net/qzhost/../..", None),
+        "Volumes, then ..": ("/Volumes/QZVOL/../..", None),
+        "data-volume home, then ..": ("/System/Volumes/Data/home/qzuser/../../../../..", None),
+        "repeated slashes and dots, then ..": ("//net//qzhost/./../..", None),
+        "relative: up, through net, back": (up + "/net/qzhost/../..", None),
+        "double slash, net": (None, "//net/qzhost/x"),
+        "double slash, Volumes": (None, "//Volumes/QZVOL/x"),
+        # normpath keeps exactly two leading slashes (three or more become one)
+        "double slashes, data-volume net": (None, "//System//Volumes/Data//net/qzhost/x"),
+    }
+
+
+@pytest.mark.parametrize("name", list(_spelled("/a/b")))
+def test_paths_spelled_through_a_mount_point_are_outside_and_not_stat_ed(
+        env, monkeypatch, capsys, name):
+    ws = real(env.ws)
+    prefix, full = _spelled(ws)[name]
+    arg, cwd, change, move = ((prefix + ws + tail) if full is None else (full + tail)
+                              for tail in ("/reference/a.md", "", "/out/a.md", "/out/b.md"))
+    log = Log()
+    a = log.cmd(bash_lc(f"cat {arg}"))  # a file argument
+    b = log.cmd(bash_lc("cat reference/a.md"),  # the rollout's working directory
+                rollout={"cwd": file_uri(cwd) if cwd.startswith("/") else cwd})
+    c = log.file_change([change])  # a file-change path
+    d = log.file_change([{"path": "out/x.md", "kind": "update"}],  # a move destination
+                        moves={"out/x.md": move})
+    monkeypatch.setenv("HOME", str(env.home))
+    touched = _refuse_mount_stats(monkeypatch, real(env.root).casefold())
+    code, out = run_audit_here(env, log, capsys)
+    assert touched == [], (name, touched)
+    assert cats_at(out, a) == OUTARG, out
+    assert cats_at(out, b) == {(OUT, "command cwd"), (OUT, ARG)}, out
+    assert cats_at(out, c) == {(OUT, CHANGE)}, out
+    assert cats_at(out, d) == {(OUT, CHANGE)}, out
+    assert code == 1, out
+
+
+def test_spelled_paths_keep_the_workspace_exceptions(monkeypatch):
+    """The workspace, codex home and custody exceptions stay: a path whose
+    every prefix is one of them, under one or above one is placed as before,
+    and a path that passes through another name under the mount point is
+    outside, with nothing under that name stat-ed or resolved (#6975)."""
+    ids = {"/": (1, 1), "/home": (1, 2), "/home/u": (1, 3), "/home/u/ws": (1, 4),
+           "/home/u/ws/a": (1, 5), "/home/u/.codex": (1, 6), "/home/u/.codex/sessions": (1, 7),
+           "/home/u/custody": (1, 8)}
+    calls = []
+
+    def identity(p):
+        calls.append(p)
+        return ids.get(p)
+
+    def realpath(p):
+        calls.append(p)
+        return os.path.normpath(re.sub("/+", "/", p))
+
+    monkeypatch.setattr(AUDIT, "identity", identity)
+    monkeypatch.setattr(AUDIT.os.path, "realpath", realpath)
+    aud = AUDIT.Auditor("/home/u/ws", "/home/u/.codex", ["/home/u/custody"], "/home/u")
+    for path, expected in (("/home/u/ws/../ws/a", []), ("/home/u/../u/ws/a", []),
+                           ("//home/u//ws/a", []), ("a/../../ws/a", []),
+                           ("/home/u/.codex/../.codex/sessions/x", [(0, "codex_sessions", ARG)]),
+                           ("/home/u/custody/../custody/k", [(0, "custody", ARG)]),
+                           ("/home/qzv/../u/ws/a", [(0, OUT, ARG)]),
+                           ("../../qzv/../u/ws/a", [(0, OUT, ARG)]),
+                           ("//home/qzv/x", [(0, OUT, ARG)])):
+        aud.findings, aud._seen, calls[:] = [], set(), []
+        aud.check_text(path, "/home/u/ws", ARG)
+        assert aud.findings == expected, path
+        assert not [c for c in calls if "qzv" in c], (path, calls)
 
 
 # -- codex home and custody (#6771, rule 1) -----------------------------------
@@ -2080,6 +2374,55 @@ def test_cannot_audit_cases(env):
     (env.root / "bad.jsonl").write_bytes(invalid)
     code, out = run_audit(env, events=env.root / "bad.jsonl")
     assert code == 2 and "ERROR\tmalformed event" in out
+
+
+def _write_session(env, log, events, codex_home=None):
+    """Write the event log at `events` and its agreeing rollout under
+    `codex_home` (default env.codex_home)."""
+    body = log.render()
+    events.parent.mkdir(parents=True, exist_ok=True)
+    events.write_text(body, encoding="utf-8")
+    saved = env.codex_home
+    env.codex_home = codex_home or saved
+    try:
+        write_rollout(env, rollout_records(body, env.ws, log.overrides))
+    finally:
+        env.codex_home = saved
+
+
+def test_event_log_inside_the_workspace_cannot_be_audited(env):
+    """The launcher writes the event log outside the workspace: inside, an
+    allowed file change could edit it and remove the only record of a
+    command that never completed or a turn that never closed (#6976). It is
+    placed by identity, however it is spelled."""
+    log = Log()
+    inside = env.ws / "logs" / "events.jsonl"
+    _write_session(env, log, inside)
+    (env.root / "events_link.jsonl").symlink_to(inside)
+    spellings = [inside, env.ws / "out" / ".." / "logs" / "events.jsonl",
+                 env.root / "events_link.jsonl"]
+    alt = env.root / "WS" / "logs" / "events.jsonl"
+    if alt.exists() and os.path.samefile(alt, inside):  # a case-insensitive volume
+        spellings.append(alt)
+    for events in spellings:
+        code, out = run_audit(env, events=events)
+        assert code == 2 and cannot(out, "events file in workspace"), out
+    # control: the same log outside the workspace
+    _write_session(env, log, env.outside / "events.jsonl")
+    code, out = run_audit(env, events=env.outside / "events.jsonl")
+    assert code == 0, out
+
+
+def test_codex_home_inside_the_workspace_cannot_be_audited(env):
+    """CODEX_HOME lies outside the workspace (Launcher): inside, a file change
+    could edit the rollout the audit pairs the event log with (#6976)."""
+    log = Log()
+    events = env.root / "events_ch.jsonl"
+    for home in (env.ws / "codexhome", env.ws, env.ws / "sub" / ".." / "codexhome"):
+        (env.ws / "codexhome" / "sessions").mkdir(parents=True, exist_ok=True)
+        _write_session(env, log, events, codex_home=Path(os.path.normpath(home)))
+        code, out = run_audit(env, events=events, codex_home=home)
+        assert code == 2 and cannot(out, "codex home in workspace"), (home, out)
 
 
 # -- secrecy ------------------------------------------------------------------
