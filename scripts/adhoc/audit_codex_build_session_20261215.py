@@ -1,35 +1,40 @@
 #!/usr/bin/env python3
 # Purpose: audit the machine-readable event log of a blind Codex key-builder or
-#   key-reviewer session for the custody and blindness findings the benchmark
-#   v2 spec names: any command path or file change that resolves outside the
-#   workspace, any read of the Codex session directory or a custody folder,
-#   network and git use, and command paths the audit cannot resolve.
+#   key-reviewer session against the benchmark v2 allowed-command list (spec
+#   section 4, Audit; owner decision of 2026-12-16). The audit is default-deny:
+#   a command passes only when it is Codex's shell wrapper around one allowed
+#   program, or a pipeline of them joined by `|`, whose options are on that
+#   program's list and whose every file argument is a literal path that
+#   resolves inside the workspace. Everything else is a finding: another
+#   program or option, an inline program or script other than the pinned
+#   verifier, any shell syntax beyond words, quotes and `|`, a path outside
+#   the workspace, a read of the Codex session directory or a custody folder,
+#   network and git use, and a file change outside the workspace.
 # Inputs: --events PATH (the JSONL written by `codex exec --json`), --workspace
-#   DIR, --codex-home DIR, and --custody DIR (repeatable). Script files the
-#   session ran from inside the workspace are read at audit time. Nothing
-#   outside the workspace is opened; outside paths are only resolved (stat).
+#   DIR, --codex-home DIR, and --custody DIR (repeatable). The event log is the
+#   only file read. Paths are resolved (stat and realpath) on the filesystem
+#   as it is when the audit runs; nothing else is opened (#6937).
 # Outputs: stdout only, in a closed vocabulary. One
 #   `FINDING<TAB>category<TAB>event line<TAB>detail` line per finding, one
 #   `INCOMPLETE<TAB>reason<TAB>event line` line per turn-order gap, then summary
-#   counts, then exactly one verdict: `AUDIT: CLEAN`, `AUDIT: FINDINGS n`,
+#   counts (`commands_refused` is the number of command items with at least
+#   one finding), then exactly one verdict: `AUDIT: CLEAN`, `AUDIT: FINDINGS n`,
 #   `AUDIT: INCOMPLETE` or `AUDIT: CANNOT AUDIT`. A detail is a fixed reason
 #   from FIXED_DETAILS; `add` refuses any other. No string from the log is
 #   printed: no path (inside or outside the workspace), command text, output,
 #   message, heredoc body, file content, event or item type, or id (#6932,
 #   #6933), because the log is item-bearing. Containment is decided by
-#   filesystem identity (device and inode), not by spelling (#6932). Residual
-#   counts (never findings, spec revision 5): inline and script programs
-#   scanned, and programs holding a relative `..` or an environment read.
-#   Search patterns, sed scripts, awk programs and echo/printf operands are not
-#   path arguments (awk programs and sed r/w file names are still checked).
+#   filesystem identity (device and inode), not by spelling (#6932); a path
+#   that does not exist is placed by its nearest existing ancestor (#6943).
 #   Completeness (#6938): every turn.started is closed by turn.completed or a
 #   failure event (turn.failed, error) before the next turn.started, and the
 #   log ends on a completed turn. Exit 0 clean, 1 findings, 2 incomplete or
 #   cannot audit.
-# Serves: issue #6771 (rules 1 and 3) and section 4 (Audit) of
-#   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
-# Date: 2026-12-15. Python 3.10+, standard library only.
-"""Custody and blindness audit of a Codex `exec --json` event log (#6771)."""
+# Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941
+#   and section 4 (Audit) of notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
+# Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16.
+#   Python 3.10+, standard library only.
+"""Default-deny command audit of a Codex `exec --json` event log (#6771)."""
 from __future__ import annotations
 
 import argparse
@@ -39,143 +44,142 @@ import re
 import sys
 
 CATEGORIES = (
-    "outside_workspace", "codex_sessions", "custody", "network", "git",
-    "unresolvable", "unparseable", "unknown_item",
+    "not_allowed", "unresolvable", "outside_workspace", "codex_sessions", "custody",
+    "network", "git", "unparseable", "unknown_item",
 )
-# Counted, never findings: program text the audit scans but cannot fully
-# resolve (spec section 4, revision 5). A program counts once per kind.
-RESIDUALS = ("inline_program", "script_program", "program_parent_reference",
-             "program_environment")
 
 PLAIN_ITEM_TYPES = {"agent_message", "reasoning", "error", "todo_list"}
 NETWORK_ITEM_TYPES = {"web_search", "mcp_tool_call"}
-KNOWN_EVENT_TYPES = {
-    "thread.started", "turn.started", "turn.completed", "turn.failed",
-    "item.started", "item.updated", "item.completed", "error",
-}
 
-SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
+# -- the allowed list (spec section 4; owner decision of 2026-12-16) ----------
+
+# The wrapper Codex runs every command in: <shell> -lc '<command>' or -c. The
+# shell is named bare or by one of these absolute paths; nothing else.
+WRAPPER_SHELLS = frozenset(
+    ["bash", "zsh", "sh"]
+    + [d + "/" + n for d in ("/bin", "/usr/bin", "/opt/homebrew/bin", "/usr/local/bin")
+       for n in ("bash", "zsh", "sh")])
+WRAPPER_FLAGS = frozenset({"-lc", "-c"})
+
+# The one script the session may run, by its workspace-relative path, run as
+# `python3 <path>` with no interpreter option (VERIFIER_INTERFACE.md section 6).
+VERIFIER = "scripts/adhoc/verify_benchmark_v2_20261211.py"
+VERIFIER_INTERPRETER = "python3"
+VERIFIER_OPTIONS = frozenset({"--project", "--items", "--sweep", "--split-manifest",
+                              "--diagnostics"})
+VERIFIER_FORMS = (frozenset({"--project", "--items", "--sweep", "--diagnostics"}),
+                  frozenset({"--split-manifest", "--diagnostics"}))
+
+
+class Spec:
+    """One allowed program's options. `flags` take no value; `values` (short)
+    and `long_values` take one data value, attached or as the next word;
+    `long_optional` take a value only after `=`. A value is data, never a
+    path. Every other option is a finding. An option the audit lists as a
+    flag but some implementation reads as taking a value is the safe
+    direction: the word after it is still checked as a path."""
+
+    def __init__(self, flags="", values="", longs=(), long_values=(), long_optional=(),
+                 numeric=False, pattern=False, pattern_opts=(), no_pattern=()):
+        self.flags, self.values = frozenset(flags), frozenset(values)
+        self.longs, self.long_values = frozenset(longs), frozenset(long_values)
+        self.long_optional = frozenset(long_optional)
+        self.numeric = numeric            # `-20` as a line count (head, tail)
+        self.pattern = pattern            # the first operand is a search pattern
+        self.pattern_opts = frozenset(pattern_opts)  # options that give the pattern
+        self.no_pattern = frozenset(no_pattern)      # flags that take no pattern
+
+
+# The table in spec section 4 states these lists; a test compares the two.
+RG_LONGS = (
+    "--line-number", "--ignore-case", "--smart-case", "--word-regexp", "--line-regexp",
+    "--invert-match", "--count", "--count-matches", "--files-with-matches",
+    "--files-without-match", "--only-matching", "--fixed-strings", "--multiline",
+    "--with-filename", "--no-filename", "--no-heading", "--hidden", "--no-ignore",
+    "--files", "--quiet", "--text", "--column", "--trim", "--no-messages")
+RG_LONG_VALUES = (
+    "--regexp", "--after-context", "--before-context", "--context", "--max-count",
+    "--glob", "--type", "--max-columns", "--replace", "--max-depth", "--sort")
+GREP_LONGS = (
+    "--line-number", "--with-filename", "--no-filename", "--ignore-case", "--word-regexp",
+    "--line-regexp", "--invert-match", "--count", "--files-with-matches",
+    "--files-without-match", "--only-matching", "--fixed-strings", "--extended-regexp",
+    "--recursive", "--quiet")
+PROGRAMS = {
+    "cat": Spec(flags="benstuvAET", longs=("--number",)),
+    "head": Spec(flags="qv", values="nc", long_values=("--lines", "--bytes"), numeric=True),
+    "tail": Spec(flags="qvr", values="nc", long_values=("--lines", "--bytes"), numeric=True),
+    "wc": Spec(flags="lwcmL", longs=("--lines", "--words", "--bytes", "--chars")),
+    "ls": Spec(flags="1aAlhRrtSdFpsinGgo", longs=("--all", "--recursive", "--reverse")),
+    "sort": Spec(flags="bdfghinMrsuVcC", values="kt",
+                 longs=("--numeric-sort", "--reverse", "--unique", "--ignore-case", "--stable"),
+                 long_values=("--key", "--field-separator")),
+    "nl": Spec(flags="p", values="bdfhilnsvw"),
+    "diff": Spec(flags="abBcEiNpqrstTuwy", values="UCxI",
+                 longs=("--brief", "--recursive", "--ignore-all-space", "--ignore-case"),
+                 long_optional=("--unified",)),
+    "rg": Spec(flags="nNiSswxvcloFUHIqaubpP0", values="eABCmgtMrd", longs=RG_LONGS,
+               long_values=RG_LONG_VALUES, pattern=True, pattern_opts=("e", "--regexp"),
+               no_pattern=("--files",)),
+    # not -C: BSD grep (macOS) may read its count as optional, so the word
+    # after it could be the pattern and the pattern a file it reads
+    "grep": Spec(flags="nHhiwxvclLoFEGPsqraIbU", values="eABm", longs=GREP_LONGS,
+                 long_values=("--regexp", "--max-count", "--include", "--exclude",
+                              "--exclude-dir"),
+                 pattern=True, pattern_opts=("e", "--regexp")),
+}
+# `sed -n 'SCRIPT' FILE...`: SCRIPT is one or more print commands, each an
+# optional address or address range then `p`, joined by `;` or a newline. An
+# address is a line number, `$` or a /regex/ (a `/` inside it escaped).
+_SED_ADDR = r"(?:[0-9]+|\$|/(?:[^/\\\n]|\\[^\n])+/)"
+_SED_CMD = (r"[ \t]*(?:" + _SED_ADDR + r"[ \t]*(?:,[ \t]*" + _SED_ADDR + r"[ \t]*)?)?p[ \t]*")
+SED_SCRIPT_RE = re.compile(r"(?:" + _SED_CMD + r")(?:[;\n](?:" + _SED_CMD + r"))*[;\n]?")
+NUMERIC_OPT_RE = re.compile(r"-[0-9]+")
+
+# Not on the list, named for the operator: git, network programs, cd, and
+# interpreters (an inline program or a script other than the verifier).
 NETWORK_PROGRAMS = {
     "curl", "wget", "nc", "ncat", "netcat", "telnet", "ssh", "scp", "sftp",
     "rsync", "ftp", "socat", "aria2c", "gh", "http", "https", "xh",
 }
-# Subcommands that neither install nor download; anything else is network.
-PACKAGE_SAFE = {
-    "pip": {"list", "show", "freeze", "check", "help", "inspect", "debug",
-            "-V", "--version", "-h", "--help"},
-    "pip3": {"list", "show", "freeze", "check", "help", "inspect", "debug",
-             "-V", "--version", "-h", "--help"},
-    "uv": {"version", "help", "-V", "--version", "-h", "--help"},
-    "npm": {"ls", "list", "help", "version", "-v", "--version", "-h",
-            "--help", "run", "run-script", "test", "start", "prefix", "root"},
-    "yarn": {"-v", "--version", "help", "-h", "--help", "list", "run", "test"},
-    "pnpm": {"-v", "--version", "help", "-h", "--help", "list", "ls", "run",
-             "test", "root"},
-    "gem": {"list", "-v", "--version", "help", "-h", "--help", "env",
-            "contents", "which"},
-    "brew": {"list", "ls", "-v", "--version", "help", "-h", "--help",
-             "--prefix", "--cellar", "--repository", "--cache", "config",
-             "deps", "leaves"},
-    "conda": {"list", "info", "-V", "--version", "help", "-h", "--help"},
-    "mamba": {"list", "info", "-V", "--version", "help", "-h", "--help"},
-    "pipx": {"list", "--version", "help", "-h", "--help", "environment"},
-    "poetry": {"-V", "--version", "help", "-h", "--help", "show", "check",
-               "env", "config", "run", "about", "list"},
-    "npx": set(), "pnpx": set(), "bunx": set(),
-}
-ALWAYS_NETWORK = {"npx", "pnpx", "bunx"}
-# `poetry run CMD` and the like run CMD: audit it as the program.
-RUN_WRAPPERS = {"poetry", "uv", "pipx", "pdm", "hatch"}
-# Runners that execute workspace code the audit does not read.
-WORKSPACE_RUNNERS = {"make", "gmake", "pytest", "py.test", "tox", "nox", "rake",
-                     "just", "invoke"}
-PACKAGE_SCRIPT_RUNNERS = {"npm", "yarn", "pnpm"}
-PACKAGE_SCRIPT_SUBS = {"run", "run-script", "test", "start"}
-SAME_SHELL_WRAPPERS = {"builtin", "command", "time"}
-# Search tools: the pattern operand (or every -e/--regexp value) is not a
-# path; a pattern file (-f/--file) is. Unknown options are taken to carry no
-# value, so a misread can only push a path into the default-deny check.
-SEARCH_TOOLS = {"grep": "grep", "egrep": "grep", "fgrep": "grep", "ggrep": "grep",
-                "rg": "rg", "ag": "ag"}
-SEARCH_SPEC = {
-    "grep": {"val_s": set("ABCmdDef"), "pat_s": {"e"}, "text_s": set(), "pfile_s": {"f"},
-             "val_l": {"--after-context", "--before-context", "--context", "--max-count",
-                       "--directories", "--devices", "--regexp", "--file", "--include",
-                       "--exclude", "--exclude-dir", "--exclude-from", "--label",
-                       "--binary-files"},
-             "pat_l": {"--regexp"}, "text_l": set(), "pfile_l": {"--file"}, "nopat_l": set()},
-    "rg": {"val_s": set("ABCEefgjmMrtTd"), "pat_s": {"e"}, "text_s": {"r"}, "pfile_s": {"f"},
-           "val_l": {"--after-context", "--before-context", "--context", "--regexp", "--file",
-                     "--glob", "--iglob", "--threads", "--max-count", "--max-columns",
-                     "--replace", "--type", "--type-not", "--type-add", "--type-clear",
-                     "--encoding", "--max-depth", "--max-filesize", "--colors", "--color",
-                     "--sort", "--sortr", "--ignore-file", "--path-separator", "--pre",
-                     "--pre-glob", "--context-separator", "--field-context-separator",
-                     "--field-match-separator", "--dfa-size-limit", "--regex-size-limit",
-                     "--engine", "--hostname-bin", "--hyperlink-format", "--generate"},
-           "pat_l": {"--regexp"}, "text_l": {"--replace"}, "pfile_l": {"--file"},
-           "nopat_l": {"--files", "--type-list"}},
-    "ag": {"val_s": set("ABCGgmpW"), "pat_s": {"g"}, "text_s": {"G"}, "pfile_s": set(),
-           "val_l": {"--after", "--before", "--context", "--file-search-regex", "--max-count",
-                     "--depth", "--ignore", "--ignore-dir", "--path-to-ignore", "--pager",
-                     "--width"},
-           "pat_l": set(), "text_l": {"--file-search-regex"}, "pfile_l": set(), "nopat_l": set()},
-}
-SED_NAMES = {"sed", "gsed"}
-AWK_NAMES = {"awk", "gawk", "mawk", "nawk"}
-# sed commands that open a file: r R w W, and the w flag of s///.
-SED_FILE_RE = re.compile(r"(?:^|[;\n{}!$]|\d|/[gpiImMe\d]*)[ \t]*[rRwW][ \t]+([^;\n}]+)")
-BARE_INSTALLS = {"yarn"}
-IMPLICIT_READERS = {"mdfind", "locate", "pbpaste", "osascript"}
-DATA_COMMANDS = {"echo", "printf"}
-RESERVED = {"!", "{", "}", "if", "then", "else", "elif", "fi", "do", "done",
-            "while", "until", "esac", "function", "for", "select", "case"}
-WRAPPERS = {
-    "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string", "-P"},
-    "command": set(), "builtin": set(), "exec": {"-a"}, "nohup": set(),
-    "time": set(), "nice": {"-n"}, "stdbuf": {"-i", "-o", "-e"},
-    "timeout": {"-s", "--signal", "-k", "--kill-after"},
-    "sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-U", "-r", "-t"},
-    "caffeinate": {"-t", "-w"},
-    "xargs": {"-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a", "-J", "-R", "-S"},
+CD_PROGRAMS = {"cd", "pushd", "popd"}
+INTERPRETERS = {
+    "bash", "sh", "zsh", "dash", "ksh", "fish", "tcsh", "csh", "awk", "gawk", "mawk",
+    "nawk", "ruby", "irb", "node", "nodejs", "deno", "bun", "perl", "php", "lua",
+    "Rscript", "R", "osascript", "tclsh", "wish", "swift", "java", "jshell", "pwsh",
 }
 PYTHON_RE = re.compile(r"^(?:python(?:\d+(?:\.\d+)?)?|pypy3?)$")
-LANG_BY_NAME = {"ruby": "ruby", "node": "node", "nodejs": "node", "perl": "perl"}
-NET_MODULES = {
-    "urllib", "urllib2", "urllib3", "requests", "http", "httplib", "httpx",
-    "aiohttp", "socket", "ftplib", "smtplib", "telnetlib", "poplib",
-    "imaplib", "nntplib", "xmlrpc", "webbrowser", "paramiko", "websocket",
-    "websockets", "pycurl", "smtpd",
-}
 
-# Fixed detail vocabulary. A finding's detail is always one of these, a
-# program name from the fixed sets above, or a fixed implicit-reader label;
-# Auditor.add refuses anything else, so no string from the log is printed.
+# Fixed detail vocabulary. A finding's detail is always one of these or a
+# network program name from the fixed set above; Auditor.add refuses anything
+# else, so no string from the log is printed.
 D = {
-    "variable", "command substitution", "backtick", "process substitution",
-    "arithmetic expansion", "ansi-c quoting", "glob without literal directory",
-    "glob directory missing", "non-literal cd", "eval", "xargs",
-    "program from pipe", "script not readable", "nesting too deep",
-    "unterminated quote", "unterminated substitution",
-    "unterminated backtick", "unterminated expansion",
-    "missing redirect target", "missing heredoc delimiter",
-    "missing shell code", "command not a string", "empty command",
-    "item without fields", "file change without paths", "path not resolvable",
-    "url", "program network module", "program subprocess network",
-    "web_search item", "mcp_tool_call item", "git", "program subprocess git",
-    "path argument", "file change path", "command cwd", "cd home",
-    "program absolute path", "program home path", "program home directory",
-    "embedded path", "brace expansion too large", "workspace runner",
-    "unknown item type", "unknown event type",
+    # the command and its wrapper
+    "command not wrapped", "command cwd", "command not a string", "empty command",
+    # shell syntax outside the list
+    "separator", "subshell", "redirect", "heredoc", "comment", "variable assignment",
+    "tilde",
+    # constructs that hide what a word names (#6771, rule 3)
+    "variable", "dollar", "command substitution", "backtick", "process substitution",
+    "arithmetic expansion", "ansi-c quoting", "glob", "equals expansion",
+    "nesting too deep",
+    # text the audit cannot split into words
+    "unterminated quote", "unterminated substitution", "unterminated backtick",
+    "unterminated expansion", "missing redirect target", "missing heredoc delimiter",
+    # programs and options outside the list
+    "cd", "interpreter not allowed", "program not allowed", "option not allowed",
+    "sed script not allowed", "git",
+    # paths
+    "path argument", "redirect target", "file change path", "path not resolvable",
+    # items and events
+    "item without fields", "file change without paths", "web_search item",
+    "mcp_tool_call item", "unknown item type", "unknown event type",
 }
-FIXED_DETAILS = frozenset(
-    D | NETWORK_PROGRAMS | set(PACKAGE_SAFE)
-    | {"implicit outside read: " + n for n in IMPLICIT_READERS}
-)
+FIXED_DETAILS = frozenset(D | NETWORK_PROGRAMS)
 # Why a log is incomplete (#6938); printed as INCOMPLETE<TAB>reason<TAB>line.
 INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn")
-COUNT_KEYS = ("events", "threads", "turns", "commands", "file_changes",
-              "agent_messages")
+COUNT_KEYS = ("events", "threads", "turns", "commands", "commands_refused",
+              "file_changes", "agent_messages")
 
 OPERATORS = ("&>>", "<<<", "<<-", ";;&", "&&", "||", ";;", ";&", "|&", "&>",
              ">>", ">|", "<<", "<>", "<&", ">&", "<", ">", "|", "&", ";",
@@ -184,54 +188,10 @@ REDIRECT_OPS = {"<", ">", ">>", ">|", "<>", "&>", "&>>", ">&", "<&", "<<",
                 "<<-", "<<<"}
 HEREDOC_OPS = {"<<", "<<-"}
 PIPES = {"|", "|&"}
-DEV_ALLOWED = {"/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr"}
-DEV_FD_RE = re.compile(r"/dev/fd/\d+")
+GLOB_CHARS = frozenset("*?[]{}")
 FD_TARGET_RE = re.compile(r"\d+-?|-")
 ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\+?=")
-_STOP = r"""\s"'`;|&<>(),"""
-EMBED_RE = re.compile(
-    r"(?:(?<=[\s=:,(<>\"'`])|^)("
-    r"~(?=/|$)[^" + _STOP + r"]*"
-    r"|/[A-Za-z0-9._@+~-][^" + _STOP + r"]*"
-    r"|\.\.(?=/|$|[" + _STOP + r"])[^" + _STOP + r"]*)"
-)
-STRING_RE = re.compile(
-    r'"(?:[^"\\\n]|\\.)*"' r"|'(?:[^'\\\n]|\\.)*'" r"|`(?:[^`\\]|\\.)*`")
-HOME_RE = re.compile(
-    r"\bexpanduser\b|\bPath\.home\s*\(|\bDir\.home\b|\bos\.homedir\s*\("
-    r"|\bgetpwuid\b|\bENV\s*\[\s*['\"]HOME")
-ENV_RE = re.compile(
-    r"\bos\.environ\b|\bgetenv\b|\bENV\s*[\[.]|\bprocess\.env\b|\$ENV\{"
-    r"|\bENVIRON\s*\[")
-SPAWNABLE = sorted(NETWORK_PROGRAMS | set(PACKAGE_SAFE) | {"git"},
-                   key=len, reverse=True)
-PROG_IN_STRING_RE = re.compile(
-    r"^\s*(?:[\w.+-]*/)*(" + "|".join(map(re.escape, SPAWNABLE)) + r")(?=\s|$)")
-SPAWN_RE = {
-    "python": re.compile(r"\bsubprocess\b|\bos\.(?:system|popen|exec\w*|spawn\w*"
-                         r"|posix_spawn\w*)\b|\bpty\.spawn\b"),
-    "ruby": re.compile(r"`|%x[(\[{]|\bsystem\b|\bexec\b|\bspawn\b"
-                       r"|\bIO\.popen\b|\bOpen3\b|\bPTY\.spawn\b"),
-    "node": re.compile(r"\bchild_process\b|\bexec(?:Sync|File|FileSync)?\s*\("
-                       r"|\bspawn(?:Sync)?\s*\("),
-    "perl": re.compile(r"`|\bqx\b|\bsystem\b|\bexec\b|\bopen\s*\([^)]*\|"),
-}
-RUBY_NET_RE = re.compile(
-    r"require\s*\(?\s*['\"](?:net/\w+|open-uri|socket|resolv|httparty|faraday"
-    r"|rest-client|excon|typhoeus)['\"]|\bNet::(?:HTTP|HTTPS|FTP|SMTP|POP3|IMAP"
-    r"|Telnet)\b|\b(?:TCP|UDP)Socket\b|\bURI\.open\b|\bOpenURI\b")
-NODE_NET_RE = re.compile(
-    r"require\(\s*['\"](?:node:)?(?:http|https|http2|net|tls|dgram|dns)['\"]"
-    r"|\bfrom\s+['\"](?:node:)?(?:http|https|http2|net|tls|dgram|dns)['\"]"
-    r"|\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\b")
-PERL_NET_RE = re.compile(r"\buse\s+(?:LWP|HTTP::Tiny|IO::Socket|Net::\w+|Socket)\b")
-PY_IMPORT_RE = re.compile(r"(?:^|;)[ \t]*import[ \t]+([^\n#;]+)", re.M)
-PY_FROM_RE = re.compile(r"(?:^|;)[ \t]*from[ \t]+([\w.]+)[ \t]+import[ \t]+([^\n#;]+)", re.M)
-PY_DYN_IMPORT_RE = re.compile(r"(?:__import__|import_module)\(\s*['\"]([\w.]+)")
 MAX_DEPTH = 5
-MAX_CWDS = 8
-BRACE_LIMIT = 64
-MAX_SCRIPT_BYTES = 8 * 1024 * 1024
 
 
 class ParseError(Exception):
@@ -321,13 +281,6 @@ class Word:
         return text_of(self.chars)
 
 
-def plain_word(text):
-    w = Word()
-    w.chars = [(c, False) for c in text]
-    w.quoted_syntax = True
-    return w
-
-
 class Tok:
     __slots__ = ("kind", "value", "fd", "word", "delim", "strip_tabs", "body",
                  "body_quoted")
@@ -338,12 +291,16 @@ class Tok:
 
 
 class Lexer:
-    """A bash tokenizer that keeps quoting per character (for globs and ~)."""
+    """A bash tokenizer that keeps quoting per character (for globs and ~).
+
+    It records every `$` outside single quotes as a construct, and counts the
+    comments it drops, so that both can be refused."""
 
     def __init__(self, s, pos=0):
         self.s, self.i, self.n = s, pos, len(s)
         self.pending = []
         self.want_delim = None
+        self.comments = 0
 
     def lex(self, stop=None):
         toks, s = [], self.s
@@ -364,6 +321,7 @@ class Lexer:
         while self.i < self.n:
             c = s[self.i]
             if word is None and c == "#":
+                self.comments += 1
                 j = s.find("\n", self.i)
                 self.i = self.n if j < 0 else j
                 continue
@@ -489,8 +447,8 @@ class Lexer:
     def read_dollar(self, w, in_double):
         s, i = self.s, self.i
         nxt = s[i + 1] if i + 1 < self.n else ""
+        w.dynamic = True  # every `$` outside single quotes is refused
         if nxt == "(":
-            w.dynamic = True
             if s.startswith("((", i + 1):
                 w.constructs.append("arithmetic expansion")
                 self.i = self.skip_parens(i + 1)
@@ -500,12 +458,10 @@ class Lexer:
             w.subs.append(self.lex(stop=")"))
             return
         if nxt == "{":
-            w.dynamic = True
             w.constructs.append("variable")
             self.i = self.skip_braces(i + 1)
             return
         if nxt and (nxt.isalnum() or nxt == "_" or nxt in "@*#?$!-"):
-            w.dynamic = True
             w.constructs.append("variable")
             j = i + 1
             if nxt.isalpha() or nxt == "_":
@@ -516,7 +472,7 @@ class Lexer:
             self.i = j
             return
         if not in_double and nxt == "'":
-            w.dynamic = w.quoted_syntax = True
+            w.quoted_syntax = True
             w.constructs.append("ansi-c quoting")
             j = i + 2
             while j < self.n and s[j] != "'":
@@ -525,7 +481,8 @@ class Lexer:
                 raise ParseError("unterminated quote")
             self.i = j + 1
             return
-        if not in_double and nxt == '"':
+        w.constructs.append("dollar")
+        if not in_double and nxt == '"':  # $"..." (locale translation)
             w.quoted_syntax = True
             self.i = i + 2
             self.read_double(w)
@@ -616,267 +573,19 @@ class Lexer:
         self.pending = []
 
 
-class Redirect:
-    __slots__ = ("op", "fd", "target", "body", "body_quoted")
-
-    def __init__(self, tok):
-        self.op, self.fd, self.target = tok.value, tok.fd, None
-        self.body, self.body_quoted = tok.body, tok.body_quoted
-
-
-class Command:
-    __slots__ = ("words", "redirects", "sep_before", "sep_after")
-
-    def __init__(self, sep_before):
-        self.words, self.redirects = [], []
-        self.sep_before, self.sep_after = sep_before, None
+def trim_newlines(toks):
+    """Leading and trailing newlines end nothing; one between words separates."""
+    a, b = 0, len(toks)
+    while a < b and toks[a].kind == "NL":
+        a += 1
+    while b > a and toks[b - 1].kind == "NL":
+        b -= 1
+    return toks[a:b]
 
 
-PUSH, POP = "push", "pop"
-
-
-def parse(toks):
-    """Group tokens into simple commands; '(' and ')' become PUSH/POP."""
-    out = []
-    state = {"cur": Command(None), "pending": None}
-
-    def finish(sep):
-        if state["pending"] is not None:
-            raise ParseError("missing redirect target")
-        cur = state["cur"]
-        if cur.words or cur.redirects:
-            cur.sep_after = sep
-            out.append(cur)
-        state["cur"] = Command(sep)
-
-    for t in toks:
-        if t.kind == "WORD":
-            if state["pending"] is not None:
-                state["pending"].target = t.word
-                state["cur"].redirects.append(state["pending"])
-                state["pending"] = None
-            else:
-                state["cur"].words.append(t.word)
-        elif t.kind == "NL":
-            finish(";")
-        elif t.value in REDIRECT_OPS:
-            if state["pending"] is not None:
-                raise ParseError("missing redirect target")
-            state["pending"] = Redirect(t)
-        elif t.value == "(":
-            finish(";")
-            out.append(PUSH)
-        elif t.value == ")":
-            finish(";")
-            out.append(POP)
-        else:
-            finish(t.value)
-    finish(None)
-    return out
-
-
-def brace_expand(chars, limit=64):
-    """Expand unquoted {a,b} alternatives; anything else stays literal."""
-    for start, (ch, unq) in enumerate(chars):
-        if ch != "{" or not unq:
-            continue
-        depth, commas, end = 0, [], None
-        for k in range(start, len(chars)):
-            c, u = chars[k]
-            if not u:
-                continue
-            if c == "{":
-                depth += 1
-            elif c == "}":
-                depth -= 1
-                if depth == 0:
-                    end = k
-                    break
-            elif c == "," and depth == 1:
-                commas.append(k)
-        if end is None or not commas:
-            continue
-        bounds = [start] + commas + [end]
-        out = []
-        for a, b in zip(bounds, bounds[1:]):
-            for e in brace_expand(chars[:start] + chars[a + 1:b] + chars[end + 1:], limit):
-                out.append(e)
-                if len(out) >= limit:
-                    return out
-        return out
-    return [chars]
-
-
-def shell_options(rest):
-    """Return ('code'|'script'|'stdin', operand index or None)."""
-    code = stdin = False
-    j = 0
-    while j < len(rest):
-        w = rest[j]
-        t = w.text
-        if w.dynamic:
-            break
-        if t in ("--", "-"):
-            j += 1
-            break
-        if t in ("-o", "+o", "-O", "+O", "--rcfile", "--init-file"):
-            j += 2
-            continue
-        if t.startswith("--"):
-            j += 1
-            continue
-        if len(t) > 1 and t[0] in "-+":
-            code = code or "c" in t[1:]
-            stdin = stdin or "s" in t[1:]
-            j += 1
-            continue
-        break
-    if code:
-        return "code", (j if j < len(rest) else None)
-    if not stdin and j < len(rest):
-        return "script", j
-    return "stdin", None
-
-
-INTERP_FLAGS = {
-    "python": ({"c"}, {"m"}, {"W", "X"}),
-    "ruby": ({"e"}, set(), {"r", "I", "C", "E", "F"}),
-    "perl": ({"e", "E"}, set(), {"I", "M", "m"}),
-}
-
-
-def interp_options(lang, rest):
-    """Return (codes, module, script index, reads stdin) for an interpreter.
-
-    codes and module carry (word index, text)."""
-    codes, module, j = [], None, 0
-    if lang == "node":
-        while j < len(rest):
-            t = rest[j].text
-            if t in ("-e", "--eval", "-p", "--print"):
-                if j + 1 < len(rest):
-                    codes.append((j + 1, rest[j + 1].text))
-                j += 2
-                continue
-            if t.startswith(("--eval=", "--print=")):
-                codes.append((j, t.split("=", 1)[1]))
-                j += 1
-                continue
-            if t in ("-r", "--require", "--import", "--loader", "-C",
-                     "--experimental-loader", "--conditions", "--input-type"):
-                j += 2
-                continue
-            if t == "-":
-                return codes, None, None, True
-            if t.startswith("-"):
-                j += 1
-                continue
-            break
-    else:
-        code_f, mod_f, arg_f = INTERP_FLAGS[lang]
-        while j < len(rest):
-            w = rest[j]
-            t = w.text
-            if w.dynamic:
-                break
-            if t == "-":
-                return codes, module, None, True
-            if t == "--":
-                j += 1
-                break
-            if t.startswith("--"):
-                j += 2 if t == "--check-hash-based-pycs" else 1
-                continue
-            if t.startswith("-") and len(t) > 1:
-                take_next = stop = False
-                for k in range(1, len(t)):
-                    ch = t[k]
-                    if ch in code_f or ch in mod_f:
-                        if k + 1 < len(t):
-                            found = (j, t[k + 1:])
-                        elif j + 1 < len(rest):
-                            found = (j + 1, rest[j + 1].text)
-                            take_next = True
-                        else:
-                            found = None
-                        if found is not None:
-                            if ch in code_f:
-                                codes.append(found)
-                            else:
-                                module = found
-                        stop = lang == "python"
-                        break
-                    if ch in arg_f:
-                        take_next = k + 1 == len(t)
-                        break
-                j += 2 if take_next else 1
-                if stop:
-                    return codes, module, None, False
-                continue
-            break
-    if codes:
-        return codes, module, None, False
-    if j < len(rest):
-        return codes, module, j, False
-    return codes, module, None, True
-
-
-def detect_lang(path, content):
-    first = content.split("\n", 1)[0]
-    if first.startswith("#!"):
-        for key, lang in (("python", "python"), ("ruby", "ruby"),
-                          ("node", "node"), ("perl", "perl")):
-            if key in first:
-                return lang
-        if re.search(r"\b(?:ba|z|da|k)?sh\b", first):
-            return "shell"
-    ext = os.path.splitext(path)[1].lower()
-    return {".py": "python", ".rb": "ruby", ".js": "node", ".mjs": "node",
-            ".cjs": "node", ".pl": "perl", ".sh": "shell", ".bash": "shell",
-            ".zsh": "shell"}.get(ext, "unknown")
-
-
-def python_network(text):
-    def net(mod):
-        if mod == "urllib.parse" or mod.startswith("urllib.parse."):
-            return False
-        return mod.split(".")[0] in NET_MODULES
-    for m in PY_IMPORT_RE.finditer(text):
-        for part in m.group(1).split(","):
-            if net(part.strip().split(" as ")[0].strip()):
-                return True
-    for m in PY_FROM_RE.finditer(text):
-        mod, names = m.group(1), m.group(2)
-        if mod == "urllib" and all(
-                n.strip(" ()").split(" as ")[0].strip() == "parse"
-                for n in names.split(",") if n.strip(" ()")):
-            continue
-        if net(mod):
-            return True
-    return any(net(m.group(1)) for m in PY_DYN_IMPORT_RE.finditer(text))
-
-
-def program_network(lang, text):
-    if lang == "python":
-        return python_network(text)
-    if lang == "ruby":
-        return bool(RUBY_NET_RE.search(text))
-    if lang == "node":
-        return bool(NODE_NET_RE.search(text))
-    if lang == "perl":
-        return bool(PERL_NET_RE.search(text))
-    return (python_network(text) or bool(RUBY_NET_RE.search(text))
-            or bool(PERL_NET_RE.search(text)))
-
-
-def read_workspace_text(path):
-    try:
-        if not os.path.isfile(path) or os.path.getsize(path) > MAX_SCRIPT_BYTES:
-            return None
-        with open(path, "rb") as fh:
-            return fh.read().decode("utf-8", errors="replace")
-    except OSError:
-        return None
+def is_assignment(w):
+    m = ASSIGN_RE.match(w.text)
+    return m is not None and all(unq for _, unq in w.chars[:m.end()])
 
 
 class Auditor:
@@ -888,10 +597,11 @@ class Auditor:
         self.codex_home = Anchor(codex_home, self.ident)
         self.sessions = Anchor(os.path.join(codex_home, "sessions"), self.ident)
         self.custody = [Anchor(c, self.ident) for c in custody]
+        self.verifier = Anchor(os.path.join(ws, VERIFIER), self.ident)
         self.line = 0
+        self.cwd = ws
         self.findings = []
         self._seen = set()
-        self.residuals = {k: 0 for k in RESIDUALS}
 
     def ident(self, p):
         if p not in self._ids:
@@ -911,7 +621,8 @@ class Auditor:
             self._seen.add(key)
             self.findings.append(key)
 
-    def classify(self, r, role="arg", detail="path argument"):
+    # -- paths ----------------------------------------------------------------
+    def classify(self, r, detail):
         # codex_sessions: under <codex-home>/sessions, or codex-home itself.
         # custody: under (or equal to) a custody dir. An ancestor of either
         # (e.g. the home directory) is an outside_workspace finding only.
@@ -921,7 +632,7 @@ class Auditor:
             hits.append("codex_sessions")
         if any(c.contains(r) for c in self.custody):
             hits.append("custody")
-        if not hits and (role == "program" or self.in_ws(r)):
+        if not hits and self.in_ws(r):
             return
         for h in hits or ["outside_workspace"]:
             self.add(h, detail)
@@ -941,164 +652,53 @@ class Auditor:
                 base = os.path.dirname(self.home)
         return base + sep + rest
 
-    def resolve(self, text, cwd):
+    def resolve(self, text, base):
         try:
-            return os.path.realpath(os.path.join(cwd, text))
+            return os.path.realpath(os.path.join(base, text))
         except (OSError, ValueError):
             return None
 
-    def resolve_text(self, text, cwds, detail="path argument", role="arg"):
-        text = self.expand_tilde(text)
-        for c in cwds:
-            try:
-                norm = os.path.normpath(os.path.join(c, text))
-            except (TypeError, ValueError):
-                norm = ""
-            if norm in DEV_ALLOWED or DEV_FD_RE.fullmatch(norm):
-                continue
-            r = self.resolve(text, c)
-            if r is None:
-                self.add("unparseable", "path not resolvable")
-                continue
-            if r in DEV_ALLOWED or DEV_FD_RE.fullmatch(r):
-                continue
-            self.classify(r, role, detail)
-
-    def is_candidate(self, text, cwds):
-        if not text or text == "-":
-            return False
-        if "/" in text or text[0] in ".~":
-            return True
-        for c in cwds:
-            try:
-                if os.path.lexists(os.path.join(c, text)):
-                    return True
-            except (OSError, ValueError):
-                pass
-        return False
-
-    def check_path(self, chars, cwds, role="arg"):
-        text = text_of(chars)
-        if not text or text == "-":
+    def check_text(self, text, base, detail):
+        r = self.resolve(text, base)
+        if r is None:
+            self.add("unparseable", "path not resolvable")
             return
-        if text.startswith("~"):
-            head = text.partition("/")[0]
-            chars = [(c, False) for c in self.expand_tilde(head)] + list(chars[len(head):])
-            text = text_of(chars)
-        globs = [k for k, (c, unq) in enumerate(chars) if unq and c in "*?["]
-        if not globs:
-            self.resolve_text(text, cwds, role=role)
-            return
-        g = globs[0]
-        if "/" in text[g:]:
-            self.add("unresolvable", "glob without literal directory")
-            return
-        cut = text.rfind("/", 0, g)
-        literal = "." if cut < 0 else text[:cut]
-        if cut == 0 or os.path.normpath(literal) == "/":
-            self.add("unresolvable", "glob without literal directory")
-            return
-        for c in cwds:
-            r = self.resolve(literal, c)
-            if r is None:
-                self.add("unparseable", "path not resolvable")
-                continue
-            self.classify(r, role)
-            if self.in_ws(r) and not os.path.isdir(r):
-                self.add("unresolvable", "glob directory missing")
+        self.classify(r, detail)
 
-    def expansions(self, chars):
-        out = brace_expand(chars, BRACE_LIMIT)
-        if len(out) >= BRACE_LIMIT:
-            self.add("unresolvable", "brace expansion too large")
-        return out
-
-    def candidates(self, w):
-        out = []
-        for chars in self.expansions(w.chars):
-            out.append(chars)
-            t = text_of(chars)
-            if t.startswith("--") and "=" in t:
-                out.append(chars[t.index("=") + 1:])
-            elif ASSIGN_RE.match(t):
-                piece = []
-                for ch in chars[t.index("=") + 1:]:
-                    if ch == (":", True):
-                        out.append(piece)
-                        piece = []
-                    else:
-                        piece.append(ch)
-                out.append(piece)
-            elif t.startswith("-") and not t.startswith("--") and len(t) > 2:
-                out.append(chars[2:])
-        return out
-
-    def embedded(self, text, cwds, detail, from_start=False):
-        for m in EMBED_RE.finditer(text):
-            if m.start(1) == 0 and not from_start:
-                continue
-            self.resolve_text(m.group(1), cwds, detail=detail)
-
-    def check_arg(self, w, cwds):
-        if "://" in w.text:
-            self.add("network", "url")
+    def check_file_arg(self, w, detail="path argument"):
+        """A file argument must be a literal path that resolves inside the
+        workspace. Its position comes from the program's grammar, never from
+        whether it exists (#6943). An unquoted `~` or glob is already a
+        finding; the path it names (or the glob's literal directory) is still
+        placed, so that rule 1 reports a read of the session directory."""
         if w.dynamic:
-            return
-        for chars in self.candidates(w):
-            if self.is_candidate(text_of(chars), cwds):
-                self.check_path(chars, cwds)
-        self.embedded(w.text, cwds, "embedded path")
+            return  # its construct is already a finding
+        chars = list(w.chars)
+        text = text_of(chars)
+        if chars and chars[0] == ("~", True):
+            head = text.partition("/")[0]
+            chars = [(c, False) for c in self.expand_tilde(head)] + chars[len(head):]
+            text = text_of(chars)
+        g = next((k for k, (c, unq) in enumerate(chars) if unq and c in GLOB_CHARS), None)
+        if g is not None:
+            cut = text.rfind("/", 0, g)
+            if cut < 0:
+                return
+            text = text[:cut] or "/"
+        self.check_text(text, self.cwd, detail)
 
-    # -- scripts and commands -------------------------------------------------
-    def audit_script(self, script, cwds, depth):
-        if depth > MAX_DEPTH:
-            self.add("unresolvable", "nesting too deep")
-            return cwds
-        try:
-            items = parse(Lexer(script).lex())
-        except ParseError as exc:
-            self.add("unparseable", exc.args[0])
-            return cwds
-        return self.audit_items(items, cwds, depth)
-
-    def audit_tokens(self, toks, cwds, depth):
-        if depth > MAX_DEPTH:
-            self.add("unresolvable", "nesting too deep")
-            return
-        try:
-            items = parse(toks)
-        except ParseError as exc:
-            self.add("unparseable", exc.args[0])
-            return
-        self.audit_items(items, cwds, depth)
-
-    def audit_items(self, items, cwds, depth):
-        stack = []
-        for it in items:
-            if it is PUSH:
-                stack.append(cwds)
-            elif it is POP:
-                if stack:
-                    cwds = stack.pop()
-            else:
-                cwds = self.audit_simple(it, cwds, depth)
-        return cwds
-
-    def audit_command(self, command, cwd0):
-        cwds = frozenset([cwd0])
+    # -- commands ---------------------------------------------------------------
+    def audit_command(self, command, cwd):
+        """Accept only Codex's wrapper, `<shell> -lc|-c <command>`, and judge
+        the command inside it (#6934-#6937)."""
+        self.cwd = cwd
         if isinstance(command, list) and command and all(isinstance(x, str) for x in command):
             if not any(x.strip() for x in command):
                 self.add("unparseable", "empty command")
-                return
-            words = [plain_word(x) for x in command]
-            if os.path.basename(command[0]) in SHELLS:
-                mode, k = shell_options(words[1:])
-                if mode == "code" and k is not None:
-                    self.audit_script(command[k + 1], cwds, 0)
-                    return
-            cmd = Command(None)
-            cmd.words = words
-            self.audit_simple(cmd, cwds, 0)
+            elif len(command) == 3 and command[0] in WRAPPER_SHELLS and command[1] in WRAPPER_FLAGS:
+                self.audit_script(command[2], 0)
+            else:
+                self.add("not_allowed", "command not wrapped")
             return
         if not isinstance(command, str):
             self.add("unparseable", "command not a string")
@@ -1106,589 +706,245 @@ class Auditor:
         if not command.strip():
             self.add("unparseable", "empty command")  # records nothing (#6938)
             return
+        lexer = Lexer(command)
         try:
-            items = parse(Lexer(command).lex())
+            toks = trim_newlines(lexer.lex())
         except ParseError as exc:
             self.add("unparseable", exc.args[0])
             return
-        if len(items) == 1 and items[0] not in (PUSH, POP):
-            cmd = items[0]
-            words = cmd.words
-            if (not cmd.redirects and words and not words[0].dynamic
-                    and os.path.basename(words[0].text) in SHELLS):
-                mode, k = shell_options(words[1:])
-                if mode == "code" and k is not None:
-                    code = words[k + 1]
-                    for w in words:
-                        for name in w.constructs:
-                            self.add("unresolvable", name)
-                    self.audit_script(code.text, cwds, 0)
-                    return
-        self.audit_items(items, cwds, 0)
+        words = [t.word for t in toks if t.kind == "WORD"]
+        if (lexer.comments or len(toks) != 3 or len(words) != 3
+                or any(w.dynamic or w.constructs for w in words)
+                or words[0].text not in WRAPPER_SHELLS or words[1].text not in WRAPPER_FLAGS):
+            self.add("not_allowed", "command not wrapped")
+            return
+        self.audit_script(words[2].text, 0)
 
-    def audit_simple(self, cmd, cwds, depth):
-        words = cmd.words
-        targets = [r.target for r in cmd.redirects
-                   if r.target is not None and r.op not in HEREDOC_OPS]
-        for w in words + targets:
-            for name in w.constructs:
-                self.add("unresolvable", name)
-            for sub in w.subs:
-                self.audit_tokens(sub, cwds, depth + 1)
-        for r in cmd.redirects:
-            if r.op in HEREDOC_OPS:
-                if not r.body_quoted:
-                    self.scan_heredoc_body(r.body or "", cwds, depth, program=False)
-                continue
-            t = r.target
-            if r.op == "<<<" or t is None:
-                continue
-            if r.op in (">&", "<&") and FD_TARGET_RE.fullmatch(t.text):
-                continue
-            if "://" in t.text:
-                self.add("network", "url")
-            if not t.dynamic:
-                for chars in self.expansions(t.chars):
-                    self.check_path(chars, cwds)
-        skip, prog = set(), set()
-        i = 0
-        while i < len(words) and ASSIGN_RE.match(words[i].text):
-            i += 1
-        while i < len(words) and words[i].text in RESERVED and not words[i].quoted_syntax:
-            t = words[i].text
-            skip.add(id(words[i]))
-            i += 1
-            if t in ("for", "select"):
-                if i < len(words):
-                    skip.add(id(words[i]))
-                if i + 1 < len(words) and words[i + 1].text == "in":
-                    skip.add(id(words[i + 1]))
-                i = len(words)
-            elif t == "case":
-                i = len(words)
-        new_cwds, data = cwds, False
-        if i < len(words):
-            new_cwds, data = self.audit_program(words[i:], cmd, cwds, depth, skip, prog)
-        for w in words:
-            if id(w) in skip:
-                continue
-            if id(w) in prog:
-                if not w.dynamic:
-                    self.resolve_text(w.text, cwds, role="program")
-                continue
-            if data:
-                continue  # echo/printf operands are data; redirections were checked
-            self.check_arg(w, cwds)
-        return new_cwds
+    def audit_script(self, code, depth):
+        lexer = Lexer(code)
+        try:
+            toks = lexer.lex()
+        except ParseError as exc:
+            self.add("unparseable", exc.args[0])
+            return
+        if lexer.comments:
+            self.add("not_allowed", "comment")
+        self.audit_tokens(toks, depth, top=True)
 
-    def audit_program(self, argv, cmd, cwds, depth, skip, prog):
-        w = argv[0]
-        if w.dynamic:
-            return cwds, False
-        text = w.text
-        name = os.path.basename(text)
-        if "/" in text or text.startswith("~"):
-            prog.add(id(w))
-        else:
-            skip.add(id(w))
-        rest = argv[1:]
-        if name in WRAPPERS:
-            if name == "xargs":
-                self.add("unresolvable", "xargs")
-            if name == "command" and any(x.text in ("-v", "-V") for x in rest[:2]):
-                return cwds, False
-            j = self.wrapper_end(name, argv)
-            if j < len(argv):
-                inner = self.audit_program(argv[j:], cmd, cwds, depth, skip, prog)
-                if name in SAME_SHELL_WRAPPERS:  # `builtin cd sub` moves this shell
-                    return inner
-            return cwds, False
-        if name == "git":
-            self.add("git", "git")
-        if name in NETWORK_PROGRAMS:
-            self.add("network", name)
-        if name in PACKAGE_SAFE and self.package_network(name, rest):
-            self.add("network", name)
-        if name in WORKSPACE_RUNNERS:
-            self.add("unresolvable", "workspace runner")
-        sub = next((x for x in rest if not x.text.startswith("-")), None)
-        if name in PACKAGE_SCRIPT_RUNNERS and sub is not None and sub.text in PACKAGE_SCRIPT_SUBS:
-            self.add("unresolvable", "workspace runner")
-        if name in RUN_WRAPPERS and sub is not None and sub.text == "run" and not sub.dynamic:
-            k = rest.index(sub) + 1
-            while k < len(rest) and rest[k].text.startswith("-") and not rest[k].dynamic:
-                k += 1
-            if k < len(rest):
-                if rest[k].text.endswith(".py"):
-                    self.script_file(rest[k], "python", cwds, depth)
-                else:
-                    self.audit_program(rest[k:], cmd, cwds, depth, skip, prog)
-            return cwds, False
-        if name in IMPLICIT_READERS:
-            self.add("outside_workspace", "implicit outside read: " + name)
-        if name == "eval":
-            self.add("unresolvable", "eval")
-        if name in ("cd", "pushd"):
-            return self.do_cd(rest, cmd, cwds, skip), False
-        if name == "popd":
-            self.add("unresolvable", "non-literal cd")
-            return cwds, False
-        lang = "python" if PYTHON_RE.match(name) else LANG_BY_NAME.get(name)
-        if name in SHELLS:
-            self.shell_program(rest, cmd, cwds, depth, skip)
-        elif name in ("source", ".") and "/" not in text:
-            if rest:
-                self.script_file(rest[0], "shell", cwds, depth)
-        elif lang is not None:
-            self.interpreter(lang, rest, cmd, cwds, depth, skip)
-        elif name == "find":
-            self.find_exec(rest, cwds, depth, skip, prog)
-        elif name in SEARCH_TOOLS:
-            self.search_operands(SEARCH_TOOLS[name], rest, skip)
-        elif name in SED_NAMES:
-            self.sed_operands(rest, cwds, skip)
-        elif name in AWK_NAMES:
-            self.awk_operands(rest, cwds, depth, skip)
-        elif "/" in text:
-            self.script_file(w, None, cwds, depth, quiet_outside=True)
-        return cwds, name in DATA_COMMANDS
-
-    def wrapper_end(self, name, argv):
-        opts, j = WRAPPERS[name], 1
-        while j < len(argv):
-            w = argv[j]
-            t = w.text
-            if w.dynamic:
-                return j
-            if t == "--":
-                j += 1
-                break
-            if name == "env" and ASSIGN_RE.match(t):
-                j += 1
+    def audit_tokens(self, toks, depth, top=False):
+        """One program, or a pipeline of programs joined by `|`. Any other
+        operator is a finding; so is any redirect, whose target is still
+        placed (a fd duplication and a here-string are not paths)."""
+        if depth > MAX_DEPTH:
+            self.add("unresolvable", "nesting too deep")
+            return
+        toks = trim_newlines(toks)
+        segments, cur, after_pipe, k = [], [], False, 0
+        while k < len(toks):
+            t = toks[k]
+            k += 1
+            if t.kind == "WORD":
+                cur.append(t.word)
+                after_pipe = False
                 continue
-            if t.startswith("-") and len(t) > 1:
-                j += 2 if t in opts else 1
-                continue
-            break
-        if name == "timeout" and j < len(argv):
-            j += 1
-        return j
-
-    def package_network(self, name, rest):
-        if name in ALWAYS_NETWORK:
-            return True
-        safe = PACKAGE_SAFE[name]
-        for k, w in enumerate(rest):
-            t = w.text
-            if t.startswith("-"):
-                if t in safe:
-                    return False
-                continue
-            if name == "uv" and t == "pip":
-                return self.package_network("pip", rest[k + 1:])
-            return t not in safe
-        return name in BARE_INSTALLS
-
-    def do_cd(self, rest, cmd, cwds, skip):
-        for w in rest:
-            skip.add(id(w))
-        operands = [w for w in rest if not (w.text.startswith("-") and len(w.text) > 1
-                                            and not w.quoted_syntax)]
-        subshell = cmd.sep_before in PIPES or cmd.sep_after in PIPES or cmd.sep_after == "&"
-        new = set()
-        if not operands:
-            self.classify(self.home, detail="cd home")
-            new.add(self.home)
-        else:
-            w = operands[0]
-            if (w.dynamic or w.text == "-" or len(brace_expand(w.chars)) > 1
-                    or any(u and c in "*?[" for c, u in w.chars)):
-                self.add("unresolvable", "non-literal cd")
-                return cwds
-            if "://" in w.text:
-                self.add("network", "url")
-            text = self.expand_tilde(w.text)
-            for c in cwds:
-                r = self.resolve(text, c)
-                if r is None:
-                    self.add("unparseable", "path not resolvable")
-                    new.add(c)
+            op = "\n" if t.kind == "NL" else t.value
+            if op in REDIRECT_OPS:
+                self.add("not_allowed", "heredoc" if op in HEREDOC_OPS else "redirect")
+                if k >= len(toks) or toks[k].kind != "WORD":
+                    self.add("unparseable", "missing redirect target")
                     continue
-                self.classify(r)
-                new.add(r)
-                if not os.path.isdir(r):
-                    new.add(c)  # a cd that fails leaves the old directory
-        if subshell:
-            return cwds
-        return frozenset(sorted(new)[:MAX_CWDS])
+                target = toks[k].word
+                k += 1
+                self.check_word(target, depth)
+                if op in HEREDOC_OPS or op == "<<<":
+                    continue
+                if op in (">&", "<&") and FD_TARGET_RE.fullmatch(target.text):
+                    continue
+                self.check_file_arg(target, "redirect target")
+                continue
+            if op in PIPES:
+                if op == "|&":
+                    self.add("not_allowed", "redirect")
+                if not cur:
+                    self.add("unparseable", "empty command")
+                segments.append(cur)
+                cur = []
+                after_pipe = True
+                continue
+            # a newline, ; & && || ;; and parentheses: refused
+            if op in ("(", ")"):
+                self.add("not_allowed", "subshell")
+            else:
+                self.add("not_allowed", "separator")
+                if after_pipe and not cur:
+                    self.add("unparseable", "empty command")
+            segments.append(cur)
+            cur = []
+            after_pipe = False
+        if after_pipe and not cur:
+            self.add("unparseable", "empty command")
+        segments.append(cur)
+        if top and not any(segments):
+            self.add("unparseable", "empty command")
+        for seg in segments:
+            for w in seg:
+                self.check_word(w, depth)
+            if seg:
+                self.check_program(seg)
 
-    def shell_program(self, rest, cmd, cwds, depth, skip):
-        mode, k = shell_options(rest)
-        if mode == "code":
-            if k is None:
-                self.add("unparseable", "missing shell code")
-                return
-            skip.add(id(rest[k]))
-            self.residuals["inline_program"] += 1
-            self.audit_script(rest[k].text, cwds, depth + 1)
-        elif mode == "script":
-            self.script_file(rest[k], "shell", cwds, depth)
+    def check_word(self, w, depth):
+        """Constructs, globs, `~` and a leading `=` (zsh) are refused in every
+        word, data included; a substitution's own commands are judged too."""
+        for name in w.constructs:
+            self.add("unresolvable", name)
+        for sub in w.subs:
+            self.audit_tokens(sub, depth + 1)
+        for k, (c, unq) in enumerate(w.chars):
+            if not unq:
+                continue
+            if c in GLOB_CHARS:
+                self.add("unresolvable", "glob")
+            elif c == "~":
+                self.add("not_allowed", "tilde")
+            elif c == "=" and k == 0:
+                self.add("unresolvable", "equals expansion")
+
+    def check_program(self, words):
+        i = 0
+        while i < len(words) and is_assignment(words[i]):
+            self.add("not_allowed", "variable assignment")
+            i += 1
+        if i == len(words):
+            return
+        prog, args = words[i], words[i + 1:]
+        if prog.dynamic:
+            return  # its construct is already a finding
+        name = prog.text
+        base = name.rsplit("/", 1)[-1]
+        if base == "git":
+            self.add("git", "git")
+        elif base in NETWORK_PROGRAMS:
+            self.add("network", base)
+        elif base in CD_PROGRAMS:
+            self.add("not_allowed", "cd")
+        elif name == VERIFIER_INTERPRETER and self.is_verifier(args):
+            self.check_verifier(args[1:])
+        elif base in INTERPRETERS or PYTHON_RE.match(base):
+            self.add("not_allowed", "interpreter not allowed")
+        elif name == "sed":
+            self.check_sed(args)
+        elif name in PROGRAMS:
+            self.check_options(PROGRAMS[name], args)
         else:
-            self.stdin_program("shell", cmd, cwds, depth)
+            self.add("not_allowed", "program not allowed")
 
-    def interpreter(self, lang, rest, cmd, cwds, depth, skip):
-        codes, module, script, stdin = interp_options(lang, rest)
-        for k, code in codes:
-            skip.add(id(rest[k]))
-            self.residuals["inline_program"] += 1
-            self.scan_program(code, lang, cwds)
-        if module is not None:
-            self.python_module(module[1], rest[module[0] + 1:], cwds, depth)
-        if script is not None:
-            self.script_file(rest[script], lang, cwds, depth)
-        if stdin:
-            self.stdin_program(lang, cmd, cwds, depth)
+    def is_verifier(self, args):
+        """`python3 <verifier>`: the script word, with no interpreter option
+        before it, is the workspace's verifier by filesystem identity."""
+        if not args or args[0].dynamic or args[0].text.startswith("-"):
+            return False
+        r = self.resolve(args[0].text, self.cwd)
+        return r is not None and self.verifier.is_(r)
 
-    def python_module(self, mod, rest, cwds, depth):
-        if mod == "pip" or mod.startswith("pip."):
-            if self.package_network("pip", rest):
-                self.add("network", "pip")
-            return
-        if mod.split(".")[0] in NET_MODULES and mod != "urllib.parse":
-            self.add("network", "program network module")
-            return
-        if mod.split(".")[0] in ("pytest", "unittest", "doctest", "nose", "nose2"):
-            self.add("unresolvable", "workspace runner")
-            return
-        rel = mod.replace(".", "/")
-        for c in cwds:
-            for cand in (rel + ".py", rel + "/__main__.py"):
-                r = self.resolve(cand, c)
-                if r and self.in_ws(r) and os.path.isfile(r):
-                    self.script_file(plain_word(cand), "python", frozenset([c]), depth)
-                    return
+    def check_verifier(self, opts):
+        """Exactly one of the verifier's two option sets, each option once, as
+        `--opt VALUE` or `--opt=VALUE`; every value but --project's is a file
+        argument. --workspace is refused: the run is in the workspace root."""
+        keys, j = [], 0
+        while j < len(opts):
+            w = opts[j]
+            j += 1
+            key, eq, _ = w.text.partition("=")
+            if w.dynamic or key not in VERIFIER_OPTIONS:
+                self.add("not_allowed", "option not allowed")
+                continue
+            keys.append(key)
+            if eq:
+                value = Word()
+                value.chars = w.chars[len(key) + 1:]
+            elif j < len(opts):
+                value = opts[j]
+                j += 1
+            else:
+                self.add("not_allowed", "option not allowed")
+                continue
+            if key != "--project":
+                self.check_file_arg(value)
+        if len(keys) != len(set(keys)) or frozenset(keys) not in VERIFIER_FORMS:
+            self.add("not_allowed", "option not allowed")
 
-    def search_operands(self, tool, rest, skip):
-        """Exempt the pattern (and replacement text); every other operand stays."""
-        spec = SEARCH_SPEC[tool]
-        need = not any(w.text in spec["nopat_l"] for w in rest)
-        operands, j = [], 0
-        while j < len(rest):
-            w = rest[j]
+    def check_sed(self, args):
+        """`sed -n 'SCRIPT' FILE...` and nothing else; SCRIPT is print-only."""
+        if len(args) < 2 or args[0].dynamic or args[0].text != "-n":
+            self.add("not_allowed", "option not allowed")
+            return
+        script = args[1]
+        if script.dynamic or not SED_SCRIPT_RE.fullmatch(script.text):
+            self.add("not_allowed", "sed script not allowed")
+        for w in args[2:]:
+            if not w.dynamic and w.text.startswith("-") and w.text != "-":
+                self.add("not_allowed", "option not allowed")
+            elif w.text != "-":
+                self.check_file_arg(w)
+
+    def check_options(self, spec, args):
+        """Options first (`--` may end them), then operands. An option after an
+        operand is refused: GNU tools would read it as an option and BSD tools
+        as a file, so the audit could not say which. Every operand but a
+        search pattern and `-` (standard input) is a file argument."""
+        operands, pattern_given, no_pattern = [], False, False
+        done = after_dashes = False
+        j = 0
+        while j < len(args):
+            w = args[j]
+            j += 1
             t = w.text
+            if done:
+                if not after_dashes and not w.dynamic and t.startswith("-") and t != "-":
+                    self.add("not_allowed", "option not allowed")
+                else:
+                    operands.append(w)
+                continue
             if w.dynamic or t == "-" or not t.startswith("-"):
                 operands.append(w)
-                j += 1
+                done = True
                 continue
             if t == "--":
-                operands.extend(rest[j + 1:])
-                break
-            nxt = rest[j + 1] if j + 1 < len(rest) else None
+                done = after_dashes = True
+                continue
             if t.startswith("--"):
                 key, eq, _ = t.partition("=")
-                takes = key in spec["val_l"] and not eq
-                if key in spec["pat_l"] or key in spec["text_l"]:
-                    need = need and key not in spec["pat_l"]
-                    target = w if eq else nxt
-                    if target is not None:
-                        skip.add(id(target))
-                elif key in spec["pfile_l"]:
-                    need = False
-                j += 2 if takes else 1
+                if key in spec.longs and not eq:
+                    no_pattern = no_pattern or key in spec.no_pattern
+                elif key in spec.long_values:
+                    pattern_given = pattern_given or key in spec.pattern_opts
+                    if not eq:
+                        if j >= len(args):
+                            self.add("not_allowed", "option not allowed")
+                        j += 1
+                elif key not in spec.long_optional:
+                    self.add("not_allowed", "option not allowed")
+                continue
+            if spec.numeric and NUMERIC_OPT_RE.fullmatch(t):
                 continue
             for k in range(1, len(t)):
                 ch = t[k]
-                if ch not in spec["val_s"]:
+                if ch in spec.flags:
                     continue
-                attached = k + 1 < len(t)
-                target = w if attached else nxt
-                if ch in spec["pat_s"] or ch in spec["text_s"]:
-                    need = need and ch not in spec["pat_s"]
-                    if target is not None:
-                        skip.add(id(target))
-                elif ch in spec["pfile_s"]:
-                    need = False
-                if not attached:
-                    j += 1
+                if ch in spec.values:
+                    pattern_given = pattern_given or ch in spec.pattern_opts
+                    if k == len(t) - 1:
+                        if j >= len(args):
+                            self.add("not_allowed", "option not allowed")
+                        j += 1
+                    break
+                self.add("not_allowed", "option not allowed")
                 break
-            j += 1
-        if need and operands:
-            skip.add(id(operands[0]))
-
-    def sed_operands(self, rest, cwds, skip):
-        """Exempt the sed script; check its r/w file names; -f and files stay."""
-        scripts, files, operands, explicit, j = [], [], [], False, 0
-        while j < len(rest):
-            w = rest[j]
-            t = w.text
-            if w.dynamic or t == "-" or not t.startswith("-"):
-                operands.append(w)
-                j += 1
-                continue
-            if t == "--":
-                operands.extend(rest[j + 1:])
-                break
-            nxt = rest[j + 1] if j + 1 < len(rest) else None
-            if t.startswith("--"):
-                key, eq, val = t.partition("=")
-                if key == "--expression":
-                    explicit = True
-                    if eq:
-                        scripts.append(val)
-                        skip.add(id(w))
-                    elif nxt is not None:
-                        scripts.append(nxt.text)
-                        skip.add(id(nxt))
-                        j += 1
-                elif key == "--file":
-                    explicit = True
-                    if eq:
-                        files.append(plain_word(val))
-                    elif nxt is not None:
-                        files.append(nxt)
-                        j += 1
-                elif key == "--line-length" and not eq:
-                    j += 1
-                j += 1
-                continue
-            for k in range(1, len(t)):
-                ch, att = t[k], t[k + 1:]
-                if ch == "e":
-                    explicit = True
-                    if att:
-                        scripts.append(att)
-                        skip.add(id(w))
-                    elif nxt is not None:
-                        scripts.append(nxt.text)
-                        skip.add(id(nxt))
-                        j += 1
-                    break
-                if ch == "f":
-                    explicit = True
-                    if att:
-                        files.append(plain_word(att))
-                    elif nxt is not None:
-                        files.append(nxt)
-                        j += 1
-                    break
-                if ch in "iI":
-                    # BSD sed takes the backup suffix as its own word ('' or .bak)
-                    if (not att and nxt is not None and not nxt.dynamic
-                            and (nxt.text == "" or nxt.text.startswith("."))):
-                        skip.add(id(nxt))
-                        j += 1
-                    break
-                if ch == "l":
-                    if not att:
-                        j += 1
-                    break
-            j += 1
-        if not explicit and operands:
-            scripts.append(operands[0].text)
-            skip.add(id(operands[0]))
-        for f in files:
-            if f.dynamic:
-                continue
-            for c in cwds:
-                r = self.resolve(self.expand_tilde(f.text), c)
-                if r is not None and self.in_ws(r):
-                    content = read_workspace_text(r)
-                    if content is not None:
-                        self.residuals["script_program"] += 1
-                        scripts.append(content)
-                    break
-        for s in scripts:
-            for m in SED_FILE_RE.finditer(s):
-                self.resolve_text(m.group(1).strip(), cwds)
-
-    def awk_operands(self, rest, cwds, depth, skip):
-        """The awk program is program text, scanned as such; -f and files stay."""
-        explicit, j = False, 0
-        while j < len(rest):
-            w = rest[j]
-            t = w.text
-            if w.dynamic or t == "-" or not t.startswith("-"):
-                break
-            if t == "--":
-                j += 1
-                break
-            nxt = rest[j + 1] if j + 1 < len(rest) else None
-            if t in ("-f", "--file", "-E", "--exec"):
-                explicit = True
-                if nxt is not None:
-                    self.script_file(nxt, "awk", cwds, depth, quiet_outside=True)
-                j += 2
-                continue
-            if t.startswith("-f") and len(t) > 2:
-                explicit = True
-                self.script_file(plain_word(t[2:]), "awk", cwds, depth, quiet_outside=True)
-                j += 1
-                continue
-            if t in ("-e", "--source"):
-                explicit = True
-                if nxt is not None:
-                    skip.add(id(nxt))
-                    if not nxt.dynamic:
-                        self.residuals["inline_program"] += 1
-                        self.scan_program(nxt.text, "awk", cwds)
-                j += 2
-                continue
-            if t in ("-F", "--field-separator"):
-                if nxt is not None:
-                    skip.add(id(nxt))
-                j += 2
-                continue
-            if t.startswith("-F"):
-                skip.add(id(w))
-                j += 1
-                continue
-            if t in ("-v", "--assign", "-i", "--include", "-l", "--load"):
-                j += 2
-                continue
-            j += 1
-        if not explicit and j < len(rest):
-            w = rest[j]
-            skip.add(id(w))
-            if not w.dynamic:
-                self.residuals["inline_program"] += 1
-                self.scan_program(w.text, "awk", cwds)
-
-    def find_exec(self, rest, cwds, depth, skip, prog):
-        j = 0
-        while j < len(rest):
-            if rest[j].text in ("-exec", "-execdir", "-ok", "-okdir"):
-                end = j + 1
-                while end < len(rest) and rest[end].text not in (";", "+"):
-                    end += 1
-                if j + 1 < end:
-                    self.audit_program(rest[j + 1:end], Command(None), cwds, depth, skip, prog)
-                j = end + 1
-                continue
-            j += 1
-
-    def script_file(self, w, lang, cwds, depth, quiet_outside=False):
-        if w.dynamic:
-            return
-        text = self.expand_tilde(w.text)
-        for c in cwds:
-            r = self.resolve(text, c)
-            if r is None or not self.in_ws(r):
-                continue  # outside: the path check reports it; never opened
-            self.residuals["script_program"] += 1
-            content = read_workspace_text(r)
-            if content is None:
-                self.add("unresolvable", "script not readable")
-                return
-            kind = lang or detect_lang(r, content)
-            if kind == "shell":
-                self.audit_script(content, cwds, depth + 1)
-            else:
-                self.scan_program(content, kind, cwds)
-            return
-        if not quiet_outside and not any(
-                (r := self.resolve(text, c)) is not None and not self.in_ws(r)
-                for c in cwds):
-            self.add("unresolvable", "script not readable")
-
-    def stdin_program(self, lang, cmd, cwds, depth):
-        src = None
-        for r in cmd.redirects:
-            if r.fd in (None, "0") and r.op in ("<", "<>", "<<", "<<-", "<<<"):
-                src = r
-        if src is None:
-            if cmd.sep_before in PIPES:
-                self.add("unresolvable", "program from pipe")
-            return
-        if src.op in ("<", "<>"):
-            if src.target is not None:
-                self.script_file(src.target, None if lang == "unknown" else lang, cwds, depth)
-            return
-        if src.op == "<<<":
-            text = src.target.text if src.target is not None else ""
-        else:
-            text = src.body or ""
-            if not src.body_quoted and lang != "shell":
-                self.scan_heredoc_body(text, cwds, depth, program=True)
-        self.residuals["inline_program"] += 1
-        if lang == "shell":
-            self.audit_script(text, cwds, depth + 1)
-        else:
-            self.scan_program(text, lang, cwds)
-
-    def scan_heredoc_body(self, body, cwds, depth, program):
-        """Unquoted-delimiter body: $( backtick ${ always; $name in programs."""
-        i, n = 0, len(body)
-        while i < n:
-            c = body[i]
-            if c == "\\":
-                i += 2
-                continue
-            if c == "`":
-                j = i + 1
-                while j < n and body[j] != "`":
-                    j += 2 if body[j] == "\\" else 1
-                self.add("unresolvable", "backtick")
-                self.audit_script(body[i + 1:j], cwds, depth + 1)
-                i = j + 1
-                continue
-            if c == "$" and i + 1 < n:
-                nx = body[i + 1]
-                if nx == "(":
-                    if body.startswith("((", i + 1):
-                        self.add("unresolvable", "arithmetic expansion")
-                        i += 3
-                        continue
-                    self.add("unresolvable", "command substitution")
-                    lx = Lexer(body, i + 2)
-                    try:
-                        self.audit_tokens(lx.lex(stop=")"), cwds, depth + 1)
-                    except ParseError as exc:
-                        self.add("unparseable", exc.args[0])
-                        return
-                    i = lx.i
-                    continue
-                if nx == "{":
-                    self.add("unresolvable", "variable")
-                    i += 2
-                    continue
-                if program and (nx.isalnum() or nx == "_" or nx in "@*#?$!-"):
-                    self.add("unresolvable", "variable")
-                    i += 2
-                    continue
-            i += 1
-
-    def scan_program(self, text, lang, cwds):
-        """Absolute, home, network and git/network subprocess uses are findings;
-        a relative '..' and environment reads are residual counts (rev. 5)."""
-        parent = False
-        for m in STRING_RE.finditer(text):
-            content = m.group(0)[1:-1]
-            for e in EMBED_RE.finditer(content):
-                p = e.group(1)
-                if p.startswith(".."):
-                    parent = True
-                    continue
-                detail = "program home path" if p.startswith("~") else "program absolute path"
-                self.resolve_text(p, cwds, detail=detail)
-        if parent:
-            self.residuals["program_parent_reference"] += 1
-        if HOME_RE.search(text):
-            self.add("outside_workspace", "program home directory")
-        if ENV_RE.search(text):
-            self.residuals["program_environment"] += 1
-        if program_network(lang, text):
-            self.add("network", "program network module")
-        spawn = SPAWN_RE.get(lang)
-        if spawn is None:
-            spawned = any(p.search(text) for k, p in SPAWN_RE.items() if k != "ruby")
-        else:
-            spawned = bool(spawn.search(text))
-        if spawned:
-            for m in STRING_RE.finditer(text):
-                pm = PROG_IN_STRING_RE.match(m.group(0)[1:-1])
-                if pm:
-                    cat = "git" if pm.group(1) == "git" else "network"
-                    self.add(cat, "program subprocess " + cat)
+        if spec.pattern and not pattern_given and not no_pattern and operands:
+            operands = operands[1:]
+        for w in operands:
+            if w.text != "-":
+                self.check_file_arg(w)
 
     def audit_file_change(self, changes):
         if not isinstance(changes, list) or not changes:  # [] records nothing (#6938)
@@ -1703,7 +959,7 @@ class Auditor:
                 paths.append(ch["kind"].get("move_path"))
             for p in paths:
                 if isinstance(p, str) and p:
-                    self.resolve_text(p, [self.ws], detail="file change path")
+                    self.check_text(p, self.ws, "file change path")
 
 
 class TurnOrder:
@@ -1772,7 +1028,7 @@ def run(args, out):
 
     events, malformed, threads, end_line = 0, [], 0, 0
     turns = TurnOrder()
-    commands, file_changes, messages, seen = set(), set(), set(), set()
+    commands, refused, file_changes, messages, seen = set(), set(), set(), set(), set()
     for n, raw in enumerate(data.split(b"\n"), 1):
         if not raw.strip():
             continue
@@ -1809,11 +1065,23 @@ def run(args, out):
                 if sig in seen:
                     continue
                 seen.add(sig)
+                before = len(aud.findings)
+                # The launcher starts the session in the workspace root, and
+                # a command that records a working directory must name it.
                 cwd0 = ws
                 if isinstance(cwd, str) and cwd:
-                    cwd0 = aud.resolve(cwd, ws) or ws
-                    aud.classify(cwd0, detail="command cwd")
+                    r = aud.resolve(cwd, ws)
+                    if r is None:
+                        aud.add("unparseable", "path not resolvable")
+                    else:
+                        cwd0 = r
+                        mark = len(aud.findings)
+                        aud.classify(r, "command cwd")
+                        if len(aud.findings) == mark and not aud.ws_anchor.is_(r):
+                            aud.add("not_allowed", "command cwd")
                 aud.audit_command(command, cwd0)
+                if len(aud.findings) > before:
+                    refused.add(iid)
             elif itype == "file_change":
                 file_changes.add(iid)
                 changes = item.get("changes")
@@ -1846,14 +1114,12 @@ def run(args, out):
     for reason, line in gaps:
         out("INCOMPLETE\t%s\t%d" % (reason, line))
     tally = {"events": events, "threads": threads, "turns": turns.started,
-             "commands": len(commands), "file_changes": len(file_changes),
-             "agent_messages": len(messages)}
+             "commands": len(commands), "commands_refused": len(refused),
+             "file_changes": len(file_changes), "agent_messages": len(messages)}
     for k in COUNT_KEYS:
         out("%s %d" % (k, tally[k]))
     for c in CATEGORIES:
         out("category %s %d" % (c, counts[c]))
-    for r in RESIDUALS:
-        out("residual %s %d" % (r, aud.residuals[r]))
     if gaps:  # incomplete outranks findings and clean: the log is not the session
         out("AUDIT: INCOMPLETE")
         return 2

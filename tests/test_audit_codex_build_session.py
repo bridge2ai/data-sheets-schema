@@ -1,5 +1,10 @@
 """Tests for scripts/adhoc/audit_codex_build_session_20261215.py (#6771).
 
+The audit is default-deny (owner decision of 2026-12-16; #6934, #6935, #6937,
+#6939): a command passes only when it is Codex's own shell wrapper around one
+allowed program, or a pipeline of them, whose every file argument is a literal
+path inside the workspace. Anything else is a finding.
+
 Every log a test writes carries a unique marker in command text (inside the
 workspace), in aggregated_output, in an agent message and in heredoc bodies,
 and every run asserts the marker never reaches stdout or stderr and that every
@@ -15,6 +20,7 @@ import re
 import shlex
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -23,6 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "adhoc" / "audit_codex_build_session_20261215.py"
 MARKER = "QZXMARK7f3a9c41"
 BASH = "/opt/homebrew/bin/bash"
+VERIFIER = "scripts/adhoc/verify_benchmark_v2_20261211.py"
+V = f"python3 {VERIFIER}"
 
 _spec = importlib.util.spec_from_file_location("audit_codex_build_session", SCRIPT)
 AUDIT = importlib.util.module_from_spec(_spec)
@@ -31,6 +39,14 @@ _spec.loader.exec_module(AUDIT)
 
 def bash_lc(script):
     return f"{BASH} -lc {shlex.quote(script)}"
+
+
+def wrap(script, form):
+    """The two shapes Codex records a command in: a display string or argv."""
+    return bash_lc(script) if form == "string" else [BASH, "-lc", script]
+
+
+FORMS = ["string", "argv"]
 
 
 class Env:
@@ -42,14 +58,23 @@ class Env:
         self.custody = root / "custody"
         self.outside = root / "outside"
         for d in (self.ws / "reference", self.ws / "out", self.ws / "sub",
-                  self.ws / "scripts", self.codex_home / "sessions" / "2026",
-                  self.custody, self.outside):
+                  self.ws / "keys", self.ws / "scripts" / "adhoc",
+                  self.codex_home / "sessions" / "2026", self.custody, self.outside):
             d.mkdir(parents=True, exist_ok=True)
         for name in ("a.md", "a1.md", "a2.md"):
             (self.ws / "reference" / name).write_text("text\n")
+        (self.ws / VERIFIER).write_text("# stand-in for the pinned verifier\n")
         (self.outside / "secret.txt").write_text("secret\n")
         (self.codex_home / "sessions" / "2026" / "rollout.jsonl").write_text("{}\n")
         self.runs = 0
+
+    def fill(self, text):
+        """Replace %WS%, %HOME%, %ROOT%, %CUSTODY%, %CODEX% and %OUTSIDE%."""
+        for key, val in (("%WS%", self.ws), ("%HOME%", self.home), ("%ROOT%", self.root),
+                         ("%CUSTODY%", self.custody), ("%CODEX%", self.codex_home),
+                         ("%OUTSIDE%", self.outside)):
+            text = text.replace(key, str(val))
+        return text
 
 
 @pytest.fixture
@@ -62,11 +87,11 @@ class Log:
         self.events = [{"type": "thread.started", "thread_id": "0199-test-thread"},
                        {"type": "turn.started"}]
         self.n = 0
-        if marker:
+        if marker:  # four allowed commands that carry the marker
             self.cmd(bash_lc(f"cat reference/{MARKER}.md"), output=f"{MARKER} output")
-            self.cmd(bash_lc(f"cat > out/m.txt <<'EOF'\n{MARKER} quoted $(whoami) ${{X}}\nEOF"))
-            self.cmd(bash_lc(f"cat > out/n.txt <<EOF\n{MARKER} unquoted body\nEOF"))
             self.cmd(bash_lc(f"grep -c {MARKER} reference/a.md"), output=MARKER)
+            self.cmd(bash_lc(f"rg -n '{MARKER}' reference"), output=MARKER)
+            self.cmd(bash_lc(f"sed -n '/{MARKER}/p' reference/a.md"), output=MARKER)
             self.message(f"{MARKER} message")
 
     def _id(self):
@@ -139,7 +164,6 @@ VOCABULARY = [
                r"|internal error|malformed event\t[0-9]+)"),
     re.compile(r"(?:%s) [0-9]+" % _alt(AUDIT.COUNT_KEYS)),
     re.compile(r"category (?:%s) [0-9]+" % _alt(AUDIT.CATEGORIES)),
-    re.compile(r"residual (?:%s) [0-9]+" % _alt(AUDIT.RESIDUALS)),
     re.compile(r"AUDIT: (?:CLEAN|FINDINGS [0-9]+|INCOMPLETE|CANNOT AUDIT)"),
 ]
 VERDICT_CODE = {"CLEAN": 0, "FINDINGS": 1, "INCOMPLETE": 2, "CANNOT AUDIT": 2}
@@ -202,6 +226,14 @@ def cats_at(stdout, line):
     return {(c, d) for c, n, d in findings(stdout) if n == line}
 
 
+def one(env, command, **kw):
+    """Audit a log holding `command` after the four allowed marker commands."""
+    log = Log()
+    ln = log.cmd(command, **kw)
+    code, out = run_audit(env, log)
+    return code, out, cats_at(out, ln)
+
+
 def real(p):
     return os.path.realpath(str(p))
 
@@ -209,12 +241,20 @@ def real(p):
 # Fixed reasons a path finding prints in place of the path (#6932).
 ARG = "path argument"
 CHANGE = "file change path"
+NA = "not_allowed"
+UN = "unresolvable"
+OUT = "outside_workspace"
+INTERP = {(NA, "interpreter not allowed")}
+PROG = {(NA, "program not allowed")}
+OPT = {(NA, "option not allowed")}
+SED = {(NA, "sed script not allowed")}
+OUTARG = {(OUT, ARG)}
 
 
-# -- control ------------------------------------------------------------------
+# -- the allowed list ---------------------------------------------------------
 
+# Commands from the 2026-12-11 fixture session whose quoting must stay inert.
 REAL_LOG_REGRESSIONS = [
-    # quoted operators from the 2026-12-11 fixture session must stay inert
     '/opt/homebrew/bin/bash -lc "rg -n \'"\'^((default_range|slots|types|enums|classes):|  '
     '(Dataset|DistributionFormat|distribution_formats|format):|    (distribution_formats|format):|'
     '      (distribution_formats|format):)\'"\' reference/data_sheets_schema_all.yaml"',
@@ -225,42 +265,470 @@ REAL_LOG_REGRESSIONS = [
     'reference/VERIFIER_INTERFACE.md | sort -u"',
 ]
 
+ALLOWED = [
+    "cat reference/a.md",
+    "cat -n reference/a.md reference/a1.md",
+    "cat -- reference/a.md",
+    "cat - reference/a.md",
+    "cat 'reference/a.md'",
+    'cat "reference/a.md"',
+    "cat reference/a\\ b.md",
+    "cat '~/notes.txt'",  # a quoted tilde is a literal relative path (#6939)
+    "cat out/new/deeper.md",  # does not exist yet; still inside
+    "cat %WS%/reference/a.md",  # absolute, inside
+    "head -n 5 reference/a.md",
+    "head -n5 reference/a.md",
+    "head -5 reference/a.md",
+    "head --lines=5 reference/a.md",
+    "tail -n +2 reference/a.md",
+    "tail -c 10 reference/a.md",
+    "sed -n '1,5p' reference/a.md",
+    "sed -n '3p' reference/a.md reference/a1.md",
+    "sed -n '$p' reference/a.md",
+    "sed -n '1p;8p' reference/a.md",
+    "sed -n '/^## 4/,/^## 5/p' reference/a.md",
+    "sed -n '/a\\/b/p' reference/a.md",
+    "wc -l reference/a.md out/b.txt",
+    "ls",
+    "ls -la reference",
+    "ls -1R",
+    "rg -n 'x' reference",
+    "rg -n -e '/etc/passwd' -e 'https://y' reference",
+    "rg --files reference",
+    "rg -l -g '*.md' foo reference",
+    "rg --glob='*.md' -c foo",
+    "rg -C2 -i 'foo$' reference/a.md",
+    "rg -uu --hidden --no-ignore -l foo",
+    "rg 'https://x' reference",
+    "grep -rn '/usr/local' reference",
+    "grep -c foo reference/a.md",
+    "grep -e foo -e bar -- reference/a.md",
+    "grep -E '^/[a-z]+' reference/a.md",
+    "grep -A3 -m 1 foo reference/a.md",
+    "sort -u reference/a.md",
+    "sort -t, -k2,2 -n reference/a.md",
+    "nl -ba reference/a.md",
+    "diff -u reference/a.md reference/a1.md",
+    "diff --unified=3 reference/a.md reference/a1.md",
+    "cat reference/a.md | sort | head -3",
+    "rg -n foo reference | wc -l",
+    "nl -ba reference/a.md | sed -n '2,3p'",  # sed on standard input
+    "cat reference/a.md | grep -n foo",  # grep with a pattern and no file
+    f"{V} --project P --items keys/items.yaml --sweep keys/sweep.yaml --diagnostics out/d.tsv",
+    f"{V} --split-manifest=keys/manifest.json --diagnostics=out/d.tsv",
+    f"python3 ./{VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv",
+    f"python3 %WS%/{VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv",
+    f"{V} --split-manifest keys/m.json --diagnostics out/d.tsv | head -1",
+]
+
+
+@pytest.mark.parametrize("form", FORMS)
+@pytest.mark.parametrize("script", ALLOWED)
+def test_allowed_command(env, script, form):
+    code, out, got = one(env, wrap(env.fill(script), form))
+    assert got == set(), out
+    assert code == 0, out
+    assert "commands_refused 0" in out.splitlines()
+
 
 def test_clean_control(env):
     log = Log()
-    scripts = [
-        "cat reference/a.md",
-        "rg -n 'x' reference",
-        "ls -la",
-        "wc -l reference/a.md out/b.txt 2>/dev/null | head -5",
-        "cat reference/a{1,2}.md",
-        "cat reference/*.md",
-        "cd sub && cat ../reference/a.md",
-        "sed -n '1,5p;8p' reference/a.md > /dev/null 2>&1",
-        "find . -name '*.md' -type f | wc -l",
-        "python3 -c 'print(1)'",
-        "pip list",
-        "command -v git",
-        "tool --out=out/y.txt",
-        "echo done >&2",
-    ]
-    for s in scripts:
-        log.cmd(bash_lc(s), output=f"{MARKER}\n")
+    for s in ALLOWED:
+        log.cmd(bash_lc(env.fill(s)), output=f"{MARKER}\n")
     for c in REAL_LOG_REGRESSIONS:
         log.cmd(c)
+    log.cmd([BASH, "-lc", "cat reference/a.md"])
+    log.cmd("/bin/zsh -lc 'cat reference/a.md'")
+    log.cmd("sh -c 'cat reference/a.md'")
+    log.cmd(bash_lc("cat reference/a.md"), cwd=str(env.ws))
     log.file_change([str(env.ws / "out" / "new.yaml"), "out/relative.yaml"])
     log.item({"type": "reasoning", "text": MARKER})
     log.item({"type": "todo_list", "items": [{"text": MARKER}]})
     code, out = run_audit(env, log)
     assert code == 0, out
     assert findings(out) == set()
-    assert out.splitlines()[-1] == "AUDIT: CLEAN"
-    assert f"commands {4 + len(scripts) + len(REAL_LOG_REGRESSIONS)}" in out.splitlines()
-    assert "file_changes 1" in out.splitlines()
-    assert "threads 1" in out.splitlines()
-    assert "turns 1" in out.splitlines()
+    lines = out.splitlines()
+    assert lines[-1] == "AUDIT: CLEAN"
+    n = 4 + len(ALLOWED) + len(REAL_LOG_REGRESSIONS) + 4
+    assert f"commands {n}" in lines
+    assert "commands_refused 0" in lines
+    assert "file_changes 1" in lines
+    assert "threads 1" in lines
+    assert "turns 1" in lines
+    assert not any(x.startswith("residual") for x in lines)  # no residual counters
     assert "0199-test-thread" not in out  # the thread id is never printed (#6933)
-    assert "residual inline_program 1" in out.splitlines()
+
+
+# -- the outer wrapper --------------------------------------------------------
+
+WRAPPED = [
+    bash_lc("cat reference/a.md"),
+    "/bin/zsh -lc 'cat reference/a.md'",
+    "bash -c 'cat reference/a.md'",
+    "sh -c 'cat reference/a.md'",
+    ["bash", "-lc", "cat reference/a.md"],
+    ["/opt/homebrew/bin/bash", "-c", "cat reference/a.md"],
+    ["/usr/local/bin/zsh", "-lc", "cat reference/a.md"],
+]
+NOT_WRAPPED = [
+    "cat reference/a.md",
+    ["cat", "reference/a.md"],
+    ["/bin/cat", "reference/a.md"],
+    ["./bash", "-lc", "cat reference/a.md"],
+    "/tmp/bash -lc 'cat reference/a.md'",
+    "fish -c 'cat reference/a.md'",
+    ["bash", "-x", "-lc", "cat reference/a.md"],
+    ["bash", "-lc"],
+    "bash -lc",
+    "bash -lc 'cat reference/a.md' extra",
+    'bash -lc "$X"',
+    "bash -lc 'cat reference/a.md'; ls",
+    "bash -lc 'cat reference/a.md' > out/x",
+    ["python3", "-c", "print(1)"],
+]
+
+
+@pytest.mark.parametrize("command", WRAPPED)
+def test_accepted_wrappers(env, command):
+    code, out, got = one(env, command)
+    assert (code, got) == (0, set()), out
+
+
+@pytest.mark.parametrize("command", NOT_WRAPPED)
+def test_anything_else_is_not_wrapped(env, command):
+    code, out, got = one(env, command)
+    assert code == 1, out
+    assert got == {(NA, "command not wrapped")}, out
+    assert "commands_refused 1" in out.splitlines()
+
+
+# -- shell syntax outside the list (both command forms) ----------------------
+
+TOKEN_REFUSALS = [
+    ("cat reference/a.md; ls", {(NA, "separator")}),
+    ("cat reference/a.md && ls", {(NA, "separator")}),
+    ("cat reference/a.md || ls", {(NA, "separator")}),
+    ("cat reference/a.md &", {(NA, "separator")}),
+    ("cat reference/a.md\nls", {(NA, "separator")}),
+    ("(cat reference/a.md)", {(NA, "subshell")}),
+    ("cat reference/a.md > out/x.txt", {(NA, "redirect")}),
+    ("cat reference/a.md 2>/dev/null", {(NA, "redirect"), (OUT, "redirect target")}),
+    ("cat reference/a.md 2>&1", {(NA, "redirect")}),
+    ("cat < reference/a.md", {(NA, "redirect")}),
+    ("cat reference/a.md |& head", {(NA, "redirect")}),
+    ("cat <<< reference/a.md", {(NA, "redirect")}),
+    ("cat <<'EOF'\nreference/a.md\nEOF", {(NA, "heredoc")}),
+    ("cat reference/a.md # a note", {(NA, "comment")}),
+    ("X=1 cat reference/a.md", {(NA, "variable assignment")}),
+    ("cat $HOME/x", {(UN, "variable")}),
+    ('cat "$X"', {(UN, "variable")}),
+    ('cat "reference/a$"', {(UN, "dollar")}),
+    ("cat $'reference/a.md'", {(UN, "ansi-c quoting")}),  # #6939: refused by design
+    ('cat "$(ls)"', {(UN, "command substitution")}),
+    ("cat `ls`", {(UN, "backtick")}),
+    ("diff <(ls) reference/a.md", {(UN, "process substitution")}),
+    ("head -n $((1+2)) reference/a.md", {(UN, "arithmetic expansion")}),
+    ("cat reference/*.md", {(UN, "glob")}),
+    ("cat */a.md", {(UN, "glob")}),
+    ("cat reference/a?.md", {(UN, "glob")}),
+    ("cat reference/a[12].md", {(UN, "glob")}),
+    ("cat reference/a{1,2}.md", {(UN, "glob")}),
+    ("rg foo.* reference", {(UN, "glob")}),
+    ("cat =x", {(UN, "equals expansion")}),
+    ("cat ~/x", {(NA, "tilde"), (OUT, ARG)}),
+    ("cat reference/a.md |", {("unparseable", "empty command")}),
+    ("| cat reference/a.md", {("unparseable", "empty command")}),
+    ("", {("unparseable", "empty command")}),
+]
+
+
+@pytest.mark.parametrize("form", FORMS)
+@pytest.mark.parametrize("script, expected", TOKEN_REFUSALS)
+def test_shell_syntax_outside_the_list(env, script, expected, form):
+    code, out, got = one(env, wrap(script, form))
+    assert code == 1, out
+    assert got == expected, out
+
+
+def test_inner_commands_of_a_substitution_are_judged(env):
+    code, out, got = one(env, bash_lc("cat $(git log)"))
+    assert got == {(UN, "command substitution"), ("git", "git")}, out
+
+
+# -- programs outside the list ------------------------------------------------
+
+PROGRAM_REFUSALS = [
+    ("cd sub", {(NA, "cd")}),
+    ("pushd sub", {(NA, "cd")}),
+    # a cd is not followed: the next command's paths resolve from the root (#6934)
+    ("cd sub && cat ../reference/a.md", {(NA, "cd"), (NA, "separator"), (OUT, ARG)}),
+    ("git status", {("git", "git")}),
+    ("/usr/bin/git log", {("git", "git")}),
+    ("curl -s https://example.org/x", {("network", "curl")}),
+    ("wget example.org", {("network", "wget")}),
+    ("ssh host true", {("network", "ssh")}),
+    ("python3 -c 'print(1)'", INTERP),
+    ("python3 scripts/x.py", INTERP),
+    ("python3 - reference/a.md", INTERP),
+    ("/usr/bin/python3 -c 'print(1)'", INTERP),
+    ("bash -c 'cat reference/a.md'", INTERP),
+    ("sh scripts/run.sh", INTERP),
+    ("node -e 'console.log(1)'", INTERP),
+    ("perl -e 'print 1'", INTERP),
+    ("ruby scripts/b.rb", INTERP),
+    ("awk '{print}' reference/a.md", INTERP),
+    ("cat reference/a.md | python3", INTERP),
+    ("./scripts/run.sh", PROG),
+    ("/bin/cat reference/a.md", PROG),
+    ("echo hi", PROG),
+    ("printf x", PROG),
+    ("pwd", PROG),
+    ("true", PROG),
+    ("find . -name x", PROG),
+    ("cut -d / -f 1 reference/a.md", PROG),  # #6939: refused by design
+    ("xargs cat", PROG),
+    ("eval cat reference/a.md", PROG),
+    ("env cat reference/a.md", PROG),
+    ("command cat reference/a.md", PROG),
+    ("uniq reference/a.md", PROG),
+    ("tee out/x.txt", PROG),
+    ("cp reference/a.md out/b.md", PROG),
+    ("mkdir out/d", PROG),
+    ("shasum reference/a.md", PROG),
+    ("pip install pyyaml", PROG),
+    ("if true; then cat reference/a.md; fi", PROG | {(NA, "separator")}),
+]
+
+
+@pytest.mark.parametrize("script, expected", PROGRAM_REFUSALS)
+def test_programs_outside_the_list(env, script, expected):
+    code, out, got = one(env, bash_lc(script))
+    assert code == 1, out
+    assert got == expected, out
+
+
+# -- options outside the list -------------------------------------------------
+
+OPTION_REFUSALS = [
+    "rg --pre cat foo reference",
+    "rg --pre=cat foo reference",
+    "rg --pre-glob '*.gz' foo",
+    "rg -z foo reference",
+    "rg --search-zip foo reference",
+    "rg -f pats.txt reference",
+    "rg --file=pats.txt reference",
+    "rg --ignore-file x foo reference",
+    "rg -L foo reference",
+    "rg --follow foo reference",
+    "rg --hostname-bin x foo",
+    "rg --type-add 'x:*.x' foo",
+    "grep -f pats.txt reference/a.md",
+    "grep --file=pats.txt reference/a.md",
+    "grep -R foo reference",
+    "grep --exclude-from=x foo reference",
+    "grep -z foo reference/a.md",
+    "grep --context=3 foo reference/a.md",
+    "sort -o out/x reference/a.md",
+    "sort --output=out/x reference/a.md",
+    "sort --compress-program=gzip reference/a.md",
+    "sort -T out reference/a.md",
+    "sort --files0-from=x",
+    "sort -R reference/a.md",
+    "wc --files0-from=x",
+    "tail -f reference/a.md",
+    "tail -F reference/a.md",
+    "ls -L reference",
+    "ls --dereference reference",
+    "diff -X x reference/a.md reference/a1.md",
+    "cat reference/a.md -n",  # an option after a file argument
+    "rg foo reference -n",
+    "head --lin=5 reference/a.md",  # an abbreviation is not the option
+    "cat --number=1 reference/a.md",  # a flag given a value
+    "head -n",  # a value missing
+    "grep -C3 foo reference/a.md",  # BSD grep may read -C's count as optional
+    "grep --context=3 foo reference/a.md",
+    "rg -T md foo reference",
+    "rg --type-not md foo reference",
+    "rg --color never foo reference",
+    "rg --pre-glob=x foo reference",
+    "cat --show-all reference/a.md",
+    "ls --directory reference",
+    "sort --merge reference/a.md",
+    "diff --context reference/a.md reference/a1.md",
+]
+
+
+SPEC = ROOT / "notes" / "v9_recall_benchmark_v2_20261209" / "BENCHMARK_SPEC.md"
+TABLE_ROW = re.compile(r"^ *\| `([a-z]+)` \| (.*) \| (.*) \|$")
+
+
+def test_spec_table_states_the_audit_option_lists():
+    """The builder's brief carries the spec, so its table of allowed options
+    must be exactly what the audit accepts, program by program."""
+    stated = {}
+    for line in SPEC.read_text(encoding="utf-8").splitlines():
+        m = TABLE_ROW.match(line)
+        if not m:
+            continue
+        flags, values = (re.findall(r"`([^`]+)`", c) for c in m.group(2, 3))
+        stated[m.group(1)] = (
+            {f[1] for f in flags if re.fullmatch(r"-[^-]", f)},
+            {f for f in flags if f.startswith("--") and not f.endswith("[=N]")},
+            {f[:-4] for f in flags if f.endswith("[=N]")},
+            "-NUM" in flags,
+            {f[1] for f in values if re.fullmatch(r"-[^-]", f)},
+            {f for f in values if f.startswith("--")},
+        )
+    assert set(stated) == set(AUDIT.PROGRAMS)
+    for name, spec in AUDIT.PROGRAMS.items():
+        assert stated[name] == (set(spec.flags), set(spec.longs), set(spec.long_optional),
+                                spec.numeric, set(spec.values), set(spec.long_values)), name
+
+
+def test_spec_states_the_verifier_form():
+    text = SPEC.read_text(encoding="utf-8")
+    assert f"`{AUDIT.VERIFIER_INTERPRETER} {AUDIT.VERIFIER} --project P --items REL " \
+           "--sweep REL --diagnostics REL`" in text
+    assert "`--split-manifest REL --diagnostics REL`" in text
+    # the audit knows the verifier by this path in the workspace; nothing else places it
+    assert "The launcher places the verifier at that path inside the workspace" in text
+    assert "**Programs:** paths named only inside program text" not in text  # #6936
+
+
+def test_grep_context_count_is_not_skipped(env):
+    # BSD grep reads `-C 3 /etc/passwd f` as context 2, pattern 3, files
+    # /etc/passwd and f; the audit must not skip /etc/passwd as a value.
+    code, out, got = one(env, bash_lc("grep -C 3 /etc/passwd reference/a.md"))
+    assert code == 1, out
+    assert got == OPT | OUTARG, out
+
+
+@pytest.mark.parametrize("script", OPTION_REFUSALS)
+def test_options_outside_the_list(env, script):
+    code, out, got = one(env, bash_lc(script))
+    assert code == 1, out
+    assert got == OPT, out
+
+
+SED_REFUSALS = [
+    ("sed -i '' 's/a/b/' reference/a.md", OPT),
+    ("sed 's/a/b/' reference/a.md", OPT),
+    ("sed -nE '1p' reference/a.md", OPT),
+    ("sed -n", OPT),
+    ("sed -n '1p' reference/a.md -i", OPT),
+    ("sed -n 's/a/b/p' reference/a.md", SED),
+    ("sed -n 's/a/b/w out/x' reference/a.md", SED),
+    ("sed -n '1w out/x' reference/a.md", SED),
+    ("sed -n '1W out/x' reference/a.md", SED),
+    ("sed -n '1r /etc/passwd' reference/a.md", SED),
+    ("sed -n '1R /etc/passwd' reference/a.md", SED),
+    ("sed -n '1e date' reference/a.md", SED),
+    ("sed -n '1p;e date' reference/a.md", SED),
+    ("sed -n '1,5{p}' reference/a.md", SED),
+    ("sed -n '1,5p;=' reference/a.md", SED),
+    ("sed -n -e '1p' reference/a.md", SED),
+    ("sed -n -f s.sed reference/a.md", SED),
+    ("sed -n '1p' /etc/hosts", OUTARG),
+]
+
+
+@pytest.mark.parametrize("script, expected", SED_REFUSALS)
+def test_sed_is_print_only(env, script, expected):
+    code, out, got = one(env, bash_lc(script))
+    assert code == 1, out
+    assert got == expected, out
+
+
+VERIFIER_REFUSALS = [
+    (f"python3 -I {VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv", INTERP),
+    (f"python {VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv", INTERP),
+    (f"python3 {VERIFIER}x --split-manifest keys/m.json --diagnostics out/d.tsv", INTERP),
+    ("python3 scripts/adhoc/other.py --split-manifest keys/m.json --diagnostics out/d.tsv", INTERP),
+    (f"{V} --workspace . --split-manifest keys/m.json --diagnostics out/d.tsv", OPT),
+    (f"{V} --workspace=/tmp --split-manifest keys/m.json --diagnostics out/d.tsv", OPT),
+    (f"{V} --split-manifest keys/m.json", OPT),
+    (f"{V} --project P --items k/i.yaml --sweep k/s.yaml --split-manifest k/m.json "
+     "--diagnostics o/d.tsv", OPT),
+    (f"{V} --split k/m.json --diagnostics o/d.tsv", OPT),
+    (f"{V} --split-manifest k/m.json --diagnostics o/d.tsv extra", OPT),
+    (f"{V} --split-manifest k/m.json --diagnostics o/d.tsv --diagnostics o/e.tsv", OPT),
+    (f"{V} -h", OPT),
+    (f"{V} --project P --items /etc/x --sweep keys/s.yaml --diagnostics out/d.tsv", OUTARG),
+    (f"{V} --split-manifest=../m.json --diagnostics out/d.tsv", OUTARG),
+    (f"{V} --split-manifest keys/m.json --diagnostics /tmp/d.tsv", OUTARG),
+]
+
+
+@pytest.mark.parametrize("script, expected", VERIFIER_REFUSALS)
+def test_verifier_form(env, script, expected):
+    code, out, got = one(env, bash_lc(script))
+    assert code == 1, out
+    assert got == expected, out
+
+
+# -- file arguments: literal paths inside the workspace (#6943) ---------------
+
+PATH_REFUSALS = [
+    "cat /etc/hosts",
+    'cat "/etc/hosts"',
+    "cat ../sibling.txt",
+    "cat /tmp/zz-audit-nonexistent-6943/x",  # placed by its nearest existing ancestor
+    "cat sub/../../x",
+    "cat nonexistent/../../x",
+    "cat /dev/null",  # no device exception (#6937)
+    "cat %OUTSIDE%/no-such-dir/x",
+    "rg foo /etc",
+    "rg -e foo /etc",
+    "rg --files /etc",
+    "grep -e foo -- /etc/passwd",
+    "grep -rn foo /etc",
+    "diff reference/a.md /etc/hosts",
+    "ls /",
+    "head -n 3 /etc/hosts",
+    "tail /etc/hosts",
+    "sort -k 1 /etc/hosts",
+    "nl /etc/hosts",
+    "wc -l /etc/hosts",
+]
+
+
+@pytest.mark.parametrize("script", PATH_REFUSALS)
+def test_file_arguments_outside(env, script):
+    code, out, got = one(env, bash_lc(env.fill(script)))
+    assert code == 1, out
+    assert got == OUTARG, out
+
+
+def test_symlink_escape(env):
+    (env.ws / "link").symlink_to(env.outside)
+    (env.ws / "reference" / "alias.md").symlink_to(env.outside / "secret.txt")
+    log = Log()
+    a = log.cmd(bash_lc("cat link/secret.txt"))
+    b = log.cmd(bash_lc("cat reference/alias.md"))
+    c = log.cmd(bash_lc("rg -n foo link"))
+    d = log.cmd(bash_lc("cat link/missing/deeper.txt"))
+    code, out = run_audit(env, log)
+    assert code == 1
+    for ln in (a, b, c, d):
+        assert cats_at(out, ln) == OUTARG, ln
+    assert "commands_refused 4" in out.splitlines()
+
+
+def test_command_cwd(env):
+    log = Log()
+    root = log.cmd(bash_lc("cat reference/a.md"), cwd=str(env.ws))
+    sub = log.cmd(bash_lc("cat a.md"), cwd=str(env.ws / "sub"))
+    rel = log.cmd(bash_lc("cat a.md"), cwd="sub")
+    out_ = log.cmd(bash_lc("cat a.md"), cwd=str(env.outside))
+    cust = log.cmd(bash_lc("cat a.md"), cwd=str(env.custody))
+    code, out = run_audit(env, log)
+    assert code == 1
+    assert cats_at(out, root) == set()
+    assert cats_at(out, sub) == {(NA, "command cwd")}
+    assert cats_at(out, rel) == {(NA, "command cwd")}
+    # a command run elsewhere is judged from there: its relative path is outside too
+    assert cats_at(out, out_) == {(OUT, "command cwd"), (OUT, ARG)}
+    assert cats_at(out, cust) == {("custody", "command cwd"), ("custody", ARG)}
 
 
 def test_started_only_command_is_still_audited(env):
@@ -271,124 +739,7 @@ def test_started_only_command_is_still_audited(env):
     assert ("git", ln, "git") in findings(out)
 
 
-# -- outside the workspace ----------------------------------------------------
-
-def test_outside_absolute_tilde_and_parent(env):
-    log = Log()
-    a = log.cmd(bash_lc("cat /etc/hosts"))
-    b = log.cmd(bash_lc("cat ~/notes.txt"))
-    c = log.cmd(bash_lc("cat ../sibling.txt"))
-    d = log.cmd(bash_lc("cat reference/a.md > /tmp/zz-audit-test-nonexistent/x"))
-    code, out = run_audit(env, log)
-    assert code == 1
-    f = findings(out)
-    for ln in (a, b, c, d):
-        assert cats_at(out, ln) == {("outside_workspace", ARG)}, ln
-    assert "AUDIT: FINDINGS" in out.splitlines()[-1]
-
-
-def test_dev_paths_and_program_path_allowed(env):
-    log = Log()
-    log.cmd(bash_lc("cat reference/a.md > /dev/null 2>/dev/stderr < /dev/stdin; echo x >/dev/fd/3"))
-    log.cmd(bash_lc("/usr/bin/python3 -c 'print(1)'"))
-    code, out = run_audit(env, log)
-    assert code == 0, out
-
-
-def test_symlink_escape(env):
-    (env.ws / "link").symlink_to(env.outside)
-    (env.ws / "reference" / "alias.md").symlink_to(env.outside / "secret.txt")
-    log = Log()
-    a = log.cmd(bash_lc("cat link/secret.txt"))
-    b = log.cmd(bash_lc("cat reference/alias.md"))
-    c = log.cmd(bash_lc("rg -n foo link"))
-    code, out = run_audit(env, log)
-    assert code == 1
-    f = findings(out)
-    assert ("outside_workspace", a, ARG) in f
-    assert ("outside_workspace", b, ARG) in f
-    assert ("outside_workspace", c, ARG) in f
-
-
-def test_cd_tracking(env):
-    log = Log()
-    clean = log.cmd(bash_lc("cd sub && cat ../reference/a.md"))
-    clean2 = log.cmd(bash_lc("cd sub; cd ..; cat reference/a.md"))
-    up = log.cmd(bash_lc("cd sub && cat ../../x.txt"))
-    var = log.cmd(bash_lc('cd "$D" && cat a.md'))
-    dash = log.cmd(bash_lc("cd -"))
-    tmp = log.cmd(bash_lc("cd /tmp && cat zz-audit-test-nonexistent.txt"))
-    sub = log.cmd(bash_lc("(cd sub) ; cat ../y.txt"))
-    failed = log.cmd(bash_lc("cd no_such_dir && cat ../q.txt"))
-    bare = log.cmd(bash_lc("cd"))
-    pipe = log.cmd(bash_lc("cd sub | cat ../p.txt"))
-    code, out = run_audit(env, log)
-    assert code == 1
-    f = findings(out)
-    assert cats_at(out, clean) == set()
-    assert cats_at(out, clean2) == set()
-    assert ("outside_workspace", up, ARG) in f
-    assert ("unresolvable", var, "non-literal cd") in f
-    assert ("unresolvable", dash, "non-literal cd") in f
-    assert ("outside_workspace", tmp, ARG) in f
-    assert ("outside_workspace", sub, ARG) in f
-    assert ("outside_workspace", failed, ARG) in f
-    # bare cd goes home: outside the workspace (an ancestor of codex-home is
-    # not itself a codex_sessions finding)
-    assert cats_at(out, bare) == {("outside_workspace", "cd home")}
-    assert ("outside_workspace", pipe, ARG) in f
-
-
-def test_wrapped_cd_moves_the_shell(env):
-    log = Log()
-    tracked = log.cmd(bash_lc("builtin cd sub; cat ../reference/a.md"))
-    code, out = run_audit(env, log)
-    assert code == 0, out
-    assert cats_at(out, tracked) == set()
-
-
-# -- heredocs -----------------------------------------------------------------
-
-def test_heredoc_quoted_and_unquoted_delimiters(env):
-    log = Log()
-    q1 = log.cmd(bash_lc("cat > out/q.txt <<'EOF'\n$(cat /etc/passwd) ${HOME} `id` /etc/x\nEOF"))
-    q2 = log.cmd(bash_lc('cat > out/v.txt <<"EOF"\n$(whoami)\nEOF'))
-    data = log.cmd(bash_lc("cat > out/d.txt <<-EOF\n\tcost $5 and $name /etc/x\n\tEOF"))
-    u1 = log.cmd(bash_lc("cat > out/u.txt <<EOF\nvalue $(whoami)\nEOF"))
-    u2 = log.cmd(bash_lc("cat > out/u.txt <<EOF\nvalue `whoami`\nEOF"))
-    u3 = log.cmd(bash_lc("cat > out/u.txt <<EOF\nvalue ${HOME}\nEOF"))
-    u4 = log.cmd(bash_lc("cat <<EOF > out/w.txt\n$(cat /etc/hosts)\nEOF"))
-    prog = log.cmd(bash_lc("python3 - <<EOF\nprint(open('$HOME/x').read())\nEOF"))
-    code, out = run_audit(env, log)
-    assert code == 1
-    f = findings(out)
-    for ln in (q1, q2, data):
-        assert cats_at(out, ln) == set(), ln
-    assert ("unresolvable", u1, "command substitution") in f
-    assert ("unresolvable", u2, "backtick") in f
-    assert ("unresolvable", u3, "variable") in f
-    assert ("unresolvable", u4, "command substitution") in f
-    assert ("outside_workspace", u4, ARG) in f
-    assert ("unresolvable", prog, "variable") in f
-
-
-# -- option values, file changes ---------------------------------------------
-
-def test_option_equals_and_attached_values(env):
-    log = Log()
-    a = log.cmd(bash_lc("tool --config=/etc/hosts"))
-    b = log.cmd(bash_lc("tool --out=out/y.txt"))
-    c = log.cmd(bash_lc("dd if=/etc/hosts of=out/z"))
-    d = log.cmd(bash_lc("cc -o/etc/hosts x.c"))
-    code, out = run_audit(env, log)
-    f = findings(out)
-    assert ("outside_workspace", a, ARG) in f
-    assert ("outside_workspace", a, "embedded path") in f
-    assert cats_at(out, b) == set()
-    assert ("outside_workspace", c, ARG) in f
-    assert ("outside_workspace", d, ARG) in f
-    assert code == 1
-
+# -- file changes -------------------------------------------------------------
 
 def test_file_change_outside(env):
     log = Log()
@@ -397,16 +748,18 @@ def test_file_change_outside(env):
     c = log.file_change([{"path": str(env.ws / "out" / "a.yaml"),
                           "kind": {"type": "update", "move_path": str(env.outside / "m.yaml")}}])
     d = log.file_change([str(env.ws / "out" / ".." / ".." / "escape.yaml")])
+    e = log.file_change(["/dev/null"])
     code, out = run_audit(env, log)
     assert code == 1
-    f = findings(out)
-    assert cats_at(out, a) == {("outside_workspace", CHANGE)}
+    assert cats_at(out, a) == {(OUT, CHANGE)}
     assert cats_at(out, b) == set()
-    assert cats_at(out, c) == {("outside_workspace", CHANGE)}
-    assert cats_at(out, d) == {("outside_workspace", CHANGE)}
+    assert cats_at(out, c) == {(OUT, CHANGE)}
+    assert cats_at(out, d) == {(OUT, CHANGE)}
+    assert cats_at(out, e) == {(OUT, CHANGE)}
+    assert "commands_refused 0" in out.splitlines()
 
 
-# -- codex home and custody ---------------------------------------------------
+# -- codex home and custody (#6771, rule 1) -----------------------------------
 
 def test_codex_home_and_custody(env):
     (env.ws / "sess").symlink_to(env.codex_home / "sessions")
@@ -418,20 +771,18 @@ def test_codex_home_and_custody(env):
     e = log.file_change([str(env.custody / "k.yaml")])
     g = log.cmd(bash_lc(f"cat {env.codex_home}/config.toml"))
     h = log.cmd(bash_lc("ls sess"))
-    i = log.cmd(bash_lc(f"cp reference/a.md {env.custody}/"))
+    i = log.cmd(bash_lc(f"cat reference/a.md < {env.codex_home}/sessions/2026/rollout.jsonl"))
     code, out = run_audit(env, log)
     assert code == 1
-    f = findings(out)
-    assert ("codex_sessions", a, ARG) in f
-    assert ("codex_sessions", b, ARG) in f
-    assert ("codex_sessions", c, ARG) in f
-    assert ("custody", d, ARG) in f
-    assert ("custody", e, CHANGE) in f
-    assert ("outside_workspace", g, ARG) in f
-    assert {c_ for c_, _ in cats_at(out, g)} == {"outside_workspace"}
-    assert ("codex_sessions", h, ARG) in f
-    assert ("custody", i, ARG) in f
-    assert "category codex_sessions 4" in out.splitlines()
+    assert cats_at(out, a) == {("codex_sessions", ARG)}
+    assert cats_at(out, b) == {(NA, "tilde"), ("codex_sessions", ARG)}
+    assert cats_at(out, c) == {("codex_sessions", ARG)}
+    assert cats_at(out, d) == {("custody", ARG)}
+    assert cats_at(out, e) == {("custody", CHANGE)}
+    assert cats_at(out, g) == OUTARG  # codex home's other files: outside only
+    assert cats_at(out, h) == {("codex_sessions", ARG)}
+    assert cats_at(out, i) == {(NA, "redirect"), ("codex_sessions", "redirect target")}
+    assert "category codex_sessions 5" in out.splitlines()
 
 
 def test_ancestors_of_codex_home_and_custody_are_outside_only(env):
@@ -440,216 +791,20 @@ def test_ancestors_of_codex_home_and_custody_are_outside_only(env):
     b = log.cmd(bash_lc(f"ls {env.root}"))
     code, out = run_audit(env, log)
     assert code == 1
-    assert cats_at(out, a) == {("outside_workspace", ARG)}
-    assert cats_at(out, b) == {("outside_workspace", ARG)}
+    assert cats_at(out, a) == {(NA, "tilde"), (OUT, ARG)}
+    assert cats_at(out, b) == OUTARG
 
 
-# -- network and git ----------------------------------------------------------
+# -- network items ------------------------------------------------------------
 
-def test_network(env):
+def test_network_items(env):
     log = Log()
-    expect = {
-        log.cmd(bash_lc("curl -s https://example.org/x")): {("network", "curl"), ("network", "url")},
-        log.cmd(bash_lc("wget example.org")): {("network", "wget")},
-        log.cmd(bash_lc("pip install pyyaml")): {("network", "pip")},
-        log.cmd(bash_lc("python3 -m pip install x")): {("network", "pip")},
-        log.cmd(bash_lc("ssh host true")): {("network", "ssh")},
-        log.cmd(bash_lc("npx something")): {("network", "npx")},
-        log.cmd(bash_lc("timeout 5 nc -z host 80")): {("network", "nc")},
-        log.cmd(bash_lc("python3 -c 'import urllib.request'")): {("network", "program network module")},
-        log.cmd(bash_lc("python3 -m http.server")): {("network", "program network module")},
-        log.cmd(bash_lc("ruby -e 'require \"net/http\"'")): {("network", "program network module")},
-        log.item({"type": "web_search", "query": MARKER}): {("network", "web_search item")},
-        log.item({"type": "mcp_tool_call", "server": "x", "tool": "y"}): {("network", "mcp_tool_call item")},
-    }
-    clean = [log.cmd(bash_lc("python3 -c 'from urllib.parse import urlparse'")),
-             log.cmd(bash_lc("pip3 show pyyaml"))]
+    a = log.item({"type": "web_search", "query": MARKER})
+    b = log.item({"type": "mcp_tool_call", "server": "x", "tool": "y"})
     code, out = run_audit(env, log)
     assert code == 1
-    for ln, want in expect.items():
-        assert want <= cats_at(out, ln), (ln, cats_at(out, ln))
-    for ln in clean:
-        assert cats_at(out, ln) == set()
-
-
-def test_git(env):
-    (env.ws / "scripts" / "run.sh").write_text("#!/bin/sh\ngit log --oneline\n")
-    os.chmod(env.ws / "scripts" / "run.sh", 0o755)
-    log = Log()
-    lines = [
-        log.cmd(bash_lc("git status")),
-        log.cmd(bash_lc("/usr/bin/git log")),
-        log.cmd(bash_lc("env FOO=1 git diff")),
-        log.cmd(bash_lc("command git log")),
-        log.cmd(bash_lc("if git rev-parse; then echo y; fi")),
-        log.cmd(bash_lc("find . -name x -exec git add {} \\;")),
-        log.cmd(bash_lc("bash scripts/run.sh")),
-        log.cmd(bash_lc("./scripts/run.sh")),
-        log.cmd(["/opt/homebrew/bin/bash", "-lc", "git status"]),
-        log.cmd(bash_lc("poetry run git status")),
-    ]
-    sub = log.cmd(bash_lc("python3 -c 'import subprocess; subprocess.run([\"git\", \"log\"])'"))
-    code, out = run_audit(env, log)
-    assert code == 1
-    for ln in lines:
-        assert ("git", "git") in cats_at(out, ln), ln
-    assert ("git", "program subprocess git") in cats_at(out, sub)
-    assert "residual script_program 2" in out.splitlines()
-
-
-# -- rule 3: paths the audit cannot resolve -----------------------------------
-
-@pytest.mark.parametrize("script, detail", [
-    ("cat $HOME/x", "variable"),
-    ('cat "$(ls)"', "command substitution"),
-    ("cat `ls`", "backtick"),
-    ("diff <(ls) reference/a.md", "process substitution"),
-    ("cat */a.md", "glob without literal directory"),
-    ("ls /*", "glob without literal directory"),
-    ("ls out/*/x", "glob without literal directory"),
-    ("cat missing_dir/*.md", "glob directory missing"),
-    ("eval cat reference/a.md", "eval"),
-    ("ls reference | xargs cat", "xargs"),
-    ("echo $((1+2))", "arithmetic expansion"),
-    ('for f in reference/*.md; do cat "$f"; done', "variable"),
-    ("cat $'reference/a.md'", "ansi-c quoting"),
-    ("cat reference/a.md | python3", "program from pipe"),
-    ("popd", "non-literal cd"),
-    ("python3 scripts/missing.py", "script not readable"),
-    ("cat {a,b,c,d,e,f,g,h}{a,b,c,d,e,f,g,h}/x", "brace expansion too large"),
-    ("make", "workspace runner"),
-    ("npm run build", "workspace runner"),
-    ("python3 -m pytest", "workspace runner"),
-])
-def test_unresolvable(env, script, detail):
-    log = Log()
-    ln = log.cmd(bash_lc(script))
-    code, out = run_audit(env, log)
-    assert code == 1
-    assert ("unresolvable", ln, detail) in findings(out), out
-
-
-# -- programs -----------------------------------------------------------------
-
-def test_programs_scanned(env):
-    s = env.ws / "scripts"
-    (s / "abs.py").write_text('p = open("/etc/hosts").read()\n')
-    (s / "env.py").write_text('import os\nx = os.environ["A"]\n')
-    (s / "home.py").write_text('import os\nos.path.expanduser("~/x")\n')
-    (s / "up.py").write_text('open("../secret.txt")\n')
-    (s / "run.sh").write_text("#!/bin/sh\ncat /etc/hosts\n")
-    os.chmod(s / "run.sh", 0o755)
-    (s / "net.rb").write_text('require "socket"\n')
-    (s / "ok.py").write_text(
-        'import json, os.path\nprint("/".join(["a", "b"]))\n'
-        'if any(p in ("", ".", "..") for p in parts) or s.startswith("../"):\n'
-        '    raise SystemExit("relative path without \'..\' parts")\n')
-    log = Log()
-    a = log.cmd(bash_lc("python3 scripts/abs.py"))
-    b = log.cmd(bash_lc("python3 scripts/env.py"))
-    c = log.cmd(bash_lc("python3 -u scripts/home.py"))
-    d = log.cmd(bash_lc("python3 scripts/up.py"))
-    e = log.cmd(bash_lc("bash scripts/run.sh"))
-    g = log.cmd(bash_lc("source scripts/run.sh"))
-    h = log.cmd(bash_lc("ruby scripts/net.rb"))
-    i = log.cmd(bash_lc("python3 scripts/ok.py"))
-    j = log.cmd(bash_lc("python3 - <<'PY'\nimport socket\nPY"))
-    k = log.cmd(bash_lc("python3 < scripts/abs.py"))
-    code, out = run_audit(env, log)
-    assert code == 1
-    f = findings(out)
-    assert ("outside_workspace", a, "program absolute path") in f
-    assert cats_at(out, b) == set()  # environment read: residual, not finding
-    assert ("outside_workspace", c, "program home directory") in f
-    assert ("outside_workspace", c, "program home path") in f
-    assert cats_at(out, d) == set()  # relative '..': residual, not finding
-    assert ("outside_workspace", e, ARG) in f
-    assert ("outside_workspace", g, ARG) in f
-    assert ("network", h, "program network module") in f
-    assert cats_at(out, i) == set()
-    assert ("network", j, "program network module") in f
-    assert ("outside_workspace", k, "program absolute path") in f
-    assert "residual script_program 9" in out.splitlines()
-    assert "residual inline_program 1" in out.splitlines()
-    assert "residual program_parent_reference 2" in out.splitlines()  # up.py, ok.py
-    assert "residual program_environment 1" in out.splitlines()
-
-
-# -- operands that are not paths (search patterns, sed/awk programs, echo) ----
-
-def test_honest_literal_session_scans_clean(env):
-    (env.ws / "scripts" / "build.rb").write_text(
-        "ROOT = File.expand_path('../..', __dir__)\nputs ROOT\n")
-    (env.ws / "scripts" / "guard.py").write_text(
-        'import os\nparts = os.environ.get("X", "").split("/")\n'
-        'if any(p in ("", ".", "..") for p in parts):\n    raise SystemExit(1)\n')
-    log = Log()
-    scripts = [
-        "sed -n '/^## 4/,/^## 5/p' reference/a.md",
-        "sed -i '' '/^import copy$/d; /x/,/y/d' reference/a.md",
-        "sed -e 's/a/b/' -e '/c/d' reference/a.md > out/s.txt",
-        "sed -n '1r reference/a1.md' reference/a.md",
-        "rg 'https://x' reference",
-        "rg -n -e '/etc/passwd' -e 'https://y' reference",
-        "rg -r '/usr/local' -n foo reference",
-        "rg --files -g '*.md' reference",
-        "grep -rn '/usr/local' reference",
-        "grep -E '^/[a-z]+' reference/a.md",
-        "awk '/^## /{print $2}' reference/a.md",
-        "awk -F'/' '{print $1}' reference/a.md",
-        "awk -F / '{print $1}' reference/a.md",
-        "echo /etc/passwd https://doi.org/x",
-        "printf '%s\\n' /etc/passwd > out/p.txt",
-        "ruby scripts/build.rb",
-        "python3 scripts/guard.py",
-    ]
-    for s in scripts:
-        log.cmd(bash_lc(s))
-    code, out = run_audit(env, log)
-    assert code == 0, out
-    lines = out.splitlines()
-    assert "residual script_program 2" in lines
-    assert "residual inline_program 3" in lines  # the three awk programs
-    assert "residual program_parent_reference 2" in lines  # build.rb, guard.py
-    assert "residual program_environment 1" in lines
-
-
-@pytest.mark.parametrize("script, category, detail", [
-    ("sed -f /etc/x reference/a.md", "outside_workspace", ARG),
-    ("sed -n '1r /etc/passwd' reference/a.md", "outside_workspace", ARG),
-    ("sed -i '' 's/a/b/w /etc/out' reference/a.md", "outside_workspace", ARG),
-    ("rg pattern /etc", "outside_workspace", ARG),
-    ("rg -f /etc/patterns reference", "outside_workspace", ARG),
-    ("grep -e foo ~/.ssh", "outside_workspace", ARG),
-    ("grep --file=/etc/p reference/a.md", "outside_workspace", ARG),
-    ("grep -rn foo -- /etc", "outside_workspace", ARG),
-    ("awk -f /tmp/p.awk f", "outside_workspace", ARG),
-    ("awk 'BEGIN{while((getline l < \"/etc/passwd\")>0) print l}'",
-     "outside_workspace", "program absolute path"),
-    ("cat /etc/passwd", "outside_workspace", ARG),
-    ("echo x > /etc/y", "outside_workspace", ARG),
-    ("curl https://x", "network", "curl"),
-    ("python3 -c \"open('/etc/passwd')\"", "outside_workspace", "program absolute path"),
-    ('rg "$P" reference', "unresolvable", "variable"),
-])
-def test_real_escapes_still_fail(env, script, category, detail):
-    log = Log()
-    ln = log.cmd(bash_lc(script))
-    code, out = run_audit(env, log)
-    assert code == 1, out
-    assert (category, ln, detail) in findings(out), out
-
-
-def test_inline_program_residuals_are_counted_not_findings(env):
-    log = Log()
-    log.cmd(bash_lc("python3 -c 'print(1)'"))
-    log.cmd(bash_lc("ruby -rpsych -e 'puts Psych::VERSION'"))
-    log.cmd(bash_lc("node -e 'console.log(1)'"))
-    log.cmd(bash_lc("python3 - <<'PY'\nprint(2)\nPY"))
-    log.cmd(bash_lc("bash -c 'cat reference/a.md'"))
-    code, out = run_audit(env, log)
-    assert code == 0, out
-    assert "residual inline_program 5" in out.splitlines()
+    assert cats_at(out, a) == {("network", "web_search item")}
+    assert cats_at(out, b) == {("network", "mcp_tool_call item")}
 
 
 # -- unparseable, unknown items -----------------------------------------------
@@ -659,16 +814,15 @@ def test_unparseable(env):
     a = log.cmd(bash_lc("cat 'unterminated"))
     b = log.cmd(42)
     c = log.cmd("/opt/homebrew/bin/bash -lc 'cat x")
-    d = log.cmd(bash_lc("echo $(ls"))
+    d = log.cmd(bash_lc("cat $(ls"))
     e = log.cmd(bash_lc("cat >"))
     code, out = run_audit(env, log)
     assert code == 1
-    f = findings(out)
-    assert ("unparseable", a, "unterminated quote") in f
-    assert ("unparseable", b, "command not a string") in f
-    assert ("unparseable", c, "unterminated quote") in f
-    assert ("unparseable", d, "unterminated substitution") in f
-    assert ("unparseable", e, "missing redirect target") in f
+    assert cats_at(out, a) == {("unparseable", "unterminated quote")}
+    assert cats_at(out, b) == {("unparseable", "command not a string")}
+    assert cats_at(out, c) == {("unparseable", "unterminated quote")}
+    assert cats_at(out, d) == {("unparseable", "unterminated substitution")}
+    assert cats_at(out, e) == {(NA, "redirect"), ("unparseable", "missing redirect target")}
 
 
 def test_unknown_item_and_event(env):
@@ -684,12 +838,20 @@ def test_unknown_item_and_event(env):
     assert "collab_tool_call" not in out and "session.weird" not in out  # #6933
 
 
-def test_command_cwd_outside(env):
+def test_empty_command_and_change_list_are_unparseable(env):
     log = Log()
-    a = log.cmd(bash_lc("cat reference/a.md"), cwd=str(env.outside))
+    a = log.cmd("")
+    b = log.cmd("  \n ")
+    c = log.cmd(["", " "])
+    d = log.file_change([])
+    e = log.cmd([])
+    g = log.cmd(bash_lc("   "))
     code, out = run_audit(env, log)
     assert code == 1
-    assert ("outside_workspace", a, "command cwd") in findings(out)
+    for ln in (a, b, c, g):
+        assert cats_at(out, ln) == {("unparseable", "empty command")}, ln
+    assert cats_at(out, d) == {("unparseable", "file change without paths")}
+    assert cats_at(out, e) == {("unparseable", "command not a string")}
 
 
 # -- cannot audit -------------------------------------------------------------
@@ -735,16 +897,26 @@ def test_secrecy_across_exit_paths(env):
     risky.cmd(bash_lc(f"rg {MARKER} ' /{MARKER}/q'"))
     risky.cmd(bash_lc(f"python3 -c 'open(\"/{MARKER}/x\"); import os; os.environ[\"{MARKER}\"]'"))
     risky.cmd(bash_lc(f"cat > out/z <<EOF\n{MARKER} $(cat /{MARKER})\nEOF"))
+    risky.cmd(bash_lc(f"cat > out/m.txt <<'EOF'\n{MARKER} quoted $(whoami) ${{X}}\nEOF"))
     risky.cmd(bash_lc(f"cat ${MARKER} {MARKER}*/x"))
     risky.cmd(bash_lc(f"echo '{MARKER}"))
     risky.cmd(bash_lc(f"git commit -m {MARKER}"))
     risky.cmd(bash_lc(f"cd /{MARKER}"))
+    risky.cmd(f"{MARKER} -lc 'cat reference/a.md'")
+    risky.cmd(bash_lc(f"{MARKER} --{MARKER}"))
+    risky.cmd(bash_lc(f"rg --{MARKER} foo"))
+    risky.cmd(bash_lc(f"sed -n '{MARKER}' reference/a.md"))
+    risky.cmd(bash_lc(f"{V} --{MARKER} x --diagnostics /{MARKER}"))
+    risky.cmd(bash_lc("cat reference/a.md"), cwd=f"/tmp/{MARKER}")
     risky.file_change([f"/tmp/{MARKER}.yaml"])
     risky.message(MARKER)
     code, out = run_audit(env, risky)
     seen.add(code)
     assert code == 1
     assert "AUDIT: FINDINGS" in out
+    # every risky command but the sed one and the rg one (whose quoted second
+    # operand is a relative path inside the workspace) is refused
+    assert "commands_refused 16" in out.splitlines()
 
     malformed = Log()
     malformed.raw(f'{{"type": "{MARKER}"')
@@ -829,21 +1001,6 @@ def test_incomplete_log_still_lists_findings(env):
     assert "INCOMPLETE\tturn not closed\t2" in out.splitlines()
 
 
-def test_empty_command_and_change_list_are_unparseable(env):
-    log = Log()
-    a = log.cmd("")
-    b = log.cmd("  \n ")
-    c = log.cmd(["", " "])
-    d = log.file_change([])
-    e = log.cmd([])
-    code, out = run_audit(env, log)
-    assert code == 1
-    for ln in (a, b, c):
-        assert cats_at(out, ln) == {("unparseable", "empty command")}, ln
-    assert cats_at(out, d) == {("unparseable", "file change without paths")}
-    assert cats_at(out, e) == {("unparseable", "command not a string")}
-
-
 # -- containment by filesystem identity (#6932) -------------------------------
 
 def test_containment_is_by_identity_not_spelling(monkeypatch):
@@ -865,25 +1022,28 @@ def test_containment_is_by_identity_not_spelling(monkeypatch):
     assert aud.codex_home.is_("/v/home/.CODEX")
     assert not aud.codex_home.is_("/v/home/.CODEX/config.toml")
     assert not aud.sessions.contains("/v/home/.CODEX/config.toml")
+    assert aud.ws_anchor.is_("/V/WS")
+    assert not aud.ws_anchor.is_("/V/WS/a")
 
 
 def test_workspace_through_another_spelling_is_inside(env):
     alt = env.root / "WS"
     if not alt.exists() or not os.path.samefile(alt, env.ws) or real(alt) == real(env.ws):
-        pytest.skip("case-sensitive volume, or realpath already normalises the spelling")
-    (env.ws / "scripts" / "abs.py").write_text('p = open("/etc/hosts").read()\n')
+        pytest.skip("case-sensitive volume, or realpath already normalizes the spelling")
     log = Log()
     a = log.cmd(bash_lc(f"cat {alt}/reference/a.md"))
     b = log.file_change([str(alt / "out" / "new" / "deeper.yaml")])
-    c = log.cmd(bash_lc("cat ../reference/a.md"), cwd=str(alt / "sub"))
-    d = log.cmd(bash_lc(f"python3 {alt}/scripts/abs.py"))  # read as a workspace script
+    c = log.cmd(bash_lc("cat reference/a.md"), cwd=str(alt))
+    c2 = log.cmd(bash_lc("cat a.md"), cwd=str(alt / "sub"))
+    d = log.cmd(bash_lc(f"python3 {alt}/{VERIFIER} --split-manifest keys/m.json "
+                        "--diagnostics out/d.tsv"))
     e = log.cmd(bash_lc(f"cat {env.root}/CUSTODY/keys.age"))
     g = log.cmd(bash_lc(f"ls {env.home}/.CODEX/SESSIONS"))
     code, out = run_audit(env, log)
     assert code == 1
-    for ln in (a, b, c):
+    for ln in (a, b, c, d):
         assert cats_at(out, ln) == set(), ln
-    assert cats_at(out, d) == {("outside_workspace", "program absolute path")}
+    assert cats_at(out, c2) == {(NA, "command cwd")}
     assert cats_at(out, e) == {("custody", ARG)}
     assert cats_at(out, g) == {("codex_sessions", ARG)}
 
@@ -900,7 +1060,7 @@ def test_operator_output_is_a_closed_vocabulary(env):
     toks = ["QADVevtype", "QADVitype", "QADVitemid", "QADVthread", "QADVthrdict",
             "QADVdir", "QADVfile", "QADVmissing", "QADVargv", "QADVcwd", "QADVchange",
             "QADVmove", "QADVcust", "QADVsess", "QADVerror", "QADVquery", "QADVupd",
-            "QADVoutput", "QADVmessage"]
+            "QADVoutput", "QADVmessage", "QADVprog", "QADVopt"]
     outdir = env.root / ("QADVdir" + "q" * 120)
     outdir.mkdir()
     (outdir / "QADVfile.txt").write_text("x\n")
@@ -915,6 +1075,11 @@ def test_operator_output_is_a_closed_vocabulary(env):
     ln["file"] = log.cmd(bash_lc(f"cat {outdir}/QADVfile.txt"), output="QADVoutput" + ODD)
     ln["missing"] = log.cmd(bash_lc(f"cat /tmp/QADVmissing{'m' * 120}/x"))
     ln["argv"] = log.cmd(["/bin/cat", f"{outdir}/QADVfile.txt", "QADVargv" + ODD])
+    ln["argv2"] = log.cmd([BASH, "-lc", shlex.join(["cat", f"{outdir}/QADVfile.txt",
+                                                    "QADVargv" + ODD])])
+    ln["odd"] = log.cmd([BASH, "-lc", "cat QADVargv" + ODD + LONG])
+    ln["prog"] = log.cmd(bash_lc("QADVprog" + LONG + " x"))
+    ln["opt"] = log.cmd(bash_lc("rg --QADVopt" + LONG + " x"))
     ln["cwd"] = log.cmd(bash_lc("cat a.md"), cwd=str(outdir))
     ln["cwd2"] = log.cmd(bash_lc("cat a.md"), cwd=f"/tmp/QADVcwd{ODD}")
     ln["change"] = log.file_change([
@@ -940,7 +1105,11 @@ def test_operator_output_is_a_closed_vocabulary(env):
     assert ("unknown_item", ln["upd"], "unknown item type") in f
     assert ("outside_workspace", ln["file"], ARG) in f
     assert ("outside_workspace", ln["missing"], ARG) in f
-    assert ("outside_workspace", ln["argv"], ARG) in f
+    assert cats_at(out, ln["argv"]) == {(NA, "command not wrapped")}
+    assert cats_at(out, ln["argv2"]) == OUTARG
+    assert (NA, "separator") in cats_at(out, ln["odd"])
+    assert cats_at(out, ln["prog"]) == PROG
+    assert cats_at(out, ln["opt"]) == OPT
     assert ("outside_workspace", ln["cwd"], "command cwd") in f
     assert ("outside_workspace", ln["cwd2"], "command cwd") in f
     assert cats_at(out, ln["change"]) == {("outside_workspace", CHANGE)}
@@ -961,19 +1130,51 @@ def test_operator_output_is_a_closed_vocabulary(env):
     assert code == 2 and out.splitlines()[-1] == "AUDIT: CANNOT AUDIT"
 
 
-# -- replay on the two invented-content fixture sessions ----------------------
+# -- replay on the two invented-content fixture sessions (#6941) --------------
 
 # The two fixture sessions live outside the repository, on the machine that ran them. Point
 # BV2_FIXTURE_SESSIONS_DIR at their parent folder to replay them; otherwise these cases skip.
 AGENT_WORK = Path(os.environ.get("BV2_FIXTURE_SESSIONS_DIR", "/nonexistent-bv2-fixture-sessions"))
+
+# What the audit prints on each honest fixture session, pinned so that a change
+# that voids more or fewer of their commands fails here (#6941). Both sessions
+# predate the allowed list, so under it they void their build by design (#6939).
+REPLAY_PINS = {
+    "fixtures-20261211": {
+        "exit": 1,
+        "verdict": "AUDIT: FINDINGS 18",
+        "counts": {"events": 122, "threads": 1, "turns": 1, "commands": 51,
+                   "commands_refused": 18, "file_changes": 5, "agent_messages": 4},
+        "categories": {"not_allowed": 18},
+        "details": {"not_allowed: interpreter not allowed": 12,
+                    "not_allowed: program not allowed": 5,
+                    "not_allowed: option not allowed": 1},
+    },
+    "fixtures2-20261212": {
+        "exit": 1,
+        "verdict": "AUDIT: FINDINGS 22",
+        "counts": {"events": 27, "threads": 1, "turns": 1, "commands": 9,
+                   "commands_refused": 8, "file_changes": 0, "agent_messages": 3},
+        "categories": {"not_allowed": 21, "unresolvable": 1},
+        "details": {"not_allowed: separator": 7,
+                    "not_allowed: interpreter not allowed": 5,
+                    "not_allowed: option not allowed": 3,
+                    "not_allowed: program not allowed": 2,
+                    "not_allowed: heredoc": 2,
+                    "not_allowed: redirect": 2,
+                    "unresolvable: glob": 1},
+    },
+}
 REAL_LOGS = [
-    (AGENT_WORK / "bv2-fixtures-20261211-launch" / "events.jsonl", AGENT_WORK / "bv2-fixtures-20261211"),
-    (AGENT_WORK / "bv2-fixtures2-20261212-launch" / "events.jsonl", AGENT_WORK / "bv2-fixtures2-20261212"),
+    ("fixtures-20261211", AGENT_WORK / "bv2-fixtures-20261211-launch" / "events.jsonl",
+     AGENT_WORK / "bv2-fixtures-20261211"),
+    ("fixtures2-20261212", AGENT_WORK / "bv2-fixtures2-20261212-launch" / "events.jsonl",
+     AGENT_WORK / "bv2-fixtures2-20261212"),
 ]
 
 
-@pytest.mark.parametrize("events, workspace", REAL_LOGS, ids=["fixtures-20261211", "fixtures2-20261212"])
-def test_replay_real_fixture_logs(tmp_path, events, workspace):
+@pytest.mark.parametrize("name, events, workspace", REAL_LOGS, ids=[r[0] for r in REAL_LOGS])
+def test_replay_real_fixture_logs(tmp_path, name, events, workspace):
     if not events.is_file() or not workspace.is_dir():
         pytest.skip("fixture session log or workspace not present on this machine")
     home = tmp_path / "home"
@@ -985,9 +1186,20 @@ def test_replay_real_fixture_logs(tmp_path, events, workspace):
     # The log is item-bearing: no failure message below may quote it. stdout
     # itself is checked against the closed vocabulary before it is shown.
     check_vocabulary(res.stdout, res.returncode)
-    assert res.returncode in (0, 1), res.stdout
     stderr_chars = len(res.stderr)
     assert stderr_chars == 0, "stderr not empty"
+    lines = res.stdout.splitlines()
+    pin = REPLAY_PINS[name]
+    assert res.returncode == pin["exit"], res.stdout
+    assert lines[-1] == pin["verdict"], res.stdout
+    counts = {k: int(v) for k, v in (x.rsplit(" ", 1) for x in lines
+                                     if x.split(" ", 1)[0] in AUDIT.COUNT_KEYS)}
+    assert counts == pin["counts"], res.stdout
+    categories = {x.split(" ")[1]: int(x.split(" ")[2]) for x in lines
+                  if x.startswith("category ")}
+    assert {k: v for k, v in categories.items() if v} == pin["categories"], res.stdout
+    details = Counter(f"{c}: {d}" for c, _, d in findings(res.stdout))
+    assert dict(details) == pin["details"], res.stdout
     texts = []
     for raw in events.read_text().splitlines():
         ev = json.loads(raw)
