@@ -12,18 +12,22 @@
 #   network and git use, a file change outside the workspace, a file
 #   change, or a verifier --diagnostics path, that is the verifier or lies
 #   anywhere in its directory (#6936), and one that is, or lies under, a file
-#   Codex reads as project configuration: AGENTS.md, AGENTS.override.md,
-#   .codex, .agents or .git, at any depth and in any case (#6977).
+#   read as project configuration: AGENTS.md, AGENTS.override.md, .codex,
+#   .agents or .git, or rg's .rgignore or .ignore, at any depth and in any
+#   case (#6977, #6989). An inner script that ends, after any trailing blanks,
+#   in an odd run of backslashes is refused: shells disagree on it (#6981).
 # Inputs: --events PATH (the JSONL written by `codex exec --json`), --workspace
 #   DIR, --codex-home DIR, and --custody DIR (repeatable). Two files are read:
 #   the event log, and the session's own rollout, found by thread id under
 #   <codex-home>/sessions/ (#6945, #6946). The rollout records what the event
 #   log does not: each command's working directory and argv, and each file
 #   change's shape and move destination. The two must agree, every record of
-#   a paired item id with its rollout record (#6971), and the rollout
-#   must come from a pinned Codex version whose shapes the audit knows; any
-#   other shape is a finding. Paths are resolved (stat and realpath) on the
-#   filesystem as it is when the audit runs (#6937).
+#   a paired item id with its rollout record (#6971), in one combined order
+#   (#6986), and the rollout must come from a pinned Codex version whose
+#   shapes the audit knows; any other shape is a finding. An item id names one
+#   item: it is a non-empty string, and nothing is recorded under it after it
+#   completed (#6984, #6986). Paths are resolved (lstat and readlink, as
+#   realpath does) on the filesystem as it is when the audit runs (#6937).
 # Outputs: stdout only, in a closed vocabulary. One
 #   `FINDING<TAB>category<TAB>event line<TAB>detail` line per finding, one
 #   `INCOMPLETE<TAB>reason<TAB>event line` line per turn-order gap, then summary
@@ -39,11 +43,14 @@
 #   workspace and finds any symbolic link, hard link or special file, a
 #   directory it cannot list, anything in the verifier's directory (found by
 #   identity) but the verifier, a verifier that is not a regular file
-#   (#6968), and any project-configuration entry (#6977). A path whose
-#   spelling passes through a network or volume mount point, in the
-#   spellings AUTOMOUNT_ROOTS lists, is outside and never stat-ed: every
-#   lexical prefix, with repeated slashes collapsed and before any `..` is
-#   applied, is tested (#6956, #6967, #6975).
+#   (#6968), and any project-configuration entry (#6977). A path is resolved
+#   component by component, as realpath does, following links and applying
+#   `..` to the path resolved so far; before each lstat and readlink the path
+#   is tested against the network and volume mount points AUTOMOUNT_ROOTS
+#   lists, and a path whose resolution reaches one is outside, with nothing
+#   under it looked up (#6956, #6967, #6975, #6983). The codex-session and
+#   custody test applies to every path looked up on the way, so a detour
+#   through a protected tree and back is a finding (#6988).
 #   Containment is decided by filesystem identity (device and inode), not by
 #   spelling (#6932); a path that does not exist is placed by its nearest
 #   existing ancestor (#6943). A control character anywhere in a command is a
@@ -56,16 +63,20 @@
 #   incomplete or cannot audit (a fixed ERROR from ERRORS: the workspace, the
 #   event log or the rollout missing, unreadable, ambiguous, unpinned or
 #   disagreeing, the event log or codex home inside the workspace (#6976),
-#   or an internal error).
+#   codex home, its sessions or archived sessions, a custody folder or the
+#   rollout physically inside the workspace, or the event log inside codex
+#   home (#6982), a rollout search that cannot finish (#6985), invalid
+#   arguments, printed without their text (#6990), or an internal error).
 # Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941,
-#   the review findings #6944-#6957, #6964-#6970, #6971-#6974 and
-#   #6975-#6980, and section 4 (Audit) of
+#   the review findings #6944-#6957, #6964-#6970, #6971-#6974,
+#   #6975-#6980 and #6981-#6990, and section 4 (Audit) of
 #   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
 # Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16;
 #   rollout, control-character and workspace-walk revision of 2026-12-16;
 #   unfinished-item and verifier-kind revision of 2026-12-16; every-record
 #   agreement revision of 2026-12-16; spelled never-stat, event-log location
-#   and project-configuration revision of 2026-12-16.
+#   and project-configuration revision of 2026-12-16; resolution, physical
+#   location, item-id, combined-order and final-escape revision of 2026-12-16.
 #   Python 3.10+, standard library only.
 """Default-deny command audit of a Codex `exec --json` event log (#6771)."""
 from __future__ import annotations
@@ -254,13 +265,15 @@ D = {
 FIXED_DETAILS = frozenset(D | NETWORK_PROGRAMS)
 # Why a session cannot be audited; printed as ERROR<TAB>text, followed by
 # <TAB>line for a malformed line. The audit exits 2 (#6945, #6976).
-ERRORS = ("workspace missing", "events file unreadable", "events file in workspace",
-          "codex home in workspace", "malformed event",
+ERRORS = ("invalid arguments", "workspace missing", "events file unreadable",
+          "events file in workspace", "codex home in workspace", "custody in workspace",
+          "events file in codex home", "malformed event",
           "no thread.started", "thread id not unique", "thread id not usable",
-          "rollout not found", "rollout not unique", "rollout unreadable",
-          "rollout malformed record", "rollout session_meta not unique",
-          "codex version not pinned", "rollout thread mismatch",
+          "rollout not found", "rollout search failed", "rollout not unique",
+          "rollout unreadable", "rollout malformed record", "rollout session_meta not unique",
+          "codex version not pinned", "rollout thread mismatch", "rollout turn without context",
           "rollout disagrees with event log", "internal error")
+ITEM_EVENTS = ("item.started", "item.updated", "item.completed")
 # Why a log is incomplete (#6938); printed as INCOMPLETE<TAB>reason<TAB>line.
 INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn", "item not completed")
 COUNT_KEYS = ("events", "threads", "turns", "commands", "commands_refused",
@@ -289,10 +302,11 @@ class ParseError(Exception):
 
 
 # Mount points under which a stat can mount a network host or hang on a dead
-# volume (#6956). A path whose spelling passes through one is outside, and is
-# not stat-ed, unless every prefix it passes through there is the workspace,
-# codex home or a custody folder, under one, or an ancestor of one (#6975).
-# Compared casefolded, so a doubtful spelling is never stat-ed.
+# volume (#6956). A path whose resolution, component by component as realpath
+# reads it, would look up a path under one is outside, and that path is not
+# looked up, unless it is the workspace, codex home or a custody folder, under
+# one, or an ancestor of one (#6975, #6983). Compared casefolded, so a
+# doubtful spelling is never looked up.
 AUTOMOUNT_ROOTS = (
     "/net", "/network", "/home", "/volumes",
     # other spellings of the same mounts on macOS (#6967): the data volume's
@@ -310,13 +324,15 @@ def lexically_under(p, root):
     return p == root or p.startswith(root + "/") or root == ""
 
 
-# Names Codex reads as project configuration (#6977): AGENTS.md (and its
-# override) are loaded as instructions, and its own sandbox policy keeps
-# .codex, .agents and .git read-only as configuration. The key review starts
-# a second session in the same workspace, so a file the builder wrote there
-# under one of these names would give that session standing instructions or
-# settings. Compared casefolded, on every component below the workspace.
-PROJECT_NAMES = frozenset({"agents.md", "agents.override.md", ".codex", ".agents", ".git"})
+# Names read as project configuration (#6977): AGENTS.md (and its override)
+# are loaded as instructions, and Codex's own sandbox policy keeps .codex,
+# .agents and .git read-only as configuration. rg skips what a .rgignore or
+# .ignore names (#6989). The key review starts a second session in the same
+# workspace, so a file the builder wrote there under one of these names would
+# give that session standing instructions or settings, or hide files from its
+# searches. Compared casefolded, on every component below the workspace.
+PROJECT_NAMES = frozenset({"agents.md", "agents.override.md", ".codex", ".agents", ".git",
+                           ".rgignore", ".ignore"})
 
 
 class VocabularyError(Exception):
@@ -522,12 +538,13 @@ class Lexer:
             self.read_double(w)
         elif c == "\\":
             w.quoted_syntax = True
-            if self.i + 1 < self.n:
-                w.chars.append((s[self.i + 1], False))
-                self.i += 2
-            else:
-                w.chars.append(("\\", False))
-                self.i += 1
+            if self.i + 1 >= self.n:
+                # a final unpaired backslash: sh, zsh and the system bash drop
+                # it under -c and Homebrew's bash keeps it, so no split of
+                # this word is safe (#6981)
+                raise ParseError("unterminated quote")
+            w.chars.append((s[self.i + 1], False))
+            self.i += 2
         elif c == "$":
             self.read_dollar(w, in_double=False)
         elif c == "`":
@@ -729,30 +746,71 @@ class Auditor:
 
     def automount(self, p):
         """Under a network or volume mount point, and not the workspace, codex
-        home or custody, nor under or above one: never stat-ed (#6956)."""
+        home or custody, nor under or above one: never looked up (#6956, #6983)."""
         if not any(lexically_under(p, m) for m in AUTOMOUNT_ROOTS):
             return False
         return not any(lexically_under(p, k) or lexically_under(k, p) for k in self.keep)
 
-    def spelled_mount(self, path):
-        """The first lexical prefix of an absolute path, read as realpath reads
-        it (empty and `.` components dropped, so repeated slashes collapse)
-        and tested before any `..` is applied, that automount() refuses to
-        stat; else None. realpath lstat's each prefix in turn and applies a
-        `..` only afterwards, so /net/HOST/../..<ws>/a and //net/HOST/a both
-        stat a name under /net (#6975)."""
-        parts = []
-        for name in path.split("/"):
+    def walk_path(self, path, via=None):
+        """Resolve absolute `path` as os.path.realpath (non-strict) does,
+        component by component, following symbolic links and applying a `..`
+        to the path resolved so far, as the kernel does (#6983); but ask
+        automount() before each lstat and readlink. When it refuses, nothing
+        is looked up and the path is outside: the result is the refused path,
+        or the rest of the path normalized onto it when that is still under
+        the mount point. Each entry looked up, or for a symbolic link the
+        directory that holds it, is appended to `via` (#6988)."""
+        rest = path.split("/")[::-1]  # None marks a link whose target follows
+        count, resolved, seen = len(rest), "/", {}
+        while count:
+            name = rest.pop()
+            if name is None:  # the link above it is resolved
+                seen[rest.pop()] = resolved
+                continue
+            count -= 1
             if name in ("", "."):
                 continue
             if name == "..":
-                del parts[-1:]
+                resolved = resolved[:resolved.rindex("/")] or "/"
                 continue
-            parts.append(name)
-            prefix = "/" + "/".join(parts)
-            if self.automount(prefix):
-                return prefix
-        return None
+            new = resolved + name if resolved == "/" else resolved + "/" + name
+            if self.automount(new):
+                left, skip = [], False
+                for x in reversed(rest):
+                    if skip or x is None:
+                        skip = x is None
+                        continue
+                    left.append(x)
+                norm = os.path.normpath("/".join([new] + left))
+                return norm if self.automount(norm) else new
+            try:
+                link = stat.S_ISLNK(os.lstat(new).st_mode)
+            except OSError:  # missing or unreadable: kept as spelled, as realpath does
+                link = None
+            if via is not None:
+                # the lookup, for the protected-tree test: the entry, or for a
+                # link the directory that holds it, since a stat of the link
+                # itself would follow it
+                via.append(resolved if link else new)
+            if not link:
+                resolved = new
+                continue
+            if new in seen:  # a link met again: resolved, or a loop
+                resolved = seen[new] if seen[new] is not None else new
+                continue
+            try:
+                target = os.readlink(new)
+            except OSError:  # as realpath does
+                resolved = new
+                continue
+            if target.startswith("/"):
+                resolved = "/"
+            seen[new] = None
+            rest += [new, None]
+            parts = target.split("/")[::-1]
+            rest += parts
+            count += len(parts)
+        return resolved
 
     def project_config(self, r):
         """Resolved path r is, or lies under, a workspace entry named in
@@ -779,17 +837,23 @@ class Auditor:
             self.findings.append(key)
 
     # -- paths ----------------------------------------------------------------
-    def classify(self, r, detail):
+    def classify(self, r, detail, via=()):
         # codex_sessions: under <codex-home>/sessions or archived_sessions
         # (#6957), or codex-home itself.
         # custody: under (or equal to) a custody dir. An ancestor of either
         # (e.g. the home directory) is an outside_workspace finding only.
+        # The same test applies to every path the resolution looked up on
+        # the way that is not r or an ancestor of r: a path that enters a
+        # protected tree and leaves it through `..` tells the session whether
+        # a name exists there (#6988).
         # The detail is a fixed reason; the path itself is never printed.
         # Returns whether the path is outside the workspace or protected.
+        tested = [p for p in via if not (r == p or r.startswith(p.rstrip("/") + "/"))] + [r]
         hits = []
-        if self.sessions.contains(r) or self.archived.contains(r) or self.codex_home.is_(r):
+        if any(self.sessions.contains(p) or self.archived.contains(p) or self.codex_home.is_(p)
+               for p in tested):
             hits.append("codex_sessions")
-        if any(c.contains(r) for c in self.custody):
+        if any(c.contains(p) for c in self.custody for p in tested):
             hits.append("custody")
         if not hits and self.in_ws(r):
             return False
@@ -812,21 +876,16 @@ class Auditor:
                 base = os.path.dirname(self.home)
         return base + sep + rest
 
-    def resolve(self, text, base):
-        """The path text names from base, resolved as realpath resolves it;
-        but a path whose spelling passes through a mount point is outside and
-        not stat-ed (#6956, #6975): its normalized form when that is still
-        under the mount point, else the prefix it passed through there."""
+    def resolve(self, text, base, via=None):
+        """The path text names from base, resolved as realpath resolves it,
+        by walk_path: a path whose resolution passes through a mount point is
+        outside, and nothing under the mount point is looked up (#6956,
+        #6975, #6983). The paths looked up on the way go to `via` (#6988)."""
         try:
             joined = os.path.join(base, text)
             if not joined.startswith("/"):  # as realpath reads a relative path
                 joined = os.path.join(os.getcwd(), joined)
-            joined = re.sub(r"/+", "/", joined)
-            hit = self.spelled_mount(joined)
-            if hit is not None:
-                norm = os.path.normpath(joined)
-                return norm if self.automount(norm) else hit
-            return os.path.realpath(joined)
+            return self.walk_path(joined, via)
         except (OSError, ValueError):
             return None
 
@@ -883,11 +942,12 @@ class Auditor:
                     self.add("not_allowed", "hard link in workspace")
 
     def check_text(self, text, base, detail):
-        r = self.resolve(text, base)
+        via = []
+        r = self.resolve(text, base, via)
         if r is None:
             self.add("unparseable", "path not resolvable")
             return
-        self.classify(r, detail)
+        self.classify(r, detail, via)
 
     def check_file_arg(self, w, detail="path argument"):
         """A file argument must be a literal path that resolves inside the
@@ -948,6 +1008,14 @@ class Auditor:
         self.audit_script(words[2].text, 0)
 
     def audit_script(self, code, depth):
+        # An inner script that ends, after any trailing spaces or tabs, in an
+        # odd run of backslashes is refused: under -c, sh, zsh and the system
+        # bash drop a final unpaired backslash and Homebrew's bash keeps it,
+        # so `..\` is the workspace's parent to one and a missing child of it
+        # to another (#6981). The lexer refuses the bare case as well.
+        tail = code.rstrip(" \t")
+        if (len(tail) - len(tail.rstrip("\\"))) % 2:
+            self.add("unparseable", "unterminated quote")
         lexer = Lexer(code)
         try:
             toks = lexer.lex()
@@ -1189,11 +1257,12 @@ class Auditor:
         Nor may it touch a file Codex reads as project configuration, which
         the review session would load (#6977). The source and the
         destination of a move are both judged."""
-        r = self.resolve(p, self.ws)
+        via = []
+        r = self.resolve(p, self.ws, via)
         if r is None:
             self.add("unparseable", "path not resolvable")
             return
-        self.classify(r, "file change path")
+        self.classify(r, "file change path", via)
         if self.in_verifier_dir(r):
             self.add("not_allowed", "file change in verifier directory")
         if self.project_config(r):
@@ -1207,12 +1276,12 @@ class Auditor:
         """A recorded working directory, a path or a file:// URI, must be the
         workspace root by identity (#6934, #6945). Returns the resolved path,
         which paths in the command are then resolved from, or None."""
-        path = cwd_path(value)
-        r = None if path is None else self.resolve(path, self.ws)
+        path, via = cwd_path(value), []
+        r = None if path is None else self.resolve(path, self.ws, via)
         if r is None:
             self.add("unparseable", "path not resolvable")
             return None
-        if not self.classify(r, "command cwd") and not self.ws_anchor.is_(r):
+        if not self.classify(r, "command cwd", via) and not self.ws_anchor.is_(r):
             self.add("not_allowed", "command cwd")
         return r
 
@@ -1305,13 +1374,25 @@ class RolloutError(Exception):
 
 def find_rollout(codex_home, thread):
     """The one rollout file for this thread under <codex-home>/sessions/, by
-    name, without following links and without a glob built from the id."""
+    name, without following links below it and without a glob built from the
+    id. A directory the search cannot list, or an entry whose type it cannot
+    read, may hide a second rollout: the search fails (#6985)."""
     prefix, suffix = "rollout-", "-" + thread + ".jsonl"
-    hits = []
-    for root, dirs, files in os.walk(os.path.join(codex_home, "sessions")):
-        hits += [os.path.join(root, f) for f in files
-                 if f.startswith(prefix) and f.endswith(suffix)
-                 and ROLLOUT_STAMP_RE.fullmatch(f[len(prefix):-len(suffix)])]
+    top = os.path.join(codex_home, "sessions")
+    if not os.path.isdir(top):
+        raise RolloutError("rollout not found")
+    hits, stack = [], [top]
+    try:
+        while stack:
+            with os.scandir(stack.pop()) as it:
+                for e in it:
+                    if e.is_dir(follow_symlinks=False):
+                        stack.append(e.path)
+                    elif (e.name.startswith(prefix) and e.name.endswith(suffix)
+                          and ROLLOUT_STAMP_RE.fullmatch(e.name[len(prefix):-len(suffix)])):
+                        hits.append(e.path)
+    except OSError:
+        raise RolloutError("rollout search failed")
     if not hits:
         raise RolloutError("rollout not found")
     if len(hits) > 1:
@@ -1320,9 +1401,12 @@ def find_rollout(codex_home, thread):
 
 
 class Rollout:
-    """What the audit takes from a rollout: its commands and file changes in
-    order, and the working directories it records. Records of a shape the
-    audit does not know are findings on line 0; nothing is printed from it."""
+    """What the audit takes from a rollout: its commands and file changes, in
+    one order (#6986), and the working directories it records. Records of a
+    shape the audit does not know are findings on line 0; nothing is printed
+    from it. Every record that carries a thread_id names the session's
+    thread, and every item is in a turn an earlier turn_context records, so
+    that the turn's working directory is checked (#6986)."""
 
     def __init__(self, path, thread, aud):
         try:
@@ -1330,8 +1414,8 @@ class Rollout:
                 data = fh.read()
         except OSError:
             raise RolloutError("rollout unreadable")
-        self.commands, self.file_changes, self.cwds = [], [], []
-        self.thread = thread
+        self.items, self.cwds = [], []  # items: (event-log item type, rollout item)
+        self.thread, self.turns, self.turn_missing = thread, set(), False
         metas = []
         aud.line = 0
         for n, raw in enumerate(data.split(b"\n"), 1):
@@ -1351,8 +1435,12 @@ class Rollout:
             raise RolloutError("codex version not pinned")
         if meta.get("id") != thread:
             raise RolloutError("rollout thread mismatch")
+        if self.turn_missing:
+            raise RolloutError("rollout turn without context")
 
     def record(self, rtype, p, metas, aud):
+        if "thread_id" in p and p["thread_id"] != self.thread:  # any record (#6986)
+            raise RolloutError("rollout thread mismatch")
         known = ROLLOUT_RECORDS.get(rtype, False) if isinstance(rtype, str) else False
         if known is False or (known is not None and not member(p.get("type"), known)):
             aud.add("unknown_item", "unknown rollout record")
@@ -1362,6 +1450,8 @@ class Rollout:
             self.cwds.append(p.get("cwd"))
         elif rtype == "turn_context":
             self.cwds.append(p.get("cwd"))
+            if isinstance(p.get("turn_id"), str) and p["turn_id"]:
+                self.turns.add(p["turn_id"])
         elif rtype == "response_item" and p.get("type") == "custom_tool_call":
             if not member(p.get("name"), ROLLOUT_TOOLS):
                 aud.add("unknown_item", "unknown rollout record")
@@ -1370,10 +1460,12 @@ class Rollout:
             itype = item.get("type") if isinstance(item, dict) else None
             if p.get("thread_id") != self.thread:
                 raise RolloutError("rollout thread mismatch")
+            if not member(p.get("turn_id"), self.turns):
+                self.turn_missing = True
             if not member(itype, ROLLOUT_ITEMS):
                 aud.add("unknown_item", "unknown rollout record")
             elif itype == "CommandExecution":
-                self.commands.append(item)
+                self.items.append(("command_execution", item))
                 argv = item.get("command")
                 if (set(item) != COMMAND_KEYS or not member(item.get("source"), COMMAND_SOURCES)
                         or not member(item.get("status"), COMMAND_STATUSES)
@@ -1381,7 +1473,7 @@ class Rollout:
                         or not all(isinstance(x, str) for x in argv)):
                     aud.add("unknown_item", "unknown rollout record")
             elif itype == "FileChange":
-                self.file_changes.append(item)
+                self.items.append(("file_change", item))
                 if set(item) != FILE_CHANGE_KEYS or not member(item.get("status"), FILE_CHANGE_STATUSES):
                     aud.add("unknown_item", "unknown rollout record")
 
@@ -1460,14 +1552,28 @@ def run(args, out):
     codex_home = os.path.realpath(os.path.expanduser(args.codex_home))
     custody = [os.path.realpath(os.path.expanduser(c)) for c in args.custody]
     aud = Auditor(ws, codex_home, custody, home)
-    # The launcher writes the event log outside the workspace, and the
-    # rollout lives under CODEX_HOME, outside it too. Inside, an allowed file
-    # change could edit either, and remove what only the event log shows: a
-    # command that never completed, or a turn that never closed (#6976).
-    if aud.in_ws(os.path.realpath(args.events)):
+    # The launcher writes the event log outside the workspace and outside
+    # CODEX_HOME, and the rollout lives under CODEX_HOME, outside the
+    # workspace too. Inside, an allowed file change could edit either, and
+    # remove what only the event log shows: a command that never completed,
+    # or a turn that never closed (#6976). Each tree is placed where it
+    # physically is, following links, so a sessions/, archived_sessions/,
+    # custody folder or rollout that is a link into the workspace is refused
+    # as well (#6982); walk_path looks up nothing under a mount point.
+    def inside(path, anchor):
+        r = aud.resolve(path, os.getcwd())
+        return r is not None and anchor.contains(r)
+
+    events_path = args.events  # as it was opened
+    if inside(events_path, aud.ws_anchor):
         return cannot_audit(out, "events file in workspace")
-    if aud.in_ws(codex_home):
+    if any(inside(os.path.join(codex_home, d), aud.ws_anchor)
+           for d in ("", "sessions", "archived_sessions")):
         return cannot_audit(out, "codex home in workspace")
+    if any(inside(c, aud.ws_anchor) for c in custody):
+        return cannot_audit(out, "custody in workspace")
+    if inside(events_path, aud.codex_home):
+        return cannot_audit(out, "events file in codex home")
 
     events, malformed, end_line, parsed = 0, [], 0, []
     for n, raw in enumerate(data.split(b"\n"), 1):
@@ -1483,6 +1589,13 @@ def run(args, out):
         if not isinstance(ev, dict):
             malformed.append(n)
             continue
+        # An item's id is a non-empty string, so ids are compared as strings
+        # only and no other value can stand in for one (#6984).
+        item = ev.get("item")
+        if (ev.get("type") in ITEM_EVENTS and isinstance(item, dict)
+                and not (isinstance(item.get("id"), str) and item["id"])):
+            malformed.append(n)
+            continue
         parsed.append((n, ev))
     if malformed:
         return cannot_audit(out, *("malformed event\t%d" % n for n in malformed))
@@ -1496,36 +1609,63 @@ def run(args, out):
     if not isinstance(thread, str) or not THREAD_ID_RE.fullmatch(thread):
         return cannot_audit(out, "thread id not usable")
     try:
-        rollout = Rollout(find_rollout(codex_home, thread), thread, aud)
+        path = find_rollout(codex_home, thread)
+        if inside(path, aud.ws_anchor):  # a link into the workspace (#6982)
+            return cannot_audit(out, "codex home in workspace")
+        rollout = Rollout(path, thread, aud)
     except RolloutError as exc:
         return cannot_audit(out, exc.args[0])
     for value in rollout.cwds:  # the session's and each turn's directory (line 0)
         aud.check_cwd(value)
     aud.walk_workspace()  # line 0 (#6949)
 
-    # Pair the event log's completed commands and file changes with the
-    # rollout's, in order; the two must describe the same session (#6945).
-    # (Each id's first completion; a second completion fails below, #6971.)
-    done_cmds, done_changes = [], []
+    # An item id names one item. Once it completed, no record of that id may
+    # follow, whatever its text or type, when either is a command or a file
+    # change: a start after the completion would never complete and would
+    # inherit it, and a second command or change under one id would have no
+    # rollout record of its own, so nothing would say where it ran or what it
+    # moved (#6971, #6984, #6986).
+    finished = {}  # id -> whether it completed as a command or a file change
     for n, ev in parsed:
         item = ev.get("item")
-        if ev.get("type") != "item.completed" or not isinstance(item, dict):
+        if ev.get("type") not in ITEM_EVENTS or not isinstance(item, dict):
             continue
-        iid = item.get("id") if isinstance(item.get("id"), str) else "@%d" % n
-        if item.get("type") == "command_execution" and iid not in dict(done_cmds):
-            done_cmds.append((iid, item.get("command")))
-        elif item.get("type") == "file_change" and iid not in dict(done_changes):
-            done_changes.append((iid, item.get("changes")))
-    if len(done_cmds) != len(rollout.commands) or len(done_changes) != len(rollout.file_changes):
+        paired = member(item.get("type"), PAIRED_ITEM_TYPES)
+        if item["id"] in finished and (paired or finished[item["id"]]):
+            return cannot_audit(out, "rollout disagrees with event log")
+        if ev["type"] == "item.completed":
+            finished[item["id"]] = paired
+
+    # Pair the event log's completed commands and file changes with the
+    # rollout's, in one combined order; the two must describe the same
+    # session (#6945, #6986).
+    done = [(ev["item"]["type"], ev["item"]["id"]) for _, ev in parsed
+            if ev.get("type") == "item.completed" and isinstance(ev.get("item"), dict)
+            and member(ev["item"].get("type"), PAIRED_ITEM_TYPES)]
+    if [kind for kind, _ in done] != [kind for kind, _ in rollout.items]:
         return cannot_audit(out, "rollout disagrees with event log")
-    for (iid, command), item in zip(done_cmds, rollout.commands):
-        words = lex_words(command)
-        if words is not None and words != item.get("command"):
+    cmd_partner, change_partner = {}, {}
+    for (kind, iid), (_, item) in zip(done, rollout.items):
+        (cmd_partner if kind == "command_execution" else change_partner)[iid] = item
+    # Every record of a paired id, started, updated or completed, must agree
+    # with its rollout record: the same words, or the same path set (#6971).
+    sightings = {}
+    for n, ev in parsed:
+        item = ev.get("item")
+        if ev.get("type") in ITEM_EVENTS and isinstance(item, dict) \
+                and member(item.get("type"), PAIRED_ITEM_TYPES):
+            field = "command" if item["type"] == "command_execution" else "changes"
+            sightings.setdefault((item["type"], item["id"]), []).append(item.get(field))
+    for iid, item in cmd_partner.items():
+        for value in sightings[("command_execution", iid)]:
+            words = lex_words(value)  # text that is not plain words is a finding anyway
+            if words is not None and words != item.get("command"):
+                return cannot_audit(out, "rollout disagrees with event log")
+    for iid, item in change_partner.items():
+        paths = change_paths(aud, item.get("changes"), True)
+        if any(change_paths(aud, value, False) != paths
+               for value in sightings[("file_change", iid)]):
             return cannot_audit(out, "rollout disagrees with event log")
-    for (iid, changes), item in zip(done_changes, rollout.file_changes):
-        if change_paths(aud, changes, False) != change_paths(aud, item.get("changes"), True):
-            return cannot_audit(out, "rollout disagrees with event log")
-    cmd_partner = {iid: item for (iid, _), item in zip(done_cmds, rollout.commands)}
     # A command or file change the event log shows starting or updating but
     # never completing has no rollout record, so nothing says where it ran or
     # what it changed: the log is incomplete (#6964). Ids are compared within
@@ -1533,53 +1673,15 @@ def run(args, out):
     begun, completed = {}, set()
     for n, ev in parsed:
         item = ev.get("item")
-        if not isinstance(item, dict) or not member(item.get("type"), PAIRED_ITEM_TYPES):
+        if (ev.get("type") not in ITEM_EVENTS or not isinstance(item, dict)
+                or not member(item.get("type"), PAIRED_ITEM_TYPES)):
             continue
-        key = (item["type"], item.get("id") if isinstance(item.get("id"), str) else "@%d" % n)
+        key = (item["type"], item["id"])
         if ev.get("type") == "item.completed":
             completed.add(key)
         elif ev.get("type") in ("item.started", "item.updated"):
             begun.setdefault(key, n)
     not_completed = sorted(n for key, n in begun.items() if key not in completed)
-    change_partner = {iid: item for (iid, _), item in zip(done_changes, rollout.file_changes)}
-    # Every record of a paired id, started, updated or completed, must agree
-    # with its rollout record: the same words, or the same path set. An id
-    # completes once, and nothing about it changes after it completed. A
-    # second command or change under one id would have no rollout record of
-    # its own, so nothing would say where it ran or what it moved (#6971).
-    sightings = {}
-    for n, ev in parsed:
-        item = ev.get("item")
-        if (ev.get("type") not in ("item.started", "item.updated", "item.completed")
-                or not isinstance(item, dict) or not member(item.get("type"), PAIRED_ITEM_TYPES)):
-            continue
-        iid = item.get("id") if isinstance(item.get("id"), str) else "@%d" % n
-        field = "command" if item["type"] == "command_execution" else "changes"
-        sightings.setdefault((item["type"], iid), []).append((ev["type"], item.get(field)))
-
-    def agrees(records, same_as_partner):
-        done = None
-        for etype, value in records:
-            raw = json.dumps(value, sort_keys=True)
-            if done is not None and (etype == "item.completed" or raw != done):
-                return False  # completed again, or changed after completion
-            if etype == "item.completed":
-                done = raw
-            if not same_as_partner(value):
-                return False
-        return True
-
-    for iid, item in cmd_partner.items():
-        def same_words(value, argv=item.get("command")):
-            words = lex_words(value)  # text that is not plain words is a finding anyway
-            return words is None or words == argv
-        if not agrees(sightings.get(("command_execution", iid), []), same_words):
-            return cannot_audit(out, "rollout disagrees with event log")
-    for iid, item in change_partner.items():
-        paths = change_paths(aud, item.get("changes"), True)
-        if not agrees(sightings.get(("file_change", iid), []),
-                      lambda value: change_paths(aud, value, False) == paths):
-            return cannot_audit(out, "rollout disagrees with event log")
 
     turns = TurnOrder()
     commands, refused, file_changes, messages, seen = set(), set(), set(), set(), set()
@@ -1597,7 +1699,7 @@ def run(args, out):
                 aud.add("unparseable", "item without fields")
                 continue
             itype = item.get("type")
-            iid = item.get("id") if isinstance(item.get("id"), str) else "@%d" % n
+            iid = item["id"]  # a non-empty string (#6984)
             if itype == "command_execution":
                 commands.add(iid)
                 command = item.get("command")
@@ -1671,16 +1773,34 @@ def run(args, out):
     return 0
 
 
+class UsageError(Exception):
+    """Malformed arguments; carries no argument text (#6990)."""
+
+
+class Parser(argparse.ArgumentParser):
+    """argparse prints a bad argument's text in its usage error on stderr:
+    raise instead, so the audit prints one fixed error (#6990)."""
+
+    def error(self, message):
+        raise UsageError()
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = Parser(description=__doc__, add_help=False)
     parser.add_argument("--events", required=True)
     parser.add_argument("--workspace", required=True)
     parser.add_argument("--codex-home", required=True)
     parser.add_argument("--custody", action="append", default=[])
-    args = parser.parse_args(argv)
     lines = []
     try:
-        code = run(args, lines.append)  # run writes exactly one verdict, last
+        args = parser.parse_args(argv)
+    except BaseException:  # nothing from an argument is printed (#6990)
+        args = None
+    try:
+        if args is None:
+            code = cannot_audit(lines.append, "invalid arguments")
+        else:
+            code = run(args, lines.append)  # run writes exactly one verdict, last
     except BaseException:  # never let a traceback print item-bearing text
         lines = ["ERROR\tinternal error", "AUDIT: CANNOT AUDIT"]
         code = 2
