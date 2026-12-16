@@ -948,6 +948,8 @@ def test_spec_states_every_rule_the_audit_applies():
             "`/net`, `/Network`, `/home` or `/Volumes` (or `/proc` on Linux)",  # #6956
             "zsh reads `$ZDOTDIR/.zshenv`",  # #6948
             "`HOME` and `ZDOTDIR` set to a fresh directory",
+            "with `BASH_ENV` and `ENV` unset",
+            "The system-wide startup files",
             "in every parent directory of the workspace",
             "removes that exception, so no residual excuses a finding",  # #6954
             "no residual excuses one"):
@@ -1310,6 +1312,17 @@ def test_rollout_must_agree_with_the_event_log(env):
     for name, edit in disagreements.items():
         code, out = run_audit(env, log, rollout=edit)
         assert code == 2 and cannot(out, "rollout disagrees with event log"), name
+    # a display string the event-log form accepts, with a newline before or
+    # after its words, is still compared with its rollout argv
+    log2 = Log()
+    log2.cmd(bash_lc("cat reference/a.md") + "\n",
+             rollout={"command": [BASH, "-lc", "cat reference/a2.md"]})
+    code, out = run_audit(env, log2)
+    assert code == 2 and cannot(out, "rollout disagrees with event log"), out
+    log2 = Log()
+    log2.cmd("\n" + bash_lc("cat reference/a.md"))
+    code, out = run_audit(env, log2)
+    assert code == 0, out
     # the same path in another spelling is the same change
     code, out = run_audit(env, log, rollout=edit_items("FileChange", lambda i: i.update(
         changes={str(env.ws / "out" / "a.yaml"): {"type": "add", "content": "x"}})))
@@ -1570,8 +1583,12 @@ def test_automount_paths_are_outside_without_stat(env, monkeypatch, path):
     touched = []
     real_realpath, real_identity = os.path.realpath, AUDIT.identity
 
-    def under_mount(p):
+    test_root = real(env.root).casefold()
+
+    def under_mount(p):  # the test's own tree may itself lie under /home or /Volumes
         p = str(p).casefold()
+        if p == test_root or p.startswith(test_root + "/") or test_root.startswith(p + "/"):
+            return False
         return any(p == m or p.startswith(m + "/") for m in ("/net", "/network", "/home", "/volumes"))
 
     def realpath(p, *a, **k):
@@ -2073,7 +2090,8 @@ def test_replay_real_fixture_logs(tmp_path, name, events, workspace):
     # finds it by thread id under <codex-home>/sessions/, so a codex home is
     # built here holding a link to that copy, not a second copy (#6945).
     rollouts = sorted(events.parent.glob("rollout-*.jsonl"))
-    assert len(rollouts) == 1, "expected one rollout copy beside the event log"
+    n_rollouts = len(rollouts)  # a count, so a failure prints no path
+    assert n_rollouts == 1, "expected one rollout copy beside the event log"
     sessions = tmp_path / "codexhome" / "sessions" / "2026" / "12" / "11"
     sessions.mkdir(parents=True)
     (sessions / rollouts[0].name).symlink_to(rollouts[0])

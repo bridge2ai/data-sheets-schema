@@ -1191,7 +1191,7 @@ def lex_words(command):
     if not isinstance(command, str):
         return None
     try:
-        toks = Lexer(command).lex()
+        toks = trim_newlines(Lexer(command).lex())  # as audit_command reads it
     except ParseError:
         return None
     if any(t.kind != "WORD" or t.word.dynamic or t.word.constructs for t in toks):
