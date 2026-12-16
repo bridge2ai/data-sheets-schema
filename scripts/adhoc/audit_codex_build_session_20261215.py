@@ -31,13 +31,21 @@
 #   printed: no path (inside or outside the workspace), command text, output,
 #   message, heredoc body, file content, event or item type, or id (#6932,
 #   #6933), from either file, because both are item-bearing. A finding on line
-#   0 is not tied to an event-log line (a rollout record). Containment is decided by
-#   filesystem identity (device and inode), not by spelling (#6932); a path
-#   that does not exist is placed by its nearest existing ancestor (#6943).
+#   0 is not tied to an event-log line: a rollout record, a recorded session
+#   or turn directory, or the workspace walk (#6949), which lstat-walks the
+#   workspace and finds any symbolic link, hard link or special file, and
+#   anything in the verifier's directory but the verifier. A path under a
+#   network or volume mount point is outside and never stat-ed (#6956).
+#   Containment is decided by filesystem identity (device and inode), not by
+#   spelling (#6932); a path that does not exist is placed by its nearest
+#   existing ancestor (#6943). A control character anywhere in a command is a
+#   finding, so the audit splits words as the shell does (#6944).
 #   Completeness (#6938): every turn.started is closed by turn.completed or a
 #   failure event (turn.failed, error) before the next turn.started, and the
 #   log ends on a completed turn. Exit 0 clean, 1 findings, 2 incomplete or
-#   cannot audit.
+#   cannot audit (a fixed ERROR from ERRORS: the workspace, the event log or
+#   the rollout missing, unreadable, ambiguous, unpinned or disagreeing, or an
+#   internal error).
 # Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941,
 #   the round-2 review findings #6944-#6957, and section 4 (Audit) of
 #   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.

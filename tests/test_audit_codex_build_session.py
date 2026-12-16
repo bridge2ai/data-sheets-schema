@@ -926,6 +926,38 @@ def test_spec_states_the_verifier_form():
     assert "**Programs:** paths named only inside program text" not in text  # #6936
 
 
+def test_spec_states_every_rule_the_audit_applies():
+    """Rules the round-2 review found the audit applied without the spec
+    saying so (#6947, #6955), and the reads it now makes (#6945, #6949,
+    #6956, #6957). Literal text, so neither file is the other's oracle."""
+    text = SPEC.read_text(encoding="utf-8")
+    for phrase in (
+            "a word that begins with an unquoted `=`",  # #6947
+            "any control character, quoted or not",  # #6944
+            "`/bin`, `/usr/bin`, `/opt/homebrew/bin` or `/usr/local/bin`",  # #6955
+            "Each program is named bare, so `/bin/cat` is refused",
+            "a `web_search` or `mcp_tool_call` item is a `network` finding",
+            "An item or event type the audit does not know is a finding",
+            "exit 2, `AUDIT: INCOMPLETE`",
+            "names `$CODEX_HOME` itself, is a `codex_sessions` finding",
+            "`$CODEX_HOME/archived_sessions`",  # #6957
+            "exactly one file `rollout-<timestamp>-<thread id>.jsonl`",  # #6945
+            "Codex 0.174.0",
+            "an add, and an update with an optional move",  # #6946
+            "the audit walks the workspace without following links",  # #6949
+            "`/net`, `/Network`, `/home` or `/Volumes` (or `/proc` on Linux)",  # #6956
+            "zsh reads `$ZDOTDIR/.zshenv`",  # #6948
+            "`HOME` and `ZDOTDIR` set to a fresh directory",
+            "in every parent directory of the workspace",
+            "removes that exception, so no residual excuses a finding",  # #6954
+            "no residual excuses one"):
+        assert phrase in text, phrase
+    assert AUDIT.PINNED_CODEX_VERSIONS == frozenset({"0.174.0"})
+    # every Codex version the spec names is the pinned one
+    assert set(re.findall(r"Codex ([0-9]+\.[0-9]+\.[0-9]+)", text)) == {"0.174.0"}
+    assert "The diagnostics file is the one file a command writes." not in text  # #6953
+
+
 def test_grep_context_count_is_not_skipped(env):
     # BSD grep reads `-C 3 /etc/passwd f` as context 2, pattern 3, files
     # /etc/passwd and f; the audit must not skip /etc/passwd as a value.
