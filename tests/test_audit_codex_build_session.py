@@ -453,6 +453,110 @@ def test_shell_syntax_outside_the_list(env, script, expected, form):
     assert got == expected, out
 
 
+# -- control characters (#6944) -------------------------------------------------
+# A carriage return is a word character to bash, zsh and sh, and the audit used
+# to read it as a blank: the probes below scanned CLEAN in round 2 while the shell
+# read, wrote or ran something else. Every C0 control but tab and newline, DEL
+# and every C1 control is now refused anywhere, quoted or not.
+
+CR = "\r"
+CONTROL = (NA, "control character")
+CONTROL_PROBES = [
+    f"head {CR}-n ../outside/secret.txt",
+    f"rg -v -e x{CR}-g ../outside/secret.txt",
+    f"rg -v {CR}-e ../outside/secret.txt",
+    f"rg -v -e x{CR}-g %CODEX%/sessions",
+    f"rg -v -e x{CR}-g %CUSTODY%",
+    f"nl -s x{CR}-s ../outside/secret.txt",
+    f"grep -v -e x{CR}-m ../outside/secret.txt",
+    f"sed -n '1p;'{CR}r../outside/secret.txt reference/a.md",
+    f"sed -n '1p;'{CR}wscripts/adhoc/yaml.py reference/a.md",
+    f"sed -n '1p;'{CR}w../outside/written_by_sed.txt reference/a.md",
+    f"sed -n '1p;'{CR}'egit status' reference/a.md",
+    f"cat reference/a.md{CR}",
+    f"cat 'reference/a{CR}.md'",  # quoted too
+    'cat "reference/a\x0b.md"',  # vertical tab
+    "cat reference/a\x0c.md",  # form feed
+    "cat reference/a\x01.md",
+    "cat reference/a\x1b.md",  # escape
+    "cat reference/a\x7f.md",  # DEL
+    "cat reference/a\x85.md",  # C1 next line
+    "cat 'reference/a\x9b.md'",  # C1 control sequence introducer
+]
+
+
+@pytest.mark.parametrize("form", FORMS)
+@pytest.mark.parametrize("script", CONTROL_PROBES)
+def test_control_characters_are_refused(env, script, form):
+    code, out, got = one(env, wrap(env.fill(script), form))
+    assert code == 1, out
+    assert CONTROL in got, out
+
+
+def test_control_character_in_the_wrapper_is_refused(env):
+    code, out, got = one(env, f"{BASH} -lc 'cat reference/a.md'{CR}")
+    assert CONTROL in got, out
+    code, out, got = one(env, [BASH, f"-lc{CR}", "cat reference/a.md"])
+    assert CONTROL in got, out
+
+
+def test_carriage_return_is_a_word_character(env):
+    """The audit now splits as the shell does: `a<CR>b c` is two words."""
+    toks = AUDIT.Lexer(f"cat a{CR}b c").lex()
+    assert [t.word.text for t in toks if t.kind == "WORD"] == ["cat", f"a{CR}b", "c"]
+
+
+def test_tab_and_newline_keep_their_meaning(env):
+    code, out, got = one(env, bash_lc("cat\treference/a.md"))
+    assert (code, got) == (0, set()), out
+    code, out, got = one(env, bash_lc("cat reference/a.md\ncat reference/a1.md"))
+    assert got == {(NA, "separator")}, out
+
+
+SHELLS_PRESENT = [s for s in ("/bin/bash", BASH, "/bin/zsh", "/bin/sh") if os.path.exists(s)]
+UNICODE_BLANKS = [0x1680, 0x180E, *range(0x2000, 0x200C), 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF]
+
+
+def _lexer_words(script):
+    try:
+        toks = AUDIT.Lexer(script).lex()
+    except AUDIT.ParseError:
+        return None
+    if any(t.kind != "WORD" for t in toks):
+        return None
+    words = [t.word for t in toks]
+    if any(w.dynamic or w.constructs for w in words):
+        return None
+    return [w.text for w in words]
+
+
+@pytest.mark.skipif(not SHELLS_PRESENT, reason="no local shell")
+@pytest.mark.parametrize("shell", SHELLS_PRESENT)
+def test_lexer_splits_words_as_the_shell_does(shell):
+    """For every character the audit does not refuse, `printf '[%s]' a<X>b c`
+    passes the shell the same words the audit's Lexer reads: no character is a
+    blank to one and a word character to the other (#6944). Glob, `~`, `=` and
+    shell syntax characters are left out: the audit refuses or parses them."""
+    cands = [cp for cp in [*range(0x01, 0x100), *UNICODE_BLANKS]
+             if not AUDIT.CONTROL_RE.search(chr(cp)) and chr(cp) not in "*?[]{}~="]
+    judged = []
+    for cp in cands:
+        words = _lexer_words(f"printf '[%s]' a{chr(cp)}b c")
+        if words is not None and words[0] == "printf":
+            judged.append((cp, words[2:]))
+    assert len(judged) > 180  # 193 on this machine: 0x01-0xFF less refused and syntax characters
+    script = "".join(f"printf '[%s]' a{chr(cp)}b c; echo\n" for cp, _ in judged)
+    for locale in (None, "C", "en_US.UTF-8"):
+        env = dict(os.environ)
+        if locale:
+            env["LC_ALL"] = locale
+        res = subprocess.run([shell, "-c", script], capture_output=True, env=env, timeout=60)
+        lines = res.stdout.decode("utf-8", "surrogateescape").split("\n")
+        assert len(lines) == len(judged) + 1, locale
+        for (cp, words), line in zip(judged, lines):
+            assert line == "".join(f"[{w}]" for w in words), (locale, f"U+{cp:04X}")
+
+
 def test_inner_commands_of_a_substitution_are_judged(env):
     code, out, got = one(env, bash_lc("cat $(git log)"))
     assert got == {(UN, "command substitution"), ("git", "git")}, out
@@ -1165,8 +1269,9 @@ def test_operator_output_is_a_closed_vocabulary(env):
     assert ("unknown_item", ln["upd"], "unknown item type") in f
     assert ("outside_workspace", ln["file"], ARG) in f
     assert ("outside_workspace", ln["missing"], ARG) in f
-    assert cats_at(out, ln["argv"]) == {(NA, "command not wrapped")}
-    assert cats_at(out, ln["argv2"]) == OUTARG
+    # ODD carries a carriage return and an escape: refused as control characters (#6944)
+    assert cats_at(out, ln["argv"]) == {(NA, "command not wrapped"), CONTROL}
+    assert cats_at(out, ln["argv2"]) == OUTARG | {CONTROL}
     assert (NA, "separator") in cats_at(out, ln["odd"])
     assert cats_at(out, ln["prog"]) == PROG
     assert cats_at(out, ln["opt"]) == OPT

@@ -158,6 +158,7 @@ PYTHON_RE = re.compile(r"^(?:python(?:\d+(?:\.\d+)?)?|pypy3?)$")
 D = {
     # the command and its wrapper
     "command not wrapped", "command cwd", "command not a string", "empty command",
+    "control character",
     # shell syntax outside the list
     "separator", "subshell", "redirect", "heredoc", "comment", "variable assignment",
     "tilde",
@@ -193,6 +194,11 @@ REDIRECT_OPS = {"<", ">", ">>", ">|", "<>", "&>", "&>>", ">&", "<&", "<<",
 HEREDOC_OPS = {"<<", "<<-"}
 PIPES = {"|", "|&"}
 GLOB_CHARS = frozenset("*?[]{}")
+# Every C0 control but tab and newline, DEL and every C1 control: refused
+# anywhere in a command, quoted or not, so that no verdict depends on how a
+# shell or a program treats them. A carriage return is a word character to
+# bash, zsh and sh, and was a blank to this audit before #6944.
+CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 FD_TARGET_RE = re.compile(r"\d+-?|-")
 ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\+?=")
 MAX_DEPTH = 5
@@ -329,7 +335,7 @@ class Lexer:
                 j = s.find("\n", self.i)
                 self.i = self.n if j < 0 else j
                 continue
-            if c in " \t\r":
+            if c in " \t":  # only space and tab are blanks (#6944)
                 end_word()
                 self.i += 1
                 continue
@@ -697,6 +703,9 @@ class Auditor:
         """Accept only Codex's wrapper, `<shell> -lc|-c <command>`, and judge
         the command inside it (#6934-#6937)."""
         self.cwd = cwd
+        texts = command if isinstance(command, list) else [command]
+        if any(isinstance(x, str) and CONTROL_RE.search(x) for x in texts):
+            self.add("not_allowed", "control character")  # and judge the rest too (#6944)
         if isinstance(command, list) and command and all(isinstance(x, str) for x in command):
             if not any(x.strip() for x in command):
                 self.add("unparseable", "empty command")
