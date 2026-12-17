@@ -742,60 +742,6 @@ def _installed_files_changed(rows=None) -> tuple[list[str], bool, list[str], boo
     return sorted(changed), seen > 0 and not unmeasured, sorted(unmeasured), ledger_changed
 
 
-def _usable_home() -> Path | None:
-    """This process's home directory, resolved, or None where it cannot be
-    used to spell a path (issue 7011): undeterminable, not absolute (an
-    empty or relative `HOME`), or the filesystem root, under which every
-    path would be "home-relative"."""
-    try:
-        home = Path.home()
-        if not home.is_absolute():
-            return None
-        home = home.resolve()
-    except (RuntimeError, KeyError, OSError):
-        return None
-    return None if home == Path(home.anchor) else home
-
-
-def home_relative(path: str | Path) -> str:
-    """`path` as a record spells it (issue 7011): `~` or `~/…` when it is
-    the home directory or inside it, compared after resolving both, so
-    neither a symbolic link nor a second spelling hides it; otherwise as
-    given, absolute as before. `repo.resource_root` (#1550) used to carry
-    the launch checkout's absolute path, the account name with it, into
-    every record. Records made before keep that path; `expand_home_relative`
-    reads both forms."""
-    home = _usable_home()
-    if home is not None:
-        try:
-            rest = Path(path).resolve().relative_to(home)
-        except (ValueError, OSError, RuntimeError):
-            pass
-        else:
-            return "~/" + rest.as_posix() if rest.parts else "~"
-    return str(path)
-
-
-def expand_home_relative(value: Any) -> Path | None:
-    """A recorded root read back as a path, or None where it names none.
-
-    `~` and `~/…` (written from issue 7011 on) expand against this
-    process's home directory, resolved as `home_relative` resolved it, so a
-    record reads back to the root it was written from on the account that
-    wrote it — `os.path.expanduser` would keep a symbolic link in the home
-    directory's spelling, which the lexical comparison in
-    `_allow_preprocessed_remap` would then miss. An absolute path (every
-    record made before) reads as written. `~user`, which the recorder never
-    writes, and any relative value name no root."""
-    if not isinstance(value, str) or not value.strip():
-        return None
-    if value == "~" or value.startswith("~/"):
-        home = _usable_home()
-        return None if home is None else home / value[2:]
-    p = Path(value)
-    return p if p.is_absolute() else None
-
-
 def repo_facts() -> dict[str, Any]:
     """The repository the *resources* came from (#1550, #1588): the working
     directory when it is a checkout of this project — a worktree or a
@@ -808,8 +754,7 @@ def repo_facts() -> dict[str, Any]:
     package there is no commit; the record names the install root and the
     package version instead. Where git cannot answer at the resource root
     the commit and the dirty state are recorded unknown, never clean
-    (#1591). The root, and any path the notes name, is spelled `~/…` under
-    the home directory (`home_relative`, issue 7011)."""
+    (#1591). Paths under the home directory are spelled `~/…` (issue 7011)."""
     from data_sheets_schema.resources import resource_root
     at, kind = resource_root()
     if kind == "install":
@@ -1082,8 +1027,12 @@ def _record_resource_root(record: Path | None) -> Path | None:
     repo = doc.get("repo")
     if not isinstance(repo, dict):
         return None
-    # `~/…` from issue 7011 on, absolute before (#1550).
-    return expand_home_relative(repo.get("resource_root"))
+    rr = repo.get("resource_root")
+    if isinstance(rr, str) and rr.strip():
+        p = expand_home_relative(rr)  # `~/…` from issue 7011 on, absolute before
+        if p is not None:
+            return p
+    return None
 
 
 def _allow_preprocessed_remap(path: Path, record: Path | None) -> bool:
@@ -2653,3 +2602,57 @@ def referenced_playbooks(roots: tuple[Path, ...] = PLAYBOOK_ROOTS
                 seen.add(ref)
                 queue.append(Path(ref))
     return tuple(Path(p) for p in sorted(seen))
+
+
+def _usable_home() -> Path | None:
+    """This process's home directory, resolved, or None where it cannot be
+    used to spell a path (issue 7011): undeterminable, not absolute (an
+    empty or relative `HOME`), or the filesystem root, under which every
+    path would be "home-relative"."""
+    try:
+        home = Path.home()
+        if not home.is_absolute():
+            return None
+        home = home.resolve()
+    except (RuntimeError, KeyError, OSError):
+        return None
+    return None if home == Path(home.anchor) else home
+
+
+def home_relative(path: str | Path) -> str:
+    """`path` as a record spells it (issue 7011): `~` or `~/…` when it is
+    the home directory or inside it, compared after resolving both, so
+    neither a symbolic link nor a second spelling hides it; otherwise as
+    given, absolute as before. `repo.resource_root` (#1550) used to carry
+    the launch checkout's absolute path, the account name with it, into
+    every record. Records made before keep that path; `expand_home_relative`
+    reads both forms."""
+    home = _usable_home()
+    if home is not None:
+        try:
+            rest = Path(path).resolve().relative_to(home)
+        except (ValueError, OSError, RuntimeError):
+            pass
+        else:
+            return "~/" + rest.as_posix() if rest.parts else "~"
+    return str(path)
+
+
+def expand_home_relative(value: Any) -> Path | None:
+    """A recorded root read back as a path, or None where it names none.
+
+    `~` and `~/…` (written from issue 7011 on) expand against this
+    process's home directory, resolved as `home_relative` resolved it, so a
+    record reads back to the root it was written from on the account that
+    wrote it — `os.path.expanduser` would keep a symbolic link in the home
+    directory's spelling, which the lexical comparison in
+    `_allow_preprocessed_remap` would then miss. An absolute path (every
+    record made before) reads as written. `~user`, which the recorder never
+    writes, and any relative value name no root."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    if value == "~" or value.startswith("~/"):
+        home = _usable_home()
+        return None if home is None else home / value[2:]
+    p = Path(value)
+    return p if p.is_absolute() else None
