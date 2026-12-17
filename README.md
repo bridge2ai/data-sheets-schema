@@ -17,7 +17,7 @@ We are also tracking related developments, such as augmented Datasheets for Data
 
 ## Citing this repository
 
-Cite the software by its Zenodo concept DOI, [10.5281/zenodo.13964135](https://doi.org/10.5281/zenodo.13964135). It always resolves to the latest archived version. Each version also has its own DOI, listed on the Zenodo page; version 0.1.0, archived on 2024-10-21, is [10.5281/zenodo.13964136](https://doi.org/10.5281/zenodo.13964136). [`CITATION.cff`](CITATION.cff) holds the authors, the version and this DOI, and GitHub's "Cite this repository" button reads it.
+Cite the software by its Zenodo concept DOI, [10.5281/zenodo.13964135](https://doi.org/10.5281/zenodo.13964135), which resolves to the latest archived version. So far only version 0.1.0 is archived, on 2024-10-21, with its own DOI [10.5281/zenodo.13964136](https://doi.org/10.5281/zenodo.13964136). Later releases are to be added as new versions under the same concept DOI ([issue 7029](https://github.com/bridge2ai/data-sheets-schema/issues/7029)). [`CITATION.cff`](CITATION.cff) holds the authors, the version and this DOI, and GitHub's "Cite this repository" button reads it.
 
 ## Offline API registration partitions
 
