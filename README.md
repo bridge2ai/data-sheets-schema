@@ -2,6 +2,8 @@ Executive Order 14168: This repository is under review for potential modificatio
 
 # data-sheets-schema
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.13964135.svg)](https://doi.org/10.5281/zenodo.13964135)
+
 **📚 [View Documentation & Examples](https://bridge2ai.github.io/data-sheets-schema/) · [CLI Reference](https://bridge2ai.github.io/data-sheets-schema/cli/)**
 
 A LinkML schema for Datasheets for Datasets model as published in [Datasheets for Datasets](https://m-cacm.acm.org/magazines/2021/12/256932-datasheets-for-datasets/fulltext). Inspired by datasheets as used in the electronics and other industries, Gebru et al. proposed that every dataset "be accompanied with a datasheet that documents its motivation, composition, collection process, recommended uses, and so on". To this end the authors create a series of topics and over 50 questions addressing different aspects of datasets, also useful in an AI/ML context. An example of completed datasheet for datasets can be found here:
@@ -12,6 +14,10 @@ Google is working with a different model called [Data Cards](https://arxiv.org/a
 This repository stores a LinkML schema representation for the original Datasheets for Datasets model, representing the topics, sets of questions, and expected entities and fields in the answers (work in progress). Beyond a less structured markdown template for this model (e.g. [template for datasheet for dataset](https://github.com/fau-masters-collected-works-cgarbin/datasheet-for-dataset-template)) we are not aware of any other structured form representing Datasheets for Datasets.
 
 We are also tracking related developments, such as augmented Datasheets for Datasets models as in [Augmented Datasheets for Speech Datasets and Ethical Decision-Making](https://dl.acm.org/doi/10.1145/3593013.3594049).
+
+## Citing this repository
+
+Cite the software by its Zenodo concept DOI, [10.5281/zenodo.13964135](https://doi.org/10.5281/zenodo.13964135). It always resolves to the latest archived version. Each version also has its own DOI, listed on the Zenodo page; version 0.1.0, archived on 2024-10-21, is [10.5281/zenodo.13964136](https://doi.org/10.5281/zenodo.13964136). [`CITATION.cff`](CITATION.cff) holds the authors, the version and this DOI, and GitHub's "Cite this repository" button reads it.
 
 ## Offline API registration partitions
 
