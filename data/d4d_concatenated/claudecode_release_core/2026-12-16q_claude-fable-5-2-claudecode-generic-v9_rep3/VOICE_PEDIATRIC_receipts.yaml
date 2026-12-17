@@ -1,0 +1,2799 @@
+bundle_md5: e7ca700ac02130da12e879be349ceb28
+slots:
+  acquisition_methods[0].acquisition_details:
+    receipts:
+    - chunk: c002
+      snippet: For participants without adequate comprehension and familiarity with
+        their past medical history, parents or decision-makers completed the survey
+        during the recording on a separate tablet.
+    - chunk: c002
+      snippet: All participants completed the recording and demographic data collection
+        in one session.
+    core_path: acquisition_methods[0].acquisition_details
+  addressing_gaps[0].response:
+    receipts:
+    - chunk: c005
+      snippet: 'our group has identified 5 disease cohort categories for which voice
+        changes have been associated with specific diseases with well-recognized unmet
+        needs and for which our data acquisition efforts are focused:'
+    - chunk: c005
+      snippet: Pediatric Voice and Speech Disorders
+    - chunk: c013
+      snippet: Pediatric diseases (Autism, Speech Delay)
+    core_path: addressing_gaps[0].response
+  addressing_gaps[1].response:
+    receipts:
+    - chunk: c011
+      snippet: '5. Pediatric Speech disorders: The literature is sparser in terms
+        of pediatric voice and speech analysis partly due to ethical concerns and
+        challenges in data acquisition for this cohort [18].'
+    - chunk: c011
+      snippet: Due to the important variations in voice and speech with development
+        of a child, creating a voice database of “normal cohort” of different age
+        groups will be key to help machine learning models diagnose age specific speech
+        delays and disorders.
+    core_path: addressing_gaps[1].response
+  alternative_names:
+    receipts:
+    - chunk: c003
+      snippet: 'B2AI-Voice Pediatric v2.0:'
+    - chunk: c005
+      snippet: (B2AI-Voice) dataset is a robust, ethically sourced, and demographically
+        diverse voice dataset linked to health information
+    - chunk: c005
+      snippet: Bridge2AI-Voice is a Precision Public Health grand challenge project
+        funded by the NIH Common Fund Bridge2AI Program.
+    core_path: alternative_names
+  at_risk_populations.assent_procedures:
+    receipts:
+    - chunk: c012
+      snippet: -When children will be participating in the research, parents or guardians
+        will provide consent, and children will provide verbal assent where appropriate.
+    - chunk: c012
+      snippet: Where young children cannot reasonably be asked to assent (due to limitations
+        in understanding due to age and development) they will not be asked to do
+        so. This typically holds for children under seven years of age. Assent will
+        be documented (see form).
+    core_path: at_risk_populations.assent_procedures
+  at_risk_populations.at_risk_groups_included:
+    receipts:
+    - chunk: c011
+      snippet: 11. Vulnerable Populations
+    - chunk: c011
+      snippet: Pediatric patients will be enrolled ONLY through the pediatric sites
+        and not at USF.
+    core_path: at_risk_populations.at_risk_groups_included
+  at_risk_populations.guardian_consent:
+    receipts:
+    - chunk: c002
+      snippet: Following confirmation of eligibility, parental or participant consent
+        was obtained prior to data collection and data sharing.
+    - chunk: c011
+      snippet: '- Not consenting (or, in the case of pediatric participants, not receiving
+        consent from a parent or guardian) to voice and clinical de-identified data
+        being uploaded to an open-sourced database'
+    - chunk: c012
+      snippet: Parental permission will be obtained from one or both parents; this
+        research is minimal risk and does not require permission from both parents
+        or legal guardians.
+    core_path: at_risk_populations.guardian_consent
+  at_risk_populations.special_protections:
+    receipts:
+    - chunk: c011
+      snippet: Pediatric patients will be enrolled ONLY through the pediatric sites
+        and not at USF.
+    - chunk: c011
+      snippet: Checklist HRP-416 for children under 21 has been completed and is appended
+        to this protocol.
+    - chunk: c012
+      snippet: '- No pediatric data collection will be performed at USF. Data Collection
+        for Pediatric cohorts will ONLY be performed at the pediatric participating
+        institutions.'
+    core_path: at_risk_populations.special_protections
+  citation:
+    receipts:
+    - chunk: c002
+      snippet: Ghosh, S. (2026). Bridge2AI-Voice Pediatric Dataset (version 2.0.0).
+    - chunk: c002
+      snippet: RRID:SCR_007345.
+    core_path: citation
+  cleaning_strategies[0].cleaning_details:
+    receipts:
+    - chunk: c002
+      snippet: Recordings were manually reviewed for the voices of people other than
+        the participant and for personally identifying information. Recordings flagged
+        in this review, and recordings not yet reviewed, are excluded from this release.
+    - chunk: c002
+      snippet: Every released free-speech recording was individually listened to before
+        release.
+    - chunk: c003
+      snippet: Features for all free speech tasks were checked for presence of unconsented
+        speakers and PII.
+    core_path: cleaning_strategies[0].cleaning_details
+  collection_consents[0].consent_details:
+    receipts:
+    - chunk: c012
+      snippet: 13.3 An informed consent process will take place where the participant
+        and/or consenting parent/guardian is aware that this is fully voluntary
+    core_path: collection_consents[0].consent_details
+  collection_consents[0].source_caveats:
+    receipts:
+    - chunk: c012
+      snippet: Please see Consent, Assent and Parental Permission Documents
+    core_path: collection_consents[0].source_caveats
+  collection_mechanisms[0].mechanism_details:
+    receipts:
+    - chunk: c002
+      snippet: All data was collected through customized software – reproschema-ui
+        – on tablets.
+    - chunk: c003
+      snippet: All released participants were collected with reproschema-ui, not with
+        the Bridge2AI-Voice app
+    - chunk: c005
+      snippet: with the Bridge2AI-Voice pediatric protocol.
+    - chunk: c005
+      snippet: Voice, breathing, cough, and speech data are recorded with the app
+        for adults and with reproschema-ui for pediatrics.
+    core_path: collection_mechanisms[0].mechanism_details
+  collection_mechanisms[0].name:
+    receipts:
+    - chunk: c002
+      snippet: customized software – reproschema-ui – on tablets
+    core_path: collection_mechanisms[0].name
+  collection_mechanisms[1].mechanism_details:
+    receipts:
+    - chunk: c002
+      snippet: A headset was used to record for most participants, while the remaining
+        recordings utilized the built-in tablet microphone due to low tolerance of
+        wearing headphones or existing complex medical conditions.
+    core_path: collection_mechanisms[1].mechanism_details
+  collection_mechanisms[1].name:
+    receipts:
+    - chunk: c002
+      snippet: the remaining recordings utilized the built-in tablet microphone
+    core_path: collection_mechanisms[1].name
+  collection_mechanisms[2].mechanism_details:
+    receipts:
+    - chunk: c002
+      snippet: The protocol included the collection of demographic information, voice
+        and speech related questionnaires, and questionnaires inquiring about medical
+        history.
+    - chunk: c002
+      snippet: a standardized age-appropriate protocol for data collection was adopted
+    - chunk: c006
+      snippet: Children’s Voice Handicap Index-10 (C-VHI-10)
+    - chunk: c006
+      snippet: Pediatric Voice Outcomes Survey (PVOS)
+    - chunk: c006
+      snippet: Pediatric Voice-Related Quality-of-Life (PVRQOL)
+    - chunk: c006
+      snippet: Patient Health Questionnaire modified for Adolescents (PHQ-A)
+    core_path: collection_mechanisms[2].mechanism_details
+  collection_mechanisms[2].name:
+    receipts:
+    - chunk: c002
+      snippet: voice and speech related questionnaires, and questionnaires inquiring
+        about medical history
+    core_path: collection_mechanisms[2].name
+  collection_mechanisms[2].source_caveats:
+    receipts:
+    - chunk: c003
+      snippet: holds the pediatric PHQ-A, VHI-10, Voice Outcome Survey and Voice-Related
+        Quality of Life Survey; and
+    core_path: collection_mechanisms[2].source_caveats
+  collection_mechanisms[3].mechanism_details:
+    receipts:
+    - chunk: c005
+      snippet: Table 2 – Acoustic Tasks in Protocol
+    - chunk: c006
+      snippet: Recalling a typical day preparing for School
+    - chunk: c006
+      snippet: Recalling favorite shows
+    - chunk: c006
+      snippet: Describing their favorite food
+    - chunk: c006
+      snippet: After school activities description
+    - chunk: c006
+      snippet: Listing the months
+    - chunk: c006
+      snippet: Listing animals
+    - chunk: c006
+      snippet: Listing foods
+    - chunk: c006
+      snippet: Picture identification
+    - chunk: c006
+      snippet: Picture Description (Pediatrics)
+    - chunk: c006
+      snippet: Sustained /ee/ and /ah/ sounds
+    - chunk: c006
+      snippet: /jj/ /ah/ /ee/ /oo/ /sh/ /ss/ /muh/ /nuh/ /zz/ /hh/
+    - chunk: c006
+      snippet: Caterpillar Passage (Pediatrics)
+    - chunk: c006
+      snippet: Word repetition
+    - chunk: c006
+      snippet: recalling days, months, and counting from 60 – 70
+    - chunk: c006
+      snippet: Sentence Recall
+    - chunk: c006
+      snippet: /PUH/ /TUH/ /KUH/ /PUH TUH KUH/
+    - chunk: c006
+      snippet: Recalling alphabet
+    core_path: collection_mechanisms[3].mechanism_details
+  collection_mechanisms[3].name:
+    receipts:
+    - chunk: c005
+      snippet: Table 2 – Acoustic Tasks in Protocol
+    core_path: collection_mechanisms[3].name
+  consent_revocations[0].revocation_details:
+    receipts:
+    - chunk: c012
+      snippet: 14.2 If participants withdraw from the study after they complete the
+        voice data collection the data they have provided will be kept until completion
+        of study. If participants withdraw during or before the voice data collection
+        is completed their data will not be included in the database.
+    core_path: consent_revocations[0].revocation_details
+  consent_revocations[0].source_caveats:
+    receipts:
+    - chunk: c012
+      snippet: 14.0 Withdrawal of Research Participants
+    core_path: consent_revocations[0].source_caveats
+  creators[0].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Dr. Yaël Bensoussan, MD, MSc, from USF Health Morsani College of Medicine
+    core_path: creators[0].affiliations[0].name
+  creators[0].name:
+    receipts:
+    - chunk: c002
+      snippet: Yael Bensoussan
+    core_path: creators[0].name
+  creators[0].principal_investigator:
+    receipts:
+    - chunk: c006
+      snippet: Voice as a Biomarker of Health is being co-led by Dr. Yaël Bensoussan,
+        MD, MSc, from USF Health Morsani College of Medicine and Olivier Elemento,
+        PhD, from Weill Cornell Medicine, who are co-principal investigators for the
+        project
+    - chunk: c009
+      snippet: 'Principal Investigators of the Bridge2AI Voice Consortium: Yael Bensoussan
+        ('
+    - chunk: c011
+      snippet: 'PRINCIPAL INVESTIGATOR:'
+    - chunk: c013
+      snippet: 'Principal investigator: BENSOUSSAN, YAEL EMILIE'
+    core_path: creators[0].principal_investigator
+  creators[0].principal_investigator.affiliation[0].name:
+    receipts:
+    - chunk: c013
+      snippet: 'Organization: UNIVERSITY OF SOUTH FLORIDA'
+    core_path: creators[0].principal_investigator.affiliation[0].name
+  creators[0].principal_investigator.email:
+    receipts:
+    - chunk: c009
+      snippet: yaelbensoussan@usf.edu
+    core_path: creators[0].principal_investigator.email
+  creators[0].principal_investigator.name:
+    receipts:
+    - chunk: c011
+      snippet: Yael Bensoussan, MD MSc, FRCSC
+    core_path: creators[0].principal_investigator.name
+  creators[100].name:
+    receipts:
+    - chunk: c002
+      snippet: Elizabeth Silberholz
+    core_path: creators[100].name
+  creators[101].name:
+    receipts:
+    - chunk: c002
+      snippet: Stark, John and Su, Lala
+    core_path: creators[101].name
+  creators[102].name:
+    receipts:
+    - chunk: c002
+      snippet: Su, Lala and Sudhakar, Shrramana Ganesh
+    core_path: creators[102].name
+  creators[103].name:
+    receipts:
+    - chunk: c002
+      snippet: Shrramana Ganesh Sudhakar
+    core_path: creators[103].name
+  creators[104].name:
+    receipts:
+    - chunk: c002
+      snippet: Duncan Sutherland
+    core_path: creators[104].name
+  creators[105].name:
+    receipts:
+    - chunk: c002
+      snippet: Venkata Swarna Mukhi
+    core_path: creators[105].name
+  creators[106].name:
+    receipts:
+    - chunk: c002
+      snippet: Jeffrey Tang
+    core_path: creators[106].name
+  creators[107].name:
+    receipts:
+    - chunk: c002
+      snippet: Luka Taylor
+    core_path: creators[107].name
+  creators[108].name:
+    receipts:
+    - chunk: c002
+      snippet: Jamie Toghranegar
+    core_path: creators[108].name
+  creators[109].name:
+    receipts:
+    - chunk: c002
+      snippet: Toghranegar, Jamie and Tu, Julie and Urbano, Megan
+    core_path: creators[109].name
+  creators[10].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Stephanie Watts, PhD, CCC-SLP – Assistant Professor, Department of
+        OTOHNS
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[10].affiliations[0].name
+  creators[10].name:
+    receipts:
+    - chunk: c002
+      snippet: Stephanie Watts
+    core_path: creators[10].name
+  creators[110].name:
+    receipts:
+    - chunk: c002
+      snippet: Megan Urbano
+    core_path: creators[110].name
+  creators[111].name:
+    receipts:
+    - chunk: c002
+      snippet: Kimberly Vinson
+    core_path: creators[111].name
+  creators[112].name:
+    receipts:
+    - chunk: c002
+      snippet: Jordan Wilke
+    core_path: creators[112].name
+  creators[113].name:
+    receipts:
+    - chunk: c002
+      snippet: Claire Wilson
+    core_path: creators[113].name
+  creators[114].name:
+    receipts:
+    - chunk: c002
+      snippet: Madeleine Zanin
+    core_path: creators[114].name
+  creators[115].name:
+    receipts:
+    - chunk: c002
+      snippet: Zeng, Xijie and Zesiewicz, Theresa
+    core_path: creators[115].name
+  creators[116].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Theresa Zesiewicz, MD – Professor, Department of Neurology
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[116].affiliations[0].name
+  creators[116].name:
+    receipts:
+    - chunk: c002
+      snippet: Theresa Zesiewicz
+    core_path: creators[116].name
+  creators[117].name:
+    receipts:
+    - chunk: c002
+      snippet: Zhao, Robin and Zisimopoulos, Pantelis
+    core_path: creators[117].name
+  creators[118].name:
+    receipts:
+    - chunk: c002
+      snippet: Pantelis Zisimopoulos
+    core_path: creators[118].name
+  creators[119].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Satrajit Ghosh, PhD (Massachusetts Institute of Technology)
+    - chunk: c011
+      snippet: "Massachusetts Institute of Technology (MIT)\tSatrajit Ghosh, PhD"
+    core_path: creators[119].affiliations[0].name
+  creators[119].name:
+    receipts:
+    - chunk: c002
+      snippet: Satrajit Ghosh
+    core_path: creators[119].name
+  creators[11].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Don Bolser, PhD (University of Florida)
+    core_path: creators[11].affiliations[0].name
+  creators[11].name:
+    receipts:
+    - chunk: c002
+      snippet: Donald Bolser
+    core_path: creators[11].name
+  creators[11].source_caveats:
+    receipts:
+    - chunk: c006
+      snippet: Don Bolser, PhD (University of Florida)
+    core_path: creators[11].source_caveats
+  creators[12].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Jennifer Sui, MD (Hospital for Sick Children)
+    core_path: creators[12].affiliations[0].name
+  creators[12].name:
+    receipts:
+    - chunk: c002
+      snippet: Jennifer Siu
+    core_path: creators[12].name
+  creators[12].source_caveats:
+    receipts:
+    - chunk: c006
+      snippet: Jennifer Sui, MD (Hospital for Sick Children)
+    core_path: creators[12].source_caveats
+  creators[13].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: "Mount Sinai Hospital (MSH)\tJordan Lerner-Ellis, PhD"
+    core_path: creators[13].affiliations[0].name
+  creators[13].name:
+    receipts:
+    - chunk: c002
+      snippet: Jordan Lerner-Ellis
+    core_path: creators[13].name
+  creators[13].source_caveats:
+    receipts:
+    - chunk: c006
+      snippet: Jordan Lerner-Ellis, PhD (Sinai Health)
+    core_path: creators[13].source_caveats
+  creators[14].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Frank Rudzizc, PhD (University of Toronto)
+    - chunk: c011
+      snippet: "University of Toronto (UofT)\tFrank Rudzicz, PhD"
+    core_path: creators[14].affiliations[0].name
+  creators[14].name:
+    receipts:
+    - chunk: c002
+      snippet: Frank Rudzicz
+    core_path: creators[14].name
+  creators[15].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Micah Boyer, PhD – Clinical Research Associate
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[15].affiliations[0].name
+  creators[15].name:
+    receipts:
+    - chunk: c002
+      snippet: Micah Boyer
+    core_path: creators[15].name
+  creators[16].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Yassmeen Abdel-Aty, MD – Deparment of Otolaryngology
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[16].affiliations[0].name
+  creators[16].name:
+    receipts:
+    - chunk: c002
+      snippet: Yassmeen Abdel-Aty
+    core_path: creators[16].name
+  creators[17].name:
+    receipts:
+    - chunk: c002
+      snippet: Toufeeq Ahmed Syed
+    core_path: creators[17].name
+  creators[18].name:
+    receipts:
+    - chunk: c002
+      snippet: James Anibal
+    core_path: creators[18].name
+  creators[19].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Stephen Aradi, MD – Assistant Professor, Department of Neurology
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[19].affiliations[0].name
+  creators[19].name:
+    receipts:
+    - chunk: c002
+      snippet: Stephen Aradi
+    core_path: creators[19].name
+  creators[1].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Alexandros Sigaras, MSc and Anaïs Rameau, MD, MPhil (Weill Cornell
+        Medicine)
+    - chunk: c011
+      snippet: "Weill Cornell Medicine (WCM)\tAlexandros Sigaras, PhD"
+    core_path: creators[1].affiliations[0].name
+  creators[1].name:
+    receipts:
+    - chunk: c002
+      snippet: Alexandros Sigaras
+    core_path: creators[1].name
+  creators[20].name:
+    receipts:
+    - chunk: c002
+      snippet: Kirollos Armosh
+    core_path: creators[20].name
+  creators[21].name:
+    receipts:
+    - chunk: c002
+      snippet: Ana Sophia Martinez
+    core_path: creators[21].name
+  creators[22].name:
+    receipts:
+    - chunk: c002
+      snippet: Shaheen Awan
+    core_path: creators[22].name
+  creators[23].name:
+    receipts:
+    - chunk: c002
+      snippet: Steven Bedrick
+    core_path: creators[23].name
+  creators[24].name:
+    receipts:
+    - chunk: c002
+      snippet: Helena Beltran
+    core_path: creators[24].name
+  creators[25].name:
+    receipts:
+    - chunk: c002
+      snippet: Alexander Bernier
+    core_path: creators[25].name
+  creators[26].name:
+    receipts:
+    - chunk: c002
+      snippet: Moroni Berrios
+    core_path: creators[26].name
+  creators[27].name:
+    receipts:
+    - chunk: c002
+      snippet: Isaac Bevers
+    core_path: creators[27].name
+  creators[28].name:
+    receipts:
+    - chunk: c002
+      snippet: Alden Blatter
+    core_path: creators[28].name
+  creators[29].name:
+    receipts:
+    - chunk: c002
+      snippet: Rahul Brito
+    core_path: creators[29].name
+  creators[2].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Anaïs Rameau, MD, MPhil (Weill Cornell Medicine)
+    core_path: creators[2].affiliations[0].name
+  creators[2].name:
+    receipts:
+    - chunk: c002
+      snippet: Anais Rameau
+    core_path: creators[2].name
+  creators[30].name:
+    receipts:
+    - chunk: c002
+      snippet: Brown, Amy and Brown, Johnathan
+    core_path: creators[30].name
+  creators[31].name:
+    receipts:
+    - chunk: c002
+      snippet: Johnathan Brown
+    core_path: creators[31].name
+  creators[32].name:
+    receipts:
+    - chunk: c002
+      snippet: Selina Casalino
+    core_path: creators[32].name
+  creators[33].name:
+    receipts:
+    - chunk: c002
+      snippet: John Costello
+    core_path: creators[33].name
+  creators[34].name:
+    receipts:
+    - chunk: c002
+      snippet: Abhijeet Dalal
+    core_path: creators[34].name
+  creators[35].name:
+    receipts:
+    - chunk: c002
+      snippet: Iris De Santiago
+    core_path: creators[35].name
+  creators[36].name:
+    receipts:
+    - chunk: c002
+      snippet: Enrique Diaz-Ocampo
+    core_path: creators[36].name
+  creators[37].name:
+    receipts:
+    - chunk: c002
+      snippet: Emily Doerksen
+    core_path: creators[37].name
+  creators[38].name:
+    receipts:
+    - chunk: c002
+      snippet: Mohamed Ebraheem
+    core_path: creators[38].name
+  creators[39].name:
+    receipts:
+    - chunk: c002
+      snippet: Ellie Eiseman
+    core_path: creators[39].name
+  creators[3].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Olivier Elemento, PhD, from Weill Cornell Medicine
+    core_path: creators[3].affiliations[0].name
+  creators[3].name:
+    receipts:
+    - chunk: c002
+      snippet: Olivier Elemento
+    core_path: creators[3].name
+  creators[3].principal_investigator:
+    receipts:
+    - chunk: c006
+      snippet: Olivier Elemento, PhD, from Weill Cornell Medicine, who are co-principal
+        investigators for the project
+    - chunk: c009
+      snippet: ) and Olivier Elemento (ole2001@med.cornell.edu).
+    core_path: creators[3].principal_investigator
+  creators[3].principal_investigator.email:
+    receipts:
+    - chunk: c009
+      snippet: ) and Olivier Elemento (ole2001@med.cornell.edu).
+    core_path: creators[3].principal_investigator.email
+  creators[40].name:
+    receipts:
+    - chunk: c002
+      snippet: Mahmoud Elmahdy
+    core_path: creators[40].name
+  creators[41].name:
+    receipts:
+    - chunk: c002
+      snippet: Emily Evangelista
+    core_path: creators[41].name
+  creators[42].name:
+    receipts:
+    - chunk: c002
+      snippet: Kenneth Fletcher
+    core_path: creators[42].name
+  creators[43].name:
+    receipts:
+    - chunk: c002
+      snippet: Hortense Gallois
+    core_path: creators[43].name
+  creators[44].name:
+    receipts:
+    - chunk: c002
+      snippet: Gaelyn Garrett
+    core_path: creators[44].name
+  creators[45].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: "Vanderbilt University Medical Center (VUMC)\tMaria Powell, PhD"
+    - chunk: c011
+      snippet: Alexander Gelbard, MD
+    core_path: creators[45].affiliations[0].name
+  creators[45].name:
+    receipts:
+    - chunk: c002
+      snippet: Alexander Gelbard
+    core_path: creators[45].name
+  creators[46].name:
+    receipts:
+    - chunk: c002
+      snippet: Omar Ghaffar
+    core_path: creators[46].name
+  creators[47].name:
+    receipts:
+    - chunk: c002
+      snippet: Anna Goldenberg
+    core_path: creators[47].name
+  creators[48].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Karim Hanna, MD – Assistant Professor, TCOP Department of Pharmacy
+        Practice
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[48].affiliations[0].name
+  creators[48].name:
+    receipts:
+    - chunk: c002
+      snippet: Karim Hanna
+    core_path: creators[48].name
+  creators[49].name:
+    receipts:
+    - chunk: c002
+      snippet: William Hersh
+    core_path: creators[49].name
+  creators[4].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Maria Powell, CCC-SLP, PhD (Vanderbilt University Medical Center)
+    - chunk: c011
+      snippet: "Vanderbilt University Medical Center (VUMC)\tMaria Powell, PhD"
+    core_path: creators[4].affiliations[0].name
+  creators[4].name:
+    receipts:
+    - chunk: c002
+      snippet: Maria Powell
+    core_path: creators[4].name
+  creators[50].name:
+    receipts:
+    - chunk: c002
+      snippet: Jennifer Jain
+    core_path: creators[50].name
+  creators[51].name:
+    receipts:
+    - chunk: c002
+      snippet: Lochana Jayachandran
+    core_path: creators[51].name
+  creators[52].name:
+    receipts:
+    - chunk: c002
+      snippet: Kaley Jenney
+    core_path: creators[52].name
+  creators[53].name:
+    receipts:
+    - chunk: c002
+      snippet: Kathy Jenkins
+    core_path: creators[53].name
+  creators[54].name:
+    receipts:
+    - chunk: c002
+      snippet: Phillip Jenkins
+    core_path: creators[54].name
+  creators[55].name:
+    receipts:
+    - chunk: c002
+      snippet: Jenkins, Phillip and Jo, Stacy and Johnson, Alistair
+    core_path: creators[55].name
+  creators[56].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: "Hospital for Sick Children (HSC)\tAlistair Johnson, DPhil"
+    - chunk: c012
+      snippet: "HSC\tAlistair Johnson\tLead – data integration"
+    core_path: creators[56].affiliations[0].name
+  creators[56].name:
+    receipts:
+    - chunk: c002
+      snippet: Alistair Johnson
+    core_path: creators[56].name
+  creators[57].name:
+    receipts:
+    - chunk: c002
+      snippet: Ayush Kalia
+    core_path: creators[57].name
+  creators[58].name:
+    receipts:
+    - chunk: c002
+      snippet: Megha Kalia
+    core_path: creators[58].name
+  creators[59].name:
+    receipts:
+    - chunk: c002
+      snippet: Khawa, Zoha and Kobayashi, Kenji
+    core_path: creators[59].name
+  creators[5].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: David Dorr, MD (Oregon Health & Science University)
+    core_path: creators[5].affiliations[0].name
+  creators[5].name:
+    receipts:
+    - chunk: c002
+      snippet: Dorr, David and Payne, Philip
+    core_path: creators[5].name
+  creators[60].name:
+    receipts:
+    - chunk: c002
+      snippet: Kenji Kobayashi
+    core_path: creators[60].name
+  creators[61].name:
+    receipts:
+    - chunk: c002
+      snippet: Cindy Kostelnik
+    core_path: creators[61].name
+  creators[62].name:
+    receipts:
+    - chunk: c002
+      snippet: Alisa Krause
+    core_path: creators[62].name
+  creators[63].name:
+    receipts:
+    - chunk: c002
+      snippet: Andrea Krussel
+    core_path: creators[63].name
+  creators[64].name:
+    receipts:
+    - chunk: c002
+      snippet: Elisa Lapadula
+    core_path: creators[64].name
+  creators[65].name:
+    receipts:
+    - chunk: c002
+      snippet: Genelle Leo
+    core_path: creators[65].name
+  creators[66].name:
+    receipts:
+    - chunk: c002
+      snippet: Justin Levinsky
+    core_path: creators[66].name
+  creators[67].name:
+    receipts:
+    - chunk: c002
+      snippet: Chloe Loewith
+    core_path: creators[67].name
+  creators[68].name:
+    receipts:
+    - chunk: c002
+      snippet: Mah, Linda and Maharaj, Vrishni
+    core_path: creators[68].name
+  creators[69].name:
+    receipts:
+    - chunk: c002
+      snippet: Vrishni Maharaj
+    core_path: creators[69].name
+  creators[6].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Philip Payne, PhD (Washington University in St. Louis)
+    core_path: creators[6].affiliations[0].name
+  creators[6].name:
+    receipts:
+    - chunk: c002
+      snippet: Philip Payne
+    core_path: creators[6].name
+  creators[70].name:
+    receipts:
+    - chunk: c002
+      snippet: Sudhiksha Maramraju
+    core_path: creators[70].name
+  creators[71].name:
+    receipts:
+    - chunk: c002
+      snippet: Miao, Siyu and Michaels, LeAnn
+    core_path: creators[71].name
+  creators[72].name:
+    receipts:
+    - chunk: c002
+      snippet: LeAnn Michaels
+    core_path: creators[72].name
+  creators[73].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Matthew Mifsud, MD – Associate Professor, College of Medicine Otolaryngology
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[73].affiliations[0].name
+  creators[73].name:
+    receipts:
+    - chunk: c002
+      snippet: Matthew Mifsud
+    core_path: creators[73].name
+  creators[74].name:
+    receipts:
+    - chunk: c002
+      snippet: Marian Mikhael
+    core_path: creators[74].name
+  creators[75].name:
+    receipts:
+    - chunk: c002
+      snippet: Elijah Moothedan
+    core_path: creators[75].name
+  creators[76].name:
+    receipts:
+    - chunk: c002
+      snippet: Yosef Nafii
+    core_path: creators[76].name
+  creators[77].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Tempestt Neal PhD – Assistant Professor, Department of Engineering
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[77].affiliations[0].name
+  creators[77].name:
+    receipts:
+    - chunk: c002
+      snippet: Tempestt Neal
+    core_path: creators[77].name
+  creators[78].name:
+    receipts:
+    - chunk: c002
+      snippet: Karlee Newberry
+    core_path: creators[78].name
+  creators[79].name:
+    receipts:
+    - chunk: c002
+      snippet: Newberry, Karlee and Ng, Evan and Nickel, Christopher
+    core_path: creators[79].name
+  creators[7].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Vardit Ravitsky, PhD (The Hastings Center)
+    core_path: creators[7].affiliations[0].name
+  creators[7].name:
+    receipts:
+    - chunk: c002
+      snippet: Vardit Ravitsky
+    core_path: creators[7].name
+  creators[80].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Christopher Nickel, MD – Assistant Professor, College of Medicine Otolaryngology
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[80].affiliations[0].name
+  creators[80].name:
+    receipts:
+    - chunk: c002
+      snippet: Christopher Nickel
+    core_path: creators[80].name
+  creators[81].name:
+    receipts:
+    - chunk: c002
+      snippet: Amanda Peltier
+    core_path: creators[81].name
+  creators[82].name:
+    receipts:
+    - chunk: c002
+      snippet: Trevor Pharr
+    core_path: creators[82].name
+  creators[83].name:
+    receipts:
+    - chunk: c002
+      snippet: Matthew Pontell
+    core_path: creators[83].name
+  creators[84].name:
+    receipts:
+    - chunk: c002
+      snippet: Jaiden Potter
+    core_path: creators[84].name
+  creators[85].name:
+    receipts:
+    - chunk: c002
+      snippet: Jacqueline Persaud
+    core_path: creators[85].name
+  creators[86].name:
+    receipts:
+    - chunk: c002
+      snippet: Claire Premi-Bortolotto
+    core_path: creators[86].name
+  creators[87].name:
+    receipts:
+    - chunk: c002
+      snippet: Parnaz Rafatjou
+    core_path: creators[87].name
+  creators[88].name:
+    receipts:
+    - chunk: c002
+      snippet: Rahman, JM and Rajkumar, Gayathiri
+    core_path: creators[88].name
+  creators[89].name:
+    receipts:
+    - chunk: c002
+      snippet: Gayathiri Rajkumar
+    core_path: creators[89].name
+  creators[8].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Jean-Christophe Bélisle-Pipon, PhD (Simon Fraser University)
+    core_path: creators[8].affiliations[0].name
+  creators[8].name:
+    receipts:
+    - chunk: c002
+      snippet: Jean-Christophe Bélisle-Pipon
+    core_path: creators[8].name
+  creators[90].name:
+    receipts:
+    - chunk: c002
+      snippet: Starry Rajkumari
+    core_path: creators[90].name
+  creators[91].name:
+    receipts:
+    - chunk: c002
+      snippet: Ramos, John and {de Riesthal}, Michael
+    core_path: creators[91].name
+  creators[92].name:
+    receipts:
+    - chunk: c002
+      snippet: Michael de Riesthal
+    core_path: creators[92].name
+  creators[93].name:
+    receipts:
+    - chunk: c002
+      snippet: Sarah Rohde
+    core_path: creators[93].name
+  creators[94].name:
+    receipts:
+    - chunk: c002
+      snippet: Jillian Rossi
+    core_path: creators[94].name
+  creators[95].name:
+    receipts:
+    - chunk: c002
+      snippet: Laurie Russell
+    core_path: creators[95].name
+  creators[96].name:
+    receipts:
+    - chunk: c002
+      snippet: Samantha Salvi Cruz
+    core_path: creators[96].name
+  creators[97].name:
+    receipts:
+    - chunk: c002
+      snippet: Joyce Samuel
+    core_path: creators[97].name
+  creators[98].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Suketu Shah, MD – Assistant Professor, College of Medicine Otolaryngology
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[98].affiliations[0].name
+  creators[98].name:
+    receipts:
+    - chunk: c002
+      snippet: Suketu Shah
+    core_path: creators[98].name
+  creators[99].affiliations[0].name:
+    receipts:
+    - chunk: c011
+      snippet: Ahmed Shawkat, MD – Internal Medicine, Morsani College of Medicine
+    - chunk: c011
+      snippet: University of South Florida, Tampa, Florida, US (USF)
+    core_path: creators[99].affiliations[0].name
+  creators[99].name:
+    receipts:
+    - chunk: c002
+      snippet: Ahmed Shawkat
+    core_path: creators[99].name
+  creators[9].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Ruth Bahr, CCC-SLP, PhD (USF Health Morsani College of Medicine)
+    core_path: creators[9].affiliations[0].name
+  creators[9].name:
+    receipts:
+    - chunk: c002
+      snippet: Bahr, Ruth and Watts, Stephanie
+    core_path: creators[9].name
+  data_collectors[0]:
+    receipts:
+    - chunk: c002
+      snippet: Patients/healthy volunteers at the Hospital for Sick Children were
+        considered for enrollment in the study.
+    core_path: data_collectors[0]
+  data_collectors[0].collector_details:
+    receipts:
+    - chunk: c002
+      snippet: collected from 656 participants aged 2–17 at a single site
+    - chunk: c005
+      snippet: Pediatric participants are recruited strictly from the Hospital for
+        Sick Children (SickKids) and are grouped by age.
+    core_path: data_collectors[0].collector_details
+  data_governance.access_decision_timeframe:
+    receipts:
+    - chunk: c005
+      snippet: This process usually takes 1–2 weeks.
+    core_path: data_governance.access_decision_timeframe
+  data_governance.access_review_process:
+    receipts:
+    - chunk: c004
+      snippet: 'This is a restricted-access resource. To access the files, you must
+        fulfill all of the following requirements:'
+    - chunk: c004
+      snippet: credentialed user
+    - chunk: c004
+      snippet: sign the data use agreement
+    - chunk: c005
+      snippet: Access to the featurized B2AI-Voice datasets is restricted to credentialed
+        PhysioNet users who agree to the terms of the project’s data use agreement.
+    - chunk: c005
+      snippet: To become credentialed, applicants submit information about themselves
+        and their research. The PhysioNet team reviews each application to verify
+        the applicant’s identity and legitimate interest in the data.
+    - chunk: c005
+      snippet: If you run into difficulties during the application process, or have
+        questions about which level of access is right for your project, please contact
+        the Data Access Compliance Office at
+    - chunk: c006
+      snippet: Register on PhysioNet and confirm your identity (
+    - chunk: c006
+      snippet: Sign the Bridge2AI-Voice Registered Access Agreement, which outlines
+        the terms and conditions for data use.
+    core_path: data_governance.access_review_process
+  data_governance.committee_name:
+    receipts:
+    - chunk: c005
+      snippet: please contact the Data Access Compliance Office at
+    - chunk: c014
+      snippet: Office (“DACO”) requiring a distinct application.
+    core_path: data_governance.committee_name
+  description:
+    receipts:
+    - chunk: c002
+      snippet: contains derived audio features for 41,831 recordings (59.5 hours of
+        audio) collected from 656 participants aged 2–17 at a single site
+    - chunk: c002
+      snippet: The release contains data considered low risk, including derivations
+        such as spectrograms but not the original voice recordings.
+    - chunk: c002
+      snippet: Detailed demographic, clinical, and validated questionnaire data are
+        also made available.
+    - chunk: c003
+      snippet: The dataset contains derived audio features (under
+    - chunk: c003
+      snippet: ) and phenotypic information acquired during data collection (under
+    core_path: description
+  direct_collection[0]:
+    receipts:
+    - chunk: c003
+      snippet: 'The phenotype subfolder contains organized information collected from
+        the participant or a parent or guardian during their encounter:'
+    core_path: direct_collection[0]
+  distribution_dates[0]:
+    receipts:
+    - chunk: c004
+      snippet: 1.0.0 Dec. 17, 2025
+    - chunk: c004
+      snippet: 1.1.0 May 1, 2026
+    - chunk: c004
+      snippet: 2.0.0 Oct. 19, 2026
+    core_path: distribution_dates[0]
+  distribution_formats[0]:
+    receipts:
+    - chunk: c003
+      snippet: Binary files are made available as Parquet, an open-source column-oriented
+        data file format.
+    core_path: distribution_formats[0]
+  distribution_formats[1]:
+    receipts:
+    - chunk: c003
+      snippet: The features folder also contains two tab-separated files.
+    core_path: distribution_formats[1]
+  distribution_formats[1].description:
+    receipts:
+    - chunk: c003
+      snippet: A phenotype file can be loaded with any statistical analysis tool.
+    core_path: distribution_formats[1].description
+  distribution_formats[2]:
+    receipts:
+    - chunk: c003
+      snippet: Every data file has a data dictionary with the same file stem and a
+        JSON suffix (e.g.
+    core_path: distribution_formats[2]
+  doi:
+    receipts:
+    - chunk: c002
+      snippet: doi = {10.13026/3ymv-t964}
+    - chunk: c004
+      snippet: 10.13026/3ymv-t964
+    core_path: doi
+  ethical_reviews[0].review_details:
+    receipts:
+    - chunk: c003
+      snippet: Data collection and sharing was approved by the Research Ethics Board
+        at the Hospital for Sick Children.
+    - chunk: c011
+      snippet: Canadian Institutions (MSH, SickKids and UofT) do not abide to the
+        SINGLE IRB process and will apply for a separate REB (research ethics board
+        application) to comply with the Canadian regulations.
+    - chunk: c011
+      snippet: "V2\tMay 3,2023\tModified to include pediatric cohort under single\
+        \ IRB\tYes"
+    core_path: ethical_reviews[0].review_details
+  ethical_reviews[0].reviewing_organization:
+    receipts:
+    - chunk: c003
+      snippet: Data collection and sharing was approved by the Research Ethics Board
+        at the Hospital for Sick Children.
+    core_path: ethical_reviews[0].reviewing_organization
+  external_resources[0]:
+    receipts:
+    - chunk: c004
+      snippet: Website https://b2ai-voice.org/
+    core_path: external_resources[0]
+  external_resources[1]:
+    receipts:
+    - chunk: c005
+      snippet: https://github.com/eipm/bridge2ai-redcap
+    - chunk: c005
+      snippet: The supporting REDCap data dictionary, metadata, and instrument PDFs
+        are available at
+    core_path: external_resources[1]
+  external_resources[1].description:
+    receipts:
+    - chunk: c008
+      snippet: 'Description: Bridge2AI REDCap Data Dictionary and Metadata.'
+    core_path: external_resources[1].description
+  external_resources[2]:
+    receipts:
+    - chunk: c005
+      snippet: https://www.isca-archive.org/interspeech_2024/bensoussan24_interspeech.html
+    - chunk: c005
+      snippet: 'Please see the following publication for a description of protocol
+        development:'
+    - chunk: c005
+      snippet: 'Developing Multi-Disorder Voice Protocols: A team science approach
+        involving clinical expertise, bioethics, standards, and DEI.'
+    core_path: external_resources[2]
+  external_resources[3]:
+    receipts:
+    - chunk: c005
+      snippet: https://www.b2aivoicescholars.org/
+    - chunk: c005
+      snippet: 'Training opportunities for using the dataset:'
+    core_path: external_resources[3]
+  file_collections[0].description:
+    receipts:
+    - chunk: c003
+      snippet: The dataset contains derived audio features (under
+    - chunk: c003
+      snippet: Each of the parquet files is formatted similarly. Each row contains
+        a unique identifier for the participant (
+    - chunk: c003
+      snippet: For the parquet files, the dictionary lists each field with its type
+        and description, and gives the tensor's shape, units, frame rate, extraction
+        parameters and software version.
+    - chunk: c003
+      snippet: Every data file has a data dictionary with the same file stem and a
+        JSON suffix (e.g. torchaudio_spectrogram.json
+    core_path: distributions[0].description
+  file_collections[0].name:
+    receipts:
+    - chunk: c003
+      snippet: The features folder also contains two tab-separated files.
+    core_path: distributions[0].name
+  file_collections[0].path:
+    receipts:
+    - chunk: c003
+      snippet: Dataset.from_parquet("features/torchaudio_spectrogram.parquet")
+    core_path: distributions[0].path
+  file_collections[0].resources[0]:
+    receipts:
+    - chunk: c003
+      snippet: torchaudio_spectrogram.parquet
+    core_path: distributions[1]
+  file_collections[0].resources[0].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,831) contains log-magnitude spectrograms (dB) of dimension 201xT
+        generated with the short-time Fourier transform using a 25 ms window, 10 ms
+        hop length and a 400-point FFT. Every second frame was then dropped, giving
+        an effective hop of 20 ms (50 frames per second).
+    core_path: distributions[1].description
+  file_collections[0].resources[10]:
+    receipts:
+    - chunk: c003
+      snippet: audio_quality_metrics.tsv
+    core_path: distributions[11]
+  file_collections[0].resources[10].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,831) contains five audio quality measures per recording (proportion
+        clipped, proportion silent, peak SNR, spectral-gating SNR and amplitude-modulation
+        depth), each with a pass/fail check.
+    core_path: distributions[11].description
+  file_collections[0].resources[1]:
+    receipts:
+    - chunk: c003
+      snippet: torchaudio_mel_spectrogram.parquet
+    core_path: distributions[2]
+  file_collections[0].resources[1].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,831) contains Mel spectrograms (power) of dimension 60xT generated
+        with a 25 ms window, 10 ms hop length, a 400-point FFT and 60 Mel bins.
+    core_path: distributions[2].description
+  file_collections[0].resources[2]:
+    receipts:
+    - chunk: c003
+      snippet: torchaudio_mfcc.parquet
+    core_path: distributions[3]
+  file_collections[0].resources[2].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,831) contains 60 Mel-frequency cepstral coefficients of dimension
+        60xT computed from Mel spectrograms with a 25 ms window, 10 ms hop length,
+        a 400-point FFT and 60 Mel bins.
+    core_path: distributions[3].description
+  file_collections[0].resources[3]:
+    receipts:
+    - chunk: c003
+      snippet: torchaudio_pitch.parquet
+    core_path: distributions[4]
+  file_collections[0].resources[3].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,831) contains the detected pitch (fundamental frequency) over
+        time, of dimension T at 100 frames per second, with a minimum and maximum
+        pitch of 80 and 500 Hz.
+    core_path: distributions[4].description
+  file_collections[0].resources[4]:
+    receipts:
+    - chunk: c003
+      snippet: sparc_ema.parquet
+    core_path: distributions[5]
+  file_collections[0].resources[4].description:
+    receipts:
+    - chunk: c003
+      snippet: '(n=41,828) contains the estimated electromagnetic articulography (EMA)
+        from a deep learning model [12], of dimension Tx12 at 50 frames per second,
+        where the 12 channels are the X/Y positions of six articulators: tongue dorsum
+        (TD), tongue body (TB), tongue tip (TT), lower incisor (LI), upper lip (UL)
+        and lower lip (LL).'
+    core_path: distributions[5].description
+  file_collections[0].resources[5]:
+    receipts:
+    - chunk: c003
+      snippet: sparc_loudness.parquet
+    core_path: distributions[6]
+  file_collections[0].resources[5].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,828) contains the estimated loudness, the average absolute amplitude
+        of the z-scored audio waveform in 20 ms windows, of dimension T at 50 frames
+        per second.
+    core_path: distributions[6].description
+  file_collections[0].resources[6]:
+    receipts:
+    - chunk: c003
+      snippet: sparc_periodicity.parquet
+    core_path: distributions[7]
+  file_collections[0].resources[6].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,828) contains the estimated periodicity (confidence of pitch
+        presence), of dimension T at 50 frames per second.
+    core_path: distributions[7].description
+  file_collections[0].resources[7]:
+    receipts:
+    - chunk: c003
+      snippet: sparc_pitch.parquet
+    core_path: distributions[8]
+  file_collections[0].resources[7].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,828) contains the fundamental frequency (F0) estimated with a
+        different algorithm (CREPE [14]), with a range of 50–550 Hz, of dimension
+        T at 50 frames per second.
+    core_path: distributions[8].description
+  file_collections[0].resources[8]:
+    receipts:
+    - chunk: c003
+      snippet: ppgs.parquet
+    core_path: distributions[9]
+  file_collections[0].resources[8].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,831) contains phonetic posteriorgram [13] probabilities across
+        40 categories (39 phonemes and silence), of dimension 40xT at 100 frames per
+        second.
+    core_path: distributions[9].description
+  file_collections[0].resources[9]:
+    receipts:
+    - chunk: c003
+      snippet: static_features.tsv
+    core_path: distributions[10]
+  file_collections[0].resources[9].description:
+    receipts:
+    - chunk: c003
+      snippet: (n=41,831) contains one row per recording of features derived from
+        openSMILE [5], Praat [6], parselmouth [7] and torchaudio [8, 9], and a
+    - chunk: c003
+      snippet: column with an automatic transcript of the recording made with Whisper
+        large-v3-turbo [11].
+    core_path: distributions[10].description
+  file_collections[1].description:
+    receipts:
+    - chunk: c003
+      snippet: 'The phenotype subfolder contains organized information collected from
+        the participant or a parent or guardian during their encounter:'
+    - chunk: c003
+      snippet: folder holds participant, eligibility and enrollment-form tables;
+    - chunk: c003
+      snippet: holds the pediatric PHQ-A, VHI-10, Voice Outcome Survey and Voice-Related
+        Quality of Life Survey; and
+    - chunk: c003
+      snippet: holds sessions, acoustic tasks and recordings. The
+    - chunk: c003
+      snippet: For phenotype tables, the dictionary gives the source form and, for
+        each column, its description, value type and response options.
+    core_path: distributions[12].description
+  file_collections[1].name:
+    receipts:
+    - chunk: c003
+      snippet: 'The phenotype subfolder contains organized information collected from
+        the participant or a parent or guardian during their encounter:'
+    core_path: distributions[12].name
+  file_collections[1].path:
+    receipts:
+    - chunk: c003
+      snippet: '"phenotype/pediatric/pediatric_demographics.tsv",'
+    core_path: distributions[12].path
+  file_collections[1].resources[0]:
+    receipts:
+    - chunk: c003
+      snippet: ├── eligibility.json
+    core_path: distributions[13]
+  file_collections[1].resources[10]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_hqa.json
+    core_path: distributions[23]
+  file_collections[1].resources[11]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_hqa.tsv
+    core_path: distributions[24]
+  file_collections[1].resources[12]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_vhi10.json
+    core_path: distributions[25]
+  file_collections[1].resources[13]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_vhi10.tsv
+    core_path: distributions[26]
+  file_collections[1].resources[13].description:
+    receipts:
+    - chunk: c003
+      snippet: ', 653 rows) and 1 has none on the VHI-10 ('
+    - chunk: c003
+      snippet: ', 655 rows).'
+    core_path: distributions[26].description
+  file_collections[1].resources[14]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_voice_outcome_survey.json
+    core_path: distributions[27]
+  file_collections[1].resources[15]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_voice_outcome_survey.tsv
+    core_path: distributions[28]
+  file_collections[1].resources[16]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_voice_related_qol_survey.json
+    core_path: distributions[29]
+  file_collections[1].resources[17]:
+    receipts:
+    - chunk: c003
+      snippet: └── pediatric_voice_related_qol_survey.tsv
+    core_path: distributions[30]
+  file_collections[1].resources[18]:
+    receipts:
+    - chunk: c003
+      snippet: ├── acoustic_task.json
+    core_path: distributions[31]
+  file_collections[1].resources[19]:
+    receipts:
+    - chunk: c003
+      snippet: ├── acoustic_task.tsv
+    core_path: distributions[32]
+  file_collections[1].resources[1]:
+    receipts:
+    - chunk: c003
+      snippet: ├── eligibility.tsv
+    core_path: distributions[14]
+  file_collections[1].resources[20]:
+    receipts:
+    - chunk: c003
+      snippet: ├── recording.json
+    core_path: distributions[33]
+  file_collections[1].resources[21]:
+    receipts:
+    - chunk: c003
+      snippet: ├── recording.tsv
+    core_path: distributions[34]
+  file_collections[1].resources[21].description:
+    receipts:
+    - chunk: c003
+      snippet: ', which grows from 11 to 31 columns and adds the task name, language,
+        instructions, stimulus, speech type, recording order and local hour, and audio
+        sample rate and channel count.'
+    - chunk: c003
+      snippet: file holds per-recording metadata, including the task, instructions,
+        stimulus and audio format.
+    core_path: distributions[34].description
+  file_collections[1].resources[22]:
+    receipts:
+    - chunk: c003
+      snippet: ├── session.json
+    core_path: distributions[35]
+  file_collections[1].resources[23]:
+    receipts:
+    - chunk: c003
+      snippet: └── session.tsv
+    core_path: distributions[36]
+  file_collections[1].resources[2]:
+    receipts:
+    - chunk: c003
+      snippet: ├── enrollment_form.json
+    core_path: distributions[15]
+  file_collections[1].resources[3]:
+    receipts:
+    - chunk: c003
+      snippet: ├── enrollment_form.tsv
+    core_path: distributions[16]
+  file_collections[1].resources[4]:
+    receipts:
+    - chunk: c003
+      snippet: ├── participant.json
+    core_path: distributions[17]
+  file_collections[1].resources[5]:
+    receipts:
+    - chunk: c003
+      snippet: └── participant.tsv
+    core_path: distributions[18]
+  file_collections[1].resources[5].description:
+    receipts:
+    - chunk: c003
+      snippet: (site, whether any data was collected remotely, selected language),
+    - chunk: c003
+      snippet: lists every participant in this release, one row each.
+    core_path: distributions[18].description
+  file_collections[1].resources[6]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_demographics.json
+    core_path: distributions[19]
+  file_collections[1].resources[7]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_demographics.tsv
+    core_path: distributions[20]
+  file_collections[1].resources[8]:
+    receipts:
+    - chunk: c003
+      snippet: ├── pediatric_medical_conditions.json
+    core_path: distributions[21]
+  file_collections[1].resources[9]:
+    receipts:
+    - chunk: c003
+      snippet: └── pediatric_medical_conditions.tsv
+    core_path: distributions[22]
+  file_collections[1].resources[9].description:
+    receipts:
+    - chunk: c003
+      snippet: ': 3 participants have no data on the medical conditions form ('
+    - chunk: c003
+      snippet: ', 653 rows) and 1 has none on the VHI-10 ('
+    core_path: distributions[22].description
+  file_collections[2].description:
+    receipts:
+    - chunk: c003
+      snippet: ', at the top level of the dataset, summarizes every phenotype field'
+    core_path: distributions[37].description
+  file_collections[2].name:
+    receipts:
+    - chunk: c003
+      snippet: ', at the top level of the dataset, summarizes every phenotype field'
+    core_path: distributions[37].name
+  file_collections[2].resources[0]:
+    receipts:
+    - chunk: c003
+      snippet: data_explorer.html
+    core_path: distributions[38]
+  file_collections[2].resources[0].description:
+    receipts:
+    - chunk: c003
+      snippet: ', at the top level of the dataset, summarizes every phenotype field:
+        its description, how often it is blank, and the distribution of its values.
+        It opens in any web browser.'
+    core_path: distributions[38].description
+  funders[0].description:
+    receipts:
+    - chunk: c003
+      snippet: This project was funded by NIH project number 3OT2OD032720-01S1
+    - chunk: c005
+      snippet: developed as part of the Bridge2AI Program funded by the NIH Common
+        Fund
+    - chunk: c006
+      snippet: Bridge2AI-Voice is supported by NIH grant OT2OD032720 through the NIH
+        Bridge2AI Common Fund program.
+    - chunk: c008
+      snippet: Bridge2AI-Voice is part of the Bridge2AI Program, funded by the NIH
+        Common Fund.
+    core_path: funders[0].description
+  funders[0].grantor:
+    receipts:
+    - chunk: c003
+      snippet: We would also like to thank the NIH for their continued support of
+        the project.
+    - chunk: c003
+      snippet: This project was funded by NIH project number 3OT2OD032720-01S1
+    - chunk: c006
+      snippet: U.S. National Institutes of Health (NIH) Grant/Contract Award Number
+    core_path: funders[0].grantor
+  funders[0].grants[0].grant_number:
+    receipts:
+    - chunk: c003
+      snippet: 3OT2OD032720-01S1
+    core_path: funders[0].grants[0].grant_number
+  funders[0].grants[0].name:
+    receipts:
+    - chunk: c003
+      snippet: 'Bridge2AI: Voice as a Biomarker of Health - Building an ethically
+        sourced, bioaccoustic database to understand disease like never before.'
+    - chunk: c013
+      snippet: 'Title: Bridge2AI: Voice as a Biomarker of Health - Building an ethically
+        sourced, bioaccoustic database to understand disease like never before'
+    core_path: funders[0].grants[0].name
+  funders[0].grants[1]:
+    receipts:
+    - chunk: c006
+      snippet: Bridge2AI-Voice is supported by NIH grant OT2OD032720 through the NIH
+        Bridge2AI Common Fund program.
+    - chunk: c013
+      snippet: 'Core project number: OT2OD032720'
+    core_path: funders[0].grants[1]
+  funders[0].name:
+    receipts:
+    - chunk: c005
+      snippet: Bridge2AI-Voice is a Precision Public Health grand challenge project
+        funded by the NIH Common Fund Bridge2AI Program.
+    core_path: funders[0].name
+  human_subject_research.ethics_review_board:
+    receipts:
+    - chunk: c003
+      snippet: Data collection and sharing was approved by the Research Ethics Board
+        at the Hospital for Sick Children.
+    core_path: human_subject_research.ethics_review_board
+  human_subject_research.involves_human_subjects:
+    receipts:
+    - chunk: c012
+      snippet: This is a human subjects research project, so an informed consent should
+        be required by the IRB.
+    core_path: human_subject_research.involves_human_subjects
+  human_subject_research.irb_approval:
+    receipts:
+    - chunk: c003
+      snippet: Data collection and sharing was approved by the Research Ethics Board
+        at the Hospital for Sick Children.
+    core_path: human_subject_research.irb_approval
+  human_subject_research.special_populations:
+    receipts:
+    - chunk: c002
+      snippet: collected from 656 participants aged 2–17 at a single site
+    core_path: human_subject_research.special_populations
+  id:
+    receipts:
+    - chunk: c002
+      snippet: https://doi.org/10.13026/3ymv-t964
+    - chunk: c004
+      snippet: 10.13026/3ymv-t964
+    core_path: id
+  informed_consent[0]:
+    receipts:
+    - chunk: c002
+      snippet: parental or participant consent was obtained prior to data collection
+        and data sharing
+    core_path: informed_consent[0]
+  instances[0].counts:
+    receipts:
+    - chunk: c002
+      snippet: derived audio features for 41,831 recordings
+    - chunk: c003
+      snippet: '41,831 (v1.1: 23,533).'
+    core_path: instances[0].counts
+  instances[0].data_topic:
+    receipts:
+    - chunk: c002
+      snippet: a comprehensive collection of data derived from voice recordings with
+        corresponding clinical information
+    core_path: instances[0].data_topic
+  instances[0].description:
+    receipts:
+    - chunk: c002
+      snippet: including derivations such as spectrograms but not the original voice
+        recordings
+    core_path: instances[0].description
+  instances[0].instance_type:
+    receipts:
+    - chunk: c002
+      snippet: derived audio features for 41,831 recordings
+    core_path: instances[0].instance_type
+  instances[1].counts:
+    receipts:
+    - chunk: c002
+      snippet: collected from 656 participants aged 2–17
+    - chunk: c003
+      snippet: 357 new participants have been added and one v1.1 participant was withheld,
+        for 656 in total.
+    core_path: instances[1].counts
+  instances[1].description:
+    receipts:
+    - chunk: c002
+      snippet: Detailed demographic, clinical, and validated questionnaire data are
+        also made available.
+    core_path: instances[1].description
+  instances[1].instance_type:
+    receipts:
+    - chunk: c002
+      snippet: collected from 656 participants aged 2–17
+    core_path: instances[1].instance_type
+  intended_uses[0]:
+    receipts:
+    - chunk: c002
+      snippet: It is available for non-commercial research only.
+    - chunk: c009
+      snippet: You agree to use the Data exclusively for non-commercial research purposes.
+    core_path: intended_uses[0]
+  intended_uses[0].description:
+    receipts:
+    - chunk: c002
+      snippet: to enable future research in artificial intelligence and support critical
+        insights into the use of voice as a biomarker of health
+    core_path: intended_uses[0].description
+  ip_restrictions.restrictions:
+    receipts:
+    - chunk: c009
+      snippet: The Data Provider and the B2AI-Voice Consortium provide no guarantees
+        that the Bridge2AI Voice Data is free of third-party intellectual property
+        rights, database rights, and other related rights.
+    - chunk: c009
+      snippet: Nothing in this Agreement shall operate to transfer to You any intellectual
+        property rights in or relating to the Data.
+    - chunk: c009
+      snippet: You agree not to use intellectual property protection, database rights,
+        or related rights in a way that could prevent or limit access to, or use of,
+        any element of the Data or research conclusion derived from it.
+    - chunk: c009
+      snippet: You can elect to perform further research that would add intellectual
+        and resource capital to the Data and decide to obtain intellectual property
+        rights on these downstream discoveries.
+    core_path: ip_restrictions.restrictions
+  is_deidentified.deidentification_details:
+    receipts:
+    - chunk: c002
+      snippet: Participants whose answers were judged to carry a high risk of re-identification
+        were not released.
+    - chunk: c002
+      snippet: To make speaker identification more difficult, the time axis of the
+        spectrogram, Mel spectrogram and MFCC features was down-sampled by keeping
+        every second frame.
+    - chunk: c002
+      snippet: including derivations such as spectrograms but not the original voice
+        recordings
+    core_path: is_deidentified.deidentification_details
+  is_deidentified.identifiers_removed:
+    receipts:
+    - chunk: c002
+      snippet: Calendar dates and times were removed; timing is given instead as intervals
+    - chunk: c002
+      snippet: Free-text responses were removed.
+    core_path: is_deidentified.identifiers_removed
+  is_deidentified.method:
+    receipts:
+    - chunk: c002
+      snippet: Participants are identified by a six-digit pseudonym that is the same
+        across versions of this dataset.
+    - chunk: c002
+      snippet: Sessions are numbered per participant.
+    core_path: is_deidentified.method
+  issued:
+    receipts:
+    - chunk: c002
+      snippet: Published Oct. 19, 2026
+    core_path: issued
+  keywords:
+    receipts:
+    - chunk: c004
+      snippet: biomarkers
+    - chunk: c004
+      snippet: bridge2ai
+    - chunk: c004
+      snippet: pediatric
+    - chunk: c004
+      snippet: health pediatric biomarkers bridge2ai voice
+    core_path: keywords
+  language:
+    receipts:
+    - chunk: c002
+      snippet: the inclusion criteria of 2 to 18 years of age, and English proficiency
+    - chunk: c003
+      snippet: are English for everyone, as is
+    core_path: language
+  license:
+    receipts:
+    - chunk: c004
+      snippet: Bridge2AI Voice Registered Access License Non-Commercial
+    - chunk: c009
+      snippet: Bridge2AI Voice Registered Access License Non-Commercial
+    - chunk: c009
+      snippet: License for Bridge2AI-Voice Pediatric Dataset v2.0.0
+    core_path: license
+  license_and_use_terms.data_use_permission:
+    receipts:
+    - chunk: c009
+      snippet: You agree to use the Data exclusively for non-commercial research purposes.
+    core_path: license_and_use_terms.data_use_permission
+  license_and_use_terms.license_terms:
+    receipts:
+    - chunk: c002
+      snippet: It is available for non-commercial research only.
+    - chunk: c004
+      snippet: Bridge2AI Voice Registered Access Non-Commercial Agreement
+    - chunk: c004
+      snippet: Only credentialed users who sign the DUA can access the files.
+    - chunk: c004
+      snippet: No training required
+    - chunk: c005
+      snippet: No ethics training (e.g., CITI training) is required to access these
+        datasets.
+    - chunk: c009
+      snippet: This License replicates the content of the Bridge2AI Voice Registered
+        Access Agreement and is provided for informational purposes.
+    - chunk: c009
+      snippet: You agree to use the Data exclusively for non-commercial research purposes.
+    - chunk: c009
+      snippet: In publishing the findings from Your research, You agree to include
+        the attribution statement that is associated to the dataset.
+    - chunk: c009
+      snippet: You agree not to transfer or to disclose the Data to third parties
+        outside of Your Research Team. Should You wish to share the Data with external
+        collaborator(s), they must first complete a Data Access Agreement authorizing
+        them to access and use the Data.
+    - chunk: c009
+      snippet: You agree to hold the Data using state-of-the-art security measures.
+        These measures must at a minimum include organizational safeguards, technological
+        safeguards, and physical safeguards.
+    - chunk: c009
+      snippet: You further agree to comply with all data security and privacy standards
+        established by the U.S. National Institutes of Health under its Genomic Data
+        Sharing (GDS) Policy from time to time
+    - chunk: c009
+      snippet: You agree to provide immediate notice to the Data Provider if a data
+        breach, a breach of confidentiality, or an instance of individual re-identification
+        is known, or is reasonably suspected to have affected the Data.
+    - chunk: c009
+      snippet: You agree to destroy the Data once it is no longer useful for Your
+        research, upon termination of this Agreement, or immediately upon request
+        of the Data Provider, whichever comes first.
+    core_path: license_and_use_terms.license_terms
+  machine_annotation_tools[0]:
+    receipts:
+    - chunk: c003
+      snippet: column with an automatic transcript of the recording made with Whisper
+        large-v3-turbo [11].
+    core_path: machine_annotation_tools[0]
+  missing_data_documentation[0].missing_data_patterns:
+    receipts:
+    - chunk: c003
+      snippet: SPARC features could not be computed for 3 recordings (two longer than
+        about 290 seconds and one of 0.34 seconds); these recordings are absent from
+        the SPARC files only.
+    core_path: missing_data_documentation[0].missing_data_patterns
+  missing_data_documentation[1].handling_strategy:
+    receipts:
+    - chunk: c003
+      snippet: a consented participant is withheld only when we have no phenotypic
+        data or no audio for them
+    core_path: missing_data_documentation[1].handling_strategy
+  missing_data_documentation[1].missing_data_patterns:
+    receipts:
+    - chunk: c003
+      snippet: The other tables have a row for each participant and session in which
+        that form was filled in, so some have fewer rows than
+    - chunk: c003
+      snippet: ': 3 participants have no data on the medical conditions form ('
+    - chunk: c003
+      snippet: ', 653 rows) and 1 has none on the VHI-10 ('
+    core_path: missing_data_documentation[1].missing_data_patterns
+  missing_data_documentation[2].missing_data_causes:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    - chunk: c003
+      snippet: 'Not collected for pediatric participants, and kept for compatibility
+        with the adult data:'
+    core_path: missing_data_documentation[2].missing_data_causes
+  missing_data_documentation[2].missing_data_patterns:
+    receipts:
+    - chunk: c003
+      snippet: 'Some columns have no values in this version:'
+    core_path: missing_data_documentation[2].missing_data_patterns
+  name:
+    receipts:
+    - chunk: c002
+      snippet: Bridge2AI-Voice Pediatric Dataset v2.0.0
+    core_path: name
+  page:
+    receipts:
+    - chunk: c002
+      snippet: 'Source URL: https://physionet.org/content/b2ai-voice-pediatric/2.0.0/'
+    core_path: page
+  participant_compensation[0]:
+    receipts:
+    - chunk: c012
+      snippet: 21.1 Compensation will be provided to the adult population only.
+    core_path: participant_compensation[0]
+  preprocessing_strategies[0].name:
+    receipts:
+    - chunk: c002
+      snippet: de-identified and bundled using b2aiprep
+    core_path: preprocessing_strategies[0].name
+  preprocessing_strategies[0].preprocessing_details:
+    receipts:
+    - chunk: c002
+      snippet: Data were exported, organized into a BIDS-like folder structure with
+        tab-delimited phenotype tables, and de-identified and bundled using b2aiprep,
+        an open-source library developed by our team
+    - chunk: c003
+      snippet: The code used to preprocess the raw audio waveforms into the feature
+        files and to merge the source data into the phenotype files has been made
+        open source in the b2aiprep library [4].
+    core_path: preprocessing_strategies[0].preprocessing_details
+  preprocessing_strategies[0].used_software[0]:
+    receipts:
+    - chunk: c003
+      snippet: Bridge2AI Data Processing Library (Version 4.0.0) [Computer software].
+    core_path: preprocessing_strategies[0].used_software[0]
+  preprocessing_strategies[0].used_software[0].description:
+    receipts:
+    - chunk: c007
+      snippet: ': organizing and preprocessing the dataset'
+    core_path: preprocessing_strategies[0].used_software[0].description
+  preprocessing_strategies[0].used_software[0].license:
+    receipts:
+    - chunk: c008
+      snippet: 'Description: The code used to preprocess the raw audio waveforms into
+        the parquet file and to merge the source data into the phenotype files.'
+    - chunk: c008
+      snippet: 'License: Apache-2.0'
+    core_path: preprocessing_strategies[0].used_software[0].license
+  preprocessing_strategies[0].used_software[0].source_caveats:
+    receipts:
+    - chunk: c003
+      snippet: Bridge2AI Data Processing Library (Version 4.0.0) [Computer software].
+    - chunk: c008
+      snippet: 'Description: The code used to preprocess the raw audio waveforms into
+        the parquet file and to merge the source data into the phenotype files.'
+    core_path: preprocessing_strategies[0].used_software[0].source_caveats
+  preprocessing_strategies[0].used_software[0].url:
+    receipts:
+    - chunk: c003
+      snippet: https://github.com/sensein/b2aiprep
+    core_path: preprocessing_strategies[0].used_software[0].url
+  preprocessing_strategies[1].name:
+    receipts:
+    - chunk: c002
+      snippet: Acoustic features were computed with senselab
+    core_path: preprocessing_strategies[1].name
+  preprocessing_strategies[1].preprocessing_details:
+    receipts:
+    - chunk: c002
+      snippet: Acoustic features were computed with senselab
+    - chunk: c003
+      snippet: (n=41,831) contains one row per recording of features derived from
+        openSMILE [5], Praat [6], parselmouth [7] and torchaudio [8, 9], and a
+    core_path: preprocessing_strategies[1].preprocessing_details
+  preprocessing_strategies[1].used_software[0]:
+    receipts:
+    - chunk: c003
+      snippet: 'senselab: a Python package for speech and voice analysis (Version
+        1.4.0-alpha.0) [Computer software].'
+    core_path: preprocessing_strategies[1].used_software[0]
+  preprocessing_strategies[1].used_software[0].description:
+    receipts:
+    - chunk: c007
+      snippet: ': processing audio files for research tasks'
+    core_path: preprocessing_strategies[1].used_software[0].description
+  preprocessing_strategies[1].used_software[0].url:
+    receipts:
+    - chunk: c003
+      snippet: https://github.com/sensein/senselab
+    core_path: preprocessing_strategies[1].used_software[0].url
+  preprocessing_strategies[1].used_software[1]:
+    receipts:
+    - chunk: c003
+      snippet: features derived from openSMILE [5], Praat [6], parselmouth [7] and
+        torchaudio [8, 9]
+    core_path: preprocessing_strategies[1].used_software[1]
+  preprocessing_strategies[1].used_software[2]:
+    receipts:
+    - chunk: c003
+      snippet: features derived from openSMILE [5], Praat [6], parselmouth [7] and
+        torchaudio [8, 9]
+    core_path: preprocessing_strategies[1].used_software[2]
+  preprocessing_strategies[1].used_software[3]:
+    receipts:
+    - chunk: c003
+      snippet: features derived from openSMILE [5], Praat [6], parselmouth [7] and
+        torchaudio [8, 9]
+    core_path: preprocessing_strategies[1].used_software[3]
+  preprocessing_strategies[1].used_software[4]:
+    receipts:
+    - chunk: c003
+      snippet: features derived from openSMILE [5], Praat [6], parselmouth [7] and
+        torchaudio [8, 9]
+    core_path: preprocessing_strategies[1].used_software[4]
+  preprocessing_strategies[2].name:
+    receipts:
+    - chunk: c003
+      snippet: the pediatric data have been imported into the study's REDCap project
+    core_path: preprocessing_strategies[2].name
+  preprocessing_strategies[2].preprocessing_details:
+    receipts:
+    - chunk: c003
+      snippet: the pediatric data have been imported into the study's REDCap project,
+        and v2.0 is built from a REDCap export rather than directly from the reproschema-ui
+        data used for v1.1.
+    - chunk: c007
+      snippet: Pediatric data collected through ReproSchema-UI is extracted and transformed
+        into REDCap format, and subsequently converted to the Brain Imaging Data Structure
+        (BIDS).
+    core_path: preprocessing_strategies[2].preprocessing_details
+  preprocessing_strategies[3].name:
+    receipts:
+    - chunk: c003
+      snippet: all features were recomputed for this release
+    core_path: preprocessing_strategies[3].name
+  preprocessing_strategies[3].preprocessing_details:
+    receipts:
+    - chunk: c002
+      snippet: To make speaker identification more difficult, the time axis of the
+        spectrogram, Mel spectrogram and MFCC features was down-sampled by keeping
+        every second frame.
+    - chunk: c003
+      snippet: all features were recomputed for this release, including for recordings
+        released in v1.1, so values for the same recording can differ slightly from
+        v1.1.
+    core_path: preprocessing_strategies[3].preprocessing_details
+  prohibited_uses[0]:
+    receipts:
+    - chunk: c009
+      snippet: You agree not to attempt to re-identify research participants, nor
+        to take any actions that could reasonably be expected to result in the re-identification
+        thereof.
+    core_path: prohibited_uses[0]
+  prohibited_uses[1]:
+    receipts:
+    - chunk: c009
+      snippet: You further agree not to attempt to contact or communicate with the
+        research participants.
+    core_path: prohibited_uses[1]
+  prohibited_uses[2]:
+    receipts:
+    - chunk: c009
+      snippet: You agree not to use the Data in a manner that is reasonably anticipated
+        to cause research participants, their families, their communities, or members
+        of specific populations to experience harm or stigmatization.
+    core_path: prohibited_uses[2]
+  prohibited_uses[3]:
+    receipts:
+    - chunk: c009
+      snippet: You agree to use the Data exclusively for non-commercial research purposes.
+    core_path: prohibited_uses[3]
+  prohibited_uses[4]:
+    receipts:
+    - chunk: c009
+      snippet: You agree not to transfer or to disclose the Data to third parties
+        outside of Your Research Team.
+    core_path: prohibited_uses[4]
+  prohibited_uses[5]:
+    receipts:
+    - chunk: c009
+      snippet: In addition, You agree that the publications arising from Your research
+        will not contain the personal data of research participants. Such publications
+        will not contain information that could reasonably be expected to cause a
+        research participant to experience harm or stigmatization.
+    core_path: prohibited_uses[5]
+  publisher:
+    receipts:
+    - chunk: c002
+      snippet: journal = {{PhysioNet}},
+    - chunk: c002
+      snippet: 'Source URL: https://physionet.org/content/b2ai-voice-pediatric/2.0.0/'
+    core_path: publisher
+  purposes[0].response:
+    receipts:
+    - chunk: c002
+      snippet: seeks to create an ethically sourced flagship dataset to enable future
+        research in artificial intelligence and support critical insights into the
+        use of voice as a biomarker of health
+    - chunk: c005
+      snippet: Bridge2AI-Voice seeks to create a flagship, standardized, and ethically
+        sourced dataset of 10,000 voices linked to health information to fuel research
+        and discovery in voice biomarkers.
+    - chunk: c011
+      snippet: To build a large multi-institutional database of human voices, speech
+        and respiratory sounds that is ethically sourced, diverse, and linked to multimodal
+        health biomarkers to fuel voice AI research
+    - chunk: c013
+      snippet: To build a multi-modal, multi-institutional, large scale, diverse and
+        ethically sourced human voice database linked to other biomarkers of health
+        that is AI/ML friendly to fuel voice AI research
+    core_path: purposes[0].response
+  raw_data_sources[0].source_description:
+    receipts:
+    - chunk: c002
+      snippet: A headset was used to record for most participants, while the remaining
+        recordings utilized the built-in tablet microphone
+    core_path: raw_data_sources[0].source_description
+  raw_data_sources[1].source_description:
+    receipts:
+    - chunk: c002
+      snippet: The protocol included the collection of demographic information, voice
+        and speech related questionnaires, and questionnaires inquiring about medical
+        history.
+    - chunk: c002
+      snippet: parents or decision-makers completed the survey during the recording
+        on a separate tablet
+    - chunk: c003
+      snippet: the pediatric data have been imported into the study's REDCap project
+    core_path: raw_data_sources[1].source_description
+  raw_sources[0].access_url:
+    receipts:
+    - chunk: c002
+      snippet: https://www.synapse.org/Synapse:syn73617068
+    core_path: raw_sources[0].access_url
+  raw_sources[0].name:
+    receipts:
+    - chunk: c002
+      snippet: This project does not contain raw audio.
+    core_path: raw_sources[0].name
+  raw_sources[0].raw_data_details:
+    receipts:
+    - chunk: c002
+      snippet: This project does not contain raw audio. Accessing raw audio is a more
+        involved process and requires institutional sign off.
+    - chunk: c002
+      snippet: 'Please reach out to the access committee if you are interested in
+        access: DACO@b2ai-voice.org'
+    - chunk: c002
+      snippet: The published Bridge2AI-Voice Pediatric Dataset contains derived features
+        from the audio waveforms.
+    - chunk: c002
+      snippet: Raw Audio Data Access for Bridge2AI Voice Pediatric Cohort is via Synapse
+    - chunk: c002
+      snippet: (March 9, 2026, 10:07 a.m.)
+    - chunk: c005
+      snippet: Access to the original raw audio is available under controlled access
+        methods through Synapse, and is subject to review and approval by the DACO.
+    - chunk: c005
+      snippet: Raw audio data is disseminated through controlled access only to protect
+        participants’ privacy.
+    - chunk: c006
+      snippet: The feature-only and raw audio datasets are available under distinct
+        agreements appropriate for the sensitivity of their respective content.
+    - chunk: c006
+      snippet: Complete the Data Access Request Form (DARF)
+    - chunk: c006
+      snippet: Submit your application to the Data Access Compliance Office for review
+    - chunk: c006
+      snippet: Upon approval, ensure a Data Use and Transfer Agreement (DTUA) is signed
+        by an authorized official at your institution.
+    - chunk: c014
+      snippet: 'Provider Institution: University of South Florida Board of Trustees
+        pursuant to Agreement'
+    - chunk: c014
+      snippet: and Use Agreement (DTUA) with the Provider, before accessing the data.
+    - chunk: c014
+      snippet: be effective upon the review and subject ot the approval of the Data
+        Access Compliance
+    - chunk: c014
+      snippet: 'End Date:  Two years after the Start Date, upon completion of the
+        project, upon expiration of'
+    core_path: raw_sources[0].raw_data_details
+  related_datasets[0].description:
+    receipts:
+    - chunk: c002
+      snippet: Note that the Bridge2AI-Voice Adult Dataset is also available on PhysioNet
+    - chunk: c003
+      snippet: The enrollment, eligibility, session and recording forms are shared
+        with the adult study, so these tables have the same columns in both datasets.
+    - chunk: c005
+      snippet: A derived dataset containing spectrograms and combined phenotypic data
+        is available on PhysioNet under a permissioned access mechanism.
+    - chunk: c005
+      snippet: The Bridge2AI Voice consortium has also prepared a pediatric dataset.
+    - chunk: c006
+      snippet: Study Population
+    - chunk: c006
+      snippet: The current v.2.0.0 dataset contains only adult populations. As the
+        study progresses, a pediatric cohort will be introduced.
+    core_path: related_datasets[0].description
+  related_datasets[0].name:
+    receipts:
+    - chunk: c005
+      snippet: 'Bridge2AI-Voice: An ethically-sourced, diverse voice dataset linked
+        to health information'
+    core_path: related_datasets[0].name
+  related_datasets[0].relationship_type:
+    receipts:
+    - chunk: c002
+      snippet: Note that the Bridge2AI-Voice Adult Dataset is also available on PhysioNet
+    core_path: related_datasets[0].relationship_type
+  related_datasets[0].target_dataset:
+    receipts:
+    - chunk: c002
+      snippet: https://physionet.org/content/b2ai-voice/
+    core_path: related_datasets[0].target_dataset
+  relationships[0].relationship_details:
+    receipts:
+    - chunk: c003
+      snippet: ; sessions are numbered 01, 02, … for each participant, so a session
+        is identified by
+    - chunk: c003
+      snippet: Each feature row matches one row of
+    - chunk: c003
+      snippet: 'on participant, session and task, so per-recording metadata can be
+        joined to the features:'
+    core_path: relationships[0].relationship_details
+  sampling_strategies[0].source_data:
+    receipts:
+    - chunk: c002
+      snippet: Patients/healthy volunteers at the Hospital for Sick Children were
+        considered for enrollment in the study.
+    - chunk: c005
+      snippet: Pediatric participants are recruited strictly from the Hospital for
+        Sick Children (SickKids) and are grouped by age.
+    core_path: sampling_strategies[0].source_data
+  sampling_strategies[0].strategies:
+    receipts:
+    - chunk: c002
+      snippet: Patients were considered eligible for the study if they fulfilled the
+        inclusion criteria of 2 to 18 years of age, and English proficiency.
+    - chunk: c002
+      snippet: Exclusion criteria included participants over 18 years of age, and
+        individuals who were non-verbal.
+    - chunk: c002
+      snippet: Non-patients, recruited through research postings, were evaluated for
+        eligibility
+    core_path: sampling_strategies[0].strategies
+  source_caveats:
+    receipts:
+    - chunk: c013
+      snippet: 'Project number: 3OT2OD032720-01S3'
+    core_path: source_caveats
+  subpopulations[0].identification:
+    receipts:
+    - chunk: c002
+      snippet: collected from 656 participants aged 2–17 at a single site
+    - chunk: c003
+      snippet: In this version they carry little information. No participant is a
+        control (
+    - chunk: c005
+      snippet: Pediatric participants are recruited strictly from the Hospital for
+        Sick Children (SickKids) and are grouped by age.
+    core_path: subpopulations[0].identification
+  title:
+    receipts:
+    - chunk: c002
+      snippet: Bridge2AI-Voice Pediatric Dataset
+    core_path: title
+  updates.update_details:
+    receipts:
+    - chunk: c003
+      snippet: Both tables are kept because participants collected with the study
+        app, for whom these forms are filled, will be added in later versions.
+    - chunk: c003
+      snippet: the REDCap-based format allows pediatric data collected with the app
+        to be included in a future version.
+    core_path: updates.update_details
+  variables[0].data_type:
+    receipts:
+    - chunk: c003
+      snippet: Each row contains a unique identifier for the participant (
+    core_path: variables[0].data_type
+  variables[0].description:
+    receipts:
+    - chunk: c002
+      snippet: Participants are identified by a six-digit pseudonym that is the same
+        across versions of this dataset.
+    - chunk: c003
+      snippet: Each row contains a unique identifier for the participant (
+    core_path: variables[0].description
+  variables[0].is_identifier:
+    receipts:
+    - chunk: c003
+      snippet: Each row contains a unique identifier for the participant (
+    core_path: variables[0].is_identifier
+  variables[0].quality_notes:
+    receipts:
+    - chunk: c003
+      snippet: Participant and session identifiers contain leading zeros, so read
+        them as text; otherwise they are converted to numbers and no longer match
+        the identifiers in the parquet files.
+    core_path: variables[0].quality_notes
+  variables[0].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: participant_id
+    core_path: variables[0].variable_name
+  variables[10].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[10].description
+  variables[10].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: self_reported_speech_delay
+    core_path: variables[10].variable_name
+  variables[11].description:
+    receipts:
+    - chunk: c003
+      snippet: both in pediatric/pediatric_medical_conditions.tsv
+    - chunk: c003
+      snippet: . Autism is recorded in
+    core_path: variables[11].description
+  variables[11].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: peds_mc_psych_disorders___asd
+    core_path: variables[11].variable_name
+  variables[12].description:
+    receipts:
+    - chunk: c003
+      snippet: both in pediatric/pediatric_medical_conditions.tsv
+    - chunk: c003
+      snippet: ', and voice disorder or speech delay in'
+    core_path: variables[12].description
+  variables[12].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: peds_mc_v_dis
+    core_path: variables[12].variable_name
+  variables[13].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[13].description
+  variables[13].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: ef_duration
+    core_path: variables[13].variable_name
+  variables[14].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[14].description
+  variables[14].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: ef_any_cognitive_challeges
+    core_path: variables[14].variable_name
+  variables[15].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[15].description
+  variables[15].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: ef_any_hearing_related_req
+    core_path: variables[15].variable_name
+  variables[16].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[16].description
+  variables[16].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: ef_any_physical_challenges
+    core_path: variables[16].variable_name
+  variables[17].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[17].description
+  variables[17].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: ef_any_vision_related_req
+    core_path: variables[17].variable_name
+  variables[18].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[18].description
+  variables[18].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: session_assigned_tasks
+    core_path: variables[18].variable_name
+  variables[19].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[19].description
+  variables[19].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_input_gain
+    core_path: variables[19].variable_name
+  variables[1].description:
+    receipts:
+    - chunk: c003
+      snippet: ) instead of an 8-character identifier.
+    - chunk: c003
+      snippet: In the phenotype tables the session column is named
+    - chunk: c003
+      snippet: ; sessions are numbered 01, 02, … for each participant, so a session
+        is identified by
+    - chunk: c003
+      snippet: is now the session number within the participant (
+    core_path: variables[1].description
+  variables[1].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: session_id
+    core_path: variables[1].variable_name
+  variables[20].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[20].description
+  variables[20].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_microphone
+    core_path: variables[20].variable_name
+  variables[21].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[21].description
+  variables[21].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_profile_name
+    core_path: variables[21].variable_name
+  variables[22].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[22].description
+  variables[22].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_profile_version
+    core_path: variables[22].variable_name
+  variables[23].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[23].description
+  variables[23].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_device_info
+    core_path: variables[23].variable_name
+  variables[24].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[24].description
+  variables[24].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_device_type
+    core_path: variables[24].variable_name
+  variables[25].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[25].description
+  variables[25].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_platform
+    core_path: variables[25].variable_name
+  variables[26].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[26].description
+  variables[26].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_platform_version
+    core_path: variables[26].variable_name
+  variables[27].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[27].description
+  variables[27].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_screen_resolution
+    core_path: variables[27].variable_name
+  variables[28].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[28].description
+  variables[28].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_window_resolution
+    core_path: variables[28].variable_name
+  variables[29].description:
+    receipts:
+    - chunk: c003
+      snippet: 'Not collected for pediatric participants, and kept for compatibility
+        with the adult data:'
+    - chunk: c003
+      snippet: ', recorded in the adult data for recordings made in a web browser.'
+    core_path: variables[29].description
+  variables[29].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_browser
+    core_path: variables[29].variable_name
+  variables[2].description:
+    receipts:
+    - chunk: c003
+      snippet: together), the task performed (
+    - chunk: c003
+      snippet: In v2.0 each task name identifies one item, for example
+    core_path: variables[2].description
+  variables[2].examples:
+    receipts:
+    - chunk: c003
+      snippet: identifying-pictures-12
+    - chunk: c003
+      snippet: reading-passage-3
+    - chunk: c003
+      snippet: repeating-words-pond
+    core_path: variables[2].examples
+  variables[2].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: task_name
+    core_path: variables[2].variable_name
+  variables[30].description:
+    receipts:
+    - chunk: c003
+      snippet: is filled only for stimuli made of several images, where
+    - chunk: c003
+      snippet: . Every pediatric image stimulus is a single image, so this column
+        is empty and each
+    core_path: variables[30].description
+  variables[30].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: stimulus_asset_n_images
+    core_path: variables[30].variable_name
+  variables[31].description:
+    receipts:
+    - chunk: c003
+      snippet: URL opens its image directly.
+    core_path: variables[31].description
+  variables[31].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: stimulus_asset
+    core_path: variables[31].variable_name
+  variables[32].description:
+    receipts:
+    - chunk: c003
+      snippet: is unchanged, so v1.1 task names and sessions can be mapped to v2.0
+        by joining the two versions'
+    core_path: variables[32].description
+  variables[32].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_id
+    core_path: variables[32].variable_name
+  variables[33].description:
+    receipts:
+    - chunk: c003
+      snippet: adds session_index , session_local_hour and session_seconds_since_first_session
+    core_path: variables[33].description
+  variables[33].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: session_index
+    core_path: variables[33].variable_name
+  variables[34].description:
+    receipts:
+    - chunk: c003
+      snippet: adds session_index , session_local_hour and session_seconds_since_first_session
+    core_path: variables[34].description
+  variables[34].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: session_local_hour
+    core_path: variables[34].variable_name
+  variables[35].description:
+    receipts:
+    - chunk: c003
+      snippet: adds session_index , session_local_hour and session_seconds_since_first_session
+    core_path: variables[35].description
+  variables[35].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: session_seconds_since_first_session
+    core_path: variables[35].variable_name
+  variables[36].description:
+    receipts:
+    - chunk: c003
+      snippet: In the phenotype tables the session column is named
+    core_path: variables[36].description
+  variables[36].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: peds_demographics_session_id
+    core_path: variables[36].variable_name
+  variables[37].description:
+    receipts:
+    - chunk: c003
+      snippet: In the phenotype tables the session column is named
+    core_path: variables[37].description
+  variables[37].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: recording_session_id
+    core_path: variables[37].variable_name
+  variables[3].description:
+    receipts:
+    - chunk: c003
+      snippet: ), the number of time frames for that feature (
+    core_path: variables[3].description
+  variables[3].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: n_frames
+    core_path: variables[3].variable_name
+  variables[4].description:
+    receipts:
+    - chunk: c003
+      snippet: column with an automatic transcript of the recording made with Whisper
+        large-v3-turbo [11].
+    core_path: variables[4].description
+  variables[4].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: transcription
+    core_path: variables[4].variable_name
+  variables[5].description:
+    receipts:
+    - chunk: c003
+      snippet: In this version they carry little information. No participant is a
+        control (
+    core_path: variables[5].description
+  variables[5].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: is_control_participant
+    core_path: variables[5].variable_name
+  variables[6].description:
+    receipts:
+    - chunk: c003
+      snippet: for everyone). The only filled enrollment columns,
+    core_path: variables[6].description
+  variables[6].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: ef_primary_language
+    core_path: variables[6].variable_name
+  variables[7].description:
+    receipts:
+    - chunk: c003
+      snippet: for everyone). The only filled enrollment columns,
+    core_path: variables[7].description
+  variables[7].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: ef_select_language
+    core_path: variables[7].variable_name
+  variables[8].description:
+    receipts:
+    - chunk: c003
+      snippet: for everyone, as is
+    core_path: variables[8].description
+  variables[8].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: selected_language
+    core_path: variables[8].variable_name
+  variables[9].description:
+    receipts:
+    - chunk: c003
+      snippet: . Autism is recorded in
+    - chunk: c003
+      snippet: 'Recorded only by the study app. All data in this version were collected
+        before the app was used, so these columns are empty:'
+    core_path: variables[9].description
+  variables[9].variable_name:
+    receipts:
+    - chunk: c003
+      snippet: self_reported_autism
+    core_path: variables[9].variable_name
+  version:
+    receipts:
+    - chunk: c002
+      snippet: Version 2.0.0
+    core_path: version
+  version_access.latest_version_doi:
+    receipts:
+    - chunk: c004
+      snippet: 10.13026/mf9s-5r03
+    core_path: version_access.latest_version_doi
+  version_access.version_details:
+    receipts:
+    - chunk: c003
+      snippet: '41,831 (v1.1: 23,533).'
+    - chunk: c003
+      snippet: One v1.1 participant was withheld because their answers were judged
+        to carry a high risk of re-identification.
+    - chunk: c003
+      snippet: Additionally, releases new metrics related to the audio quality of
+        the recordings and per recording metadata information.
+    - chunk: c003
+      snippet: 357 new participants have been added and one v1.1 participant was withheld,
+        for 656 in total.
+    - chunk: c003
+      snippet: 'This version also changes identifiers, task names and the file layout,
+        so code written for v1.1 needs updating:'
+    - chunk: c003
+      snippet: 299 of the 300 v1.1 participants are included with the same
+    - chunk: c003
+      snippet: 198 recordings released in v1.1 are not linked to a record in the REDCap
+        project and are not included in this version. A further 78 v1.1 recordings
+        belonged to the withheld participant.
+    - chunk: c003
+      snippet: No new participants released in this minor update, but releasing audio
+        features for all free speech tasks that were manually checked for presence
+        of unconsented speakers and PII.
+    - chunk: c003
+      snippet: This was the first release of the Bridge2AI-Voice Pediatric dataset.
+    core_path: version_access.version_details
+  version_access.versions_available:
+    receipts:
+    - chunk: c003
+      snippet: 'B2AI-Voice Pediatric v2.0:'
+    - chunk: c003
+      snippet: 'B2AI-Voice Pediatric v1.1:'
+    - chunk: c003
+      snippet: 'B2AI-Voice Pediatric v1.0:'
+    - chunk: c004
+      snippet: 1.0.0 Dec. 17, 2025
+    - chunk: c004
+      snippet: 1.1.0 May 1, 2026
+    - chunk: c004
+      snippet: 2.0.0 Oct. 19, 2026
+    core_path: version_access.versions_available
