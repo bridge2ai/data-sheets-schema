@@ -196,6 +196,12 @@ class CorpusTest(unittest.TestCase):
         manifest = json.loads((Path(__file__).resolve().parent / "data/report_claims_origins.json").read_text())
         v7_origins = manifest["origins"]
         v8_origins = manifest.get("v8_origins") or {}
+        # 2026-12-17: blocks `d4d provenance record` computed with the #684
+        # `No slots were removed.` recognizer carry its label; admitted for
+        # the listed paths only (tests/test_report_claims_corpus.py).
+        sentinel = set(manifest.get("v8_no_removals_sentinel") or [])
+        v8_sentinel = ("v8+no-removals-sentinel (#684): recognizes `No slots were removed.` "
+                       "under `## Claims`; " + REPORT_CLAIMS_INSTRUMENT)
         off = []
         seen = 0
         for p in sorted(self.BASE.rglob("*_provenance.yaml")):
@@ -204,7 +210,8 @@ class CorpusTest(unittest.TestCase):
             if not block.get("checked"):
                 continue
             seen += 1
-            expected = (REPORT_CLAIMS_INSTRUMENT if str(p) in v8_origins
+            expected = (v8_sentinel if str(p) in sentinel and str(p) in v8_origins
+                        else REPORT_CLAIMS_INSTRUMENT if str(p) in v8_origins
                         else REPORT_CLAIMS_INSTRUMENT_V7 if str(p) in v7_origins
                         else None)
             rows = block.get("rows_by_record")
