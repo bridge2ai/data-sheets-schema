@@ -31,6 +31,26 @@ Scorings 2 and 3 of the three records of `2026-12-16q_claude-fable-5-2-claudecod
 - Same instrument and scorer as above, through Codex CLI 0.172.0. All 18 runs were validated and
   published byte for byte from the validated copy; none was refused.
 - `scorings_2026-12-16q.tsv` lists the 18 cells in the columns of `scorings.tsv`. It is written by
-  `scripts/adhoc/vp_16q_data_pr_tables_20261217.py`. `scorings.tsv` still lists only the 90 cells
-  of the 2026-11-25c series, and the 2026-11-26 scripts named above describe that series.
-- See `notes/release_series_2026-12-16q/CANONICAL_SELECTION.md`.
+  `scripts/adhoc/vp_16q_data_pr_tables_20261217.py --receipts DIR`, which takes each cell's
+  state, published attempt and refusals from the scoring receipts under `DIR`. A cell counts
+  only with exactly one accepted run (`VALIDATED_AND_PUBLISHED`, both exit codes 0, plan hash
+  bound, output hash equal to the validated input), and the output of that run must be the
+  committed file; the script stops on a cell without one. Any other run of a cell is listed as
+  a refused attempt with its reason (none in this series). The receipts and plans bind machine-local paths and are kept with the
+  run evidence, not in this repository.
+  `notes/release_series_2026-12-16q/scoring_receipts_2026-12-16q.tsv` lists each run with the
+  sha256 of its output, plan and receipt.
+- `scorings.tsv` still lists only the 90 cells of the 2026-11-25c series. The 2026-11-26 scripts
+  named above describe that series only: `root_scope_triplicate_manifest_20261126.py`,
+  `verify_root_scope_repeats_20261126.py` and `repeat_root_scope_scoring_20261126.py`, and
+  also `check_ci_data_corpus_preservation_20261126.py`, which checks this directory's November
+  contents. None of them reads or checks the 2026-12-16q files.
+- `d4d runs score-variation` reads neither TSV. It measures a cell only from accepted scoring
+  receipts (scoring 1) and accepted repeat export manifests (scorings 2 and 3), under the roots
+  given with `--score-receipts`; no repository path is searched. Run from the repository alone,
+  it reports every 2026-11-25c cell as not measured, and every cell of this series too. Given
+  the six scoring-1 run directories as roots, it measures the six scoring-1 cells of this
+  series. The twelve repeat cells stay not measured, because scorings 2 and 3 were run as
+  first scorings in separate checkouts and copied here, so no repeat export manifest exists
+  for them.
+- See `notes/release_series_2026-12-16q/README.md` and `CANONICAL_SELECTION.md` there.
