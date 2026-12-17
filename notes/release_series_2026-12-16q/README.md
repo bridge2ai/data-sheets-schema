@@ -18,7 +18,6 @@ The selection of rep1 as the canonical record is in `CANONICAL_SELECTION.md`.
 | Inputs | source manifest `source_manifest_2026-12.yaml` (sha256 `0ef3c25f2a88…`), bundle `data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt` (sha256 `8e1b32ad2bcb…`), chunk manifest `data/release_2026-12/VOICE_PEDIATRIC_preprocessed_chunks.yaml` (sha256 `b7e991684c4c…`), schema 3.3.0; all tracked and unchanged from the launch commit |
 | Driver | `scripts/adhoc/run_release_series_manifest_20261209.sh` (sha256 `68f07a5a3608…`, as tracked), with `D4D_SERIES_MANIFEST=source_manifest_2026-12.yaml`, one project per session |
 | Session settings | advisor tool disabled, no MCP servers (`--strict-mcp-config` with no config), project settings only (`--setting-sources project`), permission mode `auto`, auto-memory off, environment built with `env -i` |
-| Account | a Claude subscription account (not named) |
 | Window | 2026-12-16T18:20:12Z to 20:41:05Z |
 
 The three replicates ran **one after another in the same checkout**, in the order rep1, rep2,
