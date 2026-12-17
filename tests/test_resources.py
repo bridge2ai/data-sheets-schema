@@ -345,7 +345,7 @@ class TestRoundOne(unittest.TestCase):
         other = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.tmp, capture_output=True, text=True).stdout.strip()
         facts = provenance.repo_facts()
         self.assertEqual(facts["resource_kind"], "checkout")
-        self.assertEqual(Path(facts["resource_root"]), CHECKOUT_ROOT)
+        self.assertEqual(provenance.expand_home_relative(facts["resource_root"]), CHECKOUT_ROOT.resolve())
         self.assertNotEqual(facts["commit"], other)
         here = subprocess.run(["git", "rev-parse", "HEAD"], cwd=CHECKOUT_ROOT, capture_output=True, text=True).stdout.strip()
         self.assertEqual(facts["commit"], here)
@@ -502,7 +502,8 @@ class TestClaudeRoundThree(unittest.TestCase):
         self.assertEqual(get_repo_root(), repo.resolve())
         facts = provenance.repo_facts()
         head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
-        self.assertEqual((facts["commit"], facts["dirty"], Path(facts["resource_root"])), (head, False, repo.resolve()))
+        self.assertEqual((facts["commit"], facts["dirty"], provenance.expand_home_relative(facts["resource_root"])),
+                         (head, False, repo.resolve()))
         self.assertNotEqual(facts["commit"],
                             subprocess.run(["git", "rev-parse", "HEAD"], cwd=CHECKOUT_ROOT, capture_output=True, text=True).stdout.strip())
         # The playbook is the cwd's, hashed as the cwd's bytes, recorded relative — the
@@ -762,7 +763,7 @@ class TestClaudeRoundFour(unittest.TestCase):
         facts = provenance.repo_facts()
         self.assertEqual((facts["commit"], facts["dirty"], facts["resource_kind"]), (None, None, "checkout"))
         self.assertIn("not the resource root", facts["note"])
-        self.assertEqual(Path(facts["resource_root"]), export.resolve())
+        self.assertEqual(provenance.expand_home_relative(facts["resource_root"]), export.resolve())
 
     def test_the_agent_definitions_history_is_read_where_the_definition_is(self):
         """#1638"""
