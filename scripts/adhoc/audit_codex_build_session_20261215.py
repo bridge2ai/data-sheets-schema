@@ -38,58 +38,68 @@
 #   printed: no path (inside or outside the workspace), command text, output,
 #   message, heredoc body, file content, event or item type, or id (#6932,
 #   #6933), from either file, because both are item-bearing. A finding on line
-#   0 is not tied to an event-log line: a rollout record, a recorded session
-#   or turn directory, or the workspace walk (#6949), which lstat-walks the
-#   workspace and finds any symbolic link, hard link or special file, a
-#   directory it cannot list, anything in the verifier's directory (found by
-#   identity) but the verifier, a verifier that is not a regular file
-#   (#6968), and any project-configuration entry (#6977).
-#   The path rule (#6993): every path the session supplies (a file argument,
-#   a redirect target, the verifier's script word and option values, a
+#   0 is not tied to an event-log line: a rollout record, a recorded session,
+#   turn, thread-settings or environment directory (#7004), or the workspace
+#   walk (#6949), which lstat-walks the workspace and finds any symbolic link,
+#   hard link or special file, a directory it cannot list, anything in the
+#   verifier's directory (found by identity) but the verifier, a verifier that
+#   is not a regular file (#6968), and any project-configuration entry
+#   (#6977).
+#   The path rule (#6993): every path the session supplies (a file argument, a
+#   redirect target, the verifier's script word and option values, a
 #   file-change path and a move destination) is judged by its spelling, after
 #   the shell's unquoting, and never resolved, stat-ed or read as a link. It
 #   must be relative, with no `..` component; a file-change path may also be
 #   the workspace path itself followed by `/` and such a remainder. A path
 #   that breaks the rule is outside_workspace, or codex_sessions or custody
 #   when its spelling names or passes through one of those trees on the way
-#   (#6957, #6988). Every recorded working directory must equal the workspace
-#   path exactly. The audit resolves only the operator's inputs (realpath,
-#   after a test of their spelling) and the protected trees (component by
-#   component, as realpath does, testing each path against the never-stat
-#   roots before each lstat and readlink: the mount points AUTOMOUNT_ROOTS
-#   lists and the kernel's aliases of "/" ALIAS_ROOTS lists); a path that
-#   would be looked up under one cannot be audited (#6956, #6967, #6975,
-#   #6983, #7000). Placement is decided by filesystem identity (device and
-#   inode), not by spelling (#6932). Below sessions/, archived_sessions/ and
-#   each custody folder the audit follows no link: any link there cannot be
-#   audited (#6996). A control character anywhere in a command is a finding,
-#   so the audit splits words as the shell does (#6944).
+#   (#6957, #6988); that category is read from the spelling alone, against the
+#   operator's spelling and the realpath of codex home and each custody
+#   folder, so an alias or a link's target is outside_workspace (#7005). Every
+#   working directory the rollout records (the session's, each turn's, each
+#   command's, the thread settings' and each world-state environment's) must
+#   equal the workspace path exactly (#7004). The workspace path is one
+#   string: the operator's --workspace, which must be an absolute path equal
+#   to its own realpath (#7003). The audit resolves only the operator's inputs
+#   (realpath, after a test of their spelling) and the protected trees
+#   (component by component, as realpath does, testing each path against the
+#   never-stat roots before each lstat and readlink: the mount points
+#   AUTOMOUNT_ROOTS lists and the kernel's aliases of "/" ALIAS_ROOTS lists);
+#   a path that would be looked up under one cannot be audited (#6956, #6967,
+#   #6975, #6983, #7000). Placement is decided by filesystem identity (device
+#   and inode), not by spelling (#6932). Below sessions/, archived_sessions/
+#   and each custody folder the audit follows no link: any link there cannot
+#   be audited (#6996). A control character anywhere in a command is a
+#   finding, so the audit splits words as the shell does (#6944).
 #   Completeness (#6938): every turn.started is closed by turn.completed or a
-#   failure event (turn.failed, error) before the next turn.started, the
-#   log ends on a completed turn, and every command or file change it shows
+#   failure event (turn.failed, error) before the next turn.started, the log
+#   ends on a completed turn, and every command or file change it shows
 #   starting or updating also completes, since only a completed item has a
-#   rollout record to place it (#6964). Exit 0 clean, 1 findings, 2
-#   incomplete or cannot audit (a fixed ERROR from ERRORS: the workspace, the
-#   event log or the rollout missing, unreadable, ambiguous, unpinned or
-#   disagreeing, the event log or codex home inside the workspace (#6976),
-#   codex home, its sessions or archived sessions, a custody folder or the
-#   rollout physically inside the workspace, or the event log inside codex
-#   home (#6982), a rollout search that cannot finish (#6985), invalid
-#   arguments, printed without their text (#6990), an input or a protected
-#   tree spelled or linked through a never-stat root (#6993, #7000), a link
-#   or an unreadable directory below a protected root (#6996), or an
-#   internal error).
+#   rollout record to place it (#6964). Exit 0 clean, 1 findings, 2 incomplete
+#   or cannot audit (a fixed ERROR from ERRORS: a workspace not given as its
+#   own realpath (#7003), the workspace, the event log or the rollout missing,
+#   unreadable, ambiguous, unpinned or disagreeing, the event log or codex
+#   home inside the workspace (#6976), codex home, its sessions or archived
+#   sessions, a custody folder or the rollout physically inside the workspace,
+#   or the event log inside codex home (#6982), the workspace inside codex
+#   home, its sessions or archived sessions, or a custody folder (#7002), a
+#   rollout search that cannot finish (#6985), invalid arguments, printed
+#   without their text (#6990), an input or a protected tree spelled or linked
+#   through a never-stat root (#6993, #7000), a link or an unreadable
+#   directory below a protected root (#6996), or an internal error).
 # Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941,
 #   the review findings #6944-#6957, #6964-#6970, #6971-#6974,
-#   #6975-#6980, #6981-#6990 and #6993-#7000, and section 4 (Audit) of
-#   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
+#   #6975-#6980, #6981-#6990, #6993-#7000 and #7002-#7006, and section 4
+#   (Audit) of notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
 # Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16;
 #   rollout, control-character and workspace-walk revision of 2026-12-16;
 #   unfinished-item and verifier-kind revision of 2026-12-16; every-record
 #   agreement revision of 2026-12-16; spelled never-stat, event-log location
 #   and project-configuration revision of 2026-12-16; resolution, physical
 #   location, item-id, combined-order and final-escape revision of 2026-12-16;
-#   path-rule, alias-root and protected-tree-link revision of 2026-12-16.
+#   path-rule, alias-root and protected-tree-link revision of 2026-12-16;
+#   canonical-workspace, workspace-placement and every-directory revision of
+#   2026-12-17 (the owner's structural path decision of 2026-12-17).
 #   Python 3.10+, standard library only.
 """Default-deny command audit of a Codex `exec --json` event log (#6771)."""
 from __future__ import annotations
@@ -279,9 +289,10 @@ D = {
 FIXED_DETAILS = frozenset(D | NETWORK_PROGRAMS)
 # Why a session cannot be audited; printed as ERROR<TAB>text, followed by
 # <TAB>line for a malformed line. The audit exits 2 (#6945, #6976).
-ERRORS = ("invalid arguments", "path under a never-stat root", "workspace missing",
-          "events file unreadable", "events file in workspace", "codex home in workspace",
-          "custody in workspace", "events file in codex home", "symbolic link in protected tree",
+ERRORS = ("invalid arguments", "path under a never-stat root", "workspace not canonical",
+          "workspace missing", "events file unreadable", "events file in workspace",
+          "codex home in workspace", "custody in workspace", "events file in codex home",
+          "workspace in protected tree", "symbolic link in protected tree",
           "protected tree not readable", "malformed event",
           "no thread.started", "thread id not unique", "thread id not usable",
           "rollout not found", "rollout search failed", "rollout not unique",
@@ -794,21 +805,20 @@ def is_assignment(w):
 
 
 class Auditor:
-    def __init__(self, ws, codex_home, custody, home, ws_also=(), codex_home_also=(),
-                 custody_also=(), keep_also=()):
+    def __init__(self, ws, codex_home, custody, home, codex_home_also=(), custody_also=(),
+                 keep_also=()):
         """ws, codex_home and custody resolved; home as `~` expands, unresolved.
-        The *_also arguments are the same directories as the operator spelled
-        them: the workspace paths a recorded directory or a file-change path
-        may use, and the spellings of the protected trees (#6993)."""
+        ws is the one workspace path a recorded directory may equal and a
+        file-change path may begin with: the operator gives it as its own
+        realpath (#7003). The *_also arguments are the protected trees as the
+        operator spelled them (#6993)."""
         self.ws = ws
         self.home = home
         self._ids = {}
         # the operator's inputs: never-stat exceptions for the placement walk
-        self.keep = [ws, codex_home, *custody, *ws_also, *codex_home_also, *custody_also,
-                     *keep_also]
+        self.keep = [ws, codex_home, *custody, *codex_home_also, *custody_also, *keep_also]
         self.ws_anchor = Anchor(ws, self.ident)
         self.codex_home = Anchor(codex_home, self.ident)
-        self.ws_paths = list(dict.fromkeys([ws, *ws_also]))
         self.codex_roots = list(dict.fromkeys([codex_home, *codex_home_also]))
         self.session_roots = [os.path.join(h, d) for h in self.codex_roots
                               for d in ("sessions", "archived_sessions")]
@@ -886,8 +896,9 @@ class Auditor:
     # The path rule (#6993): every path the session supplies is judged by its
     # spelling, after the shell's unquoting, and nothing is looked up. It must
     # be relative with no `..` component; a file-change path may also be the
-    # workspace path itself, then `/`, then such a remainder. `-` (standard
-    # input), a search pattern and a sed script are not paths.
+    # workspace path itself, then `/`, then such a remainder (#7003: that one
+    # string, no other spelling of it). `-` (standard input), a search
+    # pattern and a sed script are not paths.
     def parts_below(self, text, absolute_ok=False):
         """The names below the workspace root that `text` spells, empty and
         `.` components dropped, when it obeys the path rule; else None."""
@@ -895,12 +906,10 @@ class Auditor:
         if text.startswith("/"):
             if not absolute_ok:
                 return None
-            for w in self.ws_paths:
-                if text.startswith(w + "/") and text[len(w) + 1:][:1] not in ("", "/"):
-                    rest = text[len(w) + 1:]
-                    break
-            else:
+            w = self.ws
+            if not (text.startswith(w + "/") and text[len(w) + 1:][:1] not in ("", "/")):
                 return None
+            rest = text[len(w) + 1:]
         names = rest.split("/")
         if ".." in names:
             return None
@@ -914,7 +923,11 @@ class Auditor:
         An ancestor of the path it ends at does not count: passing through
         the home directory is not a detour through codex home (#6988). A
         relative path is read from the workspace root. Compared casefolded, so
-        a doubtful spelling counts as a match."""
+        a doubtful spelling counts as a match, and by spelling alone: against
+        the operator's spelling and the realpath of codex home and of each
+        custody folder, sessions/ and archived_sessions/ joined to the former.
+        An alias of "/" or the target of a link is not among them, so a path
+        spelled that way is outside_workspace, still a finding (#7005)."""
         joined = text if text.startswith("/") else self.ws + "/" + text
         steps = ["/" + "/".join(s) for s in lexical_names(joined)[1]]
         end = steps[-1] if steps else "/"
@@ -1324,7 +1337,8 @@ class Auditor:
 
     def check_cwd(self, value):
         """A recorded working directory, a path or a file:// URI, must equal
-        the workspace path exactly, byte for byte (#6934, #6945, #6993). A
+        the workspace path exactly, byte for byte (#6934, #6945, #6993): the
+        one string the operator gave, its own realpath (#7003). A
         `..` component or a path outside is placed like a file argument; a
         directory below the root, another spelling of it with repeated or
         trailing slashes, or a relative path is not_allowed."""
@@ -1332,12 +1346,12 @@ class Auditor:
         if path is None:
             self.add("unparseable", "path not resolvable")
             return
-        if path in self.ws_paths:
+        if path == self.ws:
             return
         names = path.split("/")
         below = [n for n in names if n not in ("", ".")]
-        if ".." not in names and (not path.startswith("/") or any(
-                below[:len(w)] == w for w in ([n for n in p.split("/") if n] for p in self.ws_paths))):
+        ws_names = [n for n in self.ws.split("/") if n]
+        if ".." not in names and (not path.startswith("/") or below[:len(ws_names)] == ws_names):
             self.add("not_allowed", "command cwd")
             return
         for c in self.category(path):
@@ -1479,7 +1493,9 @@ def find_rollout(codex_home, thread):
 
 class Rollout:
     """What the audit takes from a rollout: its commands and file changes, in
-    one order (#6986), and the working directories it records. Records of a
+    one order (#6986), and the working directories it records: the session's,
+    each turn's, and, where present, the thread settings' and each
+    world-state environment's (#7004); each command's is on its item. Records of a
     shape the audit does not know are findings on line 0; nothing is printed
     from it. Every record that carries a thread_id names the session's
     thread, and every item is in a turn an earlier turn_context records, so
@@ -1529,6 +1545,17 @@ class Rollout:
             self.cwds.append(p.get("cwd"))
             if isinstance(p.get("turn_id"), str) and p["turn_id"]:
                 self.turns.add(p["turn_id"])
+        elif rtype == "event_msg" and p.get("type") == "thread_settings_applied":
+            settings = p.get("thread_settings")  # (#7004)
+            if isinstance(settings, dict) and "cwd" in settings:
+                self.cwds.append(settings["cwd"])
+        elif rtype == "world_state":
+            state = p.get("state")  # every environment's directory, `local` in 0.174.0 (#7004)
+            envs = state.get("environments") if isinstance(state, dict) else None
+            envs = envs.get("environments") if isinstance(envs, dict) else None
+            for entry in envs.values() if isinstance(envs, dict) else ():
+                if isinstance(entry, dict) and "cwd" in entry:
+                    self.cwds.append(entry["cwd"])
         elif rtype == "response_item" and p.get("type") == "custom_tool_call":
             if not member(p.get("name"), ROLLOUT_TOOLS):
                 aud.add("unknown_item", "unknown rollout record")
@@ -1645,7 +1672,15 @@ def run(args, out):
     keep = [lexical(p) for p in named]
     if any(spelled_never_stat(p, keep) for p in named):
         return cannot_audit(out, "path under a never-stat root")
-    ws = os.path.realpath(spelled["ws"])
+    # A recorded directory and a file-change prefix are compared with one
+    # string, so the operator gives the workspace as an absolute path that is
+    # its own realpath: no trailing or repeated slash, no `.` or `..`
+    # component and no link in it. The lexical form of another spelling can
+    # name another directory, as a `..` after a link does (#7003). A spelling
+    # that is not absolute is refused before realpath is asked.
+    ws = args.workspace
+    if not ws.startswith("/") or os.path.realpath(ws) != ws:
+        return cannot_audit(out, "workspace not canonical")
     if not os.path.isdir(ws):
         return cannot_audit(out, "workspace missing")
     try:
@@ -1656,8 +1691,8 @@ def run(args, out):
     home = os.path.normpath(os.path.expanduser("~"))  # as `~` expands; not resolved
     codex_home = os.path.realpath(spelled["home"])
     custody = [os.path.realpath(c) for c in spelled_custody]
-    aud = Auditor(ws, codex_home, custody, home, ws_also=[keep[0]], codex_home_also=[keep[1]],
-                  custody_also=keep[3:], keep_also=[keep[2], os.path.realpath(spelled["events"])])
+    aud = Auditor(ws, codex_home, custody, home, codex_home_also=[keep[1]], custody_also=keep[3:],
+                  keep_also=[keep[2], os.path.realpath(spelled["events"])])
     # The launcher writes the event log outside the workspace and outside
     # CODEX_HOME, and the rollout lives under CODEX_HOME, outside the
     # workspace too. Inside, an allowed file change could edit either, and
@@ -1682,6 +1717,14 @@ def run(args, out):
         return cannot_audit(out, "custody in workspace")
     if aud.codex_home.contains(events_at):
         return cannot_audit(out, "events file in codex home")
+    # The reverse too (#7002): a workspace inside codex home, its sessions/
+    # or archived_sessions/, or a custody folder, each placed where it
+    # physically is and compared by identity. There a relative read of `.`
+    # reads that tree's other files, earlier rollouts or keys, and Codex
+    # writes its own files under codex home. A tree that is the workspace is
+    # refused above, as a tree inside it.
+    if any(Anchor(t, aud.ident).contains(ws) for t in [*trees.values(), *custody_at]):
+        return cannot_audit(out, "workspace in protected tree")
     # Below those roots the audit follows no link: a link anywhere under
     # archived_sessions/ or a custody folder cannot be audited, and neither
     # can a directory there it cannot list (#6996). sessions/ is walked by

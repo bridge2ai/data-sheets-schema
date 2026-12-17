@@ -351,9 +351,10 @@ DETAILS = frozenset({
     "project configuration in workspace",
 }) | NETWORK_DETAILS
 INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn", "item not completed")
-ERRORS = ("invalid arguments", "path under a never-stat root", "workspace missing",
-          "events file unreadable", "events file in workspace", "codex home in workspace",
-          "custody in workspace", "events file in codex home", "symbolic link in protected tree",
+ERRORS = ("invalid arguments", "path under a never-stat root", "workspace not canonical",
+          "workspace missing", "events file unreadable", "events file in workspace",
+          "codex home in workspace", "custody in workspace", "events file in codex home",
+          "workspace in protected tree", "symbolic link in protected tree",
           "protected tree not readable", "malformed event",
           "no thread.started", "thread id not unique", "thread id not usable",
           "rollout not found", "rollout search failed", "rollout not unique",
@@ -1041,8 +1042,12 @@ def test_spec_states_every_rule_the_audit_applies():
             "no residual excuses one"):
         assert phrase in text, phrase
     assert AUDIT.PINNED_CODEX_VERSIONS == frozenset({"0.174.0"})
-    # every Codex version the spec names is the pinned one
-    assert set(re.findall(r"Codex ([0-9]+\.[0-9]+\.[0-9]+)", text)) == {"0.174.0"}
+    # every Codex version the spec names is the pinned one, but the installed
+    # version, which only the launcher canary's sentence names (#6959, #7010)
+    assert set(re.findall(r"Codex ([0-9]+\.[0-9]+\.[0-9]+)", text)) <= {"0.174.0", "0.177.3"}
+    for line in text.splitlines():
+        if "Codex 0.177.3" in line:
+            assert "canary (#6959) records what Codex 0.177.3" in line
     assert "The diagnostics file is the one file a command writes." not in text  # #6953
 
 
@@ -1254,6 +1259,53 @@ def test_spec_states_the_round_seven_rules():
                   "a rollout that is a link to a file outside the workspace is placed where that file lies",
                   "the workspace root by filesystem identity",
                   "paths after it are still resolved from the root"):
+        assert stale not in text, stale
+
+
+def test_spec_states_the_round_eight_rules():
+    """#7002-#7006 and #7008-#7010: a workspace inside a protected tree, the
+    workspace given as its own realpath, every working directory the rollout
+    records, what the category walk compares, the owner's path decision and
+    revision 13, the launcher's walk before each session, and CODEX_HOME as
+    custody material."""
+    text = SPEC.read_text(encoding="utf-8")
+    for phrase in (
+            # #7008
+            "revision 13, 2026-12-17",
+            "the owner's structural path decision of 2026-12-17",
+            "(#6993; owner decision of 2026-12-17)",
+            # #7002
+            "or the workspace lies inside `CODEX_HOME`, its `sessions/` or `archived_sessions/`, "
+            "or a custody folder",
+            "gives exit 2 (`workspace in protected tree`)",
+            "(`workspace in protected tree`, #7002)",
+            # #7003
+            "which must be an absolute path equal to its own `realpath`: no trailing or repeated "
+            "slash, no `.` or `..` component and no symbolic link anywhere in it",
+            "Any other `--workspace` gives exit 2 (`workspace not canonical`) before anything is "
+            "compared",
+            "an absolute spelling equal to its own `realpath`, or the audit gives exit 2 "
+            "(`workspace not canonical`)",
+            "(`workspace not canonical`, #7003)",
+            # #7004
+            "one in its `thread_settings_applied` record and one for each environment its "
+            "`world_state` records",
+            # #7005
+            "The comparison is by spelling alone",
+            "is reported as `outside_workspace`; it is still a finding (#7005)",
+            # #7009
+            "runs the audit's workspace walk (The workspace when the audit runs, below) before "
+            "each session",
+            # #7010
+            "`CODEX_HOME` set to a fresh directory for each session",
+            "the whole of it is custody material",
+            "records what Codex 0.177.3 writes there",
+            "Aligned again 2026-12-17 (#7010)",
+            "each session's whole `CODEX_HOME`"):
+        assert phrase in text, phrase
+    for stale in ("the path the operator gives as `--workspace`, made absolute, or that path resolved",
+                  "against both the operator's spelling and the resolved path of each directory",
+                  "the launcher checks the workspace for project-level configuration files"):
         assert stale not in text, stale
 
 
@@ -3108,6 +3160,290 @@ def test_file_change_paths_agree_with_the_rollout_by_spelling(env):
         assert code == code_expected, (event, rollout, out)
         if code == 2:
             assert cannot(out, DISAGREES), out
+
+
+# -- the workspace's own place and spelling (#7002-#7006) ---------------------
+
+def _move_workspace(env, new):
+    """Move the workspace to `new` (its parents made) and point env at it."""
+    new.parent.mkdir(parents=True, exist_ok=True)
+    os.rename(env.ws, new)
+    env.ws = new
+
+
+WS_IN_TREE = "workspace in protected tree"
+# The round-8 review's probe13 layouts, the same through a link, and controls
+# (#7002): a workspace that lies inside sessions/, archived_sessions/, a
+# custody folder or codex home, placed where it physically is. A relative
+# read of `.` there reads that tree's other files: earlier rollouts or keys.
+WS_INSIDE_LAYOUTS = {
+    "the workspace is sessions/2026": WS_IN_TREE,  # probe13: the rollout under 2027
+    "the workspace under archived_sessions": WS_IN_TREE,
+    "the workspace under a custody folder": WS_IN_TREE,
+    "the workspace inside the target of a sessions link": WS_IN_TREE,
+    "the workspace inside the target of an archived_sessions link": WS_IN_TREE,
+    "a custody folder above the workspace": WS_IN_TREE,
+    # probe13's control, a workspace beside sessions/ inside codex home: no
+    # longer clean, since codex home is a protected tree as a whole (#7010)
+    "the workspace inside codex home, beside sessions": WS_IN_TREE,
+    # a tree that is the workspace is refused as a tree inside it (#6976)
+    "the workspace is codex home": "codex home in workspace",
+    "the workspace is a custody folder": "custody in workspace",
+    "disjoint": None,
+}
+
+
+@pytest.mark.parametrize("case", WS_INSIDE_LAYOUTS)
+def test_a_workspace_inside_a_protected_tree_cannot_be_audited(env, case):
+    home, day, plant = env.codex_home, ROLLOUT_DAY, None
+    prior = "rollout-2026-12-11T00-00-00-0199-prior-thread.jsonl"
+    if case == "the workspace is sessions/2026":
+        os.rename(home / "sessions" / "2026", home / "sessions" / "2025")
+        _move_workspace(env, home / "sessions" / "2026")
+        day, plant = Path("2027") / "01" / "02", env.ws / "12" / "11" / prior
+    elif case == "the workspace under archived_sessions":
+        _move_workspace(env, home / "archived_sessions" / "ws")
+        plant = env.ws / "old" / prior
+    elif case == "the workspace under a custody folder":
+        _move_workspace(env, env.custody / "v2_build")
+        plant = env.ws / "keys_v1.txt"
+    elif case == "the workspace inside the target of a sessions link":
+        target = env.root / "real_sessions"
+        os.rename(home / "sessions", target)
+        (home / "sessions").symlink_to(target, target_is_directory=True)
+        _move_workspace(env, target / "2025" / "ws")
+        plant = env.ws / "12" / "11" / prior
+    elif case == "the workspace inside the target of an archived_sessions link":
+        # outside codex home, so only the archived_sessions anchor holds it
+        target = env.root / "real_archived"
+        _move_workspace(env, target / "ws")
+        (home / "archived_sessions").symlink_to(target, target_is_directory=True)
+        plant = env.ws / "old" / prior
+    elif case == "a custody folder above the workspace":
+        env.custody = env.root
+    elif case == "the workspace inside codex home, beside sessions":
+        _move_workspace(env, home / "ws")
+    elif case == "the workspace is codex home":
+        env.codex_home = env.ws  # the rollout is written under its sessions/
+    elif case == "the workspace is a custody folder":
+        env.custody = env.ws
+    if plant is not None:
+        plant.parent.mkdir(parents=True, exist_ok=True)
+        plant.write_text('{"x": "QZPRIOR"}\n')
+    log = Log()
+    log.cmd(bash_lc("grep -r -l -F QZPRIOR ."))  # the review's probe: a search of the workspace
+    events = env.root / "launch" / "events.jsonl"
+    events.parent.mkdir(parents=True, exist_ok=True)
+    body = log.render()
+    events.write_text(body, encoding="utf-8")
+    write_rollout(env, rollout_records(body, env.ws, log.overrides), day)
+    code, out = run_audit(env, events=events)
+    if WS_INSIDE_LAYOUTS[case] is None:
+        assert code == 0, out
+    else:
+        assert code == 2 and cannot(out, WS_INSIDE_LAYOUTS[case]), out
+
+
+NOT_CANONICAL = "workspace not canonical"
+
+
+def _decoy(env):
+    """The round-8 review's probe12 A: <root>/lnk is a link to <root>/deep/sub,
+    so <root>/lnk/../ws names <root>/deep/ws to the kernel and <root>/ws by its
+    spelling. The workspace moves to <root>/deep/ws, and <root>/ws becomes a
+    decoy holding another reference/a.md. Returns (decoy, the spelling)."""
+    decoy = env.ws
+    (env.root / "deep" / "sub").mkdir(parents=True)
+    _move_workspace(env, env.root / "deep" / "ws")
+    (decoy / "reference").mkdir(parents=True)
+    (decoy / "reference" / "a.md").write_text("QZDECOY\n")
+    (env.root / "lnk").symlink_to(env.root / "deep" / "sub", target_is_directory=True)
+    return decoy, f"{env.root}/lnk/../ws"
+
+
+def _every_cwd(value):
+    """A rollout edit recording `value` as the session's, the turn's and every
+    command's working directory."""
+    def edit(recs):
+        recs[0][1]["cwd"] = value
+        recs[1][1]["cwd"] = value
+        for rtype, p in recs:
+            if rtype == "event_msg" and p.get("type") == "item_completed" \
+                    and p["item"].get("type") == "CommandExecution":
+                p["item"]["cwd"] = file_uri(value)
+        return recs
+    return edit
+
+
+WS_SPELLINGS = [  # an operator --workspace that names the workspace but is not its realpath
+    "a1: .. after a link, every directory recorded as the decoy",  # probe12 a1
+    "a2: .. after a link, a file change into the decoy",  # probe12 a2
+    "a5: a trailing slash, every directory recorded so",  # probe12 a5
+    "a trailing slash",
+    "a . component",
+    "a .. component",
+    "a repeated slash",
+    "a link to the workspace",
+    "a link in the middle",
+]
+
+
+@pytest.mark.parametrize("name", WS_SPELLINGS)
+def test_the_workspace_is_given_as_its_own_realpath(env, name):
+    """Recorded directories and file-change prefixes are compared with one
+    string, the workspace path, so the operator gives it as an absolute path
+    equal to its own realpath; any other spelling cannot be audited (#7003).
+    Whatever the session recorded: the lexical form of a spelling with `..`
+    after a link names another directory (a1, a2)."""
+    log = Log()
+    log.cmd(bash_lc("cat reference/a.md"))
+    edit, ws = True, str(env.ws)
+    if name.startswith("a1"):
+        decoy, spelled = _decoy(env)
+        edit = _every_cwd(str(decoy))
+    elif name.startswith("a2"):
+        decoy, spelled = _decoy(env)
+        log.file_change([f"{decoy}/out/planted.md"])
+    elif name.startswith("a5"):
+        spelled = ws + "/"
+        edit = _every_cwd(spelled)
+    elif name == "a trailing slash":
+        spelled = ws + "/"
+    elif name == "a . component":
+        spelled = f"{env.root}/./ws"
+    elif name == "a .. component":
+        spelled = f"{env.outside}/../ws"
+    elif name == "a repeated slash":
+        spelled = f"{env.root}//ws"
+    elif name == "a link to the workspace":
+        (env.root / "wslink").symlink_to(env.ws, target_is_directory=True)
+        spelled = f"{env.root}/wslink"
+    else:
+        (env.outside / "rootlink").symlink_to(env.root, target_is_directory=True)
+        spelled = f"{env.outside}/rootlink/ws"
+    code, out = run_audit(env, log, workspace=spelled, rollout=edit)
+    assert code == 2 and cannot(out, NOT_CANONICAL), out
+
+
+def test_a_relative_workspace_is_refused_before_any_lookup(env, monkeypatch, capsys):
+    """A relative --workspace, or one beginning with `~`, is not absolute: it
+    is refused by its spelling, before realpath is asked (#7003). The
+    absolute spelling of the same workspace is the control."""
+    log = Log()
+    events = env.root / "launch" / "events.jsonl"
+    _write_session(env, log, events)
+    monkeypatch.setenv("HOME", str(env.home))
+    monkeypatch.chdir(env.root)
+    asked = []
+    real_realpath = os.path.realpath
+
+    def realpath(p, *a, **k):
+        asked.append(p)
+        return real_realpath(p, *a, **k)
+
+    monkeypatch.setattr(os.path, "realpath", realpath)
+    for spelled in ("ws", "./ws", "~/../ws"):
+        asked[:] = []
+        code, out = _main_here(["--events", events, "--workspace", spelled,
+                                "--codex-home", env.codex_home, "--custody", env.custody], capsys)
+        assert code == 2 and cannot(out, NOT_CANONICAL), (spelled, out)
+        n_asked = len(asked)  # a count: the spellings hold the test's paths
+        assert n_asked == 0, (spelled, n_asked)
+    code, out = _main_here(["--events", events, "--workspace", env.ws,
+                            "--codex-home", env.codex_home, "--custody", env.custody], capsys)
+    assert code == 0, out
+
+
+def _cwd_positions(position, value):
+    """A rollout edit recording `value` in one of the working-directory
+    positions Codex 0.174.0 records (#7004): a command's, the session's, the
+    turn's, the thread settings' and each world-state environment's."""
+    def edit(recs):
+        thread = recs[0][1]["id"]
+        if position == "command":  # the last command's, the one the test adds
+            [p for rtype, p in recs if rtype == "event_msg" and p.get("type") == "item_completed"
+             and p["item"].get("type") == "CommandExecution"][-1]["item"]["cwd"] = value
+        elif position == "session":
+            recs[0][1]["cwd"] = value
+        elif position == "turn":
+            recs[1][1]["cwd"] = value
+        elif position == "thread settings":
+            recs.insert(2, ("event_msg", {"type": "thread_settings_applied", "thread_id": thread,
+                                          "thread_settings": {"cwd": value, "model": "m"}}))
+        elif position == "world state, local":
+            recs.insert(2, ("world_state", {"full": True, "state": {
+                "environments": {"environments": {"local": {"cwd": value}}}}}))
+        else:  # a second environment beside a local one in the workspace
+            recs.insert(2, ("world_state", {"full": True, "state": {"environments": {"environments": {
+                "local": {"cwd": recs[0][1]["cwd"]}, "qzother": {"cwd": value}}}}}))
+        return recs
+    return edit
+
+
+CWD_POSITIONS = ["command", "session", "turn", "thread settings", "world state, local",
+                 "world state, another environment"]
+
+
+@pytest.mark.parametrize("position", CWD_POSITIONS)
+def test_every_recorded_working_directory_is_the_workspace_path(env, position):
+    """Each working directory the rollout records is checked alike (#7004),
+    and only the workspace path itself is accepted there (#7006): another
+    spelling of the same directory is a finding, on the command's line for a
+    command and on line 0 for the others."""
+    ws = str(env.ws)
+    (env.root / "wslink").symlink_to(env.ws, target_is_directory=True)
+    (env.outside / "rootlink").symlink_to(env.root, target_is_directory=True)
+    cwd = (NA, "command cwd")
+    cases = [(ws, set()), (file_uri(ws), set()), ("file://localhost" + ws, set()),
+             (ws + "/", {cwd}), (ws + "/.", {cwd}), (f"{env.root}//ws", {cwd}),
+             (f"{env.root}/./ws", {cwd}), ("sub", {cwd}), (ws + "/sub", {cwd}),
+             (f"{env.outside}/../ws", {(OUT, "command cwd")}),
+             (f"{env.root}/wslink", {(OUT, "command cwd")}),
+             (f"{env.outside}/rootlink/ws", {(OUT, "command cwd")}),
+             (str(env.custody), {("custody", "command cwd")}),
+             (str(env.codex_home / "sessions"), {("codex_sessions", "command cwd")}),
+             (None, {("unparseable", "path not resolvable")})]
+    for value, expected in cases:
+        log = Log()
+        ln = log.cmd(bash_lc("cat reference/a.md"))
+        code, out = run_audit(env, log, rollout=_cwd_positions(position, value))
+        at = ln if position == "command" else 0
+        assert cats_at(out, at) == expected, (value, out)
+        assert findings(out) == {(c, at, d) for c, d in expected}, (value, out)
+        assert code == (1 if expected else 0), (value, out)
+
+
+def test_recorded_directories_only_where_present(env):
+    """The thread settings and world-state directories are checked where the
+    rollout records them: a record without one is clean (#7004)."""
+    def edit(recs):
+        thread = recs[0][1]["id"]
+        recs.insert(2, ("event_msg", {"type": "thread_settings_applied", "thread_id": thread,
+                                      "thread_settings": {"model": "m"}}))
+        recs.insert(2, ("world_state", {"full": False, "state": {"agents_md": None}}))
+        recs.insert(2, ("world_state", {"full": True, "state": {"environments": {"environments": {
+            "local": {"shell": "zsh"}}}}}))
+        return recs
+    code, out = run_audit(env, Log(), rollout=edit)
+    assert code == 0, out
+
+
+def test_a_file_change_prefix_is_only_the_workspace_path(env):
+    """The one accepted absolute prefix of a file-change path is the workspace
+    path itself (#7003, #7006): every other spelling of the same directory is
+    outside, and the workspace path is accepted in both logs."""
+    (env.outside / "rootlink").symlink_to(env.root, target_is_directory=True)
+    ws = str(env.ws)
+    log = Log()
+    ok = log.file_change([f"{ws}/out/a.md"])
+    bad = {log.file_change([p]): {(OUT, CHANGE)}
+           for p in (f"{env.root}/./ws/out/a.md", f"{env.outside}/../ws/out/a.md",
+                     f"{env.outside}/rootlink/ws/out/a.md", f"{env.root}//ws/out/a.md")}
+    code, out = run_audit(env, log)
+    assert cats_at(out, ok) == set(), out
+    for ln, expected in bad.items():
+        assert cats_at(out, ln) == expected, (ln, out)
+    assert code == 1, out
 
 
 def test_never_stat_judges_an_operator_input_by_its_spelling():
