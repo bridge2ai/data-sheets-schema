@@ -1030,15 +1030,15 @@ def _record_resource_root(record: Path | None) -> Path | None:
     rr = repo.get("resource_root")
     if isinstance(rr, str) and rr.strip():
         p = expand_home_relative(rr)  # `~/…` from issue 7011 on, absolute before
-        if p is not None:
-            return p
+        # Declared but not readable here: restrict, never read as absent (issue 7055).
+        return p if p is not None else _UNEXPANDABLE_ROOT
     return None
 
 
 def _allow_preprocessed_remap(path: Path, record: Path | None) -> bool:
     resource_root = _record_resource_root(record)
-    if resource_root is None:
-        return True
+    if resource_root is None or resource_root is _UNEXPANDABLE_ROOT:
+        return resource_root is None
     try:
         path.relative_to(resource_root)
         return True
@@ -2604,38 +2604,71 @@ def referenced_playbooks(roots: tuple[Path, ...] = PLAYBOOK_ROOTS
     return tuple(Path(p) for p in sorted(seen))
 
 
-def _usable_home() -> Path | None:
-    """This process's home directory, resolved, or None where it cannot be
-    used to spell a path (issue 7011): undeterminable, not absolute (an
-    empty or relative `HOME`), or the filesystem root, under which every
-    path would be "home-relative"."""
+# A `repo.resource_root` the record declares but this process cannot read
+# back (`~` with no usable home directory, a malformed value): the reader
+# restricts the worktree remap for it instead of reading the declaration as
+# absent, which would allow it (issue 7055).
+_UNEXPANDABLE_ROOT = Path("<unexpandable repo.resource_root>")
+
+
+def _account_home() -> Path | None:
+    """The password database's home directory for this process's user, or
+    None where there is no such entry (or no password database)."""
     try:
-        home = Path.home()
-        if not home.is_absolute():
-            return None
-        home = home.resolve()
-    except (RuntimeError, KeyError, OSError):
+        import pwd
+        return Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except (ImportError, AttributeError, KeyError, OSError):
         return None
-    return None if home == Path(home.anchor) else home
+
+
+def _usable_home() -> Path | None:
+    """The home directory a record's `~` stands for, resolved, or None where
+    none can be used to spell a path (issue 7011): the account's home in the
+    password database, else `HOME` (issue 7056). The account's comes first
+    because it is what carries the account name: a recorder whose `HOME` is
+    an isolated directory would otherwise write the account's absolute home
+    path, and a reader would expand `~` against a different directory than
+    the writer did. A candidate is unusable when it is undeterminable, not
+    absolute (an empty or relative `HOME`), or the filesystem root, under
+    which every path would be "home-relative"."""
+    for candidate in (_account_home, Path.home):
+        try:
+            home = candidate()
+            if home is None or not home.is_absolute():
+                continue
+            home = home.resolve()
+        except (RuntimeError, KeyError, OSError):
+            continue
+        if home != Path(home.anchor):
+            return home
+    return None
 
 
 def home_relative(path: str | Path) -> str:
     """`path` as a record spells it (issue 7011): `~` or `~/…` when it is
     the home directory or inside it, compared after resolving both, so
-    neither a symbolic link nor a second spelling hides it; otherwise as
-    given, absolute as before. `repo.resource_root` (#1550) used to carry
-    the launch checkout's absolute path, the account name with it, into
-    every record. Records made before keep that path; `expand_home_relative`
+    neither a symbolic link nor a second spelling hides it. An absolute
+    path outside the home directory is returned as given, except that one
+    spelled inside it but resolving outside it is returned resolved, so the
+    home path does not leak through the spelling (issue 7060). A relative
+    path is returned as given and never resolved against the working
+    directory (issue 7061). `repo.resource_root` (#1550) used to carry the
+    launch checkout's absolute path, the account name with it, into every
+    record. Records made before keep that path; `expand_home_relative`
     reads both forms."""
+    given = Path(path)
     home = _usable_home()
-    if home is not None:
-        try:
-            rest = Path(path).resolve().relative_to(home)
-        except (ValueError, OSError, RuntimeError):
-            pass
-        else:
-            return "~/" + rest.as_posix() if rest.parts else "~"
-    return str(path)
+    if home is None or not given.is_absolute():
+        return str(path)
+    try:
+        resolved = given.resolve()
+    except (OSError, RuntimeError):
+        return str(path)
+    try:
+        rest = resolved.relative_to(home)
+    except ValueError:
+        return str(resolved) if given.is_relative_to(home) else str(path)
+    return "~/" + rest.as_posix() if rest.parts else "~"
 
 
 def expand_home_relative(value: Any) -> Path | None:
@@ -2648,11 +2681,16 @@ def expand_home_relative(value: Any) -> Path | None:
     directory's spelling, which the lexical comparison in
     `_allow_preprocessed_remap` would then miss. An absolute path (every
     record made before) reads as written. `~user`, which the recorder never
-    writes, and any relative value name no root."""
+    writes, and any relative value name no root; nor does a `~/…` whose
+    remainder is absolute (`~//etc`) or steps up with `..` (issue 7062).
+    The home directory is `_usable_home`'s, the account's before `HOME`."""
     if not isinstance(value, str) or not value.strip():
         return None
     if value == "~" or value.startswith("~/"):
+        rest = value[2:]
+        if rest.startswith("/") or ".." in Path(rest).parts:
+            return None
         home = _usable_home()
-        return None if home is None else home / value[2:]
+        return None if home is None else home / rest
     p = Path(value)
     return p if p.is_absolute() else None
