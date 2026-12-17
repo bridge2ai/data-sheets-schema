@@ -4,8 +4,8 @@
 #   section 4, Audit; owner decision of 2026-12-16). The audit is default-deny:
 #   a command passes only when it is Codex's shell wrapper around one allowed
 #   program, or a pipeline of them joined by `|`, whose options are on that
-#   program's list and whose every file argument is a literal path that
-#   resolves inside the workspace. Everything else is a finding: another
+#   program's list and whose every file argument is a literal relative path
+#   with no `..` component (#6993). Everything else is a finding: another
 #   program or option, an inline program or script other than the pinned
 #   verifier, any shell syntax beyond words, quotes and `|`, a path outside
 #   the workspace, a read of the Codex session directory or a custody folder,
@@ -26,8 +26,8 @@
 #   (#6986), and the rollout must come from a pinned Codex version whose
 #   shapes the audit knows; any other shape is a finding. An item id names one
 #   item: it is a non-empty string, and nothing is recorded under it after it
-#   completed (#6984, #6986). Paths are resolved (lstat and readlink, as
-#   realpath does) on the filesystem as it is when the audit runs (#6937).
+#   completed (#6984, #6986). The protected trees are placed on the
+#   filesystem as it is when the audit runs (#6937).
 # Outputs: stdout only, in a closed vocabulary. One
 #   `FINDING<TAB>category<TAB>event line<TAB>detail` line per finding, one
 #   `INCOMPLETE<TAB>reason<TAB>event line` line per turn-order gap, then summary
@@ -43,18 +43,27 @@
 #   workspace and finds any symbolic link, hard link or special file, a
 #   directory it cannot list, anything in the verifier's directory (found by
 #   identity) but the verifier, a verifier that is not a regular file
-#   (#6968), and any project-configuration entry (#6977). A path is resolved
-#   component by component, as realpath does, following links and applying
-#   `..` to the path resolved so far; before each lstat and readlink the path
-#   is tested against the network and volume mount points AUTOMOUNT_ROOTS
-#   lists, and a path whose resolution reaches one is outside, with nothing
-#   under it looked up (#6956, #6967, #6975, #6983). The codex-session and
-#   custody test applies to every path looked up on the way, so a detour
-#   through a protected tree and back is a finding (#6988).
-#   Containment is decided by filesystem identity (device and inode), not by
-#   spelling (#6932); a path that does not exist is placed by its nearest
-#   existing ancestor (#6943). A control character anywhere in a command is a
-#   finding, so the audit splits words as the shell does (#6944).
+#   (#6968), and any project-configuration entry (#6977).
+#   The path rule (#6993): every path the session supplies (a file argument,
+#   a redirect target, the verifier's script word and option values, a
+#   file-change path and a move destination) is judged by its spelling, after
+#   the shell's unquoting, and never resolved, stat-ed or read as a link. It
+#   must be relative, with no `..` component; a file-change path may also be
+#   the workspace path itself followed by `/` and such a remainder. A path
+#   that breaks the rule is outside_workspace, or codex_sessions or custody
+#   when its spelling names or passes through one of those trees on the way
+#   (#6957, #6988). Every recorded working directory must equal the workspace
+#   path exactly. The audit resolves only the operator's inputs (realpath,
+#   after a test of their spelling) and the protected trees (component by
+#   component, as realpath does, testing each path against the never-stat
+#   roots before each lstat and readlink: the mount points AUTOMOUNT_ROOTS
+#   lists and the kernel's aliases of "/" ALIAS_ROOTS lists); a path that
+#   would be looked up under one cannot be audited (#6956, #6967, #6975,
+#   #6983, #7000). Placement is decided by filesystem identity (device and
+#   inode), not by spelling (#6932). Below sessions/, archived_sessions/ and
+#   each custody folder the audit follows no link: any link there cannot be
+#   audited (#6996). A control character anywhere in a command is a finding,
+#   so the audit splits words as the shell does (#6944).
 #   Completeness (#6938): every turn.started is closed by turn.completed or a
 #   failure event (turn.failed, error) before the next turn.started, the
 #   log ends on a completed turn, and every command or file change it shows
@@ -66,17 +75,21 @@
 #   codex home, its sessions or archived sessions, a custody folder or the
 #   rollout physically inside the workspace, or the event log inside codex
 #   home (#6982), a rollout search that cannot finish (#6985), invalid
-#   arguments, printed without their text (#6990), or an internal error).
+#   arguments, printed without their text (#6990), an input or a protected
+#   tree spelled or linked through a never-stat root (#6993, #7000), a link
+#   or an unreadable directory below a protected root (#6996), or an
+#   internal error).
 # Serves: issue #6771 (rules 1 and 3), #6934, #6935, #6936, #6937, #6939, #6941,
 #   the review findings #6944-#6957, #6964-#6970, #6971-#6974,
-#   #6975-#6980 and #6981-#6990, and section 4 (Audit) of
+#   #6975-#6980, #6981-#6990 and #6993-#7000, and section 4 (Audit) of
 #   notes/v9_recall_benchmark_v2_20261209/BENCHMARK_SPEC.md.
 # Date: 2026-12-15; default-deny revision for the owner decision of 2026-12-16;
 #   rollout, control-character and workspace-walk revision of 2026-12-16;
 #   unfinished-item and verifier-kind revision of 2026-12-16; every-record
 #   agreement revision of 2026-12-16; spelled never-stat, event-log location
 #   and project-configuration revision of 2026-12-16; resolution, physical
-#   location, item-id, combined-order and final-escape revision of 2026-12-16.
+#   location, item-id, combined-order and final-escape revision of 2026-12-16;
+#   path-rule, alias-root and protected-tree-link revision of 2026-12-16.
 #   Python 3.10+, standard library only.
 """Default-deny command audit of a Codex `exec --json` event log (#6771)."""
 from __future__ import annotations
@@ -208,7 +221,8 @@ PROGRAMS = {
 # address is a line number, `$` or a /regex/ (a `/` inside it escaped).
 _SED_ADDR = r"(?:[0-9]+|\$|/(?:[^/\\\n]|\\[^\n])+/)"
 _SED_CMD = (r"[ \t]*(?:" + _SED_ADDR + r"[ \t]*(?:,[ \t]*" + _SED_ADDR + r"[ \t]*)?)?p[ \t]*")
-SED_SCRIPT_RE = re.compile(r"(?:" + _SED_CMD + r")(?:[;\n](?:" + _SED_CMD + r"))*[;\n]?")
+# Spaces or tabs may follow the last separator (#6999), not another separator.
+SED_SCRIPT_RE = re.compile(r"(?:" + _SED_CMD + r")(?:[;\n](?:" + _SED_CMD + r"))*(?:[;\n][ \t]*)?")
 NUMERIC_OPT_RE = re.compile(r"-[0-9]+")
 
 # Not on the list, named for the operator: git, network programs, cd, and
@@ -265,9 +279,10 @@ D = {
 FIXED_DETAILS = frozenset(D | NETWORK_PROGRAMS)
 # Why a session cannot be audited; printed as ERROR<TAB>text, followed by
 # <TAB>line for a malformed line. The audit exits 2 (#6945, #6976).
-ERRORS = ("invalid arguments", "workspace missing", "events file unreadable",
-          "events file in workspace", "codex home in workspace", "custody in workspace",
-          "events file in codex home", "malformed event",
+ERRORS = ("invalid arguments", "path under a never-stat root", "workspace missing",
+          "events file unreadable", "events file in workspace", "codex home in workspace",
+          "custody in workspace", "events file in codex home", "symbolic link in protected tree",
+          "protected tree not readable", "malformed event",
           "no thread.started", "thread id not unique", "thread id not usable",
           "rollout not found", "rollout search failed", "rollout not unique",
           "rollout unreadable", "rollout malformed record", "rollout session_meta not unique",
@@ -302,11 +317,10 @@ class ParseError(Exception):
 
 
 # Mount points under which a stat can mount a network host or hang on a dead
-# volume (#6956). A path whose resolution, component by component as realpath
-# reads it, would look up a path under one is outside, and that path is not
-# looked up, unless it is the workspace, codex home or a custody folder, under
-# one, or an ancestor of one (#6975, #6983). Compared casefolded, so a
-# doubtful spelling is never looked up.
+# volume (#6956). The audit looks up no path under one, unless it is one of
+# the operator's inputs (the workspace, codex home, a custody folder or the
+# event log), under one, or an ancestor of one (#6975, #6983). Compared
+# casefolded, so a doubtful spelling is never looked up.
 AUTOMOUNT_ROOTS = (
     "/net", "/network", "/home", "/volumes",
     # other spellings of the same mounts on macOS (#6967): the data volume's
@@ -319,9 +333,62 @@ AUTOMOUNT_ROOTS = (
 ) + (("/proc",) if sys.platform.startswith("linux") else ())
 
 
+# The kernel's aliases of "/" on macOS (#6993, #6994): /.nofollow/<path> and
+# /.resolve/<flags>/<path> name <path>, and /.vol/<device>/<inode> names a
+# file by its identity, after which `..` goes to its physical parent, not to
+# the name spelled before it. Never looked up, with no exception. Directly
+# under "/", compared casefolded.
+ALIAS_ROOTS = ("/.vol", "/.nofollow", "/.resolve")
+
+
 def lexically_under(p, root):
     p, root = p.casefold(), root.casefold().rstrip("/")
     return p == root or p.startswith(root + "/") or root == ""
+
+
+def never_stat(p, keep):
+    """Absolute path p is never looked up: under an alias of "/", or under a
+    mount point and not one of `keep`, under one or above one (#6956, #6983,
+    #6993)."""
+    if any(lexically_under(p, a) for a in ALIAS_ROOTS):
+        return True
+    if not any(lexically_under(p, m) for m in AUTOMOUNT_ROOTS):
+        return False
+    return not any(lexically_under(p, k) or lexically_under(k, p) for k in keep)
+
+
+def lexical_names(path):
+    """The names absolute or relative `path` spells, in order, with empty and
+    `.` components dropped and a `..` dropping the name before it; nothing
+    is looked up. Each step's names, as the list grows and shrinks."""
+    names, steps = [], []
+    for name in path.split("/"):
+        if name in ("", "."):
+            continue
+        if name == "..":
+            if names:
+                names.pop()
+        else:
+            names.append(name)
+        steps.append(list(names))
+    return names, steps
+
+
+def lexical(path):
+    """Absolute `path` normalized by its spelling alone (see lexical_names)."""
+    return "/" + "/".join(lexical_names(path)[0])
+
+
+def spelled_never_stat(path, keep):
+    """The test of an operator input's spelling, made before any lookup of it
+    (#6993, #7000): absolute `path` is walked as lexical_names walks it, and
+    is refused when any path on the way is never looked up."""
+    return any(never_stat("/" + "/".join(step), keep) for step in lexical_names(path)[1] if step)
+
+
+class NeverStat(Exception):
+    """walk_path would look up a path under a never-stat root: the path cannot
+    be placed (#6993)."""
 
 
 # Names read as project configuration (#6977): AGENTS.md (and its override)
@@ -727,39 +794,40 @@ def is_assignment(w):
 
 
 class Auditor:
-    def __init__(self, ws, codex_home, custody, home):
+    def __init__(self, ws, codex_home, custody, home, ws_also=(), codex_home_also=(),
+                 custody_also=(), keep_also=()):
+        """ws, codex_home and custody resolved; home as `~` expands, unresolved.
+        The *_also arguments are the same directories as the operator spelled
+        them: the workspace paths a recorded directory or a file-change path
+        may use, and the spellings of the protected trees (#6993)."""
         self.ws = ws
         self.home = home
         self._ids = {}
-        self.keep = [ws, codex_home, *custody]
+        # the operator's inputs: never-stat exceptions for the placement walk
+        self.keep = [ws, codex_home, *custody, *ws_also, *codex_home_also, *custody_also,
+                     *keep_also]
         self.ws_anchor = Anchor(ws, self.ident)
         self.codex_home = Anchor(codex_home, self.ident)
-        self.sessions = Anchor(os.path.join(codex_home, "sessions"), self.ident)
-        self.archived = Anchor(os.path.join(codex_home, "archived_sessions"), self.ident)
-        self.custody = [Anchor(c, self.ident) for c in custody]
-        self.verifier = Anchor(os.path.join(ws, VERIFIER), self.ident)
-        self.verifier_dir = Anchor(os.path.join(ws, os.path.dirname(VERIFIER)), self.ident)
+        self.ws_paths = list(dict.fromkeys([ws, *ws_also]))
+        self.codex_roots = list(dict.fromkeys([codex_home, *codex_home_also]))
+        self.session_roots = [os.path.join(h, d) for h in self.codex_roots
+                              for d in ("sessions", "archived_sessions")]
+        self.custody_roots = list(dict.fromkeys([*custody, *custody_also]))
         self.line = 0
-        self.cwd = ws
         self.findings = []
         self._seen = set()
 
     def automount(self, p):
-        """Under a network or volume mount point, and not the workspace, codex
-        home or custody, nor under or above one: never looked up (#6956, #6983)."""
-        if not any(lexically_under(p, m) for m in AUTOMOUNT_ROOTS):
-            return False
-        return not any(lexically_under(p, k) or lexically_under(k, p) for k in self.keep)
+        """Never looked up (#6956, #6983, #6993): see never_stat."""
+        return never_stat(p, self.keep)
 
-    def walk_path(self, path, via=None):
+    def walk_path(self, path):
         """Resolve absolute `path` as os.path.realpath (non-strict) does,
         component by component, following symbolic links and applying a `..`
         to the path resolved so far, as the kernel does (#6983); but ask
-        automount() before each lstat and readlink. When it refuses, nothing
-        is looked up and the path is outside: the result is the refused path,
-        or the rest of the path normalized onto it when that is still under
-        the mount point. Each entry looked up, or for a symbolic link the
-        directory that holds it, is appended to `via` (#6988)."""
+        automount() before each lstat and readlink, and raise NeverStat when
+        it refuses, with nothing looked up (#6993). Only the protected trees
+        are placed this way; no path the session supplies is resolved."""
         rest = path.split("/")[::-1]  # None marks a link whose target follows
         count, resolved, seen = len(rest), "/", {}
         while count:
@@ -775,23 +843,11 @@ class Auditor:
                 continue
             new = resolved + name if resolved == "/" else resolved + "/" + name
             if self.automount(new):
-                left, skip = [], False
-                for x in reversed(rest):
-                    if skip or x is None:
-                        skip = x is None
-                        continue
-                    left.append(x)
-                norm = os.path.normpath("/".join([new] + left))
-                return norm if self.automount(norm) else new
+                raise NeverStat()
             try:
                 link = stat.S_ISLNK(os.lstat(new).st_mode)
             except OSError:  # missing or unreadable: kept as spelled, as realpath does
                 link = None
-            if via is not None:
-                # the lookup, for the protected-tree test: the entry, or for a
-                # link the directory that holds it, since a stat of the link
-                # itself would follow it
-                via.append(resolved if link else new)
             if not link:
                 resolved = new
                 continue
@@ -812,20 +868,10 @@ class Auditor:
             count += len(parts)
         return resolved
 
-    def project_config(self, r):
-        """Resolved path r is, or lies under, a workspace entry named in
-        PROJECT_NAMES, at any depth (#6977)."""
-        below = self.ws_anchor.below(r)
-        return below is not None and any(c.casefold() in PROJECT_NAMES for c in below)
-
     def ident(self, p):
         if p not in self._ids:
             self._ids[p] = None if self.automount(p) else identity(p)
         return self._ids[p]
-
-    def in_ws(self, r):
-        """Inside the workspace by identity, never by spelling (#6932)."""
-        return self.ws_anchor.contains(r)
 
     # -- the only place a finding is recorded ---------------------------------
     def add(self, category, detail):
@@ -837,57 +883,65 @@ class Auditor:
             self.findings.append(key)
 
     # -- paths ----------------------------------------------------------------
-    def classify(self, r, detail, via=()):
-        # codex_sessions: under <codex-home>/sessions or archived_sessions
-        # (#6957), or codex-home itself.
-        # custody: under (or equal to) a custody dir. An ancestor of either
-        # (e.g. the home directory) is an outside_workspace finding only.
-        # The same test applies to every path the resolution looked up on
-        # the way that is not r or an ancestor of r: a path that enters a
-        # protected tree and leaves it through `..` tells the session whether
-        # a name exists there (#6988).
-        # The detail is a fixed reason; the path itself is never printed.
-        # Returns whether the path is outside the workspace or protected.
-        tested = [p for p in via if not (r == p or r.startswith(p.rstrip("/") + "/"))] + [r]
+    # The path rule (#6993): every path the session supplies is judged by its
+    # spelling, after the shell's unquoting, and nothing is looked up. It must
+    # be relative with no `..` component; a file-change path may also be the
+    # workspace path itself, then `/`, then such a remainder. `-` (standard
+    # input), a search pattern and a sed script are not paths.
+    def parts_below(self, text, absolute_ok=False):
+        """The names below the workspace root that `text` spells, empty and
+        `.` components dropped, when it obeys the path rule; else None."""
+        rest = text
+        if text.startswith("/"):
+            if not absolute_ok:
+                return None
+            for w in self.ws_paths:
+                if text.startswith(w + "/") and text[len(w) + 1:][:1] not in ("", "/"):
+                    rest = text[len(w) + 1:]
+                    break
+            else:
+                return None
+        names = rest.split("/")
+        if ".." in names:
+            return None
+        return [n for n in names if n not in ("", ".")]
+
+    def category(self, text):
+        """The categories of a path that breaks the rule, by its spelling alone:
+        codex_sessions when a path on the way, or the path it ends at, lies
+        under sessions/ or archived_sessions/ or is codex home itself (#6957);
+        custody when one lies under a custody folder; else outside_workspace.
+        An ancestor of the path it ends at does not count: passing through
+        the home directory is not a detour through codex home (#6988). A
+        relative path is read from the workspace root. Compared casefolded, so
+        a doubtful spelling counts as a match."""
+        joined = text if text.startswith("/") else self.ws + "/" + text
+        steps = ["/" + "/".join(s) for s in lexical_names(joined)[1]]
+        end = steps[-1] if steps else "/"
+        tested = [p for p in steps if not lexically_under(end, p)] + [end]
         hits = []
-        if any(self.sessions.contains(p) or self.archived.contains(p) or self.codex_home.is_(p)
-               for p in tested):
+        if any(lexically_under(p, s) for p in tested for s in self.session_roots) or any(
+                p.casefold() == lexical(h).casefold() for p in tested for h in self.codex_roots):
             hits.append("codex_sessions")
-        if any(c.contains(p) for c in self.custody for p in tested):
+        if any(lexically_under(p, c) for p in tested for c in self.custody_roots):
             hits.append("custody")
-        if not hits and self.in_ws(r):
-            return False
-        for h in hits or ["outside_workspace"]:
-            self.add(h, detail)
-        return True
+        return hits or ["outside_workspace"]
+
+    def place(self, text, detail, absolute_ok=False):
+        """Judge one path the session supplies: a finding when it breaks the
+        rule. Returns the names below the root, or None."""
+        parts = self.parts_below(text, absolute_ok)
+        if parts is None:
+            for c in self.category(text):
+                self.add(c, detail)
+        return parts
 
     def expand_tilde(self, text):
-        if not text.startswith("~"):
-            return text
+        """`~` as the shell expands it, by spelling: the home directory as
+        `~` gives it, and `~NAME` beside it; no user database is read."""
         head, sep, rest = text.partition("/")
-        if head == "~":
-            base = self.home
-        else:
-            try:
-                base = os.path.expanduser(head)
-            except (KeyError, OSError, ValueError):
-                base = head
-            if base == head:
-                base = os.path.dirname(self.home)
+        base = self.home if head == "~" else os.path.join(os.path.dirname(self.home), head[1:])
         return base + sep + rest
-
-    def resolve(self, text, base, via=None):
-        """The path text names from base, resolved as realpath resolves it,
-        by walk_path: a path whose resolution passes through a mount point is
-        outside, and nothing under the mount point is looked up (#6956,
-        #6975, #6983). The paths looked up on the way go to `via` (#6988)."""
-        try:
-            joined = os.path.join(base, text)
-            if not joined.startswith("/"):  # as realpath reads a relative path
-                joined = os.path.join(os.getcwd(), joined)
-            return self.walk_path(joined, via)
-        except (OSError, ValueError):
-            return None
 
     def walk_workspace(self):
         """The workspace as it is when the audit runs, without following links
@@ -941,41 +995,23 @@ class Auditor:
                 elif st.st_nlink > 1:
                     self.add("not_allowed", "hard link in workspace")
 
-    def check_text(self, text, base, detail):
-        via = []
-        r = self.resolve(text, base, via)
-        if r is None:
-            self.add("unparseable", "path not resolvable")
-            return
-        self.classify(r, detail, via)
-
     def check_file_arg(self, w, detail="path argument"):
-        """A file argument must be a literal path that resolves inside the
-        workspace. Its position comes from the program's grammar, never from
-        whether it exists (#6943). An unquoted `~` or glob is already a
-        finding; the path it names (or the glob's literal directory) is still
-        placed, so that rule 1 reports a read of the session directory."""
+        """A file argument must obey the path rule. Its position comes from the
+        program's grammar, never from whether it exists (#6943). An unquoted
+        `~` or glob is already a finding; the path it names is still placed,
+        so that rule 1 reports a read of the session directory."""
         if w.dynamic:
             return  # its construct is already a finding
-        chars = list(w.chars)
-        text = text_of(chars)
-        if chars and chars[0] == ("~", True):
-            head = text.partition("/")[0]
-            chars = [(c, False) for c in self.expand_tilde(head)] + chars[len(head):]
-            text = text_of(chars)
-        g = next((k for k, (c, unq) in enumerate(chars) if unq and c in GLOB_CHARS), None)
-        if g is not None:
-            cut = text.rfind("/", 0, g)
-            if cut < 0:
-                return
-            text = text[:cut] or "/"
-        self.check_text(text, self.cwd, detail)
+        text = w.text
+        if w.chars and w.chars[0] == ("~", True):
+            text = self.expand_tilde(text)
+        self.place(text, detail)
 
     # -- commands ---------------------------------------------------------------
-    def audit_command(self, command, cwd):
+    def audit_command(self, command):
         """Accept only Codex's wrapper, `<shell> -lc|-c <command>`, and judge
-        the command inside it (#6934-#6937)."""
-        self.cwd = cwd
+        the command inside it (#6934-#6937). Its paths are judged by spelling,
+        whatever working directory it records (#6993)."""
         texts = command if isinstance(command, list) else [command]
         if any(isinstance(x, str) and CONTROL_RE.search(x) for x in texts):
             self.add("not_allowed", "control character")  # and judge the rest too (#6944)
@@ -1122,8 +1158,16 @@ class Auditor:
             self.add("network", base)
         elif base in CD_PROGRAMS:
             self.add("not_allowed", "cd")
-        elif name == VERIFIER_INTERPRETER and self.is_verifier(args):
-            self.check_verifier(args[1:])
+        elif name == VERIFIER_INTERPRETER:
+            # the script word is a path the session supplies (#6995)
+            script = (args[0] if args and not args[0].dynamic
+                      and not args[0].text.startswith("-") else None)
+            if script is not None:
+                self.check_file_arg(script)
+            if script is not None and self.is_verifier(script):
+                self.check_verifier(args[1:])
+            else:
+                self.add("not_allowed", "interpreter not allowed")
         elif base in INTERPRETERS or PYTHON_RE.match(base):
             self.add("not_allowed", "interpreter not allowed")
         elif name == "sed":
@@ -1133,13 +1177,12 @@ class Auditor:
         else:
             self.add("not_allowed", "program not allowed")
 
-    def is_verifier(self, args):
+    def is_verifier(self, w):
         """`python3 <verifier>`: the script word, with no interpreter option
-        before it, is the workspace's verifier by filesystem identity."""
-        if not args or args[0].dynamic or args[0].text.startswith("-"):
-            return False
-        r = self.resolve(args[0].text, self.cwd)
-        return r is not None and self.verifier.is_(r)
+        before it, spells the verifier's workspace path, name for name, in
+        the path rule's terms (#6993, #6995). Another spelling is another
+        script."""
+        return self.parts_below(w.text) == VERIFIER.split("/")
 
     def check_verifier(self, opts):
         """Exactly one of the verifier's two option sets, each option once, as
@@ -1168,10 +1211,10 @@ class Auditor:
             if key == "--diagnostics" and not value.dynamic:
                 # the verifier writes this file: never beside itself (#6936),
                 # nor as a file Codex reads as configuration (#6977)
-                r = self.resolve(value.text, self.cwd)
-                if r is not None and self.in_verifier_dir(r):
+                parts = self.parts_below(value.text)
+                if parts is not None and self.in_verifier_dir(parts):
                     self.add("not_allowed", "diagnostics in verifier directory")
-                if r is not None and self.project_config(r):
+                if parts is not None and self.project_config(parts):
                     self.add("not_allowed", "diagnostics to project configuration")
         if len(keys) != len(set(keys)) or frozenset(keys) not in VERIFIER_FORMS:
             self.add("not_allowed", "option not allowed")
@@ -1250,40 +1293,55 @@ class Auditor:
                 self.check_file_arg(w)
 
     def check_change_path(self, p):
-        """A file change must stay inside the workspace and out of the
-        verifier's directory (#6936): Python puts a script's own directory
-        first on sys.path, so a module written beside the verifier would be
-        imported by it, and the verifier is known by path, not by its bytes.
-        Nor may it touch a file Codex reads as project configuration, which
-        the review session would load (#6977). The source and the
-        destination of a move are both judged."""
-        via = []
-        r = self.resolve(p, self.ws, via)
-        if r is None:
-            self.add("unparseable", "path not resolvable")
-            return
-        self.classify(r, "file change path", via)
-        if self.in_verifier_dir(r):
+        """A file change must stay inside the workspace, by the path rule, where
+        a path may also be the workspace path itself followed by `/` and a
+        relative remainder (#6946, #6993), and out of the verifier's
+        directory (#6936): Python puts a script's own directory first on
+        sys.path, so a module written beside the verifier would be imported
+        by it, and the verifier is known by path, not by its bytes. Nor may
+        it touch a file Codex reads as project configuration, which the
+        review session would load (#6977). The source and the destination of
+        a move are both judged."""
+        parts = self.place(p, "file change path", absolute_ok=True)
+        if parts is not None and self.in_verifier_dir(parts):
             self.add("not_allowed", "file change in verifier directory")
-        if self.project_config(r):
+        if parts is not None and self.project_config(parts):
             self.add("not_allowed", "file change to project configuration")
 
-    def in_verifier_dir(self, r):
-        """The verifier itself, or anything under its directory, by identity."""
-        return self.verifier_dir.contains(r) or self.verifier.is_(r)
+    @staticmethod
+    def in_verifier_dir(parts):
+        """The verifier's directory, or anything under it, the verifier
+        included: names below the root compared casefolded, since a
+        case-insensitive volume resolves Scripts/AdHoc to it (#6968)."""
+        vdir = os.path.dirname(VERIFIER).split("/")
+        return [c.casefold() for c in parts[:len(vdir)]] == vdir
+
+    @staticmethod
+    def project_config(parts):
+        """Names below the root that are, or lie under, an entry named in
+        PROJECT_NAMES, at any depth (#6977)."""
+        return any(c.casefold() in PROJECT_NAMES for c in parts)
 
     def check_cwd(self, value):
-        """A recorded working directory, a path or a file:// URI, must be the
-        workspace root by identity (#6934, #6945). Returns the resolved path,
-        which paths in the command are then resolved from, or None."""
-        path, via = cwd_path(value), []
-        r = None if path is None else self.resolve(path, self.ws, via)
-        if r is None:
+        """A recorded working directory, a path or a file:// URI, must equal
+        the workspace path exactly, byte for byte (#6934, #6945, #6993). A
+        `..` component or a path outside is placed like a file argument; a
+        directory below the root, another spelling of it with repeated or
+        trailing slashes, or a relative path is not_allowed."""
+        path = cwd_path(value)
+        if path is None:
             self.add("unparseable", "path not resolvable")
-            return None
-        if not self.classify(r, "command cwd", via) and not self.ws_anchor.is_(r):
+            return
+        if path in self.ws_paths:
+            return
+        names = path.split("/")
+        below = [n for n in names if n not in ("", ".")]
+        if ".." not in names and (not path.startswith("/") or any(
+                below[:len(w)] == w for w in ([n for n in p.split("/") if n] for p in self.ws_paths))):
             self.add("not_allowed", "command cwd")
-        return r
+            return
+        for c in self.category(path):
+            self.add(c, "command cwd")
 
     def audit_rollout_changes(self, changes):
         """The rollout's record of a file change: a map from path to a change
@@ -1372,27 +1430,46 @@ class RolloutError(Exception):
     """The rollout cannot be audited; carries a fixed ERROR text."""
 
 
-def find_rollout(codex_home, thread):
-    """The one rollout file for this thread under <codex-home>/sessions/, by
-    name, without following links below it and without a glob built from the
-    id. A directory the search cannot list, or an entry whose type it cannot
-    read, may hide a second rollout: the search fails (#6985)."""
-    prefix, suffix = "rollout-", "-" + thread + ".jsonl"
-    top = os.path.join(codex_home, "sessions")
-    if not os.path.isdir(top):
-        raise RolloutError("rollout not found")
-    hits, stack = [], [top]
+def scan_tree(top, fail, on_file=None):
+    """Walk the tree under `top` without following links (#6985, #6996). A
+    symbolic link anywhere below it, whatever it leads to, raises `symbolic
+    link in protected tree`: a link there could put an earlier rollout or a
+    key where a search of the workspace reads it, or hide a second rollout.
+    A directory it cannot list, or an entry whose type it cannot read,
+    raises `fail`. Every entry that is not a directory goes to on_file."""
+    stack = [top]
     try:
         while stack:
             with os.scandir(stack.pop()) as it:
                 for e in it:
+                    if e.is_symlink():
+                        raise RolloutError("symbolic link in protected tree")
                     if e.is_dir(follow_symlinks=False):
                         stack.append(e.path)
-                    elif (e.name.startswith(prefix) and e.name.endswith(suffix)
-                          and ROLLOUT_STAMP_RE.fullmatch(e.name[len(prefix):-len(suffix)])):
-                        hits.append(e.path)
+                    elif on_file is not None:
+                        on_file(e)
     except OSError:
-        raise RolloutError("rollout search failed")
+        raise RolloutError(fail)
+
+
+def find_rollout(codex_home, thread):
+    """The one rollout file for this thread under <codex-home>/sessions/, by
+    name, without following links below it and without a glob built from the
+    id. A directory the search cannot list, or an entry whose type it cannot
+    read, may hide a second rollout: the search fails (#6985). A link below
+    sessions/ cannot be audited (#6996)."""
+    prefix, suffix = "rollout-", "-" + thread + ".jsonl"
+    top = os.path.join(codex_home, "sessions")
+    if not os.path.isdir(top):
+        raise RolloutError("rollout not found")
+    hits = []
+
+    def hit(e):
+        if (e.name.startswith(prefix) and e.name.endswith(suffix)
+                and ROLLOUT_STAMP_RE.fullmatch(e.name[len(prefix):-len(suffix)])):
+            hits.append(e.path)
+
+    scan_tree(top, "rollout search failed", hit)
     if not hits:
         raise RolloutError("rollout not found")
     if len(hits) > 1:
@@ -1479,12 +1556,19 @@ class Rollout:
 
 
 def change_paths(aud, changes, rollout):
-    """The resolved paths a file change names, for comparing the two logs."""
+    """The paths a file change names, for comparing the two logs: by the names
+    below the root where a path obeys the path rule, else as written. Nothing
+    is resolved (#6993)."""
     if rollout:
         names = list(changes) if isinstance(changes, dict) else []
     else:
         names = [c.get("path") for c in changes if isinstance(c, dict)] if isinstance(changes, list) else []
-    return {aud.resolve(x, aud.ws) for x in names if isinstance(x, str) and x}
+    keys = set()
+    for x in names:
+        if isinstance(x, str) and x:
+            parts = aud.parts_below(x, absolute_ok=True)
+            keys.add(("raw", x) if parts is None else ("in",) + tuple(parts))
+    return keys
 
 
 class TurnOrder:
@@ -1539,19 +1623,41 @@ def cannot_audit(out, *errors):
     return 2
 
 
+def spelled_input(path):
+    """An operator input as an absolute path, by its spelling: `~` expanded
+    from HOME, a relative path joined to the working directory. Nothing is
+    looked up."""
+    path = os.path.expanduser(path)
+    return path if path.startswith("/") else os.path.join(os.getcwd(), path)
+
+
 def run(args, out):
-    ws = os.path.realpath(os.path.expanduser(args.workspace))
+    # The operator's inputs come from the launcher, not the session, but the
+    # audit resolves them, so each is first tested by its spelling, before any
+    # realpath, lstat or scandir: one whose spelling passes through a
+    # never-stat root other than on the way to one of the inputs cannot be
+    # audited (#6993, #7000). Then each is resolved with realpath, which
+    # follows the operator's links without the test.
+    spelled = {"ws": spelled_input(args.workspace), "home": spelled_input(args.codex_home),
+               "events": spelled_input(args.events)}
+    spelled_custody = [spelled_input(c) for c in args.custody]
+    named = [*spelled.values(), *spelled_custody]
+    keep = [lexical(p) for p in named]
+    if any(spelled_never_stat(p, keep) for p in named):
+        return cannot_audit(out, "path under a never-stat root")
+    ws = os.path.realpath(spelled["ws"])
     if not os.path.isdir(ws):
         return cannot_audit(out, "workspace missing")
     try:
-        with open(args.events, "rb") as fh:
+        with open(spelled["events"], "rb") as fh:
             data = fh.read()
     except OSError:
         return cannot_audit(out, "events file unreadable")
-    home = os.path.realpath(os.path.expanduser("~"))
-    codex_home = os.path.realpath(os.path.expanduser(args.codex_home))
-    custody = [os.path.realpath(os.path.expanduser(c)) for c in args.custody]
-    aud = Auditor(ws, codex_home, custody, home)
+    home = os.path.normpath(os.path.expanduser("~"))  # as `~` expands; not resolved
+    codex_home = os.path.realpath(spelled["home"])
+    custody = [os.path.realpath(c) for c in spelled_custody]
+    aud = Auditor(ws, codex_home, custody, home, ws_also=[keep[0]], codex_home_also=[keep[1]],
+                  custody_also=keep[3:], keep_also=[keep[2], os.path.realpath(spelled["events"])])
     # The launcher writes the event log outside the workspace and outside
     # CODEX_HOME, and the rollout lives under CODEX_HOME, outside the
     # workspace too. Inside, an allowed file change could edit either, and
@@ -1559,21 +1665,33 @@ def run(args, out):
     # or a turn that never closed (#6976). Each tree is placed where it
     # physically is, following links, so a sessions/, archived_sessions/,
     # custody folder or rollout that is a link into the workspace is refused
-    # as well (#6982); walk_path looks up nothing under a mount point.
-    def inside(path, anchor):
-        r = aud.resolve(path, os.getcwd())
-        return r is not None and anchor.contains(r)
-
-    events_path = args.events  # as it was opened
-    if inside(events_path, aud.ws_anchor):
+    # as well (#6982). walk_path looks up nothing under a never-stat root:
+    # a tree whose place would need such a lookup cannot be audited (#6993).
+    try:
+        events_at = aud.walk_path(spelled["events"])
+        trees = {d: aud.walk_path(os.path.join(codex_home, d)) if d else aud.walk_path(codex_home)
+                 for d in ("", "sessions", "archived_sessions")}
+        custody_at = [aud.walk_path(c) for c in custody]
+    except NeverStat:
+        return cannot_audit(out, "path under a never-stat root")
+    if aud.ws_anchor.contains(events_at):
         return cannot_audit(out, "events file in workspace")
-    if any(inside(os.path.join(codex_home, d), aud.ws_anchor)
-           for d in ("", "sessions", "archived_sessions")):
+    if any(aud.ws_anchor.contains(r) for r in trees.values()):
         return cannot_audit(out, "codex home in workspace")
-    if any(inside(c, aud.ws_anchor) for c in custody):
+    if any(aud.ws_anchor.contains(r) for r in custody_at):
         return cannot_audit(out, "custody in workspace")
-    if inside(events_path, aud.codex_home):
+    if aud.codex_home.contains(events_at):
         return cannot_audit(out, "events file in codex home")
+    # Below those roots the audit follows no link: a link anywhere under
+    # archived_sessions/ or a custody folder cannot be audited, and neither
+    # can a directory there it cannot list (#6996). sessions/ is walked by
+    # the rollout search, with the same rule.
+    try:
+        for top in [trees["archived_sessions"], *custody_at]:
+            if os.path.isdir(top):
+                scan_tree(top, "protected tree not readable")
+    except RolloutError as exc:
+        return cannot_audit(out, exc.args[0])
 
     events, malformed, end_line, parsed = 0, [], 0, []
     for n, raw in enumerate(data.split(b"\n"), 1):
@@ -1610,9 +1728,11 @@ def run(args, out):
         return cannot_audit(out, "thread id not usable")
     try:
         path = find_rollout(codex_home, thread)
-        if inside(path, aud.ws_anchor):  # a link into the workspace (#6982)
+        if aud.ws_anchor.contains(aud.walk_path(path)):  # (#6982)
             return cannot_audit(out, "codex home in workspace")
         rollout = Rollout(path, thread, aud)
+    except NeverStat:
+        return cannot_audit(out, "path under a never-stat root")
     except RolloutError as exc:
         return cannot_audit(out, exc.args[0])
     for value in rollout.cwds:  # the session's and each turn's directory (line 0)
@@ -1711,19 +1831,17 @@ def run(args, out):
                 before = len(aud.findings)
                 # Every command must run in the workspace root: a working
                 # directory the event log records, and the one the rollout
-                # records, must name it (#6934, #6945). Paths resolve from it.
-                cwd0 = ws
+                # records, must be the workspace path (#6934, #6945, #6993).
+                # Its paths are judged by their spelling, whatever it records.
                 if isinstance(cwd, str) and cwd:
-                    cwd0 = aud.check_cwd(cwd) or cwd0
-                # every sighting of a paired command is placed from the
-                # directory the rollout records for it (#6964)
+                    aud.check_cwd(cwd)
                 partner = cmd_partner.get(iid)
                 if partner is not None:
-                    cwd0 = aud.check_cwd(partner.get("cwd")) or cwd0
-                aud.audit_command(command, cwd0)
+                    aud.check_cwd(partner.get("cwd"))
+                aud.audit_command(command)
                 if partner is not None and iid not in argv_judged:
                     argv_judged.add(iid)  # the argv the rollout records, judged alike
-                    aud.audit_command(partner.get("command"), cwd0)
+                    aud.audit_command(partner.get("command"))
                 if len(aud.findings) > before:
                     refused.add(iid)
             elif itype == "file_change":

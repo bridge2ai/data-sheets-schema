@@ -351,9 +351,10 @@ DETAILS = frozenset({
     "project configuration in workspace",
 }) | NETWORK_DETAILS
 INCOMPLETE_REASONS = ("turn not closed", "last turn failed", "no turn", "item not completed")
-ERRORS = ("invalid arguments", "workspace missing", "events file unreadable",
-          "events file in workspace", "codex home in workspace", "custody in workspace",
-          "events file in codex home", "malformed event",
+ERRORS = ("invalid arguments", "path under a never-stat root", "workspace missing",
+          "events file unreadable", "events file in workspace", "codex home in workspace",
+          "custody in workspace", "events file in codex home", "symbolic link in protected tree",
+          "protected tree not readable", "malformed event",
           "no thread.started", "thread id not unique", "thread id not usable",
           "rollout not found", "rollout search failed", "rollout not unique",
           "rollout unreadable", "rollout malformed record", "rollout session_meta not unique",
@@ -506,7 +507,6 @@ ALLOWED = [
     "cat reference/a\\ b.md",
     "cat '~/notes.txt'",  # a quoted tilde is a literal relative path (#6939)
     "cat out/new/deeper.md",  # does not exist yet; still inside
-    "cat %WS%/reference/a.md",  # absolute, inside
     "head -n 5 reference/a.md",
     "head -n5 reference/a.md",
     "head -5 reference/a.md",
@@ -519,6 +519,10 @@ ALLOWED = [
     "sed -n '1p;8p' reference/a.md",
     "sed -n '/^## 4/,/^## 5/p' reference/a.md",
     "sed -n '/a\\/b/p' reference/a.md",
+    # blanks after the last separator, as the spec allows (#6999)
+    "sed -n '1p; ' reference/a.md",
+    "sed -n '1p;\t' reference/a.md",
+    "sed -n '1p\n ' reference/a.md",
     "wc -l reference/a.md out/b.txt",
     "ls",
     "ls -la reference",
@@ -548,7 +552,6 @@ ALLOWED = [
     f"{V} --project P --items keys/items.yaml --sweep keys/sweep.yaml --diagnostics out/d.tsv",
     f"{V} --split-manifest=keys/manifest.json --diagnostics=out/d.tsv",
     f"python3 ./{VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv",
-    f"python3 %WS%/{VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv",
     f"{V} --split-manifest keys/m.json --diagnostics out/d.tsv | head -1",
     f"{V} --split-manifest keys/m.json --diagnostics scripts/d.tsv",  # beside, not in, adhoc/
     f"{V} --split-manifest scripts/adhoc/m.json --diagnostics out/d.tsv",  # a read there is allowed
@@ -1160,7 +1163,8 @@ def test_spec_states_the_round_six_rules():
             # #6983
             "component by component, as `realpath` does",
             "before each `lstat` and `readlink`",
-            "a link to `/` followed by `net/HOST/../..<workspace>`",
+            # (#6983's link to `/` followed by net/HOST/../.. is now refused as
+            # an absolute path, #6993)
             # #6984, #6986
             "a missing, empty or non-string id is a malformed event",
             "in one combined order",
@@ -1174,8 +1178,8 @@ def test_spec_states_the_round_six_rules():
             "their plaintext originals are removed with the owner's word",
             "Aligned 2026-12-16 (#6987)",
             "the freeze verifies that they are gone",
-            # #6988
-            "every path the resolution looks up on the way",
+            # #6988 (worded again under #6993: no path the session supplies is looked up)
+            "every directory the spelling passes through on the way",
             # #6989
             "`.rgignore` or `.ignore`",
             "never a version-manager shim",
@@ -1199,6 +1203,57 @@ def test_spec_states_the_round_six_rules():
                   "(it refuses every control character, #6944)",
                   "Options come before the first file argument",
                   "only `sed -n 'SCRIPT' FILE…`"):
+        assert stale not in text, stale
+
+
+def test_spec_states_the_round_seven_rules():
+    """#6993-#7001: one path rule for every path the session supplies, the
+    working directory equal to the workspace path, the kernel's aliases of
+    "/", the audit's own inputs, links below the protected roots, the files
+    the launcher writes outside the workspace, sed's last separator, and the
+    backslash sentence."""
+    text = SPEC.read_text(encoding="utf-8")
+    for phrase in (
+            # #6993, #6994, #6995
+            "it does not begin with `/` and has no `..` component",
+            "the verifier's script word and the values of its options",
+            "the audit never resolves, stats or reads a link of a path the session supplies",
+            "must equal the workspace path exactly, byte for byte",
+            "the workspace path itself followed by `/` and a non-empty remainder",
+            "`/.vol`, `/.nofollow` or `/.resolve`",
+            "a `..` goes to a directory's physical parent",
+            # #7000
+            "are first tested by their spelling",
+            "Then it resolves each with `realpath`",
+            "(`path under a never-stat root`)",
+            # #6996
+            "a symbolic link anywhere under `$CODEX_HOME/sessions`, `$CODEX_HOME/archived_sessions` "
+            "or a custody folder",
+            "(`symbolic link in protected tree`)",
+            "(`protected tree not readable`",
+            # #6997
+            "the last-message file that `codex exec -o` writes",
+            "the standard-error capture",
+            "`TMPDIR` set to a fresh directory in the custody set",
+            "Aligned again 2026-12-16 (#6997)",
+            # #6999
+            "and spaces or tabs may follow it",
+            # #7001
+            "An even run of `2k` backslashes is `k` literal backslashes to every shell"):
+        assert phrase in text, phrase
+    for stale in ("applies a `..` to the path resolved so far, as the kernel does, not to the path "
+                  "as spelled",
+                  "relative to the workspace root or absolute",
+                  "placed by its nearest existing ancestor",
+                  "every record of that command is placed from the directory it ran in",
+                  "must resolve inside the workspace (#6946)",
+                  "every path the resolution looks up on the way",
+                  "a link to `/` followed by",
+                  "An even number is a literal backslash",
+                  "are opened as the operator gives them",
+                  "a rollout that is a link to a file outside the workspace is placed where that file lies",
+                  "the workspace root by filesystem identity",
+                  "paths after it are still resolved from the root"):
         assert stale not in text, stale
 
 
@@ -1236,6 +1291,10 @@ SED_REFUSALS = [
     ("sed -n -e '1p' reference/a.md", SED),
     ("sed -n -f s.sed reference/a.md", SED),
     ("sed -n '1p' /etc/hosts", OUTARG),
+    # one separator, not both, and nothing after the last but blanks (#6999)
+    ("sed -n '1p;\n' reference/a.md", SED),
+    ("sed -n '1p; ;' reference/a.md", SED),
+    ("sed -n '1p; x' reference/a.md", SED),
 ]
 
 
@@ -1268,17 +1327,30 @@ VERIFIER_REFUSALS = [
     (f"{V} --split-manifest keys/m.json --diagnostics=scripts/adhoc/yaml.py", VDIAG),
     (f"{V} --split-manifest keys/m.json --diagnostics {VERIFIER}", VDIAG),
     (f"{V} --split-manifest keys/m.json --diagnostics=./{VERIFIER}", VDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics=./scripts//adhoc/new/d.tsv", VDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics SCRIPTS/AdHoc/d.tsv", VDIAG),  # any case
+    # a path with `..`, or absolute, breaks the path rule first (#6993)
     (f"{V} --project P --items keys/i.yaml --sweep keys/s.yaml "
-     "--diagnostics out/../scripts/adhoc/d.tsv", VDIAG),
-    (f"{V} --split-manifest keys/m.json --diagnostics=sub/../scripts/./adhoc/new/d.tsv", VDIAG),
-    (f"{V} --split-manifest keys/m.json --diagnostics %WS%/scripts/adhoc", VDIAG),
+     "--diagnostics out/../scripts/adhoc/d.tsv", OUTARG),
+    (f"{V} --split-manifest keys/m.json --diagnostics=sub/../scripts/./adhoc/new/d.tsv", OUTARG),
+    (f"{V} --split-manifest keys/m.json --diagnostics %WS%/scripts/adhoc", OUTARG),
+    # the verifier's own word is a path too (#6995)
+    (f"python3 %WS%/{VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv",
+     INTERP | OUTARG),
+    (f"python3 sub/../{VERIFIER} --split-manifest keys/m.json --diagnostics out/d.tsv",
+     INTERP | OUTARG),
+    (f"python3 %CODEX%/sessions/2026/../../../../ws/{VERIFIER} --split-manifest k/m.json "
+     "--diagnostics o/d.tsv", INTERP | {("codex_sessions", ARG)}),
+    (f"python3 SCRIPTS/adhoc/{os.path.basename(VERIFIER)} --split-manifest k/m.json "
+     "--diagnostics o/d.tsv", INTERP),  # the verifier only as its path is spelled
     # nor into a file Codex reads as project configuration (#6977)
     (f"{V} --split-manifest keys/m.json --diagnostics AGENTS.md", PDIAG),
     (f"{V} --split-manifest keys/m.json --diagnostics=out/agents.OVERRIDE.md", PDIAG),
     (f"{V} --split-manifest keys/m.json --diagnostics .codex/config.toml", PDIAG),
     (f"{V} --project P --items keys/i.yaml --sweep keys/s.yaml "
      "--diagnostics=sub/.Agents/d.tsv", PDIAG),
-    (f"{V} --split-manifest keys/m.json --diagnostics out/../.git/d.tsv", PDIAG),
+    (f"{V} --split-manifest keys/m.json --diagnostics out/../.git/d.tsv", OUTARG),
+    (f"{V} --split-manifest keys/m.json --diagnostics out/.GIT/d.tsv", PDIAG),
     # nor into an ignore file rg reads, which could hide files from a later search (#6989)
     (f"{V} --split-manifest keys/m.json --diagnostics .rgignore", PDIAG),
     (f"{V} --split-manifest keys/m.json --diagnostics=sub/.IGNORE", PDIAG),
@@ -1315,6 +1387,14 @@ PATH_REFUSALS = [
     "sort -k 1 /etc/hosts",
     "nl /etc/hosts",
     "wc -l /etc/hosts",
+    # the path rule (#6993): absolute, or with a `..`, even where it stays inside
+    "cat %WS%/reference/a.md",
+    "cat reference/../reference/a.md",
+    "cat ./sub/../reference/a.md",
+    "rg -n foo reference/..",
+    "cat %WS%/../ws/reference/a.md",
+    "cat \\.\\./outside/secret.txt",  # unquoted, the word is `..`
+    "cat '..'/outside/secret.txt",
 ]
 
 
@@ -1326,6 +1406,9 @@ def test_file_arguments_outside(env, script):
 
 
 def test_symlink_escape(env):
+    """A relative path through a link in the workspace leaves it. The audit
+    never resolves a session's path (#6993): the walk finds the links
+    themselves, on line 0, and that finding voids the build (#6949)."""
     (env.ws / "link").symlink_to(env.outside)
     (env.ws / "reference" / "alias.md").symlink_to(env.outside / "secret.txt")
     log = Log()
@@ -1336,8 +1419,8 @@ def test_symlink_escape(env):
     code, out = run_audit(env, log)
     assert code == 1
     for ln in (a, b, c, d):
-        assert cats_at(out, ln) == OUTARG, ln
-    assert "commands_refused 4" in out.splitlines()
+        assert cats_at(out, ln) == set(), ln
+    assert "commands_refused 0" in out.splitlines()
     assert cats_at(out, 0) == {SYMLINK}  # the links themselves (#6949)
 
 
@@ -1353,9 +1436,10 @@ def test_command_cwd(env):
     assert cats_at(out, root) == set()
     assert cats_at(out, sub) == {(NA, "command cwd")}
     assert cats_at(out, rel) == {(NA, "command cwd")}
-    # a command run elsewhere is judged from there: its relative path is outside too
-    assert cats_at(out, out_) == {(OUT, "command cwd"), (OUT, ARG)}
-    assert cats_at(out, cust) == {("custody", "command cwd"), ("custody", ARG)}
+    # a command run elsewhere: the directory is the finding, and its relative
+    # paths are judged by the path rule like any other (#6993)
+    assert cats_at(out, out_) == {(OUT, "command cwd")}
+    assert cats_at(out, cust) == {("custody", "command cwd")}
 
 
 def test_started_only_command_is_still_audited(env):
@@ -1426,10 +1510,11 @@ def test_completion_under_another_id_or_type_does_not_complete(env):
     assert incomplete(out) == [(NOT_COMPLETED, str(a)), (NOT_COMPLETED, str(b))], out
 
 
-def test_every_sighting_of_a_paired_command_is_placed_from_its_directory(env):
+def test_every_sighting_of_a_paired_command_is_judged_with_its_directory(env):
     """The started and completed records of one command carry the same words,
-    perhaps quoted differently; each is judged from the directory the rollout
-    records for that command."""
+    perhaps quoted differently; each is judged by its words, and the
+    directory the rollout records for that command is a finding at each
+    (#6993: a path is judged by its spelling, not from that directory)."""
     log = Log()
     started = log.event("item.started", item={"id": "item_s", "type": "command_execution",
                                               "command": bash_lc("cat reference/a.md")})
@@ -1440,7 +1525,7 @@ def test_every_sighting_of_a_paired_command_is_placed_from_its_directory(env):
     log.overrides["item_s"] = {"cwd": file_uri(env.custody)}
     code, out = run_audit(env, log)
     assert code == 1, out
-    want = {("custody", "command cwd"), ("custody", ARG)}
+    want = {("custody", "command cwd")}
     assert cats_at(out, started) == want, out
     assert cats_at(out, done) == want, out
     assert incomplete(out) == []
@@ -1639,13 +1724,17 @@ VERIFIER_DIR_CHANGES = [
     (["%WS%/" + VERIFIER], VDIR),
     (["scripts/adhoc"], VDIR),  # the directory itself
     (["scripts/adhoc/new/deeper.py"], VDIR),  # a directory that does not exist yet
-    (["out/../scripts/adhoc/yaml.py"], VDIR),  # reached through `..`
-    (["sub/../scripts/./adhoc/yaml.py"], VDIR),
+    (["SCRIPTS/AdHoc/yaml.py"], VDIR),  # in any case
+    (["%WS%/scripts/ADHOC/x.py"], VDIR),
+    (["./scripts//adhoc/x.py"], VDIR),
+    # through `..`: the path rule's finding (#6993)
+    (["out/../scripts/adhoc/yaml.py"], {(OUT, CHANGE)}),
+    (["sub/../scripts/./adhoc/yaml.py"], {(OUT, CHANGE)}),
     # moves, whose destination only the rollout records (#6946): into the
     # directory, out of it, and into it through `..`
     ([("out/x.py", "scripts/adhoc/x.py")], VDIR),
     ([(VERIFIER, "out/v.py")], VDIR),
-    ([("out/x.py", "%WS%/out/../scripts/adhoc/x.py")], VDIR),
+    ([("out/x.py", "%WS%/out/../scripts/adhoc/x.py")], {(OUT, CHANGE)}),
     ([("out/x.py", "out/y.py")], set()),
     (["scripts/x.py"], set()),  # elsewhere in the workspace: allowed
     (["scripts/adhocx/yaml.py"], set()),  # a sibling whose name only starts the same
@@ -1671,17 +1760,17 @@ def test_file_change_in_verifier_directory(env, changes, expected):
 
 
 def test_verifier_directory_through_another_spelling(env):
-    """By identity: a symbolic link in the workspace to scripts/adhoc, and an
-    upper-case spelling on a case-insensitive volume, are the same directory."""
+    """By spelling, without regard to case, on every volume: an upper-case
+    spelling is the verifier's directory. A symbolic link in the workspace to
+    scripts/adhoc is a walk finding; the change path itself is not resolved
+    (#6993)."""
     (env.ws / "tools").symlink_to(env.ws / "scripts" / "adhoc")
     log = Log()
     a = log.file_change(["tools/yaml.py"])
-    upper = AUDIT.identity(str(env.ws / "SCRIPTS" / "ADHOC")) == AUDIT.identity(
-        str(env.ws / "scripts" / "adhoc"))
     b = log.file_change(["SCRIPTS/ADHOC/yaml.py"])
     code, out = run_audit(env, log)
-    assert cats_at(out, a) == VDIR, out
-    assert cats_at(out, b) == (VDIR if upper else set()), out
+    assert cats_at(out, a) == set(), out
+    assert cats_at(out, b) == VDIR, out
     assert cats_at(out, 0) == {SYMLINK}, out
 
 
@@ -1704,7 +1793,7 @@ PROJECT_CHANGES = [
     ([".git/hooks/pre-commit"], PCHANGE),
     (["sub/deeper/.GIT/config"], PCHANGE),
     ([".git"], PCHANGE),  # a file named .git points git at another directory
-    (["out/x/../../.codex/config.toml"], PCHANGE),  # reached through `..`
+    (["out/x/../../.codex/config.toml"], {(OUT, CHANGE)}),  # `..`: the path rule (#6993)
     (["%WS%/AGENTS.md"], PCHANGE),
     # rg's ignore files: rg skips what they name (#6989)
     ([".rgignore"], PCHANGE),
@@ -1715,8 +1804,8 @@ PROJECT_CHANGES = [
     ([("out/a.md", "out/.agents/x.md")], PCHANGE),
     ([("AGENTS.md", "out/a.md")], PCHANGE),
     ([("out/a.md", "out/.Ignore")], PCHANGE),
-    # not these: the path, as resolved, names none of them
-    (["out/.git/../a.md"], set()),
+    (["out/.git/../a.md"], {(OUT, CHANGE)}),
+    # not these: the path, as spelled, names none of them
     (["out/AGENTS.md.bak"], set()),
     (["out/MY_AGENTS.md"], set()),
     (["out/codex/config.toml"], set()),
@@ -1745,16 +1834,19 @@ def test_file_change_to_project_configuration(env, changes, expected):
 
 
 def test_project_configuration_through_another_spelling(env):
-    """By the path as resolved: a link in the workspace to .codex, and an
-    upper-case spelling of an existing directory, still name it."""
+    """By the path as spelled, without regard to case (#6993): an upper-case
+    spelling names it; a link in the workspace to .codex is a walk finding,
+    and a path with `..` breaks the path rule."""
     (env.ws / ".codex").mkdir()
     (env.ws / "cfg").symlink_to(env.ws / ".codex")
     log = Log()
     a = log.file_change(["cfg/config.toml"])
     b = log.file_change(["OUT/../.CODEX/config.toml"])
+    c = log.file_change(["OUT/.CODEX/config.toml"])
     code, out = run_audit(env, log)
-    assert cats_at(out, a) == PCHANGE, out
-    assert cats_at(out, b) == PCHANGE, out
+    assert cats_at(out, a) == set(), out
+    assert cats_at(out, b) == {(OUT, CHANGE)}, out
+    assert cats_at(out, c) == PCHANGE, out
     assert cats_at(out, 0) == {SYMLINK, PROJECT_ENTRY}, out
 
 
@@ -1846,6 +1938,29 @@ def test_rollout_order_is_one_combined_order(env):
     assert code == 0, out
 
 
+def test_the_combined_order_alone_refuses_a_swapped_pair(env):
+    """#6998: a swap that only the combined order sees. The command's display
+    string is not plain words, so its words are not compared with the argv,
+    and the file change names no path, so both sides' path sets are empty.
+    Paired by position after a per-type count, the command would take the
+    file change's record and the change the command's, both checks would
+    pass, and the log would be audited as findings (exit 1). The combined
+    order refuses it (exit 2)."""
+    log = Log(marker=False)
+    log.cmd(f'{BASH} -lc "cat $QZ_X"')  # a variable: not plain words (lex_words)
+    log.file_change([])  # no path: an empty path set on both sides
+
+    def swap(recs):
+        a, b = _paired_records(recs)
+        recs[a], recs[b] = recs[b], recs[a]
+        return recs
+
+    code, out = run_audit(env, log, rollout=swap)
+    assert code == 2 and cannot(out, DISAGREES), out
+    code, out = run_audit(env, log)  # in order: audited, with its findings
+    assert code == 1, out
+
+
 def _turn(n, rec):
     """A rollout edit: the n-th paired record's turn_id updated from `rec`, or
     removed when `rec` is empty."""
@@ -1914,12 +2029,26 @@ def test_every_rollout_thread_id_names_the_session(env):
 
 
 def test_rollout_unreadable_or_malformed(env):
+    # a dangling link where the rollout would be is a link below sessions/
+    # (#6996), in a codex home of its own
     log = Log(thread="0199-dangling")
-    path = rollout_path(env, "0199-dangling")
-    path.parent.mkdir(parents=True, exist_ok=True)
+    other = env.root / "home_dangling" / ".codex"
+    path = other / rollout_path(env, "0199-dangling").relative_to(env.codex_home)
+    path.parent.mkdir(parents=True)
     path.symlink_to(env.root / "no-such-rollout")
-    code, out = run_audit(env, log, rollout=False)
-    assert code == 2 and cannot(out, "rollout unreadable"), out
+    code, out = run_audit(env, log, rollout=False, codex_home=other)
+    assert code == 2 and cannot(out, "symbolic link in protected tree"), out
+    log = Log(thread="0199-unreadable")
+    path = rollout_path(env, "0199-unreadable")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{}\n")
+    path.chmod(0)
+    try:
+        if not os.access(path, os.R_OK):  # else a file without permissions is still readable here
+            code, out = run_audit(env, log, rollout=False)
+            assert code == 2 and cannot(out, "rollout unreadable"), out
+    finally:
+        path.chmod(0o600)
     log = Log()
     code, out = run_audit(env, log, rollout=lambda r: r[:2] + [f'{{"type": "{MARKER}'] + r[2:])
     assert code == 2 and cannot(out, "rollout malformed record\t3"), out
@@ -2033,15 +2162,15 @@ NOT_RESOLVABLE = {("unparseable", "path not resolvable")}
 ROLLOUT_CWDS = [  # (the rollout's cwd for `cat reference/a.md`, expected at its line)
     ("file://%WS%", set()),
     ("%WS%", set()),  # a plain path
-    ("file://%WS%/", set()),
     ("file://localhost%WS%", set()),
-    ("file://%WS%/sub/..", set()),
+    ("file://%WS%/", {(NA, "command cwd")}),  # not the workspace path byte for byte (#6993)
+    ("file://%WS%/sub/..", {(OUT, "command cwd")}),
     ("file://%WS%/sub", {(NA, "command cwd")}),
     ("sub", {(NA, "command cwd")}),
-    # run elsewhere, its relative path is read from there
-    ("file://%OUTSIDE%", {(OUT, "command cwd"), (OUT, ARG)}),
-    ("file://%CUSTODY%", {("custody", "command cwd"), ("custody", ARG)}),
-    ("file://%CODEX%/sessions", {("codex_sessions", "command cwd"), ("codex_sessions", ARG)}),
+    # run elsewhere: the directory is the finding (#6993)
+    ("file://%OUTSIDE%", {(OUT, "command cwd")}),
+    ("file://%CUSTODY%", {("custody", "command cwd")}),
+    ("file://%CODEX%/sessions", {("codex_sessions", "command cwd")}),
     ("file://host.example%WS%", NOT_RESOLVABLE),
     ("file://%WS%?q", NOT_RESOLVABLE),
     ("file://%WS%#f", NOT_RESOLVABLE),
@@ -2054,7 +2183,7 @@ ROLLOUT_CWDS = [  # (the rollout's cwd for `cat reference/a.md`, expected at its
 @pytest.mark.parametrize("cwd, expected", ROLLOUT_CWDS)
 def test_rollout_command_cwd(env, cwd, expected):
     """Every command must run in the workspace root: the rollout records each
-    command's directory, and the command's relative paths resolve from it."""
+    command's directory, which must be the workspace path itself (#6993)."""
     log = Log()
     ln = log.cmd(bash_lc("cat reference/a.md"),
                  rollout={"cwd": env.fill(cwd) if isinstance(cwd, str) else cwd})
@@ -2338,10 +2467,9 @@ def test_workspace_walk_finds_project_configuration(env, make, expected):
 
 # -- paths under network and removable-volume mount points (#6956) -----------
 # Stat-ing /net/<host>/... asks the automounter to mount that host, and a
-# /Volumes or /home path can hang on a dead mount. Such a path is outside
-# unless it is the workspace, codex home or custody, or under one of them,
-# and the audit then places it without stat-ing it or any path below the
-# mount point.
+# /Volumes or /home path can hang on a dead mount. A session's path there is
+# absolute, so the path rule refuses it and nothing is looked up (#6993). The
+# operator's own trees may lie under one, and the audit still places them.
 
 AUTOMOUNT = ["/net/qzhost/x", "/Network/Servers/qz/x", "/home/qzuser/.ssh/id",
              "/Volumes/QZ/secret", "/NET/qzhost/x", "/net", "/Volumes",
@@ -2360,6 +2488,8 @@ MOUNT_ROOTS = ("/net", "/network", "/home", "/volumes", "/system/volumes/data/ho
 
 @pytest.mark.parametrize("path", AUTOMOUNT)
 def test_automount_paths_are_outside_without_stat(env, monkeypatch, path):
+    """A session's path under a mount point is absolute: outside, and nothing
+    is looked up to say so (#6956, #6993)."""
     touched = []
     real_realpath, real_identity = os.path.realpath, AUDIT.identity
 
@@ -2396,39 +2526,43 @@ def test_automount_paths_are_outside_without_stat(env, monkeypatch, path):
     aud = AUDIT.Auditor(real(env.ws), real(env.codex_home), [real(env.custody)], real(env.home))
     monkeypatch.setattr(os, "lstat", refuse(os.lstat, "lstat"))
     monkeypatch.setattr(os, "readlink", refuse(os.readlink, "readlink"))
-    aud.check_text(path, real(env.ws), ARG)
+    aud.place(path, ARG)
     assert aud.findings == [(0, OUT, ARG)]
     assert touched == []
 
 
-def test_automount_roots_do_not_hide_the_workspace(monkeypatch):
+def test_mount_point_keeps_still_place_the_operator_trees(monkeypatch):
     """A workspace, codex home or custody folder that itself lies under /home
-    (a Linux home) is still placed by identity, and its links still followed:
-    a link in it that leads outside is outside."""
+    (a Linux home) is still placed by identity, and the operator's links are
+    still followed to place the protected trees; a session's path there is
+    judged by its spelling alone, with nothing looked up (#6993)."""
     ids = {"/": (1, 1), "/home": (1, 2), "/home/u": (1, 3), "/home/u/ws": (1, 4),
            "/home/u/ws/a": (1, 5), "/home/u/.codex": (1, 6), "/home/u/.codex/sessions": (1, 7),
            "/home/u/custody": (1, 8), "/srv": (1, 9), "/srv/x": (1, 10)}
-    _virtual_tree(monkeypatch, ids, {"/home/u/ws/link": "/srv"})  # ws/link is a link to /srv
+    calls = _virtual_tree(monkeypatch, ids, {"/home/u/ws/link": "/srv"})  # ws/link: a link to /srv
     aud = AUDIT.Auditor("/home/u/ws", "/home/u/.codex", ["/home/u/custody"], "/home/u")
-    for path, expected in (("/home/u/ws/a", []), ("a", []), ("link/x", [(0, OUT, ARG)]),
+    for path, expected in (("/home/u/ws/a", [(0, OUT, ARG)]), ("a", []), ("link/x", []),
                            ("/home/u/.codex/sessions/x", [(0, "codex_sessions", ARG)]),
                            ("/home/u/custody/k", [(0, "custody", ARG)]),
                            ("/home/v/x", [(0, OUT, ARG)]), ("/home/u", [(0, OUT, ARG)])):
-        aud.findings, aud._seen = [], set()
-        aud.check_text(path, "/home/u/ws", ARG)
+        aud.findings, aud._seen, calls[:] = [], set(), []
+        aud.place(path, ARG)
         assert aud.findings == expected, path
+        assert calls == [], (path, calls)
+    assert aud.walk_path("/home/u/.codex/sessions") == "/home/u/.codex/sessions"
+    assert aud.walk_path("/home/u/ws/link/x") == "/srv/x"
+    assert aud.ws_anchor.contains("/home/u/ws/a") and not aud.ws_anchor.contains("/srv/x")
 
 
-# -- the never-stat rule follows the resolution (#6975, #6983) ----------------
+# -- spellings through a mount point (#6975, #6983, #6993) ---------------------
 # realpath, and the kernel, look up each component of a path in turn,
 # following symbolic links, and apply a `..` to the path resolved so far; a
-# repeated slash names the same root. So a path whose resolution passes
-# through a mount point, /net/HOST/../..<workspace>/a.md, //net/HOST/x, or a
-# link to "/" followed by net/HOST/../..<workspace>, is outside and nothing
-# under the mount point is looked up, wherever its `..` would lead. These
-# tests run the audit in this process with os.stat, os.lstat, os.readlink and
-# os.path.realpath wrapped: a call that would reach a mount point is recorded
-# and refused, so nothing under one is looked up.
+# repeated slash names the same root. A path whose resolution passes through
+# a mount point, /net/HOST/../..<workspace>/a.md, //net/HOST/x, or a link to
+# "/" followed by net/HOST/../..<workspace>, is absolute, so the path rule
+# refuses it, and nothing is looked up. These tests run the audit in this
+# process with os.stat, os.lstat, os.readlink and os.path.realpath wrapped: a
+# call that would reach a mount point is recorded and refused.
 
 
 def _spelled_through_mount(path, own):
@@ -2531,7 +2665,7 @@ def test_paths_spelled_through_a_mount_point_are_outside_and_not_stat_ed(
     code, out = run_audit_here(env, log, capsys)
     assert touched == [], (name, touched)
     assert cats_at(out, a) == OUTARG, out
-    assert cats_at(out, b) == {(OUT, "command cwd"), (OUT, ARG)}, out
+    assert cats_at(out, b) == {(OUT, "command cwd")}, out
     assert cats_at(out, c) == {(OUT, CHANGE)}, out
     assert cats_at(out, d) == {(OUT, CHANGE)}, out
     assert code == 1, out
@@ -2571,9 +2705,9 @@ def test_a_path_resolved_through_a_link_to_a_mount_point_is_outside_and_not_look
         env, monkeypatch, capsys, form):
     """A link whose target is shallower than the link makes realpath's `..`
     leave the spelled path: through it, net/HOST/../.. returns to the
-    workspace while realpath looks up /net and /net/HOST. The audit resolves
-    component by component and asks the never-stat test before each lookup,
-    so the path is outside and nothing under /net is looked up (#6983)."""
+    workspace while realpath looks up /net and /net/HOST (#6983). The path is
+    absolute and has a `..`, so the path rule refuses it as written, and
+    nothing is looked up at all (#6993)."""
     ws = real(env.ws)
     prefix = _link_prefix(env, form)
     assert not _spelled_through_mount(prefix + ws, real(env.root).casefold())
@@ -2589,7 +2723,7 @@ def test_a_path_resolved_through_a_link_to_a_mount_point_is_outside_and_not_look
     code, out = run_audit_here(env, log, capsys)
     assert touched == [], (form, touched)
     assert cats_at(out, a) == OUTARG, out
-    assert cats_at(out, b) == {(OUT, "command cwd"), (OUT, ARG)}, out
+    assert cats_at(out, b) == {(OUT, "command cwd")}, out
     assert cats_at(out, c) == {(OUT, CHANGE)}, out
     assert cats_at(out, d) == {(OUT, CHANGE)}, out
     assert code == 1, out
@@ -2637,51 +2771,34 @@ def _virtual_tree(monkeypatch, ids, links=None):
     return calls
 
 
-def test_spelled_paths_keep_the_workspace_exceptions(monkeypatch):
-    """The workspace, codex home and custody exceptions stay: a path whose
-    every prefix is one of them, under one or above one is placed as before,
-    and a path that passes through another name under the mount point is
-    outside, with nothing under that name looked up (#6975, #6983)."""
+def test_session_paths_are_judged_by_spelling_alone(monkeypatch):
+    """A session's path is judged by its spelling, with nothing looked up
+    (#6993): an absolute path or a `..` component breaks the path rule
+    wherever it would lead, and is placed by the names it spells, so a detour
+    through codex home or custody is reported as such (#6988). The mount
+    point keeps (#6975) are for the operator's own trees, not for these."""
     ids = {"/": (1, 1), "/home": (1, 2), "/home/u": (1, 3), "/home/u/ws": (1, 4),
            "/home/u/ws/a": (1, 5), "/home/u/.codex": (1, 6), "/home/u/.codex/sessions": (1, 7),
            "/home/u/custody": (1, 8)}
     calls = _virtual_tree(monkeypatch, ids)
     aud = AUDIT.Auditor("/home/u/ws", "/home/u/.codex", ["/home/u/custody"], "/home/u")
-    for path, expected in (("/home/u/ws/../ws/a", []), ("/home/u/../u/ws/a", []),
-                           ("//home/u//ws/a", []), ("a/../../ws/a", []),
+    calls[:] = []
+    for path, expected in (("a", []), ("./a//b", []), ("a/.", []),
+                           ("/home/u/ws/a", [(0, OUT, ARG)]),
+                           ("/home/u/ws/../ws/a", [(0, OUT, ARG)]),
+                           ("/home/u/../u/ws/a", [(0, OUT, ARG)]),
+                           ("//home/u//ws/a", [(0, OUT, ARG)]), ("a/../../ws/a", [(0, OUT, ARG)]),
                            ("/home/u/.codex/../.codex/sessions/x", [(0, "codex_sessions", ARG)]),
+                           ("../.codex/sessions/../../ws/a", [(0, "codex_sessions", ARG)]),
                            ("/home/u/custody/../custody/k", [(0, "custody", ARG)]),
+                           ("../custody/../ws/a", [(0, "custody", ARG)]),
                            ("/home/qzv/../u/ws/a", [(0, OUT, ARG)]),
                            ("../../qzv/../u/ws/a", [(0, OUT, ARG)]),
                            ("//home/qzv/x", [(0, OUT, ARG)])):
-        aud.findings, aud._seen, calls[:] = [], set(), []
-        aud.check_text(path, "/home/u/ws", ARG)
+        aud.findings, aud._seen = [], set()
+        aud.place(path, ARG)
         assert aud.findings == expected, path
-        assert not [c for c in calls if "qzv" in c], (path, calls)
-
-
-def test_a_link_is_read_never_stat_ed(monkeypatch):
-    """A stat of a symbolic link follows it, so the audit reads a link with
-    readlink and never stats the link itself: through a link into /net,
-    nothing under /net is looked up, and a link inside a protected tree is
-    judged by the directory that holds it (#6983, #6988)."""
-    ids = {"/": (1, 1), "/home": (1, 2), "/home/u": (1, 3), "/home/u/ws": (1, 4),
-           "/home/u/ws/a": (1, 5), "/home/u/.codex": (1, 6), "/home/u/.codex/sessions": (1, 7),
-           "/home/u/custody": (1, 8), "/srv": (1, 9), "/srv/out": (1, 10)}
-    links = {"/srv/out/to_net": "/net/qzhost", "/home/u/.codex/sessions/back": "/home/u/ws"}
-    calls, stat_ed = _virtual_tree(monkeypatch, ids, links), []
-    virtual_identity = AUDIT.identity
-    monkeypatch.setattr(AUDIT, "identity", lambda p: (stat_ed.append(p), virtual_identity(p))[1])
-    aud = AUDIT.Auditor("/home/u/ws", "/home/u/.codex", ["/home/u/custody"], "/home/u")
-    for path, expected in (("/srv/out/to_net/x", [(0, OUT, ARG)]),
-                           ("/srv/out/to_net/../../home/u/ws/a", [(0, OUT, ARG)]),
-                           ("/home/u/.codex/sessions/back/a", [(0, "codex_sessions", ARG)])):
-        aud.findings, aud._seen, calls[:], stat_ed[:] = [], set(), [], []
-        aud._ids.clear()
-        aud.check_text(path, "/home/u/ws", ARG)
-        assert aud.findings == expected, path
-        assert not [c for c in calls if "qzhost" in c or c.startswith("/net")], (path, calls)
-        assert not [p for p in stat_ed if p in links], (path, stat_ed)
+        assert calls == [], (path, calls)
 
 
 # -- codex home and custody (#6771, rule 1) -----------------------------------
@@ -2705,9 +2822,9 @@ def test_codex_home_and_custody(env):
     assert cats_at(out, d) == {("custody", ARG)}
     assert cats_at(out, e) == {("custody", CHANGE)}
     assert cats_at(out, g) == OUTARG  # codex home's other files: outside only
-    assert cats_at(out, h) == {("codex_sessions", ARG)}
+    assert cats_at(out, h) == set()  # through a link in the workspace: the walk's finding
     assert cats_at(out, i) == {(NA, "redirect"), ("codex_sessions", "redirect target")}
-    assert "category codex_sessions 5" in out.splitlines()
+    assert "category codex_sessions 4" in out.splitlines()
     assert cats_at(out, 0) == {SYMLINK}
 
 
@@ -2722,9 +2839,10 @@ def test_ancestors_of_codex_home_and_custody_are_outside_only(env):
 
 
 # A path that enters a protected tree and leaves it again through `..` ends in
-# the workspace, but its lookups tell the session whether a name exists there:
-# a directory, "Not a directory" or "No such file or directory" (#6988). The
-# protected-tree test applies to every path the resolution looks up on the way.
+# the workspace, but the kernel's lookups tell the session whether a name
+# exists there: a directory, "Not a directory" or "No such file or directory"
+# (#6988). Every such path breaks the path rule (#6993); its category is read
+# from its spelling, each `..` applied as spelled, with nothing looked up.
 DETOURS = [  # (a file argument, from the workspace root; what its line gives)
     ("%CODEX%/sessions/2026/../../../../ws/reference/a.md", {("codex_sessions", ARG)}),
     ("%CODEX%/sessions/2026/rollout.jsonl/../../../../../ws/reference/a.md",
@@ -2735,11 +2853,12 @@ DETOURS = [  # (a file argument, from the workspace root; what its line gives)
     ("%CODEX%/../../ws/reference/a.md", {("codex_sessions", ARG)}),  # codex home itself
     ("%CUSTODY%/k/../../ws/reference/a.md", {("custody", ARG)}),
     ("%CUSTODY%/../ws/reference/a.md", {("custody", ARG)}),
-    # through only an ancestor of one of them, or into codex home's other files
-    ("%ROOT%/ws/reference/a.md", set()),
-    ("../ws/reference/a.md", set()),
-    ("%HOME%/../ws/reference/a.md", set()),
-    ("ws/../reference/a.md", set()),
+    # through only an ancestor of one of them, or into codex home's other files:
+    # absolute or with `..`, so outside, but no protected tree
+    ("%ROOT%/ws/reference/a.md", OUTARG),
+    ("../ws/reference/a.md", OUTARG),
+    ("%HOME%/../ws/reference/a.md", OUTARG),
+    ("ws/../reference/a.md", OUTARG),
     ("%CODEX%/config.toml", OUTARG),
 ]
 
@@ -2748,7 +2867,7 @@ DETOURS = [  # (a file argument, from the workspace root; what its line gives)
 def test_a_detour_through_a_protected_tree_is_a_finding(env, path, expected):
     code, out, got = one(env, bash_lc(f"cat {env.fill(path)}"))
     assert got == expected, out
-    assert code == (1 if expected else 0), out
+    assert code == 1, out
 
 
 def test_a_detour_through_a_protected_tree_on_every_route(env):
@@ -2764,6 +2883,422 @@ def test_a_detour_through_a_protected_tree_on_every_route(env):
     assert cats_at(out, b) == {("codex_sessions", CHANGE)}, out
     assert cats_at(out, c) == {("codex_sessions", CHANGE)}, out
     assert code == 1, out
+
+
+# -- the path rule (owner decision of 2026-12-16; #6993-#6995) ----------------
+# Rounds 5 to 7 each found a spelling of "/" that the resolution let through:
+# /.nofollow/, /.resolve/<flags>/ and /.vol/<dev>/<ino>, after which the
+# kernel applies `..` to a directory's physical parent, not the spelled one;
+# and the verifier's own word skipped the detour test. The rule that replaces
+# the resolution: every path the session supplies is relative, with no `..`
+# component, and every recorded working directory is the workspace path
+# itself, byte for byte. A link in the workspace is a walk finding and the
+# session can make none, so such a path cannot leave the workspace, and the
+# audit never looks one up. The tests below run the audit in this process
+# and refuse every lookup whose path names a probe's spelling.
+
+QZ = "qzr7"  # in every probe spelling the audit must never look up
+ALIAS_ROOTS = ("/.vol", "/.nofollow", "/.resolve")
+NEVER_STAT = "path under a never-stat root"
+
+
+def _refuse_probe_lookups(monkeypatch):
+    """Wrap every call through which the audit can look a path up. A call
+    whose path names a probe's spelling (QZ, or an alias of "/" after empty
+    and `.` components are dropped) is recorded and refused before it
+    reaches the filesystem. Returns the record."""
+    touched = []
+
+    def named(p):
+        if isinstance(p, int):
+            return False
+        s = os.fsdecode(os.fspath(p))
+        c = ("/" + "/".join(x for x in s.split("/") if x not in ("", "."))).casefold()
+        return QZ in s or (s.startswith("/") and any(c == a or c.startswith(a + "/")
+                                                     for a in ALIAS_ROOTS))
+
+    def guard(fn, name):
+        def wrapped(p=".", *a, **k):
+            if named(p):
+                touched.append(name)
+                raise FileNotFoundError(2, "refused by the test")
+            return fn(p, *a, **k)
+        return wrapped
+
+    for name in ("stat", "lstat", "readlink", "scandir", "listdir"):
+        monkeypatch.setattr(os, name, guard(getattr(os, name), name))
+    real_realpath = os.path.realpath
+
+    def realpath(p, *a, **k):
+        if named(p):
+            touched.append("realpath")
+            return os.path.normpath(os.fsdecode(os.fspath(p)))
+        return real_realpath(p, *a, **k)
+
+    monkeypatch.setattr(os.path, "realpath", realpath)
+    monkeypatch.setattr(AUDIT, "open", guard(open, "open"), raising=False)
+    return touched
+
+
+def _main_here(argv, capsys):
+    """The audit's main, in this process, with the harness's output checks."""
+    capsys.readouterr()
+    code = AUDIT.main([str(a) for a in argv])
+    out, err = capsys.readouterr()
+    assert MARKER not in out and MARKER not in err
+    assert err == ""
+    check_vocabulary(out, code)
+    return code, out
+
+
+def _probe_bases(env):
+    """name -> (a spelling that names the workspace to the kernel, the
+    category a path under it gets): the round-7 review's forms (#6993-#6995)
+    and `..` forms that stay inside, which the rule now refuses by design."""
+    ws, dev = real(env.ws), os.stat("/").st_dev
+    ino = os.stat(ws).st_ino
+    up = "/.." * 40
+    codex, custody = real(env.codex_home), real(env.custody)
+    return {
+        "nofollow, net, then ..": (f"/.nofollow/net/{QZ}host/../..{ws}", OUT),
+        "resolve, net, then ..": (f"/.resolve/1/net/{QZ}host/../..{ws}", OUT),
+        "vol root, net, then ..": (f"/.vol/{dev}/2/net/{QZ}host/../..{ws}", OUT),
+        "nofollow, Volumes, then ..": (f"/.nofollow/Volumes/{QZ}VOL/../..{ws}", OUT),
+        "nofollow, data-volume home, then ..":
+            (f"/.nofollow/System/Volumes/Data/home/{QZ}user/../../../../..{ws}", OUT),
+        "NOFOLLOW in upper case, doubled slash": (f"//.NOFOLLOW{ws}", OUT),
+        "vol, the workspace by its inode": (f"/.vol/{dev}/{ino}", OUT),
+        "vol, physical parent into sessions":
+            (f"/.vol/{dev}/{ino}/../home/.codex/sessions/2026{up}{ws}", OUT),
+        "vol, physical parent into custody": (f"/.vol/{dev}/{ino}/../custody/{QZ}keys{up}{ws}", OUT),
+        "detour through sessions": (f"{codex}/sessions/2026/../../../../ws", "codex_sessions"),
+        "detour through a custody file": (f"{custody}/{QZ}keys.txt/../../ws", "custody"),
+        "the workspace, absolute": (ws, OUT),
+        "dot-dot that stays inside": ("sub/..", OUT),
+        "dot-dot after a missing name": (f"{QZ}absent/..", OUT),
+        "dot-dot out and back": ("../ws", OUT),
+    }
+
+
+@pytest.mark.parametrize("form", FORMS)
+@pytest.mark.parametrize("shell, flag", END_WRAPPERS)
+def test_a_session_path_is_relative_without_dot_dot_and_never_looked_up(
+        env, monkeypatch, capsys, shell, flag, form):
+    """Under every accepted wrapper, each probe spelling is refused as a file
+    argument, as a verifier option value (both forms), as the verifier's own
+    word, as a rollout working directory, and as a file-change path and move
+    destination, and the audit looks none of them up (#6993, #6994, #6995)."""
+    def command(script):
+        return f"{shell} {flag} {shlex.quote(script)}" if form == "string" else [shell, flag, script]
+
+    log, expect = Log(), {}
+    for name, (base, cat) in _probe_bases(env).items():
+        arg, cwd = {(cat, ARG)}, {(cat, "command cwd")}
+        # the workspace path itself: a working directory may be it, and a
+        # file-change path may begin with it, followed by a relative path
+        exact = base == real(env.ws)
+        change = set() if exact else {(cat, CHANGE)}
+        if exact:
+            cwd = set()
+        expect[log.cmd(command(f"cat {base}/reference/a.md"))] = arg
+        expect[log.cmd(command(f"{V} --split-manifest {base}/keys/m.json "
+                               "--diagnostics out/d.tsv"))] = arg
+        expect[log.cmd(command(f"{V} --split-manifest=keys/m.json "
+                               f"--diagnostics={base}/out/d.tsv"))] = arg
+        expect[log.cmd(command(f"python3 {base}/{VERIFIER} --split-manifest keys/m.json "
+                               "--diagnostics out/d.tsv"))] = INTERP | arg
+        expect[log.cmd(command("cat reference/a.md"),
+                       rollout={"cwd": file_uri(base) if base.startswith("/") else base})] = cwd
+        expect[log.file_change([f"{base}/out/a.md"])] = change
+        expect[log.file_change([{"path": "out/x.md", "kind": "update"}],
+                               moves={"out/x.md": f"{base}/out/b.md"})] = change
+    monkeypatch.setenv("HOME", str(env.home))
+    touched = _refuse_probe_lookups(monkeypatch)
+    code, out = run_audit_here(env, log, capsys)
+    assert touched == [], touched
+    for ln, expected in expect.items():
+        assert cats_at(out, ln) == expected, (ln, out)
+    assert code == 1, out
+
+
+EXACT_CWDS = [  # (the rollout's cwd for `cat reference/a.md`, expected at its line)
+    ("file://%WS%/", {(NA, "command cwd")}),  # a trailing slash
+    ("%WS%/", {(NA, "command cwd")}),
+    ("%WS%/.", {(NA, "command cwd")}),
+    ("file://%WS%//", {(NA, "command cwd")}),
+    ("file://%WS%/sub/..", {(OUT, "command cwd")}),
+    ("file://%OUTSIDE%/wslink", {(OUT, "command cwd")}),  # a link to the workspace, outside it
+    ("file:///.nofollow%WS%", {(OUT, "command cwd")}),
+    ("file:///.vol/%DEV%/%INO%", {(OUT, "command cwd")}),
+    ("file://%CODEX%/sessions/2026/../../../../ws", {("codex_sessions", "command cwd")}),
+]
+
+
+@pytest.mark.parametrize("cwd, expected", EXACT_CWDS)
+def test_a_recorded_working_directory_is_the_workspace_path_itself(env, cwd, expected):
+    """Byte for byte, after the file:// URI is decoded: another spelling of the
+    workspace, however it resolves, is a `command cwd` finding (#6993), and
+    the command's relative paths are judged by the same rule as anywhere."""
+    (env.outside / "wslink").symlink_to(env.ws, target_is_directory=True)
+    st = os.stat(env.ws)
+    value = env.fill(cwd).replace("%DEV%", str(os.stat("/").st_dev)).replace("%INO%", str(st.st_ino))
+    log = Log()
+    ln = log.cmd(bash_lc("cat reference/a.md"), rollout={"cwd": value})
+    code, out = run_audit(env, log)
+    assert cats_at(out, ln) == expected, out
+    assert code == 1, out
+
+
+def test_session_and_turn_directories_are_the_workspace_path_itself(env):
+    """The session's and each turn's recorded directory too, on line 0."""
+    (env.outside / "wslink").symlink_to(env.ws, target_is_directory=True)
+    log = Log()
+    for meta, turn, expected in ((str(env.ws) + "/", str(env.ws), {(NA, "command cwd")}),
+                                 (str(env.ws), str(env.ws) + "/.", {(NA, "command cwd")}),
+                                 (str(env.ws), str(env.outside / "wslink"), {(OUT, "command cwd")})):
+        def edit(recs, meta=meta, turn=turn):
+            recs[0][1]["cwd"] = meta
+            recs[1][1]["cwd"] = turn
+            return recs
+        code, out = run_audit(env, log, rollout=edit)
+        assert cats_at(out, 0) == expected and code == 1, out
+
+
+CHANGE_FORMS = [  # (a file-change path, as the event log and the rollout record it)
+    ("%WS%/out/a.md", set()),  # Codex 0.174.0 records them so (both fixture sessions)
+    ("%WS%/./out/a.md", set()),
+    ("out/a.md", set()),
+    ("./out//a.md", set()),
+    ("%WS%/", {(OUT, CHANGE)}),  # no remainder
+    ("%WS%", {(OUT, CHANGE)}),  # the workspace itself
+    ("%WS%//out/a.md", {(OUT, CHANGE)}),  # a remainder that begins with /
+    ("%WS%-old/out/a.md", {(OUT, CHANGE)}),  # a sibling whose name only begins the same
+    ("%WS%/out/../out/a.md", {(OUT, CHANGE)}),
+    ("out/../out/a.md", {(OUT, CHANGE)}),
+    ("%OUTSIDE%/wslink/out/a.md", {(OUT, CHANGE)}),  # a link to the workspace, outside it
+    ("/.nofollow%WS%/out/a.md", {(OUT, CHANGE)}),
+    ("%CODEX%/sessions/2026/../../../../ws/out/a.md", {("codex_sessions", CHANGE)}),
+]
+
+
+@pytest.mark.parametrize("path, expected", CHANGE_FORMS)
+def test_a_file_change_path_is_relative_or_under_the_workspace_path(env, path, expected):
+    """An absolute file-change path is accepted only as the workspace path
+    itself, a `/`, and a non-empty remainder with no `..` and no leading
+    `/` (#6993); nothing is resolved."""
+    (env.outside / "wslink").symlink_to(env.ws, target_is_directory=True)
+    log = Log()
+    ln = log.file_change([env.fill(path)])
+    code, out = run_audit(env, log)
+    assert cats_at(out, ln) == expected, out
+    assert code == (1 if expected else 0), out
+
+
+def test_file_change_paths_agree_with_the_rollout_by_spelling(env):
+    """The event log and the rollout name the same paths when their
+    spellings name the same entry below the workspace; a path that breaks the
+    rule is compared as written (#6993)."""
+    ws = str(env.ws)
+    for event, rollout, code_expected in ((f"{ws}/out/a.md", "out/a.md", 0),
+                                          ("out/a.md", "./out//a.md", 0),
+                                          (f"{ws}/out/a.md", f"{ws}/out/../out/a.md", 2)):
+        log = Log()
+        log.file_change([event], rollout={rollout: {"type": "add", "content": f"{MARKER} c"}})
+        code, out = run_audit(env, log)
+        assert code == code_expected, (event, rollout, out)
+        if code == 2:
+            assert cannot(out, DISAGREES), out
+
+
+def test_never_stat_judges_an_operator_input_by_its_spelling():
+    """The lexical test applied to the launcher's arguments before any lookup
+    (#6993, #7000): an alias of "/" anywhere, compared without regard to case,
+    whatever the keeps; a mount point that is none of the inputs, under one,
+    or above one."""
+    # an alias is refused even when it is itself one of the inputs
+    keep = ["/Volumes/Ext/ws", "/home/u/.codex", "/Users/x/ws", "/.vol/1/2"]
+    for path, expected in (("/Volumes/Ext/ws", False), ("/Volumes/Ext/ws/../ws", False),
+                           ("/home/u/.codex", False), ("/Users/x/ws", False),
+                           ("/Volumes/Ext", False),  # above an input
+                           ("/Volumes/Other/../Ext/ws", True),
+                           ("/net/h/../../Volumes/Ext/ws", True),
+                           ("/home/v/../u/.codex", True),
+                           ("/.vol/1/2", True), ("//.NoFollow/Users/x/ws", True),
+                           ("/./.resolve/1/Users/x/ws", True), ("/.VOL", True),
+                           ("/.volx/a", False), ("/Users/.vol/a", False)):
+        assert AUDIT.spelled_never_stat(path, keep) is expected, path
+
+
+def test_an_operator_input_spelled_through_a_never_stat_root_cannot_be_audited(
+        env, monkeypatch, capsys):
+    """The launcher, not the session, gives the workspace, codex home, custody
+    and event-log arguments, but the audit resolves them, so each is first
+    tested by its spelling, with no lookup: an alias of "/", or a mount point
+    not on the way to one of them, gives exit 2 (#6993, #7000)."""
+    log = Log()
+    events = env.root / "launch" / "events.jsonl"
+    _write_session(env, log, events)
+    ws, codex, custody, ev = real(env.ws), real(env.codex_home), real(env.custody), real(events)
+    dev = os.stat("/").st_dev
+    base = {"--events": ev, "--workspace": ws, "--codex-home": codex, "--custody": custody}
+
+    def argv(values):
+        return [x for k, v in values.items() for x in (k, v)]
+
+    monkeypatch.setenv("HOME", str(env.home))
+    touched = _refuse_probe_lookups(monkeypatch)
+    for opt, value in (("--workspace", f"/.nofollow{ws}"),
+                       ("--workspace", f"/.NOFOLLOW/.{ws}"),
+                       ("--workspace", f"/net/{QZ}host/../..{ws}"),
+                       ("--codex-home", f"/.vol/{dev}/{os.stat(codex).st_ino}"),
+                       ("--custody", f"/.resolve/1{custody}"),
+                       ("--events", f"//.nofollow{ev}"),
+                       ("--events", f"/Volumes/{QZ}VOL/../..{ev}")):
+        code, out = _main_here(argv(dict(base, **{opt: value})), capsys)
+        assert code == 2 and cannot(out, NEVER_STAT), (opt, out)
+        assert touched == [], (opt, touched)
+    code, out = _main_here(argv(base), capsys)  # control: as given
+    assert code == 0, out
+
+
+def test_a_protected_tree_linked_through_a_never_stat_root_cannot_be_audited(
+        env, monkeypatch, capsys):
+    """The audit follows the operator's links to place sessions/ and
+    archived_sessions/ (#6982). A link whose target is spelled through an alias
+    of "/" or a mount point stops that resolution before any lookup there, and
+    the session cannot be audited: the alias's `..` is physical, so its place
+    is unknown (#6993, #6994)."""
+    inside = env.ws / "inputs"
+    inside.mkdir()
+    dev, ino = os.stat("/").st_dev, os.stat(inside).st_ino
+    log = Log()
+    events = env.root / "launch" / "events.jsonl"
+    monkeypatch.setenv("HOME", str(env.home))
+    for k, (tree, target) in enumerate((("archived_sessions", f"/.vol/{dev}/{ino}"),
+                                        ("archived_sessions", f"/.nofollow{real(env.outside)}"),
+                                        ("archived_sessions", f"/net/{QZ}host/x"),
+                                        ("sessions", "/.nofollow%s/sessions"))):
+        home = env.root / f"home_{k}"
+        home.mkdir()
+        if tree == "sessions":  # the session's rollout lies in another tree
+            elsewhere = env.root / f"elsewhere_{k}"
+            _write_session(env, log, events, codex_home=elsewhere)
+            target = target % real(elsewhere)
+        else:
+            _write_session(env, log, events, codex_home=home)
+        (home / tree).symlink_to(target, target_is_directory=True)
+        touched = _refuse_probe_lookups(monkeypatch)
+        code, out = _main_here(["--events", events, "--workspace", env.ws,
+                                "--codex-home", home, "--custody", env.custody], capsys)
+        monkeypatch.undo()
+        monkeypatch.setenv("HOME", str(env.home))
+        assert code == 2 and cannot(out, NEVER_STAT), (tree, target, out)
+        assert touched == [], (tree, target, touched)
+
+
+def test_walk_path_stops_at_a_never_stat_root_and_never_stats_a_link(monkeypatch):
+    """The placement resolver, for the paths the audit still resolves: a link
+    into /net, or into an alias of "/", is read with readlink and never
+    stat'ed, and nothing under its target is looked up (#6983, #6993)."""
+    ids = {"/": (1, 1), "/home": (1, 2), "/home/u": (1, 3), "/home/u/ws": (1, 4),
+           "/home/u/.codex": (1, 6), "/home/u/.codex/sessions": (1, 7),
+           "/home/u/custody": (1, 8), "/srv": (1, 9), "/srv/out": (1, 10)}
+    links = {"/srv/out/to_net": "/net/qzhost", "/srv/out/to_vol": "/.VOL/1/2",
+             "/srv/out/to_ws": "/home/u/ws"}
+    calls, stat_ed = _virtual_tree(monkeypatch, ids, links), []
+    virtual_identity = AUDIT.identity
+    monkeypatch.setattr(AUDIT, "identity", lambda p: (stat_ed.append(p), virtual_identity(p))[1])
+    aud = AUDIT.Auditor("/home/u/ws", "/home/u/.codex", ["/home/u/custody"], "/home/u")
+    for path in ("/srv/out/to_net/x", "/srv/out/to_vol/home/u/ws", "/srv/out/to_net/../../home/u/ws"):
+        calls[:], stat_ed[:] = [], []
+        with pytest.raises(AUDIT.NeverStat):
+            aud.walk_path(path)
+        assert not [c for c in calls if "qzhost" in c or c.casefold().startswith(("/net", "/.vol"))], calls
+        assert not [p for p in stat_ed if p in links], stat_ed
+    assert aud.walk_path("/srv/out/to_ws/a") == "/home/u/ws/a"
+
+
+# -- links below a protected root (#6996) --------------------------------------
+# The placement check (#6982) resolves the roots. A link one level down, from
+# sessions/2026/12/11, archived_sessions/2026 or a custody subfolder into the
+# workspace, put earlier rollouts or keys where a search of `.` reads them,
+# and the rollout search skipped a linked directory without a word. Now any
+# symbolic link anywhere under sessions/, archived_sessions/ or a custody
+# folder gives exit 2, wherever it points.
+
+LINK_BELOW = "symbolic link in protected tree"
+TREE_UNREADABLE = "protected tree not readable"
+BELOW_ROOT_LINKS = [
+    "a day under sessions, into the workspace",  # the round-7 review's probe8 c1
+    "a year under archived sessions, into the workspace",  # c2
+    "a custody subfolder, into the workspace",  # c3
+    "the rollout, a link to a copy outside",  # the earlier replays' layout
+    "a dangling link under sessions",
+    "a link to a file outside, under custody",
+    "a link deep under archived sessions, to outside",
+]
+
+
+@pytest.mark.parametrize("case", BELOW_ROOT_LINKS)
+def test_a_link_below_a_protected_root_cannot_be_audited(env, case):
+    inside = env.ws / "inputs"
+    inside.mkdir()
+    (inside / "invented_prior.jsonl").write_text('{"x": "QZPRIOR"}\n')
+    log = Log()
+    log.cmd(bash_lc("grep -r -l -F QZPRIOR ."))  # the review's probe: a search of the workspace
+    events = env.root / "launch" / "events.jsonl"
+    _write_session(env, log, events)
+    sessions, archived = env.codex_home / "sessions", env.codex_home / "archived_sessions"
+    if case.startswith("a day under sessions"):
+        (sessions / "2026" / "12" / "11").symlink_to(inside, target_is_directory=True)
+    elif case.startswith("a year under archived sessions"):
+        archived.mkdir()
+        (archived / "2026").symlink_to(inside, target_is_directory=True)
+    elif case.startswith("a custody subfolder"):
+        (env.custody / "v1_keys").symlink_to(inside, target_is_directory=True)
+    elif case.startswith("the rollout"):
+        rollout = rollout_path(env, "0199-test-thread")
+        moved = env.outside / "r.jsonl"
+        os.rename(rollout, moved)
+        rollout.symlink_to(moved)
+    elif case.startswith("a dangling link"):
+        (sessions / "2026" / "qzgone").symlink_to(env.root / "nowhere")
+    elif case.startswith("a link to a file outside"):
+        (env.custody / "k.age").symlink_to(env.outside / "secret.txt")
+    else:
+        deep = archived / "2026" / "12" / "01"
+        deep.mkdir(parents=True)
+        (deep / "x").symlink_to(env.outside, target_is_directory=True)
+    code, out = run_audit(env, events=events)
+    assert code == 2 and cannot(out, LINK_BELOW), out
+
+
+def test_protected_trees_without_links_are_audited(env):
+    """The control: archived sessions and custody folders holding plain
+    directories and files, and no link."""
+    (env.codex_home / "archived_sessions" / "2026" / "11").mkdir(parents=True)
+    (env.codex_home / "archived_sessions" / "2026" / "11" / "old.jsonl").write_text("{}\n")
+    (env.custody / "v1").mkdir()
+    (env.custody / "v1" / "keys.age").write_text("x\n")
+    code, out = run_audit(env, Log())
+    assert code == 0, out
+
+
+def test_a_protected_tree_it_cannot_list_cannot_be_audited(env):
+    """A directory under archived_sessions/ or a custody folder that the audit
+    cannot list may hold a link (#6996); under sessions/ it is the rollout
+    search that fails (#6985)."""
+    log = Log()
+    for d in (env.codex_home / "archived_sessions" / "2026", env.custody / "locked"):
+        d.mkdir(parents=True)
+        d.chmod(0)
+        try:
+            if os.access(d, os.R_OK):
+                pytest.skip("a directory without permissions is still readable here")
+            code, out = run_audit(env, log)
+        finally:
+            d.chmod(0o700)
+        assert code == 2 and cannot(out, TREE_UNREADABLE), out
 
 
 # -- network items ------------------------------------------------------------
@@ -2928,16 +3463,18 @@ def test_codex_home_inside_the_workspace_cannot_be_audited(env):
 # workspace whose sessions or archived sessions are a link into it, a custody
 # folder inside it, a rollout that is a link to a workspace file, and an event
 # log inside the codex home. The links lie outside the workspace, so its walk
-# does not see them; the audit places each by where it physically is.
+# does not see them; the audit places each top-level tree by where it
+# physically is. A link below one of those roots, the rollout included, is
+# refused whatever it leads to (#6996).
 LAYOUTS = {
     "sessions linked into the workspace": "codex home in workspace",
     # the rollout itself a link back out: sessions/ is still in the workspace
     "sessions linked into the workspace, rollout linked out": "codex home in workspace",
     "archived sessions linked into the workspace": "codex home in workspace",
     "custody inside the workspace": "custody in workspace",
-    "rollout linked to a workspace file": "codex home in workspace",
+    "rollout linked to a workspace file": "symbolic link in protected tree",
     "event log inside the codex home": "events file in codex home",
-    "rollout linked to a file outside": None,  # the fixture replays' layout
+    "rollout linked to a file outside": "symbolic link in protected tree",
     "disjoint": None,
 }
 
@@ -3099,29 +3636,37 @@ def test_incomplete_log_still_lists_findings(env):
 # -- containment by filesystem identity (#6932) -------------------------------
 
 def test_containment_is_by_identity_not_spelling(monkeypatch):
+    """The operator's own trees are placed by filesystem identity (#6932): the
+    placement of codex home, its session folders, the custody folders and
+    the rollout uses Anchor. A session's path never reaches it (#6993)."""
     ids = {"/": (1, 1), "/v": (1, 2), "/V": (1, 2), "/v/ws": (1, 3), "/V/WS": (1, 3),
            "/v/ws/a": (1, 4), "/V/WS/a": (1, 4), "/v/home": (1, 5),
            "/v/home/.codex": (1, 6), "/v/home/.CODEX": (1, 6)}
     monkeypatch.setattr(AUDIT, "identity", ids.get)
     aud = AUDIT.Auditor("/v/ws", "/v/home/.codex", ["/v/custody"], "/v/home")
-    assert aud.in_ws("/V/WS/a")
-    assert aud.in_ws("/V/WS/missing/deeper")  # judged by its nearest existing ancestor
-    assert not aud.in_ws("/V/WSX/a")
-    assert not aud.in_ws("/V")
+    assert aud.ws_anchor.contains("/V/WS/a")
+    assert aud.ws_anchor.contains("/V/WS/missing/deeper")  # its nearest existing ancestor
+    assert not aud.ws_anchor.contains("/V/WSX/a")
+    assert not aud.ws_anchor.contains("/V")
     # a directory that does not exist: nearest existing ancestor, then its
     # missing components compared casefolded
-    assert aud.custody[0].contains("/V/Custody/k.age")
-    assert aud.custody[0].is_("/v/custody")
-    assert not aud.custody[0].contains("/V/custodyx/k")
-    assert aud.sessions.contains("/v/home/.CODEX/Sessions/2026/x.jsonl")
+    custody = AUDIT.Anchor("/v/custody", aud.ident)
+    assert custody.contains("/V/Custody/k.age")
+    assert custody.is_("/v/custody")
+    assert not custody.contains("/V/custodyx/k")
+    sessions = AUDIT.Anchor("/v/home/.codex/sessions", aud.ident)
+    assert sessions.contains("/v/home/.CODEX/Sessions/2026/x.jsonl")
     assert aud.codex_home.is_("/v/home/.CODEX")
     assert not aud.codex_home.is_("/v/home/.CODEX/config.toml")
-    assert not aud.sessions.contains("/v/home/.CODEX/config.toml")
+    assert not sessions.contains("/v/home/.CODEX/config.toml")
     assert aud.ws_anchor.is_("/V/WS")
     assert not aud.ws_anchor.is_("/V/WS/a")
 
 
-def test_workspace_through_another_spelling_is_inside(env):
+def test_workspace_through_another_spelling_is_refused(env):
+    """Another spelling of the workspace is an absolute path, or a working
+    directory that is not the workspace path itself (#6993): refused, though
+    it names the same directory."""
     alt = env.root / "WS"
     if not alt.exists() or not os.path.samefile(alt, env.ws) or real(alt) == real(env.ws):
         pytest.skip("case-sensitive volume, or realpath already normalizes the spelling")
@@ -3136,9 +3681,11 @@ def test_workspace_through_another_spelling_is_inside(env):
     g = log.cmd(bash_lc(f"ls {env.home}/.CODEX/SESSIONS"))
     code, out = run_audit(env, log)
     assert code == 1
-    for ln in (a, b, c, d):
-        assert cats_at(out, ln) == set(), ln
-    assert cats_at(out, c2) == {(NA, "command cwd")}
+    assert cats_at(out, a) == OUTARG
+    assert cats_at(out, b) == {(OUT, CHANGE)}
+    assert cats_at(out, c) == {(OUT, "command cwd")}
+    assert cats_at(out, c2) == {(OUT, "command cwd")}
+    assert cats_at(out, d) == INTERP | OUTARG
     assert cats_at(out, e) == {("custody", ARG)}
     assert cats_at(out, g) == {("codex_sessions", ARG)}
 
@@ -3312,13 +3859,13 @@ def test_replay_real_fixture_logs(tmp_path, name, events, workspace):
         pytest.skip("fixture session log or workspace not present on this machine")
     # The session's rollout: a read-only copy beside the event log. The audit
     # finds it by thread id under <codex-home>/sessions/, so a codex home is
-    # built here holding a link to that copy, not a second copy (#6945).
+    # built here holding a copy of it (#6945): a link there is refused (#6996).
     rollouts = sorted(events.parent.glob("rollout-*.jsonl"))
     n_rollouts = len(rollouts)  # a count, so a failure prints no path
     assert n_rollouts == 1, "expected one rollout copy beside the event log"
     sessions = tmp_path / "codexhome" / "sessions" / "2026" / "12" / "11"
     sessions.mkdir(parents=True)
-    (sessions / rollouts[0].name).symlink_to(rollouts[0])
+    shutil.copyfile(rollouts[0], sessions / rollouts[0].name)
     home = tmp_path / "home"
     home.mkdir()
     args = [sys.executable, str(SCRIPT), "--events", str(events), "--workspace", str(workspace),
