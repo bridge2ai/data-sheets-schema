@@ -13,9 +13,17 @@ before comparison, as the November repeat helper does (_command_shape).
 Also reads, when given, a retained receipt.json's evaluation_model session-log cli_version values
 (metadata, not response content).
 
-Inputs: --pair NEW_PLAN BASELINE_PLAN (repeatable); --receipt PATH (repeatable, optional);
---out JSON path. Outputs: the JSON report at --out and a short text summary on stdout.
-Serves: lead brief scoring_2026-12-16q/brief_prepare.md, step 5 (plan-mode comparison).
+Inputs: --pair NEW_PLAN BASELINE_PLAN (repeatable): a plan.json written in plan mode for a
+2026-12-16q VOICE_PEDIATRIC cell, and the plan.json of the retained November run of the same
+rubric on a 2026-11-25c VOICE_PEDIATRIC record; --receipt PATH (repeatable, optional): a retained
+receipt.json; --out JSON path. Neither the plans, nor the receipts, nor the report is committed:
+plans embed the record and machine-local paths, and they stay with the scoring evidence outside
+the repository.
+Outputs: the JSON report at --out (per pair: each side's summary and the fields that differ,
+with record content withheld) and a short text summary on stdout.
+Serves: the 18 root-scope v6 scorings of the 2026-12-16q VOICE_PEDIATRIC records (PR 7012): the
+plan-mode comparison, made before any live scoring, of the new plans with the November plans of
+the same instrument.
 Date: 2026-12-16. Author: Claude preparation agent for the 2026-12-16q VP scoring."""
 from __future__ import annotations
 
