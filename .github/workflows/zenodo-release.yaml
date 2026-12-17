@@ -1,17 +1,25 @@
-# Archive each published GitHub release on Zenodo as a new version under the
-# concept DOI that CITATION.cff and the README cite (issue 7029). Zenodo's own
-# GitHub switch is off for this repository: it cannot attach to a record that
-# was uploaded by hand, so its first release would start a second concept DOI.
+# Archive each GitHub release on Zenodo as a new version under the concept DOI
+# that CITATION.cff and the README cite (issue 7029). Zenodo's own GitHub switch
+# is off for this repository: it cannot attach to a record that was uploaded by
+# hand, so its first release would start a second concept DOI.
 #
-# Setup, once, by a repository admin:
-#   ZENODO_TOKEN          zenodo.org personal token of an owner of the record,
-#                         scopes deposit:write and deposit:actions
-#   ZENODO_SANDBOX_TOKEN  the same from sandbox.zenodo.org, for rehearsals
+# Setup, once, by a repository admin (RELEASING.md has the steps):
+#   Environment "zenodo", deployment branches and tags limited to main and
+#   version tags, holding the environment secret
+#     ZENODO_TOKEN          zenodo.org personal token of an owner of the record,
+#                           scopes deposit:write and deposit:actions.
+#   Keep it out of the repository secrets: there, a workflow run from any
+#   branch could read it (issue 7089).
+#   Repository secret
+#     ZENODO_SANDBOX_TOKEN  the same from sandbox.zenodo.org, for rehearsals.
 #
-# A published release runs it for the release tag. The tag, the version in
+# A release that is published, or a pre-release changed to a release, runs it
+# for the release tag (pre-releases are not archived). The tag, the version in
 # CITATION.cff and the schema versions must be the same string, or nothing is
-# done. Pre-releases are skipped, and a version Zenodo already holds is skipped,
-# so running it twice is harmless. See scripts/zenodo_release.py.
+# done. A version Zenodo already holds is skipped, so running it twice is
+# harmless. One run at a time: a run waiting behind another is cancelled if a
+# third starts, so after releases close together check each tag was archived
+# and run the missed one by hand. See scripts/zenodo_release.py.
 #
 # Run it by hand from the Actions tab ("Run workflow"):
 #   dry_run on (default)   checks the token and versions and prints the
@@ -25,7 +33,7 @@ name: Archive release on Zenodo
 
 on:
   release:
-    types: [published]
+    types: [released]
   workflow_dispatch:
     inputs:
       ref:
@@ -56,6 +64,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: zenodo
     env:
       REF: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.ref }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
@@ -65,18 +74,20 @@ jobs:
       REPO_NAME: ${{ github.event.repository.name }}
     steps:
       - name: Check out the release tool
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
           path: tool
+          persist-credentials: false
 
       - name: Check out the ref to archive
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
           ref: ${{ env.REF }}
           path: release
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b  # v5.3.0
         with:
           python-version: "3.12"
 

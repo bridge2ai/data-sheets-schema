@@ -17,19 +17,26 @@ What it does, in order:
    prefix does not belong to the chosen Zenodo (10.5281 for zenodo.org, 10.5072
    for sandbox.zenodo.org).
 3. Checks that the token can read that latest version as a deposition, which
-   means it belongs to an owner of the record.
+   means it belongs to an owner of the record. A dry run without a token fails
+   unless --allow-no-token is given (for local read-only checks).
 4. Stops with success if a version with this version string is already there,
-   so running it twice is harmless.
-5. Unless --dry-run: opens a new-version draft (or reuses the one draft a failed
-   run left for this concept), removes the files the draft inherited, uploads the
-   source archive, writes the metadata and publishes.
+   so running it twice is harmless, and refuses a version lower than one already
+   there unless --allow-older is given (the concept DOI resolves to the version
+   published last, issue 7095).
+5. Unless --dry-run: opens a new-version draft, or reuses the one draft a failed
+   run left for this concept if it holds nothing but the latest version's files
+   and this archive (issue 7091); removes the inherited files, uploads the source
+   archive, writes the metadata and publishes.
 6. Checks that the concept DOI now resolves to the new version.
 
-The metadata is the draft's inherited metadata (so the licence, access and
-anything else set by hand are kept) with these fields replaced from CITATION.cff
-and the release: title, description (the abstract), creators, keywords, version
-and publication date; a link to the source tree of the tag is added once as a
-related identifier.
+The metadata sent is an allowlist (issue 7087): the licence, access and custom
+fields are taken from the draft, which inherited them from the latest version;
+title, description (the abstract), creators and keywords from CITATION.cff;
+version and publication date from the release; and the draft's related
+identifiers with every earlier link to this repository's source tree replaced by
+the one for this ref (issue 7088). Everything else the draft carries is left out:
+Zenodo's legacy format returns some fields, such as a date without its value,
+that it refuses to take back.
 
 Environment: ZENODO_TOKEN, a personal token with the deposit:write and
 deposit:actions scopes. Only the Python standard library and PyYAML are needed.
@@ -53,6 +60,8 @@ ZENODO_API = "https://zenodo.org/api"
 SANDBOX_API = "https://sandbox.zenodo.org/api"
 DOI_PREFIX = {ZENODO_API: "10.5281", SANDBOX_API: "10.5072"}
 CONCEPT_DOI_RE = re.compile(r"^(10\.\d+)/zenodo\.(\d+)$")
+# Inherited fields kept as they are; the release's own fields are set below.
+INHERITED_FIELDS = ("license", "access_right", "custom")
 
 
 class ReleaseError(Exception):
@@ -121,6 +130,27 @@ def check_versions(tag: str | None, citation: dict, schemas: dict[str, dict]) ->
     return version
 
 
+def version_key(version: str) -> tuple[int, ...] | None:
+    """Dotted numeric versions as a comparable tuple; None for anything else."""
+    if re.fullmatch(r"\d+(\.\d+)*", version or ""):
+        return tuple(int(part) for part in version.split("."))
+    return None
+
+
+def check_order(version: str, archived: list[str], allow_older: bool) -> None:
+    """Refuse a version lower than one already archived, unless allowed."""
+    mine = version_key(version)
+    others = [v for v in archived if version_key(v) is not None]
+    if mine is None or not others:
+        if mine is None:
+            print(f"Version {version} is not dotted numeric; its order was not checked.")
+        return
+    newest = max(others, key=lambda v: version_key(v) or ())
+    if mine < (version_key(newest) or ()) and not allow_older:
+        raise ReleaseError(f"{version} is lower than {newest}, already on Zenodo; archiving it "
+                           "would make it the latest version (pass --allow-older to do it anyway)")
+
+
 def concept_record_id(doi: str | None, api: str) -> str:
     match = CONCEPT_DOI_RE.match(doi or "")
     if not match:
@@ -152,14 +182,12 @@ def creators(citation: dict) -> list[dict]:
 
 
 def build_metadata(inherited: dict, citation: dict, version: str, date: str,
-                   source_url: str) -> dict:
-    """The draft's inherited metadata with the release's fields replaced."""
+                   repository: str, ref: str) -> dict:
+    """The metadata to send: an allowlist, never the draft's metadata as a whole."""
     abstract = citation.get("abstract")
     if not abstract:
         raise ReleaseError("CITATION.cff has no abstract; Zenodo needs a description")
-    metadata = dict(inherited)
-    metadata.pop("doi", None)  # the draft's own reserved DOI is managed by Zenodo
-    metadata.pop("prereserve_doi", None)
+    metadata = {key: inherited[key] for key in INHERITED_FIELDS if inherited.get(key)}
     metadata.update({
         "upload_type": "software",
         "title": citation["title"],
@@ -170,9 +198,10 @@ def build_metadata(inherited: dict, citation: dict, version: str, date: str,
     })
     if citation.get("keywords"):
         metadata["keywords"] = list(citation["keywords"])
-    related = [r for r in metadata.get("related_identifiers") or []
-               if r.get("identifier") != source_url]
-    related.append({"identifier": source_url, "relation": "isSupplementTo",
+    tree = f"https://github.com/{repository}/tree/"
+    related = [r for r in inherited.get("related_identifiers") or []
+               if not str(r.get("identifier", "")).startswith(tree)]
+    related.append({"identifier": tree + ref, "relation": "isSupplementTo",
                     "resource_type": "software", "scheme": "url"})
     metadata["related_identifiers"] = related
     return metadata
@@ -197,19 +226,18 @@ def archived_versions(client: Client, concept: str) -> list[str]:
         page += 1
 
 
-def open_draft(client: Client, latest: str, concept: str) -> str:
-    """URL of a new-version draft, or of the one draft a failed run left."""
+def open_draft(client: Client, latest: str, concept: str) -> tuple[str, bool]:
+    """URL of a new-version draft and whether it was left by an earlier run."""
     status, body = client.call("POST", f"/deposit/depositions/{latest}/actions/newversion")
     if status in (200, 201):
-        return body["links"]["latest_draft"]
+        return body["links"]["latest_draft"], False
     status2, drafts = client.call("GET", "/deposit/depositions?status=draft&size=100")
     need(status2, drafts if isinstance(drafts, dict) else {}, (200,), "listing the drafts")
     mine = [d for d in drafts if str(d.get("conceptrecid")) == concept]
     if len(mine) != 1:
         detail = body.get("error", "") if isinstance(body, dict) else ""
         raise ReleaseError(f"opening a new version failed: HTTP {status} {detail}".rstrip())
-    print(f"Reusing the draft {mine[0]['id']} left by an earlier run")
-    return mine[0]["links"]["self"]
+    return mine[0]["links"]["self"], True
 
 
 def run(args: argparse.Namespace, client: Client,
@@ -229,42 +257,53 @@ def run(args: argparse.Namespace, client: Client,
     print(f"Latest version on Zenodo: {record['metadata'].get('version')} ({record.get('doi')})")
 
     inherited = record.get("metadata", {})
-    if args.dry_run and not client.token:
+    latest_files = {f.get("key") or f.get("filename") for f in record.get("files") or []}
+    if not client.token:
+        if not (args.dry_run and args.allow_no_token):
+            raise ReleaseError("ZENODO_TOKEN is not set, so the token cannot be checked")
         print("Dry run without a token: the token was not checked.")
     else:
         status, deposition = client.call("GET", f"/deposit/depositions/{latest}")
         need(status, deposition, (200,), "reading the latest version with the token")
         inherited = deposition.get("metadata", {})
+        latest_files |= {f.get("filename") for f in deposition.get("files") or []}
         print("The token can edit the record.")
 
-    if version in archived_versions(client, concept):
+    archived = archived_versions(client, concept)
+    if version in archived:
         message = f"{version} is already on Zenodo under {concept_doi}; nothing to do."
         print(message)
         return message
+    check_order(version, archived, args.allow_older)
 
-    source_url = f"https://github.com/{args.repository}/tree/{args.ref}"
-    preview = build_metadata(inherited, citation, version, args.date, source_url)
+    preview = build_metadata(inherited, citation, version, args.date, args.repository, args.ref)
     size = args.archive.stat().st_size
     print(f"Archive: {args.archive.name} ({size} bytes)")
-    shown = ("title", "version", "publication_date", "creators", "license", "access_right",
-             "related_identifiers")
-    print(json.dumps({k: preview[k] for k in shown if k in preview}, indent=1, ensure_ascii=False))
+    print(json.dumps(preview, indent=1, ensure_ascii=False))
     if args.dry_run:
         message = f"Dry run: {version} would be archived under {concept_doi}; nothing was created."
         print(message)
         return message
 
-    draft_url = open_draft(client, latest, concept)
+    draft_url, reused = open_draft(client, latest, concept)
     status, draft = client.call("GET", draft_url)
     need(status, draft, (200,), "reading the draft")
+    draft_files = [f.get("filename") for f in draft.get("files") or []]
+    if reused:
+        foreign = [name for name in draft_files if name not in latest_files | {args.archive.name}]
+        if foreign:
+            raise ReleaseError(f"a draft {draft_url} already exists with other files {foreign}; "
+                               "it may be someone's own work, so it was left alone")
+        print(f"Reusing the draft {draft.get('id')} left by an earlier run")
     for inherited_file in draft.get("files") or []:
         status, body = client.call("DELETE", f"{draft_url}/files/{inherited_file['id']}")
-        need(status, body, (204,), "removing the inherited file " + str(inherited_file.get("filename")))
+        need(status, body, (204,), "removing the file " + str(inherited_file.get("filename")))
     with open(args.archive, "rb") as handle:
         status, body = client.call("PUT", f"{draft['links']['bucket']}/{args.archive.name}",
                                    handle, content_type="application/octet-stream", length=size)
     need(status, body, (200, 201), "uploading " + args.archive.name)
-    metadata = build_metadata(draft.get("metadata", {}), citation, version, args.date, source_url)
+    metadata = build_metadata(draft.get("metadata", {}), citation, version, args.date,
+                              args.repository, args.ref)
     status, body = client.call("PUT", draft_url, {"metadata": metadata})
     need(status, body, (200,), "writing the metadata")
     status, published = client.call("POST", f"{draft_url}/actions/publish")
@@ -298,6 +337,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--rehearsal", action="store_true",
                         help="the ref need not be a tag equal to the version (sandbox or dry run only)")
     parser.add_argument("--dry-run", action="store_true", help="check and print; create nothing")
+    parser.add_argument("--allow-no-token", action="store_true",
+                        help="let a dry run without ZENODO_TOKEN pass (local read-only checks only)")
+    parser.add_argument("--allow-older", action="store_true",
+                        help="archive a version lower than one already on Zenodo")
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", ""))
     parser.add_argument("--verify-attempts", type=int, default=12)
     parser.add_argument("--verify-wait", type=float, default=10.0)
@@ -307,6 +350,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         parser.error("--date must be YYYY-MM-DD")
     if args.rehearsal and not (args.sandbox or args.dry_run):
         parser.error("--rehearsal archives an arbitrary ref, so it is allowed only with --sandbox or --dry-run")
+    if args.allow_no_token and not args.dry_run:
+        parser.error("--allow-no-token is only for a dry run")
     if not args.repository:
         parser.error("--repository (or GITHUB_REPOSITORY) is required")
     return args
