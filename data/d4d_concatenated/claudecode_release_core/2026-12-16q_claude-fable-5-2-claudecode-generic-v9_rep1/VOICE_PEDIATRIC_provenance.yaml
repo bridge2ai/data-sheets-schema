@@ -756,3 +756,46 @@ canonical:
   selected_by: d4d runs select
   supersedes:
   - 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2
+dispositions:
+- item: rule-05
+  verdict: violated
+  disposition: retain
+  note: 'Agreed: collection_mechanisms[1] holds in one object the headset and the
+    built-in tablet microphone, which the bundle states as two devices (lines 415,
+    422). Kept as generated because the correction is a split into two entries, which
+    a one-leaf amend cannot express; the entry''s facts are supported by lines 415
+    and 422, and rep3 and this record''s core carry the same entry.'
+  at: '2026-12-17T06:29:59+00:00'
+  recorded_by: d4d review disposition
+- item: rule-08
+  verdict: violated
+  disposition: retain
+  note: 'Agreed: sampling_strategies[0] carries the source population and eligibility
+    text in description while source_data and strategies stay empty (line 414), and
+    human_subject_research.irb_approval is empty although line 784 states the approval,
+    which the record carries in ethical_reviews[0].review_details. Kept because both
+    corrections add a slot the record lacks, which a one-leaf amend cannot express
+    (dry run refused); no fact is missing, only its placement in the declared fields.'
+  at: '2026-12-17T06:30:01+00:00'
+  recorded_by: d4d review disposition
+- item: rule-10
+  verdict: violated
+  disposition: retain
+  note: 'Agreed: publisher is the PhysioNet site root, which the bundle never states
+    as itself; it occurs only as the prefix of longer URLs (lines 31, 317, 975, 2214,
+    2333), as the record''s top-level source_caveats discloses. The rule''s remedy
+    is omission, which the amend route cannot express (it cannot remove a leaf, and
+    the string recurs as the prefix of other URLs in the record; dry runs refused),
+    so the value is kept with this finding as its record; the platform it points to
+    is the one the citation names (lines 316, 322, 328).'
+  at: '2026-12-17T06:30:03+00:00'
+  recorded_by: d4d review disposition
+- item: rule-22
+  verdict: violated
+  disposition: retain
+  note: 'Agreed: collection_mechanisms[1].name is a plural over two instruments the
+    bundle names separately (line 415). Renaming it to a singular would hide the merge
+    without undoing it, and the split it needs cannot be expressed as a one-leaf amend,
+    so the value is kept; same entry as the rule-05 disposition.'
+  at: '2026-12-17T06:30:05+00:00'
+  recorded_by: d4d review disposition
