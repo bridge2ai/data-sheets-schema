@@ -88,7 +88,9 @@ Rubric10 is out of 50, rubric20 out of 88.
 
 Each record has one `d4d-review-record` review: `VOICE_PEDIATRIC_review.yaml` beside the core
 record, with its pack and instruction. Adverse verdicts are 4 for rep1, 0 for rep2 and 5 for rep3.
-They are reported only (#835) and did not decide the pick.
+They are reported only (#835) and did not decide the pick. All three reviews record the reviewer
+model `claude-opus-5-5`, the reviewer of the 2026-11-25c reviews too; since 2026-12-17
+`tests/data/reviewer_basis.json` declares it for this arm.
 
 A subagent compared each charged slot with the sibling records and reported only whether each
 sibling holds the same value, a different one or none. The lead read no record value.
