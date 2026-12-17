@@ -159,18 +159,26 @@ counted as foreign. The limits:
   check found no call naming one.
 - Masking. An output line counts only if it occurs in no file the run was allowed to read,
   and those include the run's own final records. Text a session read from a sibling and then
-  copied into its own record is therefore invisible. In the positive control, 85 of the 112
+  copied into its own record is therefore invisible to the output check (the input check
+  still flags a call that names the sibling's label). In the positive control, 85 of the 112
   lines rep3 printed from its own files also occur in rep2's files and are masked; the control
   still finds 13 hits covering 43 lines.
-- Reformatted output is not matched. Lines are compared exactly after the Read tool's prefix
-  is removed, so `grep -n` or `-H` prefixes, diff markers, JSON or YAML re-serialisation,
-  `cut`, `tail -c` and wrapped lines do not match a territory line.
+- Reformatted output is not matched. Lines are compared after the Read tool's prefix is
+  removed and surrounding whitespace is stripped, so `grep -n` or `-H` prefixes, `+` and `-`
+  diff markers, JSON or YAML re-serialisation, `cut`, wrapped lines and the first, partial
+  line of `tail -c` output do not match a territory line.
 - The input check is a token search, not a read audit. Its label pattern sees only labels of
   the `YYYY-MM-DD[x]_claude…` form, so it cannot see a read of territory paths that carry no
-  such label (other method directories, rendered HTML, presence evaluations, `notes/`), nor
+  such label (the flat method directories such as `gpt5`, `claudecode` and `curated`,
+  rendered HTML, presence evaluations, `notes/`), nor
   globs, `find` or `os.walk`, nor paths built in a variable or inside a script.
 - Sources outside the territory (sibling `.temp` scratch, other runs' transcripts,
   untracked files) are not compared with anything.
+- Tracked copies of generated records, rendered pages and evaluations outside the territory
+  (`docs/yaml_output/`, `src/html/output/`, `data/evaluation/`, `data/claude_code_agent/`,
+  `data/extracted_d4d_agent/`) count as allowed files, so text printed from them is masked
+  and a read of them is seen only if its path carries a label. A token search of the 333 tool
+  calls found none naming these locations.
 
 ## Files here
 

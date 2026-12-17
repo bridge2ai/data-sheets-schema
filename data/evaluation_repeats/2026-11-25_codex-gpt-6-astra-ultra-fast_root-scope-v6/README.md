@@ -35,18 +35,21 @@ Scorings 2 and 3 of the three records of `2026-12-16q_claude-fable-5-2-claudecod
   state, published attempt and refusals from the scoring receipts under `DIR`. A cell counts
   only with exactly one accepted run (`VALIDATED_AND_PUBLISHED`, both exit codes 0, plan hash
   bound, output hash equal to the validated input), and the output of that run must be the
-  committed file; the script stops on a cell without one. Any other run of a cell is listed as
-  a refused attempt with its reason (none in this series). The receipts and plans bind machine-local paths and are kept with the
+  committed file; the script stops on a cell without one. Any earlier run of a cell is listed
+  as a refused attempt with its reason (none in this series); a refused attempt numbered after
+  the accepted one, or a run directory without `plan.json` or `receipt.json`, stops the
+  script. The receipts and plans bind machine-local paths and are kept with the
   run evidence, not in this repository.
   `notes/release_series_2026-12-16q/scoring_receipts_2026-12-16q.tsv` lists each run with the
   sha256 of its output, plan and receipt.
-- `scorings.tsv` still lists only the 90 cells of the 2026-11-25c series. The 2026-11-26 scripts
-  named above were written for that series: `root_scope_triplicate_manifest_20261126.py`,
-  `verify_root_scope_repeats_20261126.py`, `repeat_root_scope_scoring_20261126.py` and
-  `check_ci_data_corpus_preservation_20261126.py`. Two of them select every
+- `scorings.tsv` still lists only the 90 cells of the 2026-11-25c series. The three 2026-11-26
+  scripts named above (`root_scope_triplicate_manifest_20261126.py`,
+  `verify_root_scope_repeats_20261126.py`, `repeat_root_scope_scoring_20261126.py`) were written
+  for that series, and `check_ci_data_corpus_preservation_20261126.py --part 1` checks it (its
+  `--part 2` checks the 2026-11-22b corpus and selects nothing here). Two of them select every
   `*_evaluation.json` in this directory, not only November's, so they fail on a tree that holds
-  the 12 files of the 2026-12-16q series: `check_ci_data_corpus_preservation_20261126.py` counts
-  104 files where it expects 92 and stops, and `verify_root_scope_repeats_20261126.py` finds 72
+  the 12 files of the 2026-12-16q series: `check_ci_data_corpus_preservation_20261126.py --part 1`
+  counts 104 files where it expects 92 and stops, and `verify_root_scope_repeats_20261126.py` finds 72
   evaluations where it expects 60 and exits 1 (counted by replaying their selection code, issue
   7067). Both are historical checks of the November series, kept as its record; no test or
   workflow runs them.

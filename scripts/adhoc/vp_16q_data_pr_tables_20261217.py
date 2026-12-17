@@ -66,7 +66,7 @@ for directory in sorted(Path(args.receipts).iterdir()):
         fail(f"unexpected run directory in the receipt root: {directory.name}")
     missing = [name for name in ("plan.json", "receipt.json") if not (directory / name).is_file()]
     if missing:
-        fail(f"{directory.name}: no {' or '.join(missing)}")
+        fail(f"{directory.name}: no {' and no '.join(missing)}")
     plan_bytes = (directory / "plan.json").read_bytes()
     receipt_bytes = (directory / "receipt.json").read_bytes()
     plan, receipt = json.loads(plan_bytes), json.loads(receipt_bytes)
