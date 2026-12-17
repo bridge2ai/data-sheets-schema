@@ -1,9 +1,11 @@
 ---
 name: Publish Python Package
 
+# Not run on releases until the package has a PyPI project and a publishing
+# credential (issue 5737): the repository has no PYPI_PASSWORD secret, so every
+# release made this run fail at the last step. Run it by hand once that is set up.
 on:
-  release:
-    types: [created]
+  workflow_dispatch:
 
 jobs:
   build-n-publish:
