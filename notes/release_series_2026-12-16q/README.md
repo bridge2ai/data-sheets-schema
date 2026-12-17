@@ -24,11 +24,12 @@ The three replicates ran **one after another in the same checkout**, in the orde
 rep3. A free dry run of rep1 preceded the series. The driver audited the inputs before each
 launch (`PREFLIGHT ok`, with the three sha256 above). Each launch record counts the checkout's
 dirty paths: 1 for rep1 (`.temp/`), 3 for rep2 (adding rep1's two output directories) and 5 for
-rep3 (adding rep2's). The provenance records' `repo.dirty_paths` list the same paths. So rep2
+rep3 (adding rep2's). The provenance records' `repo.dirty_paths` list those paths plus the
+run's own two output directories, which existed when the record was written (3, 5 and 7). So rep2
 ran with rep1's records on disk, and rep3 with rep1's and rep2's. The evidence-boundary
 section below is about that.
 
-| Replicate | Session (UTC) | Minutes | Turns | Tool calls (Read, Bash, Write, Edit) | Instruction sha256 | Driver line |
+| Replicate | Session (UTC) | Minutes | Turns (`num_turns`) | Tool calls (Read, Bash, Write, Edit) | Instruction sha256 | Driver line |
 |---|---|---:|---:|---|---|---|
 | rep1 | 18:20:12 to 18:53:44 | 33.5 | 93 | 92 (23, 45, 4, 20) | `41fb40bd7d92…` | `DONE gates PASS` at 18:54:00 |
 | rep2 | 19:12:16 to 19:59:34 | 47.3 | 133 | 132 (30, 41, 3, 58) | `a8943f2b813d…` | `DONE gates PASS` at 20:00:42 |
@@ -40,9 +41,10 @@ and no session's result lists a permission denial. The sessions reported a total
 53.08 USD at list price (18.62, 17.76 and 16.70).
 
 Two earlier single-run labels of the same project, `2026-12-15p` and `2026-12-16p`, ran in
-other checkouts. Both ended `GATES: FAIL` on the transcript gate's outside-the-worktree
-criterion, because the session wrote its own scratch under `/tmp` (issue #6942). Neither is
-part of this series and neither is committed.
+other checkouts. Both ended `GATES: FAIL` on two transcript criteria: outside the worktree,
+because the session wrote its own scratch under `/tmp` (issue #6942), and the `data/`
+allowlist, with one call each naming a `data/d4d_concatenated` path. Neither is part of this
+series and neither is committed.
 
 ## Gates
 
@@ -84,7 +86,7 @@ a fifth, `cc-plugin-easel`. The gate reports plugins and does not judge them.
 | slots with a receipt (exempt) | 589/589 (57) | 553/553 (67) | 571/571 (56) | |
 | snippets bearing on no token of their value (reported) | 0 | 4 | 63 | |
 | scope check | pass | pass | pass | `scope_exit 0` |
-| observed annotation: assistant turns | 63 | 60 | 54 | `observed_exit 0` |
+| observed annotation: assistant turns (`assistant_turns`, not the session's `num_turns` above) | 63 | 60 | 54 | `observed_exit 0` |
 | output tokens | 192,439 | 176,819 | 179,483 | |
 | thinking tokens | 84,989 | 80,894 | 83,899 | |
 | bundle lines read | 3,433/3,433 | 3,433/3,433 | 3,433/3,433 | |
@@ -127,8 +129,8 @@ naming it. Two further checks cover those.
      directories, the attic, per-source records and `notes/`. A line is counted when it occurs
      there and in no file the run was allowed to read. The allowed files are the other tracked
      files under 5 MB, the bundle among them, plus the run's own label directories, launch
-     files and scratch. Counted: 9, 13 and 5 lines (27), in 7, 7 and 2 tool results. Every one
-     was printed by a call that names the run's own label, and every one is of two kinds:
+     files and scratch. Counted: 9, 13 and 5 hits (27), one per tool result and territory
+     file, in 7, 7 and 2 tool results, covering 14, 21 and 6 lines (41). Every hit was printed by a call that names the run's own label, and every one is of two kinds:
      - output text of the `d4d` commands the run ran on its own record: the receipt check's
        two "not checked here" lines, and lines of the scope, validation and runs checks. The
        same text sits in committed gate files of the 2026-11-22b series and in one 2026-08-11
@@ -142,9 +144,12 @@ naming it. Two further checks cover those.
      reports a replicate's files when a session reads another replicate's.
 
 On this evidence, no content of another record, evaluation or rendered page reached the rep2
-or rep3 session; the same holds for rep1. The only foreign text any session saw is the two
-directory names rep3's `grep` printed, and the file names in its `.temp/launch` listing. The
-limits:
+or rep3 session; the same holds for rep1. The only foreign text any session saw is file and
+directory names: the two directory names rep3's `grep` printed, the file names in its
+`.temp/launch` listing, three names of rep2's scratch files that rep3's `ls .temp` printed,
+and the rep1 label, twice, in the `repo.dirty_paths` of rep2's own provenance record, which
+rep2 printed. Tracked files in the allowed set that name labels of other series are not
+counted as foreign. The limits:
 
 - A foreign value shorter than 40 characters printed by a tool would not be counted.
 - Lines are compared with the files as they are at `af310c6d2`. A file changed or removed
@@ -152,6 +157,20 @@ limits:
   are not on disk.
 - The sibling instructions under `.temp/launch/` are not compared line by line. The input
   check found no call naming one.
+- Masking. An output line counts only if it occurs in no file the run was allowed to read,
+  and those include the run's own final records. Text a session read from a sibling and then
+  copied into its own record is therefore invisible. In the positive control, 85 of the 112
+  lines rep3 printed from its own files also occur in rep2's files and are masked; the control
+  still finds 13 hits covering 43 lines.
+- Reformatted output is not matched. Lines are compared exactly after the Read tool's prefix
+  is removed, so `grep -n` or `-H` prefixes, diff markers, JSON or YAML re-serialisation,
+  `cut`, `tail -c` and wrapped lines do not match a territory line.
+- The input check is a token search, not a read audit. Its label pattern sees only labels of
+  the `YYYY-MM-DD[x]_claude…` form, so it cannot see a read of territory paths that carry no
+  such label (other method directories, rendered HTML, presence evaluations, `notes/`), nor
+  globs, `find` or `os.walk`, nor paths built in a variable or inside a script.
+- Sources outside the territory (sibling `.temp` scratch, other runs' transcripts,
+  untracked files) are not compared with anything.
 
 ## Files here
 

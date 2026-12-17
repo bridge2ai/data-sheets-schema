@@ -41,10 +41,15 @@ Scorings 2 and 3 of the three records of `2026-12-16q_claude-fable-5-2-claudecod
   `notes/release_series_2026-12-16q/scoring_receipts_2026-12-16q.tsv` lists each run with the
   sha256 of its output, plan and receipt.
 - `scorings.tsv` still lists only the 90 cells of the 2026-11-25c series. The 2026-11-26 scripts
-  named above describe that series only: `root_scope_triplicate_manifest_20261126.py`,
-  `verify_root_scope_repeats_20261126.py` and `repeat_root_scope_scoring_20261126.py`, and
-  also `check_ci_data_corpus_preservation_20261126.py`, which checks this directory's November
-  contents. None of them reads or checks the 2026-12-16q files.
+  named above were written for that series: `root_scope_triplicate_manifest_20261126.py`,
+  `verify_root_scope_repeats_20261126.py`, `repeat_root_scope_scoring_20261126.py` and
+  `check_ci_data_corpus_preservation_20261126.py`. Two of them select every
+  `*_evaluation.json` in this directory, not only November's, so they fail on a tree that holds
+  the 12 files of the 2026-12-16q series: `check_ci_data_corpus_preservation_20261126.py` counts
+  104 files where it expects 92 and stops, and `verify_root_scope_repeats_20261126.py` finds 72
+  evaluations where it expects 60 and exits 1 (counted by replaying their selection code, issue
+  7067). Both are historical checks of the November series, kept as its record; no test or
+  workflow runs them.
 - `d4d runs score-variation` reads neither TSV. It measures a cell only from accepted scoring
   receipts (scoring 1) and accepted repeat export manifests (scorings 2 and 3), under the roots
   given with `--score-receipts`; no repository path is searched. Run from the repository alone,

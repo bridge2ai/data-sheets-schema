@@ -15,8 +15,9 @@ Inputs:
   --receipts DIR, the scorer's retained run root (kept outside the repository): one directory
     per run, named voice-pediatric-16q-rep<g>-<rubric>-<NN> for scoring 1 and with the prefix
     s2- or s3- for scorings 2 and 3 (NN is the attempt), each holding plan.json and receipt.json.
-    Every run directory there must have that form, and every cell must have exactly one
-    accepted run whose validated output hash equals the committed file's.
+    Every run directory there must have that form and hold both files, and every cell must have
+    exactly one accepted run, its last attempt, whose validated output hash equals the committed
+    file's (issue 7075).
 Outputs (an existing file that differs is replaced only with --replace):
   data/evaluation_repeats/<instrument>/scorings_2026-12-16q.tsv, in the columns of that
     folder's scorings.tsv, state/published_attempt/refused_attempts/refusal_reason from the
@@ -31,6 +32,7 @@ Serves: the VOICE_PEDIATRIC 2026-12-16q canonical selection data PR 7012 (owner 
 """
 import argparse, hashlib, json, math, re, statistics
 from pathlib import Path
+from typing import NoReturn
 
 INSTR = "2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6"
 LABEL = "2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep"
@@ -44,7 +46,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def fail(message):
+def fail(message) -> NoReturn:
     raise SystemExit("refused: " + message)
 
 
@@ -62,6 +64,9 @@ for directory in sorted(Path(args.receipts).iterdir()):
     m = RUN.match(directory.name)
     if not m:
         fail(f"unexpected run directory in the receipt root: {directory.name}")
+    missing = [name for name in ("plan.json", "receipt.json") if not (directory / name).is_file()]
+    if missing:
+        fail(f"{directory.name}: no {' or '.join(missing)}")
     plan_bytes = (directory / "plan.json").read_bytes()
     receipt_bytes = (directory / "receipt.json").read_bytes()
     plan, receipt = json.loads(plan_bytes), json.loads(receipt_bytes)
@@ -108,14 +113,17 @@ for g in (1, 2, 3):
             if good[0]["output_sha"] != sha(data):
                 fail(f"rep{g} {fam} scoring {k}: committed bytes differ from the validated output")
             refused = sorted((r for r in attempts if not r["accepted"]), key=lambda r: r["attempt"])
+            if any(r["attempt"] > good[0]["attempt"] for r in refused):
+                fail(f"rep{g} {fam} scoring {k}: a refused attempt follows the accepted attempt "
+                     f"{good[0]['attempt']:02d}; the published attempt must be the last")
             reason = "; ".join(str(r["failure"] or r["status"])[:200].replace("\t", " ").replace("\n", " ")
                                for r in refused)
             cells.append(dict(g=g, fam=fam, k=k, pts=o["total_points"], mx=o["max_points"],
                               pct=100.0 * o["total_points"] / o["max_points"],
                               sha=sha(data), rel=rel, state="measured", attempt=good[0]["attempt"],
                               refused=len(refused), reason=reason))
-if sum(len(v) for v in runs.values()) != sum(1 + c["refused"] for c in cells):
-    fail("the receipt root holds runs for no cell")
+# Every run belongs to a cell: RUN admits only the 18 cells' names, and any other
+# directory was refused above (issue 7075).
 
 scor_lines = ["project\tgeneration_rep\trubric\tscoring\tstate\tpublished_attempt\tpoints\tmax_points\tsha256\tpath\trefused_attempts\trefusal_reason\n"]
 for c in cells:
