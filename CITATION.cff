@@ -34,3 +34,11 @@ keywords:
   - RO-Crate
   - FAIRSCAPE
   - metadata schema
+doi: 10.5281/zenodo.13964135
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.13964135
+    description: "Zenodo concept DOI for all versions; it resolves to the latest version."
+  - type: doi
+    value: 10.5281/zenodo.13964136
+    description: "Zenodo DOI of version 0.1.0, archived on 2024-10-21."
