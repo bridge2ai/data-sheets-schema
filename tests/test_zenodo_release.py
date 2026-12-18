@@ -338,9 +338,10 @@ def test_a_folded_abstract_reaches_zenodo_one_paragraph_per_paragraph(files, blo
     assert client.metadata["description"] == expected
 
 
-@pytest.mark.parametrize("draft_grants", [None, [], [{"code": "EX0001"}], [{"id": "10.13039/1::OTHER"}]])
+@pytest.mark.parametrize("draft_grants", [None, [], DEPOSITION_GRANTS, RECORD_GRANTS])
 def test_funding_comes_from_the_latest_version_not_the_draft(files, draft_grants):
-    # Issue 7150: a draft left by an earlier run may hold no funding, or other funding.
+    # Issue 7150: a draft left by an earlier run may hold no funding; one opened
+    # for this version holds the latest version's.
     draft_md = dict(FRESH_DRAFT_MD)
     if draft_grants is not None:
         draft_md["grants"] = draft_grants
@@ -350,9 +351,22 @@ def test_funding_comes_from_the_latest_version_not_the_draft(files, draft_grants
     assert client.metadata["grants"] == [{"id": GRANT_ID}]
 
 
-def test_no_funding_on_the_latest_version_sends_none_whatever_the_draft_holds(files):
-    client = FakeClient(draft_metadata=dict(FRESH_DRAFT_MD, grants=DEPOSITION_GRANTS),
-                        verify=[published_version_record()])
+@pytest.mark.parametrize("draft_grants", [
+    [{"code": "EX0001"}],                            # an entry without an identifier
+    [{"id": "10.13039/999999999::OTHER"}],           # a different award
+    DEPOSITION_GRANTS + [{"id": "10.13039/999999999::ADDED"}],  # an award added
+])
+def test_a_draft_whose_funding_someone_changed_is_left_alone(files, draft_grants):
+    # Issue 7151: sending the latest version's funding would overwrite it.
+    client = FakeClient(deposition_metadata=dict(DEPOSITION_MD, grants=DEPOSITION_GRANTS),
+                        draft_metadata=dict(FRESH_DRAFT_MD, grants=draft_grants))
+    with pytest.raises(zr.ReleaseError, match="funding was changed"):
+        zr.run(args(files), client, sleep=lambda _: None)
+    assert [m for m, _ in client.writes()] == ["POST"]  # only newversion
+
+
+def test_no_funding_on_the_latest_version_sends_none(files):
+    client = FakeClient(verify=[published_version_record()])
     zr.run(args(files), client, sleep=lambda _: None)
     assert "grants" not in client.metadata
 
@@ -481,6 +495,8 @@ def test_the_listing_never_yields_the_published_version(files):
     ({"draft_metadata": dict(FRESH_DRAFT_MD, title="My new title")}, "title was changed"),
     ({"draft_metadata": dict(FRESH_DRAFT_MD, creators=[{"name": "Someone, Else"}])}, "creators were changed"),
     ({"draft_metadata": dict(FRESH_DRAFT_MD, version="2.1.0-dev")}, "version was set"),
+    # Funding the latest version does not have (issue 7151).
+    ({"draft_metadata": dict(FRESH_DRAFT_MD, grants=DEPOSITION_GRANTS)}, "funding was changed"),
 ])
 def test_a_draft_someone_changed_is_left_alone(files, newversion_status, change, problem):
     # newversion 201 hands back an existing draft (issue 7104); 400 falls back to the listing.

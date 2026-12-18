@@ -27,7 +27,8 @@ What it does, in order:
    run left for this concept. Zenodo hands back an existing draft whichever way
    it is asked, so every draft is checked before it is changed: it must hold
    only the latest version's files or this archive, and keep the latest
-   version's title, creators and version or this run's (issues 7091, 7104).
+   version's title, creators and version or this run's (issues 7091, 7104),
+   and the latest version's funding or none (issue 7151).
    Then it removes the inherited files, uploads the source archive, writes the
    metadata and publishes.
 6. Checks that the concept DOI now resolves to the new version.
@@ -319,6 +320,15 @@ def draft_problems(draft: dict, inherited: dict, target: dict, allowed_files: se
         problems.append("its creators were changed")
     if metadata.get("version") not in (None, "", inherited.get("version"), target["version"]):
         problems.append(f"its version was set to {metadata.get('version')!r}")
+    # The latest version's funding is what is sent (issue 7150), so a draft may
+    # hold that funding or none (left by an earlier run); other funding was added
+    # or changed by someone and would be overwritten (issue 7151).
+    try:
+        held = sorted(g["id"] for g in carried_grants(metadata))
+    except ReleaseError:
+        held = None
+    if held != [] and held != sorted(g["id"] for g in target.get("grants") or []):
+        problems.append("its funding was changed")
     return problems
 
 
