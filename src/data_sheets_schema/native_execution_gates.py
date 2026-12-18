@@ -55,7 +55,7 @@ def capture(value, controls, *, authority_inputs, registration_raw):
         if isinstance(item, dict):
             for key in ('path', 'bundle_path'):
                 if isinstance(item.get(key), str):
-                    snap.path(item[key])
+                    snap.path(shared.recorded_path_for_capture(item[key]))
     directory = Path(paths['receipt']).parent
     for path in sorted((directory / 'intermediate').glob(f'{spec.project}_snapshot_index*.json')):
         snap.read(path, 'phase1_snapshot_index')

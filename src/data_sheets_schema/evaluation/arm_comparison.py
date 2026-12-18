@@ -54,6 +54,14 @@ def _lexical_relative(root: Path, value: Any) -> Path | None:
     """
     if not isinstance(value, str) or not value or "\x00" in value:
         return None
+    from data_sheets_schema.provenance import is_home_relative, recorded_input_path
+    if is_home_relative(value):
+        # A record's `~/…` spelling (issue 7057) names its expansion under
+        # this process's home; one that cannot be expanded here names nothing.
+        expanded = recorded_input_path(value)
+        if expanded is None:
+            return None
+        value = str(expanded)
     try:
         raw = Path(value)
         if ".." in raw.parts:
@@ -137,7 +145,9 @@ def bundle_drift(
     }
     if bundle is None:
         result["disk_reason"] = "bundle path missing or outside selected checkout"
-        if isinstance(inputs.get("bundle_path"), str) and Path(inputs["bundle_path"]).is_absolute():
+        from data_sheets_schema.provenance import is_home_relative
+        if isinstance(inputs.get("bundle_path"), str) and (Path(inputs["bundle_path"]).is_absolute()
+                                                           or is_home_relative(inputs["bundle_path"])):
             result["disk_reason"] += (
                 "; absolute-path resolution refused: foreign relocation requires exactly "
                 "one data/preprocessed pair and containment in the selected checkout; "

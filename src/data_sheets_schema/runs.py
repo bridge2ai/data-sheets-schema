@@ -1393,7 +1393,7 @@ def _prompt_files_drifted(record: dict) -> bool | None:
     True if any differs, False if all still match, None if it cannot be told —
     no files recorded, none of them present, or an entry without a hash.
     """
-    from data_sheets_schema.provenance import _sha256
+    from data_sheets_schema.provenance import _sha256, recorded_input_path
 
     files = (record.get("prompts") or {}).get("files") or []
     seen = False
@@ -1403,7 +1403,7 @@ def _prompt_files_drifted(record: dict) -> bool | None:
         path, recorded = entry.get("path"), entry.get("sha256")
         if not path or not recorded:
             continue
-        current = _sha256(Path(path))
+        current = _sha256(recorded_input_path(path))    # `~/…` expands; None: unknowable (issue 7057)
         if current is None:
             continue
         seen = True
@@ -2046,7 +2046,7 @@ def canonical_prompt_status(method: str, label: str, project: str,
     """
     import yaml as _yaml
     from data_sheets_schema import prompt_registry as _pr
-    from data_sheets_schema.provenance import record_path_for
+    from data_sheets_schema.provenance import record_path_for, recorded_input_path
 
     p = record_path_for(project, method, label, concat_dir)
     if not p.exists():
@@ -2074,8 +2074,8 @@ def canonical_prompt_status(method: str, label: str, project: str,
     for entry in files:
         if not isinstance(entry, dict) or not entry.get("path"):
             continue
-        paths.add(_pr.normalise(entry["path"]))
-        seen.append(_pr.status_of_hash(entry["path"], entry.get("sha256")))
+        paths.add(_pr.normalise(declared := (recorded_input_path(entry["path"]) or entry["path"])))   # `~/…` (issue 7057)
+        seen.append(_pr.status_of_hash(declared, entry.get("sha256")))
     if not seen:
         return "absent", None
 

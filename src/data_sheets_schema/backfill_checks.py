@@ -95,11 +95,11 @@ def declared_bundle(record: dict[str, Any], provenance: Path | None = None) -> P
     """The bundle the record says it read, if it says."""
     inputs = record.get("inputs") or {}
     path = inputs.get("bundle_path") or inputs.get("bundle")
+    from data_sheets_schema.provenance import recorded_input_path, resolve_record_input
     if path and provenance is not None:
-        from data_sheets_schema.provenance import resolve_record_input
         return resolve_record_input(Path(path), provenance)
-    from data_sheets_schema.corpus import anchored
-    return anchored(Path(path)) if path else None
+    from data_sheets_schema.corpus import anchored                    # `~/…` expands first (issue 7057)
+    return anchored(named) if path and (named := recorded_input_path(path)) is not None else None
 
 
 def compute(provenance: Path, declared: dict[str, set[str]] | None = None,

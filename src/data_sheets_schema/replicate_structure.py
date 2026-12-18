@@ -921,7 +921,7 @@ def record_chunk_texts(inputs: Mapping[str, Any], root: Path | str = ".") -> tup
     import hashlib
 
     from data_sheets_schema.chunking import chunk_texts, dump_manifest, manifest_from_bytes
-    from data_sheets_schema.provenance import GitUnavailable, committed_bytes_for
+    from data_sheets_schema.provenance import GitUnavailable, committed_bytes_for, recorded_input_path
     chunks = inputs.get("chunks") or {}
     md5, sha = inputs.get("bundle_md5"), inputs.get("bundle_sha256")
     path, rule = inputs.get("bundle_path"), chunks.get("rule")
@@ -934,13 +934,16 @@ def record_chunk_texts(inputs: Mapping[str, Any], root: Path | str = ".") -> tup
         out = (None, "the record carries no chunking rule")
     else:
         raw, basis = None, ""
-        disk = Path(root) / path
-        if "\0" not in str(path) and Path(path).is_absolute():
+        # A record's `~/…` spelling (issue 7057) reads as its expansion; one
+        # this process cannot expand names no file on disk, only a git lookup.
+        named = recorded_input_path(path)
+        disk = None if named is None else Path(root) / named
+        if named is not None and "\0" not in str(path) and named.is_absolute():
             from data_sheets_schema.provenance import _repo_preprocessed_tail
-            tail = _repo_preprocessed_tail(Path(path))
+            tail = _repo_preprocessed_tail(named)
             if tail is not None and (Path(root) / tail).is_file():
                 disk = Path(root) / tail
-        if disk.is_file():
+        if disk is not None and disk.is_file():
             b = disk.read_bytes()
             if (not md5 or hashlib.md5(b).hexdigest() == md5) and (not sha or hashlib.sha256(b).hexdigest() == sha):
                 raw, basis = b, "bundle on disk"

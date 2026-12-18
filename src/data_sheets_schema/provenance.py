@@ -335,7 +335,7 @@ def prompt_facts(prompt_paths: list[Path] | None,
         for p in prompt_paths:
             p = Path(p)
             q = _resource(p)                # read from wherever it is (#1479)
-            out.append({"path": repo_relative(p), "sha256": _sha256(p),
+            out.append({"path": home_relative_input(repo_relative(p)), "sha256": _sha256(p),   # `~/…` outside the checkout (issue 7057)
                         "bytes": q.stat().st_size if q.exists() else None,
                         "exists": q.exists()})
         facts = {"hash_algorithm": PROMPT_HASH, "files": out}
@@ -1047,9 +1047,9 @@ def _allow_preprocessed_remap(path: Path, record: Path | None) -> bool:
 
 
 def resolve_record_input(path: Path, record: Path) -> Path | None:
-    """Resolve a recorded input without borrowing an unrelated caller base."""
-    path = Path(path)
-    if path.is_absolute():
+    """Resolve a recorded input without borrowing an unrelated caller base; `~/…` expands (issue 7057)."""
+    path = recorded_input_path(path)    # None: a `~` spelling this process cannot expand
+    if path is not None and path.is_absolute():
         if path.exists():
             return path
         tail = _repo_preprocessed_tail(path)
@@ -1057,15 +1057,15 @@ def resolve_record_input(path: Path, record: Path) -> Path | None:
         if owner is not None and (owner / tail).exists():
             return owner / tail
         return path
-    owner = artifact_root(record)
+    owner = artifact_root(record) if path is not None else None
     return owner / path if owner is not None else None
 
 
 def verify_entry(entry: dict[str, Any], *, record: Path | None = None) -> bool | None:
     """Does the file still hash to what the entry recorded? None if unknowable."""
     got = recorded_hash(entry)
-    path = entry.get("path")
-    if not got or not path:
+    path = recorded_input_path(entry["path"]) if entry.get("path") else None   # `~/…` expands (issue 7057)
+    if not got or path is None:
         return None
     from data_sheets_schema.corpus import anchored
     from data_sheets_schema.resources import is_resource, resource_path
@@ -1766,7 +1766,7 @@ def build_record(project: str, method: str, label: str, *, mode: str,
     if automatic_namespace and input_bundle is None:
         namespace = select_manifest(project, bundle) if bundle is not None else None
 
-    inputs: dict[str, Any] = {"bundle_path": str(bundle) if bundle else None,
+    inputs: dict[str, Any] = {"bundle_path": home_relative_input(bundle) if bundle else None,   # `~/…` (issue 7057)
                               "chunks": None,
                               # Whether the procedure wrote a coverage receipt
                               # (#708) — the run's claim about itself, which the
@@ -1790,9 +1790,9 @@ def build_record(project: str, method: str, label: str, *, mode: str,
         inputs["chunks"] = chunks_input(bundle, inputs["bundle_md5"], manifest=chunk_manifest,
                                          source_manifest=SOURCE_MANIFEST_AUTO if namespace is AUTO else namespace)
         if freeze_inputs and inputs["chunks"] is not None:
-            inputs["chunks"]["path"] = str(Path(inputs["chunks"]["path"]).absolute())
+            inputs["chunks"]["path"] = home_relative_input(Path(inputs["chunks"]["path"]).absolute())
         elif inputs["chunks"] is not None and inputs["chunks"].get("path"):
-            inputs["chunks"]["path"] = str(_rel_if_owned(Path(inputs["chunks"]["path"])))
+            inputs["chunks"]["path"] = home_relative_input(_rel_if_owned(Path(inputs["chunks"]["path"])))
         if sidecars_unverified:
             unverified.append({"field": "inputs.chunks.sha256",
                                "reason": (
@@ -1848,13 +1848,13 @@ def build_record(project: str, method: str, label: str, *, mode: str,
         except OSError:
             manifest_md5 = None
         if hash_inputs and manifest_md5 is not None:
-            inputs["source_manifest"] = {"path": str(manifest), "md5": manifest_md5}
+            inputs["source_manifest"] = {"path": home_relative_input(manifest), "md5": manifest_md5}
             if sidecars_unverified:
                 unverified.append({"field": "inputs.source_manifest.md5",
                                    "reason": "the caller-selected source manifest was hashed; "
                                              "the bytes consumed by the run are not independently verified"})
         else:
-            inputs["source_manifest"] = {"path": str(manifest), "md5": None}
+            inputs["source_manifest"] = {"path": home_relative_input(manifest), "md5": None}
             unrecoverable.append({
                 "field": "inputs.source_manifest.md5",
                 "reason": ("the selected source manifest is missing or unreadable"
@@ -2160,8 +2160,8 @@ def migrate_record_hashes(path: Path, *, dry_run: bool = True) -> dict[str, Any]
     def _walk(node: Any, trail: str = "") -> None:
         if isinstance(node, dict):
             if node.get("md5") and node.get("path") and not node.get("sha256"):
-                p = Path(node["path"])
-                if not p.exists():
+                p = recorded_input_path(node["path"])          # `~/…` expands (issue 7057)
+                if p is None or not p.exists():
                     skipped.append({"at": trail, "why": "file absent"})
                 elif _md5(p) != node["md5"]:
                     skipped.append({"at": trail, "why": "recorded md5 no longer "
@@ -2184,9 +2184,9 @@ def migrate_record_hashes(path: Path, *, dry_run: bool = True) -> dict[str, Any]
                                  ("inputs", "source_manifest", None)):
         node = data.get(section) or {}
         if key == "bundle_md5" and node.get(key) and not node.get(target):
-            bundle = node.get("bundle_path")
-            if bundle and Path(bundle).exists() and _md5(Path(bundle)) == node[key]:
-                node[target] = _sha256(Path(bundle))
+            bundle = recorded_input_path(node["bundle_path"]) if node.get("bundle_path") else None
+            if bundle is not None and bundle.exists() and _md5(bundle) == node[key]:
+                node[target] = _sha256(bundle)
                 node.pop(key)
                 migrated.append(f"{section}.{key}")
             else:
@@ -2397,10 +2397,10 @@ def bundle_bytes_for(bundle_path: str, md5: str | None = None,
     --at-run-commit` recovers a run's source manifest the same way (#3050)."""
     if not md5 and not sha256:
         return None
-    if "\0" not in bundle_path and Path(bundle_path).is_absolute():
-        tail = _repo_preprocessed_tail(Path(bundle_path))
-        if tail is not None:
-            bundle_path = tail.as_posix()
+    if "\0" not in bundle_path and (named := recorded_input_path(bundle_path)) is not None and named.is_absolute():
+        tail = _repo_preprocessed_tail(named)      # a `~/…` spelling reads as its expansion (issue 7057)
+        if tail is not None or is_home_relative(bundle_path):
+            bundle_path = tail.as_posix() if tail is not None else str(named)
     for entry in bundle_blob_history(bundle_path):
         # Every hash given must match (#1187 review, S2): a version that
         # matches one and not the other is not the version the record read.
@@ -2436,6 +2436,14 @@ def bundle_blob_history(bundle_path: str) -> tuple[dict[str, str], ...]:
     one-commit history reads as "no version matches" for every record
     whose bytes an earlier commit holds — rather than returning an empty
     or truncated history."""
+    if "\0" not in bundle_path and is_home_relative(bundle_path):
+        # A record's `~/…` spelling names its expansion (issue 7057). One
+        # this process cannot expand names nothing git can be asked about.
+        named = recorded_input_path(bundle_path)
+        if named is None:
+            raise GitUnavailable(f"{bundle_path} cannot be expanded here (no usable home directory, or a "
+                                 "malformed spelling), so no committed version of it can be looked for")
+        bundle_path = str(named)
     if "\0" not in bundle_path and Path(bundle_path).is_absolute():
         tail = _repo_preprocessed_tail(Path(bundle_path))
         if tail is not None:
@@ -2694,3 +2702,70 @@ def expand_home_relative(value: Any) -> Path | None:
         return None if home is None else home / rest
     p = Path(value)
     return p if p.is_absolute() else None
+
+
+
+def is_home_relative(value: Any) -> bool:
+    """Whether a recorded path is spelled home-relative (`~` or `~/…`), the
+    form `home_relative` writes (issues 7011 and 7057). `~user` is not: the
+    recorder never writes it, and no reader expands it."""
+    text = str(value) if isinstance(value, (str, Path)) else None
+    return text is not None and (text == "~" or text.startswith("~/"))
+
+
+def recorded_input_path(value: str | Path) -> Path | None:
+    """A recorded input-file or prompt path (`inputs.bundle_path`,
+    `inputs.chunks.path`, `inputs.source_manifest.path`,
+    `prompts.files[].path`) as this process reads it (issue 7057).
+
+    From issue 7057 on a record writes those paths home-relative when they
+    are under the account's home directory, as it writes
+    `repo.resource_root`. `~` and `~/…` expand as `expand_home_relative`
+    expands them, against this process's home, so a record made on one
+    account reads back on another account, or in CI, to the same place
+    under that account's home. A spelling this process cannot expand (no
+    usable home directory, `~//…`, a `..` step) returns None: the caller
+    treats the input as unknowable, never as a path to anchor or remap.
+    Every other value, the absolute and relative paths every earlier record
+    carries, is returned as `Path(value)`, exactly as the readers read it
+    before. The one shared reader; callers do not expand `~` themselves."""
+    if is_home_relative(value):
+        return expand_home_relative(str(value))
+    return Path(value)
+
+
+def same_recorded_input(recorded: Any, selected: Any) -> bool:
+    """Whether a recorded input path names the selected one by its spelling
+    alone: equal strings, or the record's home-relative spelling of an
+    absolute selected path (what `home_relative_input` writes for it, issue
+    7057). Lexical: neither path is resolved or read, so a pure reader can
+    ask it about a captured path, and an unexpandable `~` never matches."""
+    if recorded == selected:
+        return True
+    return (isinstance(recorded, str) and isinstance(selected, str) and bool(selected)
+            and Path(selected).is_absolute() and home_relative_input(selected) == recorded)
+
+
+def home_relative_input(path: str | Path) -> str:
+    """An input-file or prompt path as a record spells it (issue 7057):
+    `~/…` when it is spelled inside the home directory, the remainder kept
+    as written. Unlike `home_relative`, which spells `repo.resource_root`,
+    nothing is resolved: the recorded spelling of a registered input is part
+    of its identity (D76), and a pure reader must not touch the file. So
+    `recorded_input_path` expands the value back to exactly the string the
+    recorder was given. Returned as given, today's value: a relative path, a
+    path with no usable home directory, one not spelled under the home
+    directory (a symbolic-link spelling included), one whose remainder steps
+    up with `..` (no reader expands that), and one pathlib would respell."""
+    text = str(path)
+    given = Path(text)
+    home = _usable_home()
+    if home is None or not given.is_absolute() or given.as_posix() != text:
+        return text
+    try:
+        rest = given.relative_to(home)
+    except ValueError:
+        return text
+    if ".." in rest.parts:
+        return text
+    return "~/" + rest.as_posix() if rest.parts else "~"

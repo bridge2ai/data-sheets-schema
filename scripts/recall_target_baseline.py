@@ -255,13 +255,16 @@ def hashed_bundle(inputs: dict[str, Any], root: Path) -> tuple[bytes | None, str
     md5, sha = inputs.get("bundle_md5"), inputs.get("bundle_sha256")
     if not bundle_rel or not (md5 or sha):
         return None, "the record declares no bundle path and hash"
-    disk = root / bundle_rel
-    if disk.is_file():
+    from data_sheets_schema.provenance import GitUnavailable, bundle_bytes_for, recorded_input_path
+    # A record's `~/…` spelling (issue 7057) reads as its expansion; one this
+    # process cannot expand names no file on disk, and git refuses it too.
+    named = recorded_input_path(bundle_rel)
+    disk = None if named is None else root / named
+    if disk is not None and disk.is_file():
         b = disk.read_bytes()
         if ((not md5 or hashlib.md5(b).hexdigest() == md5)
                 and (not sha or hashlib.sha256(b).hexdigest() == sha)):
             return b, "bundle on disk"
-    from data_sheets_schema.provenance import GitUnavailable, bundle_bytes_for
     try:
         recovered = bundle_bytes_for(bundle_rel, md5=md5, sha256=sha)
     except GitUnavailable as exc:

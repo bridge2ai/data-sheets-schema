@@ -286,8 +286,9 @@ def test_a_root_under_a_linked_home_reads_back_physically(tmp_path, monkeypatch)
 
 def test_a_home_relative_root_read_under_another_home_never_widens_the_remap(tmp_path, monkeypatch):
     """Read where `~` names another directory, a `~` root admits only paths
-    under that directory's expansion. An input the writer froze under its
-    own home is refused there (issue 7057 tracks that), never remapped."""
+    under that directory's expansion. An input an earlier record froze
+    absolute under the writer's own home is refused there, never remapped;
+    from issue 7057 a new record spells it `~/…` (tests below)."""
     _home(tmp_path, monkeypatch, "reader-home")
     tail, owner, record = _remap_fixture(tmp_path, {"resource_root": "~/projects/worktree"})
     writer_spelling = tmp_path / "writer-home" / "projects" / "worktree" / tail
@@ -377,3 +378,500 @@ def test_a_record_with_a_home_relative_root_validates(tmp_path, monkeypatch):
     absolute["repo"]["resource_root"] = str(root)
     verdict = provenance.check_record(record)
     assert verdict[1] is None and verdict == provenance.check_record(absolute)
+
+
+# --- input and prompt paths (issue 7057) -----------------------------------------
+#
+# From issue 7057 a new record spells `inputs.bundle_path`, `inputs.chunks.path`,
+# `inputs.source_manifest.path` and `prompts.files[].path` under the account's
+# home as `~/…`, as it spells `repo.resource_root`, and every reader that turns
+# one into a file expands it through `provenance.recorded_input_path`.
+
+def _inputs_under(at: Path) -> tuple[Path, Path, Path]:
+    """A bundle, its sidecar chunk manifest and a source manifest under `at`."""
+    from data_sheets_schema.chunking import write_manifest_for
+    data = at / "data"
+    data.mkdir(parents=True)
+    bundle = data / "EXAMPLE_bundle.txt"
+    bundle.write_text("Fictional input for a home-relative record.\n", encoding="utf-8")
+    chunks, _ = write_manifest_for(bundle)
+    manifest = data / "example_source_manifest.yaml"
+    manifest.write_text("projects: {}\n", encoding="utf-8")
+    return bundle, chunks, manifest
+
+
+def _built(tmp_path: Path, bundle: Path, chunks: Path, manifest: Path, prompts=None) -> dict:
+    return provenance.build_record("EXAMPLE", "claudecode_api", "synthetic_rep1", mode="live",
+                                   input_bundle=bundle, input_verified=True, concat_dir=tmp_path,
+                                   manifest=manifest, selected_manifest=None, chunk_manifest=chunks,
+                                   prompt_paths=prompts, outputs={}).data
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _md5(path: Path) -> str:
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("where", ["home", "outside"])
+def test_a_new_record_spells_its_input_paths_home_relative_under_the_home(tmp_path, monkeypatch, where):
+    """D76 freezes registered inputs absolute (`freeze_inputs`); under the
+    home directory the record now spells them `~/…` and elsewhere keeps the
+    absolute path, as before."""
+    home = _home(tmp_path, monkeypatch)
+    at = home / "projects" / "worktree" if where == "home" else tmp_path / "elsewhere" / "worktree"
+    bundle, chunks, manifest = _inputs_under(at)
+    record = _built(tmp_path, bundle, chunks, manifest)
+    inputs = record["inputs"]
+    spelled = (inputs["bundle_path"], inputs["chunks"]["path"], inputs["source_manifest"]["path"])
+    if where == "home":
+        assert spelled == ("~/projects/worktree/data/EXAMPLE_bundle.txt",
+                           "~/projects/worktree/data/EXAMPLE_bundle_chunks.yaml",
+                           "~/projects/worktree/data/example_source_manifest.yaml")
+        _no_home_path(inputs, home)
+    else:
+        assert spelled == (str(bundle), str(chunks), str(manifest))
+    # The YAML the record is written as keeps the spelling (a bare `~` alone would read as null).
+    assert yaml.safe_load(provenance.dump_yaml(record))["inputs"] == inputs
+    # Each reads back to the file it was written from, which still hashes to the record.
+    for spelling, file in zip(spelled, (bundle, chunks, manifest)):
+        assert provenance.recorded_input_path(spelling) == file.resolve()
+    assert inputs["bundle_md5"] == _md5(bundle) and inputs["source_manifest"]["md5"] == _md5(manifest)
+    assert provenance.verify_entry(inputs["chunks"]) is True
+
+
+@pytest.mark.parametrize("where", ["home", "outside"])
+def test_a_prompt_outside_the_checkout_is_spelled_home_relative_under_the_home(tmp_path, monkeypatch, where):
+    home = _home(tmp_path, monkeypatch)
+    prompt = (home / "prompts" if where == "home" else tmp_path / "elsewhere") / "example_prompt.md"
+    prompt.parent.mkdir(parents=True)
+    prompt.write_text("Fictional prompt text.\n", encoding="utf-8")
+    facts = provenance.prompt_facts([prompt])
+    [entry] = facts["files"]
+    assert entry["path"] == ("~/prompts/example_prompt.md" if where == "home" else str(prompt))
+    assert entry["sha256"] == _sha(prompt) and entry["exists"] is True
+    if where == "home":
+        _no_home_path(facts, home)
+    assert provenance.verify_entry(entry) is True
+
+
+def test_a_record_spells_every_input_under_the_home_and_validates(tmp_path, monkeypatch):
+    home = _home(tmp_path, monkeypatch)
+    bundle, chunks, manifest = _inputs_under(home / "projects" / "worktree")
+    prompt = home / "prompts" / "example_prompt.md"
+    prompt.parent.mkdir(parents=True)
+    prompt.write_text("Fictional prompt text.\n", encoding="utf-8")
+    record = _built(tmp_path, bundle, chunks, manifest, prompts=[prompt])
+    _no_home_path({"inputs": record["inputs"], "prompts": record["prompts"]}, home)
+    report = provenance._record_validator(provenance.record_schema_path()).validate(record, "GenerationRecord")
+    assert [str(r.message) for r in report.results] == []
+
+
+# The issue 7057 probe: the root and the input were written under one account's
+# home, the worktree is gone, and the owner's copy is present.
+
+def _gone_worktree_input(tmp_path: Path) -> tuple[str, Path, Path]:
+    tail, owner, record = _remap_fixture(tmp_path, {"resource_root": "~/proj/wt-gone"})
+    return "~/proj/wt-gone/" + tail.as_posix(), owner / tail, record
+
+
+@pytest.mark.parametrize("reader", ["writer-home", "reader-home"])
+def test_a_home_relative_input_remaps_to_the_owner_copy_on_any_account(tmp_path, monkeypatch, reader):
+    from data_sheets_schema.backfill_checks import declared_bundle
+    _home(tmp_path, monkeypatch, reader)
+    recorded, owner_copy, record = _gone_worktree_input(tmp_path)
+    entry = {"path": recorded, "sha256": _sha(owner_copy)}
+    assert provenance.verify_entry(entry, record=record) is True
+    assert provenance.resolve_record_input(Path(recorded), record) == owner_copy
+    assert declared_bundle({"inputs": {"bundle_path": recorded}}, record) == owner_copy
+    # An input outside the declared root is not remapped, on any account.
+    outside = "~/proj/other/" + owner_copy.relative_to(record.parents[4]).as_posix()
+    assert provenance.resolve_record_input(Path(outside), record) == provenance.recorded_input_path(outside)
+    assert provenance.verify_entry({"path": outside, "sha256": entry["sha256"]}, record=record) is None
+
+
+def test_a_home_relative_input_reads_the_worktree_copy_where_it_exists(tmp_path, monkeypatch):
+    home = _home(tmp_path, monkeypatch, "reader-home")
+    recorded, owner_copy, record = _gone_worktree_input(tmp_path)
+    here = home / "proj" / "wt-gone" / owner_copy.relative_to(record.parents[4])
+    here.parent.mkdir(parents=True)
+    here.write_bytes(owner_copy.read_bytes())
+    assert provenance.resolve_record_input(Path(recorded), record) == here.resolve()
+    assert provenance.verify_entry({"path": recorded, "sha256": _sha(here)}, record=record) is True
+
+
+def _unusable_home(tmp_path: Path, monkeypatch, home) -> None:
+    monkeypatch.chdir(tmp_path)          # a relative or empty HOME would resolve to here
+    if home is None:
+        def no_home():
+            raise RuntimeError("Could not determine home directory.")
+        monkeypatch.setattr(Path, "home", staticmethod(no_home))
+    else:
+        monkeypatch.setenv("HOME", home)
+
+
+@pytest.mark.parametrize("home", ["/", "", "relative/home", None])
+def test_a_home_relative_input_with_no_usable_home_is_unknown_and_never_remapped(tmp_path, monkeypatch, home):
+    from data_sheets_schema.backfill_checks import declared_bundle
+    _unusable_home(tmp_path, monkeypatch, home)
+    recorded, owner_copy, record = _gone_worktree_input(tmp_path)
+    assert provenance.recorded_input_path(recorded) is None
+    assert provenance.resolve_record_input(Path(recorded), record) is None
+    assert provenance.verify_entry({"path": recorded, "sha256": _sha(owner_copy)}, record=record) is None
+    assert declared_bundle({"inputs": {"bundle_path": recorded}}, record) is None
+    assert declared_bundle({"inputs": {"bundle_path": recorded}}) is None
+    provenance.bundle_blob_history.cache_clear()
+    with pytest.raises(provenance.GitUnavailable, match="cannot be expanded here"):
+        provenance.bundle_bytes_for(recorded, sha256=_sha(owner_copy))
+    with pytest.raises(provenance.GitUnavailable, match="cannot be expanded here"):
+        provenance.bundle_blob_history(recorded)
+
+
+@pytest.mark.parametrize("value", ["~//etc/x.txt", "~/../x.txt", "~/proj/../../x.txt", "~other/x.txt"])
+def test_a_malformed_home_relative_input_names_no_file(tmp_path, monkeypatch, value):
+    _home(tmp_path, monkeypatch)
+    tail, owner, record = _remap_fixture(tmp_path, {"resource_root": "~/proj/wt-gone"})
+    expected = None if value.startswith("~/") else Path(value)       # `~user` is a relative name, as before
+    assert provenance.recorded_input_path(value) == expected
+    assert provenance.verify_entry({"path": value, "sha256": _sha(owner / tail)}, record=record) is None
+
+
+@pytest.mark.parametrize("value", ["/abs/data/x.txt", "data/x.txt", Path("/abs/data/x.txt")])
+def test_an_earlier_record_reads_its_paths_exactly_as_before(tmp_path, monkeypatch, value):
+    _home(tmp_path, monkeypatch)
+    assert provenance.recorded_input_path(value) == Path(value)
+    assert provenance.is_home_relative(value) is False
+
+
+def test_the_spelling_comparison_matches_a_selected_path_by_its_home_relative_form(tmp_path, monkeypatch):
+    home = _home(tmp_path, monkeypatch)
+    selected = home / "proj" / "wt" / "x.txt"
+    selected.parent.mkdir(parents=True)
+    selected.write_text("x\n", encoding="utf-8")
+    assert provenance.same_recorded_input("~/proj/wt/x.txt", str(selected))
+    assert provenance.same_recorded_input(str(selected), str(selected))
+    assert provenance.same_recorded_input(None, None)
+    assert not provenance.same_recorded_input("~/proj/wt/y.txt", str(selected))
+    assert not provenance.same_recorded_input("~/proj/wt/x.txt", None)
+    assert not provenance.same_recorded_input("~/proj/wt/x.txt", "proj/wt/x.txt")
+    monkeypatch.setenv("HOME", "/")
+    assert not provenance.same_recorded_input("~/proj/wt/x.txt", str(selected))
+
+
+# --- every reader that turns a recorded input or prompt path into a file ---------
+
+def _home_inputs(tmp_path: Path, monkeypatch) -> tuple[Path, Path, Path, Path, dict]:
+    """Inputs under a worktree in the home directory, and the record's inputs
+    block spelling them `~/…` with their hashes."""
+    home = _home(tmp_path, monkeypatch)
+    root = home / "proj" / "wt"
+    bundle, chunks, manifest = _inputs_under(root)
+    inputs = {"bundle_path": "~/proj/wt/data/EXAMPLE_bundle.txt", "bundle_md5": _md5(bundle),
+              "bundle_sha256": _sha(bundle),
+              "chunks": {"path": "~/proj/wt/data/EXAMPLE_bundle_chunks.yaml", "sha256": _sha(chunks),
+                         "md5": _md5(chunks)},
+              "source_manifest": {"path": "~/proj/wt/data/example_source_manifest.yaml", "md5": _md5(manifest)}}
+    return root, bundle, chunks, manifest, inputs
+
+
+def test_the_hash_migration_reads_home_relative_paths(tmp_path, monkeypatch):
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    inputs.pop("bundle_sha256")
+    inputs["chunks"].pop("sha256")
+    record = tmp_path / "X_provenance.yaml"
+    record.write_text(yaml.safe_dump({"inputs": inputs}), encoding="utf-8")
+    result = provenance.migrate_record_hashes(record)
+    assert sorted(result["migrated"]) == ["inputs.bundle_md5", "inputs.chunks", "inputs.source_manifest"]
+    monkeypatch.setenv("HOME", "/")
+    result = provenance.migrate_record_hashes(record)
+    assert result["migrated"] == [] and {s["why"] for s in result["skipped"]} == {
+        "file absent", "bundle absent or no longer matches"}
+
+
+def test_the_committed_version_of_a_home_relative_bundle_is_found_by_its_tail(tmp_path, monkeypatch):
+    home = _home(tmp_path, monkeypatch)
+    repo = _checkout(home / "proj" / "history")
+    tail = Path("data/preprocessed/concatenated/X_preprocessed.txt")
+    (repo / tail).parent.mkdir(parents=True)
+    (repo / tail).write_text("committed bytes\n", encoding="utf-8")
+    _git(repo, "add", tail.as_posix())
+    _git(repo, "commit", "-q", "-m", "fixture bundle")
+    monkeypatch.setattr(provenance, "_REPO_ROOT", repo)
+    provenance.bundle_blob_history.cache_clear()
+    try:
+        found = provenance.bundle_bytes_for("~/proj/wt-gone/" + tail.as_posix(), sha256=_sha(repo / tail))
+    finally:
+        provenance.bundle_blob_history.cache_clear()
+    assert found is not None and found[0] == b"committed bytes\n"
+
+
+def test_the_declared_bundle_of_a_run_reads_a_home_relative_path(tmp_path, monkeypatch):
+    from data_sheets_schema import corpus, verifiable
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    record = provenance.record_path_for("EXAMPLE", "claudecode_api", "run1", root / "data/d4d_concatenated")
+    record.parent.mkdir(parents=True)
+    record.write_text(yaml.safe_dump({"inputs": inputs}), encoding="utf-8")
+    monkeypatch.setattr(corpus, "root", lambda *a, **k: root)
+    assert verifiable.declared_bundle("claudecode_api", "run1", "EXAMPLE") == bundle.resolve()
+    monkeypatch.setenv("HOME", "/")
+    assert verifiable.declared_bundle("claudecode_api", "run1", "EXAMPLE") is None
+
+
+def _resume_spec(bundle: Path, chunks: Path, manifest: Path) -> SimpleNamespace:
+    def identity(path):
+        return {"path": str(path.resolve()), "sha256": _sha(path)}
+    current = {"bundle": identity(bundle), "chunks": identity(chunks), "source_manifest": identity(manifest),
+               "profile": {"name": "neutral", "digest_md5": "0" * 32}, "instruction": {"sha256": "0" * 64}}
+    return SimpleNamespace(input_identity=lambda: current, condition="generic")
+
+
+def test_a_resumed_run_matches_home_relative_inputs_and_refuses_unexpandable_ones(tmp_path, monkeypatch):
+    from data_sheets_schema import api_runner
+    from data_sheets_schema.usage_ledger import UsageLedgerError
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    spec = _resume_spec(bundle, chunks, manifest)
+    api_runner._require_recorded_inputs(spec, {"inputs": inputs})
+    monkeypatch.setenv("HOME", "/")
+    with pytest.raises(UsageLedgerError, match="generation input identity changed for bundle"):
+        api_runner._require_recorded_inputs(spec, {"inputs": inputs})
+
+
+@pytest.mark.parametrize("usable", [True, False])
+def test_the_receipts_recompute_judges_against_the_recorded_chunk_manifest(tmp_path, monkeypatch, usable):
+    from data_sheets_schema import api_runner, receipts
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    seen = {}
+    monkeypatch.setattr(receipts, "block_for", lambda *a, **kw: seen.update(kw) or {})
+    if not usable:
+        monkeypatch.setenv("HOME", "/")
+    spec = SimpleNamespace(full_path=tmp_path / "X_d4d.yaml", core_path=tmp_path / "core" / "X_d4d.yaml",
+                           project="EXAMPLE", bundle=bundle, writes_receipt=True, chunk_manifest=None)
+    api_runner._receipts_block(spec, {"inputs": inputs})
+    # Never a rediscovered sidecar: an unexpandable recorded manifest is none.
+    assert seen["manifest"] == (chunks.resolve() if usable else None)
+    assert seen["allow_manifest_discovery"] is False
+
+
+def test_the_recorder_matches_a_home_relative_input_to_the_selected_file(tmp_path, monkeypatch):
+    from data_sheets_schema.cli import provenance as recorder
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    anchor = recorder._record_input_anchor(bundle, tmp_path)
+    assert recorder._record_matches_input(inputs["bundle_path"], tmp_path, anchor)
+    assert recorder._record_matches_input(str(bundle), tmp_path, anchor)          # as before
+    assert not recorder._record_matches_input(inputs["chunks"]["path"], tmp_path, anchor)
+    assert recorder._recorded_path(inputs["bundle_path"]) == bundle.resolve()
+    monkeypatch.setenv("HOME", "/")
+    assert recorder._recorded_path(inputs["bundle_path"]) is None
+    assert not recorder._record_matches_input(inputs["bundle_path"], tmp_path, anchor)
+
+
+def test_prompt_drift_and_pin_status_read_a_home_relative_prompt(tmp_path, monkeypatch):
+    from data_sheets_schema import runs
+    home = _home(tmp_path, monkeypatch)
+    prompt = home / "prompts" / "example_prompt.md"
+    prompt.parent.mkdir(parents=True)
+    prompt.write_text("Fictional prompt text.\n", encoding="utf-8")
+    record = {"prompts": {"files": [{"path": "~/prompts/example_prompt.md", "sha256": _sha(prompt)}]}}
+    assert runs._prompt_files_drifted(record) is False
+    prompt.write_text("Edited prompt text.\n", encoding="utf-8")
+    assert runs._prompt_files_drifted(record) is True
+    concat = tmp_path / "corpus"
+    path = provenance.record_path_for("EXAMPLE", "claudecode_api", "run1", concat)
+    path.parent.mkdir(parents=True)
+    path.write_text(yaml.safe_dump(record), encoding="utf-8")
+    status, detail = runs.canonical_prompt_status("claudecode_api", "run1", "EXAMPLE", concat)
+    assert status == "unpinned" and str(prompt.resolve()) in detail and "~/" not in detail
+    monkeypatch.setenv("HOME", "/")
+    assert runs._prompt_files_drifted(record) is None
+
+
+def test_the_sealed_binding_reads_a_home_relative_record_input(tmp_path, monkeypatch):
+    from data_sheets_schema import native_attribution_results as replay
+    from data_sheets_schema import native_supervisor_gates as gates
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    assert gates.recorded_path_for_capture(inputs["bundle_path"]) == bundle.resolve()
+    assert gates.recorded_path_for_capture(str(bundle)) == str(bundle)               # as before
+
+    def binding(spec, record, registered):     # the frozen helper's comparison, through `Path`
+        if Path(record["inputs"]["bundle_path"]).resolve() != Path(registered["bundle"]["path"]).resolve():
+            raise ValueError("receipt source path differs from registration")
+
+    registered = {"bundle": {"path": str(bundle)}}
+    gates.receipt_binding(replay.Capture(tmp_path), None, {"inputs": inputs}, registered, binding)
+    monkeypatch.setenv("HOME", "/")
+    assert gates.recorded_path_for_capture(inputs["bundle_path"]) == inputs["bundle_path"]
+    with pytest.raises(ValueError, match="differs from registration"):
+        gates.receipt_binding(replay.Capture(tmp_path), None, {"inputs": inputs}, registered, binding)
+
+
+def test_the_arm_comparison_reads_a_home_relative_bundle_in_the_selected_checkout(tmp_path, monkeypatch):
+    from data_sheets_schema.evaluation.arm_comparison import bundle_drift
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    result = bundle_drift({"inputs": {"bundle_path": inputs["bundle_path"], "bundle_md5": inputs["bundle_md5"]}},
+                          root, recover=lambda *a, **k: None)
+    assert result["disk_status"] == "match" and result["disk_md5"] == _md5(bundle)
+    monkeypatch.setenv("HOME", "/")
+    result = bundle_drift({"inputs": {"bundle_path": inputs["bundle_path"], "bundle_md5": inputs["bundle_md5"]}},
+                          root, recover=lambda *a, **k: None)
+    assert result["disk_status"] == "unknown" and "absolute-path resolution refused" in result["disk_reason"]
+
+
+def test_the_replicate_chunk_texts_read_a_home_relative_bundle(tmp_path, monkeypatch):
+    from data_sheets_schema import chunking, replicate_structure
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    built = chunking.manifest_from_bytes(bundle.read_bytes(), bundle.name, chunking.DEFAULT_RULE)
+    recorded = {"bundle_path": inputs["bundle_path"], "bundle_md5": inputs["bundle_md5"],
+                "chunks": {"rule": chunking.DEFAULT_RULE, "chunk_count": built["chunk_count"],
+                           "sha256": hashlib.sha256(chunking.dump_manifest(built).encode("utf-8")).hexdigest()}}
+    texts, basis = replicate_structure.record_chunk_texts(recorded, tmp_path / "corpus")
+    assert basis == "bundle on disk" and "".join(texts.values()) == bundle.read_text(encoding="utf-8")
+    monkeypatch.setenv("HOME", "/")
+    provenance.bundle_blob_history.cache_clear()
+    texts, basis = replicate_structure.record_chunk_texts(recorded, tmp_path / "elsewhere")
+    assert texts is None and "cannot be expanded here" in basis
+
+
+def test_the_attainability_and_baseline_readers_take_a_home_relative_bundle(tmp_path, monkeypatch):
+    import importlib.util
+    from data_sheets_schema import attainability
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    raw, basis = attainability.resolve_bytes(inputs["bundle_path"], md5=inputs["bundle_md5"])
+    assert raw == bundle.read_bytes() and basis["source"] == "file on disk"
+    script = Path(__file__).resolve().parents[1] / "scripts" / "recall_target_baseline.py"
+    loaded = importlib.util.spec_from_file_location("recall_target_baseline_7057", script)
+    baseline = importlib.util.module_from_spec(loaded)
+    loaded.loader.exec_module(baseline)
+    assert baseline.hashed_bundle(inputs, tmp_path / "corpus") == (bundle.read_bytes(), "bundle on disk")
+    monkeypatch.setenv("HOME", "/")
+    with pytest.raises(attainability.AttainabilityError, match="cannot be expanded here"):
+        attainability.resolve_bytes(inputs["bundle_path"], md5=inputs["bundle_md5"])
+    provenance.bundle_blob_history.cache_clear()
+    raw, why = baseline.hashed_bundle(inputs, tmp_path / "corpus")
+    assert raw is None and "cannot be expanded here" in why
+
+
+def test_a_support_plan_refuses_a_home_relative_path_as_it_refuses_an_absolute_one(tmp_path, monkeypatch):
+    from data_sheets_schema.support_plan import PlanError, _relative
+    _home(tmp_path, monkeypatch)
+    for value in ("~/proj/wt/data/x.txt", "/abs/data/x.txt"):
+        with pytest.raises(PlanError, match="expected a repository-relative path"):
+            _relative(tmp_path, value)
+
+
+def _record_inputs_check(record: Path, root: Path, *selected: str) -> tuple[int, str]:
+    """The release-series driver's own record-inputs code, run as the driver runs it."""
+    import contextlib
+    import io
+    import os
+    import sys
+    script = Path(__file__).resolve().parents[1] / "scripts" / "adhoc" / "run_release_series_manifest_20261209.sh"
+    text = script.read_text(encoding="utf-8")
+    start = text.index("\nRECORD_INPUTS_PY='") + len("\nRECORD_INPUTS_PY='")
+    code = text[start:text.index("'\n", start)]
+    out, argv, cwd = io.StringIO(), sys.argv, Path.cwd()
+    sys.argv = ["-c", str(record), *selected]
+    try:
+        os.chdir(root)
+        with contextlib.redirect_stdout(out):
+            exec(compile(code, "<record-inputs>", "exec"), {"__name__": "__main__"})
+        status = 0
+    except SystemExit as exc:
+        status = exc.code
+    finally:
+        sys.argv = argv
+        os.chdir(cwd)
+    return status, out.getvalue()
+
+
+def test_the_release_series_record_inputs_check_reads_home_relative_inputs(tmp_path, monkeypatch):
+    root, bundle, chunks, manifest, inputs = _home_inputs(tmp_path, monkeypatch)
+    record = tmp_path / "X_provenance.yaml"
+    record.write_text(yaml.safe_dump({"inputs": inputs}), encoding="utf-8")
+    selected = ("data/example_source_manifest.yaml", "data/EXAMPLE_bundle.txt", "data/EXAMPLE_bundle_chunks.yaml")
+    status, out = _record_inputs_check(record, root, *selected)
+    assert status == 0, out
+    monkeypatch.setenv("HOME", "/")
+    status, out = _record_inputs_check(record, root, *selected)
+    assert status == 1 and "bundle: the record names ~/proj/wt/data/EXAMPLE_bundle.txt" in out
+
+
+# --- the input writer is lexical: spelling kept, nothing resolved (D76) -----------
+
+@pytest.mark.parametrize("rest", ["proj/wt/data/x.txt", "proj/wt/data/cohort source.txt", "x.txt"])
+def test_an_input_under_the_home_is_spelled_by_replacing_the_home_prefix_alone(tmp_path, monkeypatch, rest):
+    home = _home(tmp_path, monkeypatch)
+    given = home.resolve() / rest
+    spelled = provenance.home_relative_input(given)
+    assert spelled == "~/" + rest
+    # It reads back to exactly the string the recorder was given.
+    assert str(provenance.recorded_input_path(spelled)) == str(given)
+    assert provenance.home_relative_input(str(given)) == spelled
+
+
+def test_an_input_spelled_with_an_up_step_keeps_its_absolute_spelling(tmp_path, monkeypatch):
+    """The path-identity contract keeps a registered `link/../x` spelling; no
+    reader expands a `~` remainder with `..`, so it stays absolute."""
+    home = _home(tmp_path, monkeypatch)
+    (home / "real" / "sub").mkdir(parents=True)
+    (home / "link").symlink_to(home / "real" / "sub", target_is_directory=True)
+    given = home / "link" / ".." / "x.txt"
+    assert provenance.home_relative_input(given) == str(given)
+    assert provenance.home_relative_input(str(given)) == str(given)
+
+
+def test_an_input_spelled_through_a_link_into_the_home_keeps_its_absolute_spelling(tmp_path, monkeypatch):
+    home = _home(tmp_path, monkeypatch)
+    alias = tmp_path / "alias"
+    alias.symlink_to(home, target_is_directory=True)
+    given = alias / "proj" / "x.txt"
+    assert provenance.home_relative_input(given) == str(given)
+
+
+def test_an_input_under_a_home_link_inside_the_home_keeps_the_link_spelling(tmp_path, monkeypatch):
+    """Spelled inside the home, it is recorded `~/…` as spelled; the hash, not
+    the spelling, says which bytes the record read."""
+    home = _home(tmp_path, monkeypatch)
+    external = tmp_path / "external"
+    external.mkdir()
+    (home / "ext").symlink_to(external, target_is_directory=True)
+    assert provenance.home_relative_input(home / "ext" / "x.txt") == "~/ext/x.txt"
+
+
+@pytest.mark.parametrize("value", ["data/x.txt", "", "/elsewhere/data/x.txt"])
+def test_an_input_not_under_the_home_is_spelled_as_given(tmp_path, monkeypatch, value):
+    _home(tmp_path, monkeypatch)
+    assert provenance.home_relative_input(value) == value
+
+
+@pytest.mark.parametrize("home", ["/", "", "relative/home"])
+def test_an_input_with_no_usable_home_is_spelled_as_given(tmp_path, monkeypatch, home):
+    monkeypatch.setenv("HOME", home)
+    given = str(tmp_path / "proj" / "x.txt")
+    assert provenance.home_relative_input(given) == given
+
+
+def test_an_input_pathlib_would_respell_is_spelled_as_given(tmp_path, monkeypatch):
+    home = _home(tmp_path, monkeypatch)
+    for given in (str(home) + "//proj/x.txt", str(home) + "/./proj/x.txt", str(home) + "/proj/"):
+        assert provenance.home_relative_input(given) == given
+
+
+def test_the_input_writer_and_the_spelling_comparison_resolve_nothing(tmp_path, monkeypatch):
+    """A pure reader rechecks a completed capture without touching the original
+    input paths; the comparison it uses must not resolve the selected path."""
+    home = _home(tmp_path, monkeypatch)
+    selected = str(home / "proj" / "wt" / "x.txt")
+    original = Path.resolve
+    forbidden = {selected}
+
+    def checked(path, *args, **kwargs):
+        if str(path) in forbidden:
+            raise AssertionError("the selected input path was resolved")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", checked)
+    assert provenance.home_relative_input(selected) == "~/proj/wt/x.txt"
+    assert provenance.same_recorded_input("~/proj/wt/x.txt", selected)
+    assert not provenance.same_recorded_input("~/proj/wt/y.txt", selected)

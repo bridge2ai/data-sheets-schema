@@ -133,9 +133,9 @@ Keep release/install canaries and documentation/publication gates when applicabl
 - Resolve resources at read time using the existing resource readers. An
   authoritative missing file must not fall back to another checkout's copy.
   `chunking.anchored` follows the resource
-root; corpus data stays with the caller's selected tree. `repo.resource_root` (#1550) is
-  `~` or `~/…` under the account's home (password database, else `HOME`) from issue 7011;
-  absolute outside it, with no usable home, and in older records. A root a reader cannot expand restricts the remap.
+root; corpus data stays with the caller's selected tree. `repo.resource_root` (#1550; issue 7011) and `inputs.bundle_path`, `inputs.chunks.path`,
+  `inputs.source_manifest.path` and `prompts.files[].path` (issue 7057) are `~` or `~/…` under the account's home (password database, else `HOME`);
+  absolute outside it, with no usable home, and in older records. An input keeps its spelling (`~` replaces only the home prefix; a `..` step keeps it absolute) and reads back through `provenance.recorded_input_path`; a root a reader cannot expand restricts the remap, and such an input is unknown.
 - Prefer `schema_cache.load_yaml` for schema/provenance reads; preserve its copy
   and invalidation contract. Read-after-write verification must observe new bytes,
   not a stale cache. Do not cache away fresh evidence or validation requirements.

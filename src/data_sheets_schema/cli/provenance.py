@@ -1085,9 +1085,9 @@ def _record_input_anchor(value, base: Path) -> _RecorderInput | None:
 def _record_matches_input(value, base: Path, anchor: _RecorderInput | None) -> bool:
     if value is None or anchor is None:
         return value is None and anchor is None
-    path = Path(value)
-    address = path if path.is_absolute() else base / path
-    identity = _record_file_identity(address)
+    path = _recorded_path(value)                  # a record's `~/…` expands; None: cannot here (issue 7057)
+    address = None if path is None else path if path.is_absolute() else base / path
+    identity = None if address is None else _record_file_identity(address)
     if anchor.identity is None:
         # An absent optional sidecar can retain only its literal address;
         # absence supplies no identity evidence for a different spelling.
@@ -1275,7 +1275,7 @@ def backfill_spec(project, method, label, condition, runtime, arm, execute, sele
     # or none selected — but the renderer still names the *selected*
     # manifest in the recording command, so every way it could have been
     # selected is tried, proven by the hash alone (#1607).
-    manifest_choices = ([Path(sm["path"])] if sm.get("path")
+    manifest_choices = ([pv.recorded_input_path(sm["path"]) or Path(sm["path"])] if sm.get("path")
                         else [None, DEFAULT_MANIFEST, default_manifest_path()])
     if selected_manifest_opt:
         manifest_choices = [Path(selected_manifest_opt)] + manifest_choices   # the caller's candidate first (#1654)
@@ -1288,7 +1288,7 @@ def backfill_spec(project, method, label, condition, runtime, arm, execute, sele
     chunks = ((data.get("inputs") or {}).get("chunks") or {}).get("path")
     # A discovered sidecar is attested as an input too. Only an explicit
     # selection belongs in the rendered recording command (#1408).
-    chunk_choices = (None, Path(chunks)) if chunks else (None,)
+    chunk_choices = (None, pv.recorded_input_path(chunks) or Path(chunks)) if chunks else (None,)
     outputs = data.get("outputs") or {}
     destinations = {key: value["path"] for key, value in outputs.items()
                     if key in {"full", "core", "report"} and isinstance(value, dict)
@@ -1357,7 +1357,7 @@ def backfill_spec(project, method, label, condition, runtime, arm, execute, sele
             for delta, version, selected_chunks, selected_manifest, selected_profile, selected_destinations, scoped in product(
                     (0, -1, 1, -2, 2), (8, 7, 6, 5, 4, 3, 2, 1), chunk_choices,
                     manifest_choices, profile_choices, destination_choices, (True, False)):
-                original = (Path(bundle), selected_chunks, selected_manifest)
+                original = (pv.recorded_input_path(bundle) or Path(bundle), selected_chunks, selected_manifest)
                 spellings = (product(*(_backfill_input_spellings(value, owner) for value in original))
                              if alternate else (original,))
                 for selected_bundle, candidate_chunks, candidate_manifest in spellings:
@@ -2259,8 +2259,8 @@ def _extend_one(proj: str, method: str, label: str, given: list, execute: bool, 
     bpath, md5 = inputs.get("bundle_path"), inputs.get("bundle_md5")
     if not bpath or not md5:
         click.echo(f"{tag}: the record declares no bundle path and md5; the coverage keys cannot be recomputed"); return
-    on_disk = Path(bpath)
-    if on_disk.exists() and _h.md5(on_disk.read_bytes()).hexdigest() == md5:
+    on_disk = _recorded_path(bpath)               # `~/…` expands (issue 7057)
+    if on_disk is not None and on_disk.exists() and _h.md5(on_disk.read_bytes()).hexdigest() == md5:
         raw, basis = on_disk.read_bytes(), {"bundle_basis": {"source": "bundle on disk", "path": bpath}}
     else:
         try:
@@ -3466,3 +3466,12 @@ def name_grounding_cmd(record_file, bundle, label, project, method, which, schem
                            "in leaves v1 finds clean)")
                 for f in prox["demoted_tokens"]:
                     click.echo(f"      v2 {f['path']} {f['name']!r}: {f['token']} (grounded → {f['class']})")
+
+
+def _recorded_path(value) -> Path | None:
+    """A recorded input path as this command reads it: the shared reader
+    `provenance.recorded_input_path` (issue 7057), so a record's `~/…`
+    expands against this process's home and one that cannot be expanded here
+    is None, never a path relative to some base."""
+    from data_sheets_schema.provenance import recorded_input_path
+    return recorded_input_path(value)

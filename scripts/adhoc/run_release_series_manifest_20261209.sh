@@ -369,8 +369,9 @@ print("%s\t%s" % tuple(spelled))
 # md5, which is what the recorder writes, or sha256), its bundle (inputs.bundle_path with
 # bundle_md5 and/or bundle_sha256) and its chunk manifest (inputs.chunks: path and sha256) must
 # name the selected files, every hash it carries must be that of the selected file's bytes, and
-# at least one must be there. A recorded absolute path counts when it resolves to the selected
-# file. Optional arguments 5 to 7: the sha256 the preflight audited, which the files must still
+# at least one must be there. A recorded absolute path, or a home-relative one (~/..., which the
+# shared reader provenance.recorded_input_path expands; issue 7057), counts when it resolves to the
+# selected file. Optional arguments 5 to 7: the sha256 the preflight audited, which the files must still
 # have. Prints one line per mismatch and exits 1 on any.
 RECORD_INPUTS_PY='
 import hashlib, os, sys
@@ -403,8 +404,13 @@ problems = []
 for name in names:
     path, hashes = recorded[name]
     want = selected[name]
-    if not (isinstance(path, str) and (path == want or (os.path.isabs(path)
-            and os.path.realpath(path) == os.path.realpath(want)))):
+    named = path if isinstance(path, str) and os.path.isabs(path) else None
+    if isinstance(path, str) and path.startswith("~"):
+        from data_sheets_schema.provenance import recorded_input_path
+        named = recorded_input_path(path)
+        named = str(named) if named is not None and named.is_absolute() else None
+    if not (isinstance(path, str) and (path == want or (named is not None
+            and os.path.realpath(named) == os.path.realpath(want)))):
         problems.append("%s: the record names %s, the selection %s" % (name, path, want))
         continue
     present = dict((algorithm, value) for algorithm, value in hashes.items() if value is not None)
