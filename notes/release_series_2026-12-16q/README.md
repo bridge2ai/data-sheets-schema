@@ -163,10 +163,13 @@ counted as foreign. The limits:
   still flags a call that names the sibling's label). In the positive control, 85 of the 112
   lines rep3 printed from its own files also occur in rep2's files and are masked; the control
   still finds 13 hits covering 43 lines.
-- Reformatted output is not matched. Lines are compared after the Read tool's prefix is
-  removed and surrounding whitespace is stripped, so `grep -n` or `-H` prefixes, `+` and `-`
-  diff markers, JSON or YAML re-serialisation, `cut`, wrapped lines and the first, partial
-  line of `tail -c` output do not match a territory line.
+- Reformatted output is not matched where the reformatting changes the line. Lines are
+  compared after a leading line-number prefix (digits, then a tab or an arrow) is removed from
+  every tool's output and surrounding whitespace is stripped. So `grep -n` or `-H` prefixes,
+  `+` and `-` diff markers, re-serialised JSON or YAML and `cut` output that differ from the
+  file's line, wrapped lines, and the first, partial line of `tail -c` output do not match a
+  territory line; nor does a printed line that itself begins with digits and a tab, which loses
+  that first field.
 - The input check is a token search, not a read audit. Its label pattern sees only labels of
   the `YYYY-MM-DD[x]_claude…` form, so it cannot see a read of territory paths that carry no
   such label (the flat method directories such as `gpt5`, `claudecode` and `curated`,
@@ -175,10 +178,12 @@ counted as foreign. The limits:
 - Sources outside the territory (sibling `.temp` scratch, other runs' transcripts,
   untracked files) are not compared with anything.
 - Tracked copies of generated records, rendered pages and evaluations outside the territory
-  (`docs/yaml_output/`, `src/html/output/`, `data/evaluation/`, `data/claude_code_agent/`,
-  `data/extracted_d4d_agent/`) count as allowed files, so text printed from them is masked
-  and a read of them is seen only if its path carries a label. A token search of the 333 tool
-  calls found none naming these locations.
+  count as allowed files, for example under `docs/yaml_output/`, `docs/html_output/`,
+  `html-demos/`, `src/html/output/`, `data/evaluation/`, `data/claude_code_agent/`,
+  `data/extracted_d4d_agent/` and `data/_wcrate/`. Text printed from them is masked, and this
+  check's input side sees a read of them only if its path carries a label; a call naming one of
+  the `data/` locations would also fail the transcript gate's `data/` allowlist. A token search
+  of the 333 tool calls found none naming these eight locations.
 
 ## Files here
 

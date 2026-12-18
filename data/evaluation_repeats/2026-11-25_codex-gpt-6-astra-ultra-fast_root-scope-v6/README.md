@@ -46,8 +46,9 @@ Scorings 2 and 3 of the three records of `2026-12-16q_claude-fable-5-2-claudecod
   scripts named above (`root_scope_triplicate_manifest_20261126.py`,
   `verify_root_scope_repeats_20261126.py`, `repeat_root_scope_scoring_20261126.py`) were written
   for that series, and `check_ci_data_corpus_preservation_20261126.py --part 1` checks it (its
-  `--part 2` checks the 2026-11-22b corpus and selects nothing here). Two of them select every
-  `*_evaluation.json` in this directory, not only November's, so they fail on a tree that holds
+  `--part 2` checks the 2026-11-22b corpus and selects nothing here). Two of these four scripts,
+  `verify_root_scope_repeats_20261126.py` and `check_ci_data_corpus_preservation_20261126.py
+  --part 1`, select every `*_evaluation.json` in this directory, not only November's, so they fail on a tree that holds
   the 12 files of the 2026-12-16q series: `check_ci_data_corpus_preservation_20261126.py --part 1`
   counts 104 files where it expects 92 and stops, and `verify_root_scope_repeats_20261126.py` finds 72
   evaluations where it expects 60 and exits 1 (counted by replaying their selection code, issue
