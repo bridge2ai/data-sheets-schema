@@ -1303,3 +1303,30 @@ def test_the_review_pack_and_grounding_name_an_unexpandable_home_relative_input(
         "chunk manifest home-relative path cannot be expanded here (no usable home directory, or a malformed spelling): ~/proj/c.yaml")
     assert review_pack._unknown_manifest_gap(Path("proj/c.yaml")) == (
         "chunk manifest base unavailable for recorded relative path: proj/c.yaml")
+
+
+def test_build_pack_and_the_grounding_backfill_name_an_unexpandable_home_relative_input(tmp_path, monkeypatch):
+    """Issue 7143: the issue 7128 messages through their call sites, `build_pack`
+    (the bundle state, the chunk-manifest gap and the gap line that repeats the
+    state) and `compute` (the grounding reason), so a call site put back to its
+    old literal fails here, not only a helper that is no longer called."""
+    from data_sheets_schema import backfill_checks, review_pack
+    from tests.test_review_pack import Pack
+    prov, instruction = Pack._run(None, tmp_path, full=Pack._constructed_full(None))
+    header, body = prov.read_text(encoding="utf-8").split("\n", 1)
+    record = yaml.safe_load(body)
+    record["inputs"]["bundle_path"] = "~/proj/P_preprocessed.txt"
+    record["inputs"]["chunks"]["path"] = "~/proj/P_chunks.yaml"
+    prov.write_text(header + "\n" + yaml.safe_dump(record), encoding="utf-8")
+    monkeypatch.setenv("HOME", "/")                 # no usable home: neither `~/…` can be expanded
+    unexpandable = "cannot be expanded here (no usable home directory, or a malformed spelling)"
+
+    pack = review_pack.build_pack(prov, instruction, write_instruction=False, instruction_out=[])
+    assert pack["id_slots"]["bundle_state"] == f"home-relative bundle path {unexpandable}"
+    assert f"chunk manifest home-relative path {unexpandable}: ~/proj/P_chunks.yaml" in pack["gaps"]
+    assert f"id_slots.base_in_bundle unavailable: home-relative bundle path {unexpandable}" in pack["gaps"]
+    assert not [gap for gap in pack["gaps"] if "relative path" in gap and "home-relative" not in gap], pack["gaps"]
+
+    block = backfill_checks.compute(prov, only={"grounding"})["grounding"]
+    assert block["checked"] is False and block["recorded_by"] == backfill_checks.RECORDED_BY, block
+    assert block["reason"] == f"the input bundle's home-relative path {unexpandable}"
