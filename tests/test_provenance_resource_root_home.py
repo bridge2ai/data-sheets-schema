@@ -903,6 +903,10 @@ def test_the_spelling_comparison_does_not_depend_on_the_reading_accounts_home(tm
 @pytest.mark.parametrize(("recorded", "selected"), [
     ("~/checkout/x.txt", "checkout/x.txt"),                 # the selected path is relative
     ("~/checkout/x.txt", "/checkout/x.txt"),                # no prefix left for a home
+    ("~/a/b", "//a/b"),                                     # a leading `//` names the root too (issue 7140)
+    ("~/checkout/x.txt", "//checkout/x.txt"),
+    ("~/checkout/x.txt", "//w/checkout/x.txt"),             # the anchor must be a single `/`
+    ("~/a/b", "///a/b"),                                    # pathlib respells three or more
     ("~/checkout/x.txt", "/w/xcheckout/x.txt"),             # not at a component boundary
     ("~/checkout/x.txt", "/w//checkout/x.txt"),             # not lexically clean
     ("~/checkout/x.txt", "/w/./checkout/x.txt"),

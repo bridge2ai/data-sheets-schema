@@ -2752,14 +2752,17 @@ def recorded_input_path(value: str | Path) -> Path | None:
 def same_recorded_input(recorded: Any, selected: Any) -> bool:
     """Whether a recorded input path names the selected one, by spelling alone
     and on any host (issues 7057 and 7124): equal values, or a record's
-    `~/rest` and an absolute, lexically clean selected path that ends in
-    `/rest` below a non-root prefix. No home directory is consulted: the
-    account that reads a record need not be the one that wrote it, and the
-    hashes recorded beside the path bind the bytes. Nothing is resolved or
-    read, so a pure reader can ask it about a captured path. An absolute or
-    relative recorded value compares exactly, as before; `~` alone, `~user`
-    and a malformed remainder (`~//…`, a `.` or `..` step) match only an
-    equal value."""
+    `~/rest` and an absolute, lexically clean selected path, anchored at a
+    single `/`, that ends in `/rest` below a non-root prefix (a leading `//`
+    names the root on macOS and Linux, so `//rest` is refused like `/rest`;
+    issue 7140). No home directory is consulted: the account that reads a
+    record need not be the one that wrote it. Identity is therefore the same
+    trailing path components below any non-root prefix, not the same file,
+    with the bytes bound by the hash checks beside each comparison in its
+    caller (issue 7144). Nothing is resolved or read, so a pure reader can
+    ask it about a captured path. An absolute or relative recorded value
+    compares exactly, as before; `~` alone, `~user` and a malformed
+    remainder (`~//…`, a `.` or `..` step) match only an equal value."""
     if recorded == selected:
         return True
     if not (isinstance(recorded, str) and isinstance(selected, str) and recorded.startswith("~/")):
@@ -2769,7 +2772,8 @@ def same_recorded_input(recorded: Any, selected: Any) -> bool:
     if not rest or rest.startswith("/") or Path(rest).as_posix() != rest or "." in steps or ".." in steps:
         return False
     given = Path(selected)
-    if not given.is_absolute() or given.as_posix() != selected or ".." in given.parts:
+    if (not given.is_absolute() or given.anchor != "/" or given.as_posix() != selected
+            or ".." in given.parts):
         return False
     return selected.endswith("/" + rest) and len(selected) > len(rest) + 1
 
