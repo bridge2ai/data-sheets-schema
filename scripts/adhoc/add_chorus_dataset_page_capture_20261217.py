@@ -39,8 +39,9 @@ Runs: 2026-12-18, importing the two pages captured 2026-12-17
   chorus4ai_org_version-1-dataset_2026-12-17.html, each with the sha256 it was captured with),
   then fetching the access agreement the documentation page links (--fetch --source-id
   data_agreement --url https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf).
-Serves: PR 7035 (CHORUS sources in a manifest of their own), issues 7050 and 7052. Date:
-  2026-12-17, amended 2026-12-18 (redirect chain, Date header, --fetch, PDF, the new corpus).
+Serves: PR 7035 (CHORUS sources in a manifest of their own), issues 7050, 7052 and 7114. Date:
+  2026-12-17, amended 2026-12-18 (redirect chain, Date header, --fetch, PDF, the new corpus; the
+  captures.tsv column check and the raw-file comparison moved before the first write, issue 7114).
 """
 from __future__ import annotations
 
@@ -165,18 +166,18 @@ def main() -> None:
             raise SystemExit(f"not a PDF: Content-Type {content_type!r}, first bytes {data[:16]!r}")
     print(f"{len(chain)} response(s); final {final_url} status {status}; {len(data)} bytes; sha256 {digest}")
 
+    # Every check on the corpus side runs before the first write (issue 7114).
     target = CORPUS / "raw" / PROJECT / args.raw_name
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if target.exists():
-        if target.read_bytes() != data:
-            raise SystemExit(f"{target} exists with other bytes; not overwritten")
-    else:
-        shutil.copy2(page, target)
-
+    if target.exists() and target.read_bytes() != data:
+        raise SystemExit(f"{target} exists with other bytes; not overwritten")
     table = CORPUS / "captures.tsv"
     text = table.read_text(encoding="utf-8") if table.exists() else "\t".join(COLUMNS) + "\n"
     if text.split("\n", 1)[0].split("\t") != COLUMNS:
         raise SystemExit(f"{table}: unexpected columns")
+
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(page, target)
     rel = f"raw/{PROJECT}/{args.raw_name}"
     if any(line.split("\t")[2:3] == [rel] for line in text.splitlines()[1:]):
         print(f"{table}: a row for {rel} is already there")

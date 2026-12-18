@@ -83,9 +83,7 @@ projects:
           release in prose. The site carries no repository record of the release, and the page
           gives no DOI. The front page (project_documentation), this page and its
           documentation page (dataset_documentation_v1) are one tier, so the declared ranking
-          does not settle a disagreement among them. The front page's title carries the site's
-          notice that the site is under review for potential modification; this page's title
-          does not.
+          does not settle a disagreement among them.
       - id: dataset_documentation_v1
         source_type: documentation
         url: https://chorus4ai.org/version-1-dataset/

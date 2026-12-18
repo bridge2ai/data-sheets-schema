@@ -20,7 +20,8 @@ Then: d4d download preprocess, concatenate and bundle chunk, each with
   --manifest source_manifest_2026-12_chorus.yaml --project CHORUS.
 Serves: PR 7035 (the owner's decisions of 2026-12-17: a new manifest file with its own CHORUS
   bundle; the dataset page classed as documentation, tier 2; the access agreement added as a
-  source), issues 7043, 7044, 7051 and 7052. Date: 2026-12-18.
+  source), issues 7043, 7044, 7051 and 7052. Date: 2026-12-18, amended 2026-12-18 (issue 7117: the
+  dataset page's note no longer compares the front page's title notice with this page's title).
 """
 from __future__ import annotations
 
@@ -94,9 +95,7 @@ ADDED = [
         "access is granted. Documentation, tier 2: the project describing its own release in prose. The "
         "site carries no repository record of the release, and the page gives no DOI. The front page (project_documentation), this page and "
         "its documentation page (dataset_documentation_v1) are one tier, so the declared ranking "
-        "does not settle a disagreement among them. The front page's title carries the site's "
-        "notice that the site is under review for potential modification; this page's title does "
-        "not."),
+        "does not settle a disagreement among them."),
     new("dataset_documentation_v1", "documentation", "https://chorus4ai.org/version-1-dataset/",
         "chorus4ai_org_version-1-dataset_2026-12-17.html", "2026-12-17",
         "The dataset's documentation page on the project site, which the study's selection does "

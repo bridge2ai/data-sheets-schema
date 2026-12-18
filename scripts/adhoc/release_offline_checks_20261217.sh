@@ -14,14 +14,25 @@
 #   no model call, no network).
 # Outputs: $2/offline_checks.txt, $2/render/{instruction.md,render_spec.json,render.err}.
 # Serves: PR 7035, the offline checks of a CHORUS run on source_manifest_2026-12_chorus.yaml before
-#   any launch word; issue 7054 (provenance) and the relative-directory nit of issue 7049. Date:
-#   2026-12-17, amended 2026-12-18.
+#   any launch word; issue 7054 (provenance), the relative-directory nit of issue 7049 and issue 7115
+#   (an output directory reaching the checkout through a symlink is refused before anything is
+#   created). Date: 2026-12-17, amended 2026-12-18.
 set -u
 W=${1:?checkout}; OUT=${2:?outdir}; P=${3:?project}; M=${4:?manifest}; LABEL=${5:?label}
 PY=${D4D_CHECK_PYTHON:?set D4D_CHECK_PYTHON to a Python that has the project dependencies}
 case "$OUT" in /*) ;; *) OUT="$PWD/$OUT";; esac        # relative to the caller, not to the checkout
 W=$(cd "$W" && pwd -P) || exit 2
 case "$OUT/" in "$W"/*) echo "STOP: the output directory $OUT is inside the checkout $W" >&2; exit 2;; esac
+# Before creating anything (issue 7115): resolve the nearest existing ancestor physically, so that a
+# path reaching the checkout through a symlink is refused, and test it with the part still to create.
+A=$OUT; REST=
+while [ ! -d "$A" ]; do
+  if [ -L "$A" ]; then echo "STOP: $A is a symlink that does not lead to a directory" >&2; exit 2; fi
+  REST="/$(basename "$A")$REST"; A=$(dirname "$A")
+done
+case "$REST/" in */../*|*/./*) echo "STOP: the part of $OUT still to create contains . or .." >&2; exit 2;; esac
+A=$(cd "$A" && pwd -P) || exit 2
+case "${A%/}$REST/" in "$W"/*) echo "STOP: the output directory $OUT is inside the checkout $W (physically ${A%/}$REST)" >&2; exit 2;; esac
 mkdir -p "$OUT/render" || exit 2
 OUT=$(cd "$OUT" && pwd -P) || exit 2
 case "$OUT/" in "$W"/*) echo "STOP: the output directory $OUT is inside the checkout $W" >&2; exit 2;; esac
