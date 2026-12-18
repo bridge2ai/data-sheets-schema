@@ -216,20 +216,38 @@ def test_captured_receipts_refuse_same_real_wrapper_failures(completed, tmp_path
     assert actual['passed'] is False, (mutation, actual)
 
 
-def test_captured_receipts_equal_actual_current_canary(completed, request):
+def test_captured_receipts_equal_actual_current_canary(completed, tmp_path):
     case, _, prepared, _, controls = completed
-    from data_sheets_schema.provenance import is_home_relative
-    recorded = prepared['record']['inputs']
-    if any(is_home_relative(value) for value in (recorded.get('bundle_path'), (recorded.get('chunks') or {}).get('path'))):
-        # The pinned September controller resolves a `~/…` record input under the working
-        # directory and refuses it, while the native gate expands it (issue 7121). Expected to
-        # fail only where pytest's temporary directory is under the home directory; elsewhere,
-        # CI included, the inputs are absolute and the comparison must pass.
-        request.applymarker(pytest.mark.xfail(strict=True, reason='issue 7121: the frozen API canary controller '
-                                              'resolves a ~/ record input under the working directory'))
+    from data_sheets_schema import provenance
+    frozen, spec = controls['run_api_canary'], case['spec']
     registered = prepared['state'].reg['inputs']
-    expected = controls['run_api_canary'].check_canary_receipts(case['spec'], {
-        'bundle': registered['bundle'], 'chunks': registered['chunk_manifest']})
+    selected = {'bundle': registered['bundle'], 'chunks': registered['chunk_manifest']}
+    home = provenance._usable_home()
+    if home is not None and tmp_path.is_relative_to(home):
+        # Where pytest's temporary directory is under the home directory (decided here, not
+        # from the record the code under test wrote), the record spells both inputs `~/…` and
+        # the pinned September controller resolves them under the working directory and refuses
+        # the record (issue 7121), while the native gate expands them. That refusal is pinned,
+        # and the comparison below runs on a copy with only those two paths expanded; outside
+        # the home, CI included, it runs on the record as written.
+        record = yaml.safe_load(spec.provenance_path.read_bytes())
+        spelled = ((record['inputs'], 'bundle_path'), (record['inputs']['chunks'], 'path'))
+        assert all(provenance.is_home_relative(holder[key]) for holder, key in spelled), record['inputs']
+        with pytest.raises(ValueError, match='^receipt source path differs from registration$'):
+            frozen.require_registered_receipt_inputs(spec, record, selected)
+        assert frozen.check_canary_receipts(spec, selected) == {
+            'passed': False, 'floors': None, 'receipts': None,
+            'reason': 'receipt acceptance could not be recomputed: ValueError'}
+        for holder, key in spelled:
+            holder[key] = str(provenance.recorded_input_path(holder[key]))
+        assert [record['inputs']['bundle_path'], record['inputs']['chunks']['path']] == [
+            registered['bundle']['path'], registered['chunk_manifest']['path']]
+        target = tmp_path/'expanded-provenance.yaml'; target.write_text(yaml.safe_dump(record))
+        class SpecProxy:
+            provenance_path = target
+            def __getattr__(self, key): return getattr(case['spec'], key)
+        spec = SpecProxy()
+    expected = frozen.check_canary_receipts(spec, selected)
     actual = gates.receipt_gate(prepared, prepared['record'], prepared['schema_paths'], prepared['phase1_original'], controls)
     assert expected['passed'] is actual['passed'] is True
     assert actual['floors'] == expected['floors']
