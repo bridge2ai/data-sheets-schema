@@ -31,13 +31,37 @@ authors:
     given-names: Marcin P.
     orcid: "https://orcid.org/0000-0001-8175-045X"
     affiliation: Lawrence Berkeley National Laboratory
+  - family-names: Banks
+    given-names: Orion
+  - family-names: Reese
+    given-names: Justin T.
+    orcid: "https://orcid.org/0000-0002-2170-2250"
+    affiliation: Lawrence Berkeley National Laboratory
   - family-names: Caufield
     given-names: J. Harry
     orcid: "https://orcid.org/0000-0001-5705-7831"
     affiliation: Lawrence Berkeley National Laboratory
+  - family-names: Clark
+    given-names: Timothy
+    orcid: "https://orcid.org/0000-0003-4060-7360"
+    affiliation: University of Virginia
+  - family-names: Ganesh
+    given-names: Vikram Adithya
+    affiliation: University of Colorado Anschutz
+  - family-names: Nebeker
+    given-names: Camille
+  - family-names: Niestroy
+    given-names: Justin
+  - family-names: Shaffer
+    given-names: Jamie
   - family-names: Mungall
     given-names: Christopher J.
+    orcid: "https://orcid.org/0000-0002-6601-2165"
     affiliation: Lawrence Berkeley National Laboratory
+  - family-names: Munoz-Torres
+    given-names: Monica C.
+    orcid: "https://orcid.org/0000-0001-8430-6039"
+    affiliation: University of Colorado Anschutz
 keywords:
   - Datasheets for Datasets
   - LinkML
