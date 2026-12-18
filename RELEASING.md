@@ -13,22 +13,34 @@ uploaded by hand in 2024, so its first release would mint a second concept DOI
 A repository admin does the following.
 
 1. **Environment.** In [Settings → Environments → New environment](https://github.com/bridge2ai/data-sheets-schema/settings/environments/new),
-   create an environment named `zenodo`. Under **Deployment branches and tags**
-   choose **Selected branches and tags** and add two rules: branch `main` and
-   tag `*.*.*`. Only runs from `main` or from a version tag can then use it.
+   create an environment named `zenodo`.
+   - Tick **Required reviewers** and add the maintainers who approve releases.
+     Leave **Prevent self-review** unticked if the person releasing may approve
+     their own run.
+   - Under **Deployment branches and tags** choose **Selected branches and
+     tags** and add two rules: branch `main` and tag `*.*.*`.
+
+   The branch and tag rules limit which refs can use the environment, not who:
+   anyone who can push to `main` or create a version tag could otherwise run a
+   changed workflow there and read its secret. The reviewers close that
+   ([issues 7089 and 7102](https://github.com/bridge2ai/data-sheets-schema/issues/7102)).
 2. **Production token.** On [zenodo.org → Applications → New token](https://zenodo.org/account/settings/applications/tokens/new/),
    signed in as an owner of the Zenodo record, make a token with the scopes
    `deposit:write` and `deposit:actions`. Store it in the `zenodo` environment
-   (**Add environment secret**) as `ZENODO_TOKEN`. Do not store it as a
-   repository secret: a workflow on any branch can read those
-   ([issue 7089](https://github.com/bridge2ai/data-sheets-schema/issues/7089)).
+   (**Add environment secret**) as `ZENODO_PRODUCTION_TOKEN`. Keep no
+   zenodo.org token among the [repository secrets](https://github.com/bridge2ai/data-sheets-schema/settings/secrets/actions)
+   (delete any there): a workflow on any branch can read those. The workflow
+   reads only the environment secret's name, so a repository secret is never
+   used in its place ([issue 7101](https://github.com/bridge2ai/data-sheets-schema/issues/7101)).
 3. **Sandbox token.** Make the same kind of token on
    [sandbox.zenodo.org](https://sandbox.zenodo.org/account/settings/applications/tokens/new/)
    and store it under [Settings → Secrets and variables → Actions](https://github.com/bridge2ai/data-sheets-schema/settings/secrets/actions/new)
    as the repository secret `ZENODO_SANDBOX_TOKEN`.
 
 Every run of the workflow uses the `zenodo` environment, so start manual runs
-from `main` (the **Use workflow from** menu), whatever `ref` they archive.
+from `main` (the **Use workflow from** menu), whatever `ref` they archive. Each
+run waits until a reviewer approves it: open the run and click **Review
+deployments**, tick `zenodo` and **Approve and deploy**.
 
 ## Rehearse on the Zenodo sandbox
 
@@ -44,7 +56,11 @@ from `main` (the **Use workflow from** menu), whatever `ref` they archive.
 
 A run with `dry_run` ticked (the default) checks the token and the versions and
 prints the metadata without creating anything, on either Zenodo. If the token is
-missing, the dry run fails rather than skipping the check.
+missing, the dry run fails rather than skipping the check. When `ref` is a
+version tag (digits and dots, such as `3.3.0`), the tag is compared with the
+versions as a release would compare it; any other ref is not. A dry run shows
+that the token can read the record, but not that it has the `deposit:actions`
+scope, which only opening a draft would show.
 
 ## Make the release
 
@@ -66,9 +82,14 @@ GitHub's guide: [Creating a release](https://docs.github.com/en/repositories/rel
 
 What starts the workflow: publishing a release, or later changing a pre-release
 into a full release. Saving a draft, publishing a pre-release and editing a
-published release do not. Runs go one at a time; if three releases are published
-in quick succession, the waiting run can be cancelled by the third, so check each
-tag was archived and run any missed one by hand (below).
+published release do not. The run then waits for a reviewer's approval.
+
+Publish one release at a time and wait for its run to finish. Runs go one at a
+time, and a run still waiting is cancelled when a third starts. A version missed
+that way cannot be archived afterwards: once a later version is on Zenodo, the
+workflow refuses an older one, because the concept DOI always opens the version
+published last ([issue 7103](https://github.com/bridge2ai/data-sheets-schema/issues/7103)).
+Its content is in the later versions.
 
 ## After publishing
 
@@ -85,10 +106,11 @@ Do not delete the release or the tag. The log names the step that stopped.
   outage, a timeout, the concept DOI not yet showing the new version): fix it,
   then run the workflow by hand from `main` with `ref` set to the tag and
   `dry_run` unticked. A draft the failed run left on Zenodo is reused if it
-  holds only the previous version's files or this archive; a version Zenodo
-  already holds is skipped. If the run stops because a draft holds other files,
-  that draft is someone's own work in progress on Zenodo: finish or discard it
-  there first. If the run published but stopped because the concept DOI did
+  holds only the previous version's files or this archive and nobody changed
+  its title, creators or version; a version Zenodo already holds is skipped. If
+  the run stops because the draft was changed, someone else has a draft of a new
+  version open on Zenodo (or an older failed run left one): look at it there,
+  then finish or discard it before running again. If the run published but stopped because the concept DOI did
   not yet open the new version, wait an hour and check
   [doi.org](https://doi.org/10.5281/zenodo.13964135) before re-running; Zenodo
   may only have been slow to update.

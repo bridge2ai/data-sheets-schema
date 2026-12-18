@@ -24,9 +24,12 @@ What it does, in order:
    there unless --allow-older is given (the concept DOI resolves to the version
    published last, issue 7095).
 5. Unless --dry-run: opens a new-version draft, or reuses the one draft a failed
-   run left for this concept if it holds nothing but the latest version's files
-   and this archive (issue 7091); removes the inherited files, uploads the source
-   archive, writes the metadata and publishes.
+   run left for this concept. Zenodo hands back an existing draft whichever way
+   it is asked, so every draft is checked before it is changed: it must hold
+   only the latest version's files or this archive, and keep the latest
+   version's title, creators and version or this run's (issues 7091, 7104).
+   Then it removes the inherited files, uploads the source archive, writes the
+   metadata and publishes.
 6. Checks that the concept DOI now resolves to the new version.
 
 The metadata sent is an allowlist (issue 7087): the licence, access and custom
@@ -36,7 +39,8 @@ version and publication date from the release; and the draft's related
 identifiers with every earlier link to this repository's source tree replaced by
 the one for this ref (issue 7088). Everything else the draft carries is left out:
 Zenodo's legacy format returns some fields, such as a date without its value,
-that it refuses to take back.
+that it refuses to take back. Fields left out that had a value are listed in the
+log (issue 7106).
 
 Environment: ZENODO_TOKEN, a personal token with the deposit:write and
 deposit:actions scopes. Only the Python standard library and PyYAML are needed.
@@ -62,6 +66,9 @@ DOI_PREFIX = {ZENODO_API: "10.5281", SANDBOX_API: "10.5072"}
 CONCEPT_DOI_RE = re.compile(r"^(10\.\d+)/zenodo\.(\d+)$")
 # Inherited fields kept as they are; the release's own fields are set below.
 INHERITED_FIELDS = ("license", "access_right", "custom")
+# Fields of the previous version that are system-assigned or replaced, so not
+# reported as dropped: identifiers, version links and type labels.
+NOT_CARRIED_OVER = {"doi", "prereserve_doi", "relations", "resource_type", "conceptdoi", "conceptrecid"}
 
 
 class ReleaseError(Exception):
@@ -226,14 +233,61 @@ def archived_versions(client: Client, concept: str) -> list[str]:
         page += 1
 
 
+def dropped_fields(inherited: dict, metadata: dict) -> list[str]:
+    """Non-empty fields of the previous version that the allowlist leaves out (issue 7106)."""
+    dropped = []
+    for key, value in inherited.items():
+        if key in metadata or key in NOT_CARRIED_OVER or not value:
+            continue
+        if key == "dates" and not any(isinstance(d, dict) and (d.get("start") or d.get("end"))
+                                      for d in value):
+            continue  # Zenodo's empty creation date, which it refuses to take back (issue 7087)
+        dropped.append(key)
+    return sorted(dropped)
+
+
+def creator_names(metadata: dict) -> list[str]:
+    return [str(c.get("name", "")).strip() for c in metadata.get("creators") or []]
+
+
+def draft_problems(draft: dict, inherited: dict, target: dict, allowed_files: set[str]) -> list[str]:
+    """Why a draft is not one this script opened or left (issues 7091, 7104); empty if it is.
+
+    A draft opened for a new version holds the previous version's files and
+    metadata; one left by a failed run of this release may also hold this archive
+    or this run's metadata. Anything else was changed by someone, and is left alone.
+    """
+    metadata = draft.get("metadata") or {}
+    problems = []
+    foreign = sorted(str(f.get("filename")) for f in draft.get("files") or []
+                     if f.get("filename") not in allowed_files)
+    if foreign:
+        problems.append(f"it holds other files {foreign}")
+    title = str(metadata.get("title", "")).strip()
+    if title not in {str(inherited.get("title", "")).strip(), str(target["title"]).strip()}:
+        problems.append(f"its title was changed to {title!r}")
+    if creator_names(metadata) not in (creator_names(inherited), creator_names(target)):
+        problems.append("its creators were changed")
+    if metadata.get("version") not in (None, "", inherited.get("version"), target["version"]):
+        problems.append(f"its version was set to {metadata.get('version')!r}")
+    return problems
+
+
 def open_draft(client: Client, latest: str, concept: str) -> tuple[str, bool]:
-    """URL of a new-version draft and whether it was left by an earlier run."""
+    """URL of a new-version draft, and whether it came from the draft listing.
+
+    Zenodo answers newversion with the existing draft if there is one, so the
+    caller checks every draft before changing it (issue 7104).
+    """
     status, body = client.call("POST", f"/deposit/depositions/{latest}/actions/newversion")
     if status in (200, 201):
         return body["links"]["latest_draft"], False
     status2, drafts = client.call("GET", "/deposit/depositions?status=draft&size=100")
     need(status2, drafts if isinstance(drafts, dict) else {}, (200,), "listing the drafts")
-    mine = [d for d in drafts if str(d.get("conceptrecid")) == concept]
+    # The status filter is not applied on Zenodo's current software, so the
+    # listing also holds published versions; keep unsubmitted drafts only.
+    mine = [d for d in drafts if str(d.get("conceptrecid")) == concept
+            and not d.get("submitted") and str(d.get("id")) != latest]
     if len(mine) != 1:
         detail = body.get("error", "") if isinstance(body, dict) else ""
         raise ReleaseError(f"opening a new version failed: HTTP {status} {detail}".rstrip())
@@ -280,20 +334,23 @@ def run(args: argparse.Namespace, client: Client,
     size = args.archive.stat().st_size
     print(f"Archive: {args.archive.name} ({size} bytes)")
     print(json.dumps(preview, indent=1, ensure_ascii=False))
+    dropped = dropped_fields(inherited, preview)
+    if dropped:
+        print("Not carried over from the previous version: " + ", ".join(dropped))
     if args.dry_run:
         message = f"Dry run: {version} would be archived under {concept_doi}; nothing was created."
         print(message)
         return message
 
-    draft_url, reused = open_draft(client, latest, concept)
+    draft_url, listed = open_draft(client, latest, concept)
     status, draft = client.call("GET", draft_url)
     need(status, draft, (200,), "reading the draft")
-    draft_files = [f.get("filename") for f in draft.get("files") or []]
-    if reused:
-        foreign = [name for name in draft_files if name not in latest_files | {args.archive.name}]
-        if foreign:
-            raise ReleaseError(f"a draft {draft_url} already exists with other files {foreign}; "
-                               "it may be someone's own work, so it was left alone")
+    problems = draft_problems(draft, inherited, preview, latest_files | {args.archive.name})
+    if problems:
+        raise ReleaseError(f"the draft {draft_url} on Zenodo was changed by someone ("
+                           + "; ".join(problems) + "), so it was left alone; finish or "
+                           "discard it on Zenodo, then run this again")
+    if listed:
         print(f"Reusing the draft {draft.get('id')} left by an earlier run")
     for inherited_file in draft.get("files") or []:
         status, body = client.call("DELETE", f"{draft_url}/files/{inherited_file['id']}")

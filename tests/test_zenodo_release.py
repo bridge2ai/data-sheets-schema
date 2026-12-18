@@ -1,16 +1,22 @@
 """Tests for scripts/zenodo_release.py and the workflow that runs it (issue 7029).
 
 Zenodo is replaced by a fake client that answers by method and path and records
-every call, so these tests make no network request. The inherited metadata has
-the fields Zenodo's legacy JSON gave for record 13964136 on 2026-12-17 (a date
-without its value, custom fields, a licence object, version relations), with the
-text and names replaced and two related identifiers added. The fake refuses a
-date without a value the way Zenodo's legacy deserializer does (issue 7087).
+every call, so these tests make no network request. Each endpoint answers in the
+shape Zenodo gives it (issue 7107): the public records API in the shape of record
+13964136 as read on 2026-12-17 (licence object, resource type, version relations,
+a date without its value), and the legacy deposition API in its own shape
+(licence string, upload type, reserved DOI, submitted flag). Names and text are
+replaced, and two related identifiers are added. The fake behaves as Zenodo's
+current software does where the script once assumed otherwise: its metadata
+update refuses a date without a value (issue 7087), its draft listing ignores
+the status filter, and newversion hands back an existing draft (issue 7104).
 """
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -27,10 +33,12 @@ spec.loader.exec_module(zr)
 API = zr.ZENODO_API
 CONCEPT = "900"
 LATEST = "901"
+LATEST_URL = f"{API}/deposit/depositions/{LATEST}"
 DRAFT = f"{API}/deposit/depositions/950"
 BUCKET = f"{API}/files/bucket-950"
 REPO = "example-org/example"
 LATEST_FILE = "example-1.0.0.tar.gz"
+ARCHIVE = "example-2.0.0.tar.gz"
 
 CITATION = {
     "cff-version": "1.2.0",
@@ -46,27 +54,33 @@ CITATION = {
     ],
 }
 SCHEMA = {"id": "https://example.org/schema", "version": "2.0.0"}
-# The fields of Zenodo's legacy JSON for a hand-made software record.
-INHERITED = {
-    "title": "Old title",
-    "description": "<p>v1.0.0</p><p>Old description.</p>",
-    "version": "1.0.0",
-    "publication_date": "2024-10-21",
-    "doi": "10.5281/zenodo.951",
-    "access_right": "open",
-    "license": {"id": "mit-license"},
-    "resource_type": {"title": "Software", "type": "software"},
-    "creators": [{"name": "doe, jane", "affiliation": "Example Lab", "orcid": "0000-0002-1825-0097"}],
-    "dates": [{"type": "created"}],
-    "custom": {"code:codeRepository": f"https://github.com/{REPO}",
-               "code:developmentStatus": {"id": "active", "title": {"en": "Active"}}},
+RELATED = [
+    {"identifier": "https://example.org/paper", "relation": "isCitedBy"},
+    {"identifier": f"https://github.com/{REPO}/tree/1.0.0", "relation": "isSupplementTo"},
+]
+CUSTOM = {"code:codeRepository": f"https://github.com/{REPO}",
+          "code:developmentStatus": {"id": "active", "title": {"en": "Active"}}}
+CREATORS = [{"name": "doe, jane", "affiliation": "Example Lab", "orcid": "0000-0002-1825-0097"}]
+# GET /records/{id}: the public records API.
+RECORD_MD = {
+    "title": "Old title", "description": "<p>Old description.</p>", "version": "1.0.0",
+    "publication_date": "2024-10-21", "doi": "10.5281/zenodo.901", "access_right": "open",
+    "license": {"id": "mit-license"}, "resource_type": {"title": "Software", "type": "software"},
+    "creators": CREATORS, "dates": [{"type": "created"}], "custom": CUSTOM,
     "relations": {"version": [{"index": 0, "is_last": True,
                                "parent": {"pid_type": "recid", "pid_value": CONCEPT}}]},
-    "related_identifiers": [
-        {"identifier": "https://example.org/paper", "relation": "isCitedBy"},
-        {"identifier": f"https://github.com/{REPO}/tree/1.0.0", "relation": "isSupplementTo"},
-    ],
+    "related_identifiers": RELATED,
 }
+# GET /deposit/depositions/{id}: the legacy deposition API.
+DEPOSITION_MD = {
+    "title": "Old title", "description": "<p>Old description.</p>", "version": "1.0.0",
+    "publication_date": "2024-10-21", "doi": "10.5281/zenodo.901",
+    "prereserve_doi": {"doi": "10.5281/zenodo.901", "recid": 901}, "upload_type": "software",
+    "access_right": "open", "license": "mit-license", "creators": CREATORS,
+    "dates": [{"type": "created"}], "custom": CUSTOM, "related_identifiers": RELATED,
+}
+FRESH_DRAFT_MD = dict(DEPOSITION_MD, version=None, publication_date=None, doi=None,
+                      prereserve_doi={"doi": "10.5281/zenodo.950", "recid": 950})
 
 
 def legacy_put_problem(metadata: dict) -> str | None:
@@ -82,7 +96,8 @@ def legacy_put_problem(metadata: dict) -> str | None:
 
 class FakeClient:
     def __init__(self, api=API, token: str | None = "secret", versions=("1.0.0",), newversion_status=201,
-                 drafts=None, draft_files=(LATEST_FILE,), verify=None, initial=None):
+                 drafts=None, draft_files=(LATEST_FILE,), draft_metadata=None, verify=None, initial=None,
+                 deposition_metadata=None):
         self.api = api
         self.token = token
         self.calls = []
@@ -90,15 +105,24 @@ class FakeClient:
         self.newversion_status = newversion_status
         self.drafts = drafts or []
         self.draft_files = list(draft_files)
+        self.draft_metadata = dict(FRESH_DRAFT_MD if draft_metadata is None else draft_metadata)
+        self.deposition_metadata = dict(DEPOSITION_MD if deposition_metadata is None else deposition_metadata)
         self.verify = list(verify or [])
         self.initial = initial
         self.resolves = 0
         self.uploaded: tuple | None = None
         self.metadata: dict = {}
 
+    def latest_deposition(self):
+        return {"id": int(LATEST), "conceptrecid": CONCEPT, "submitted": True, "state": "done",
+                "metadata": dict(self.deposition_metadata),
+                "files": [{"id": "f0", "filename": LATEST_FILE}], "links": {"self": LATEST_URL}}
+
     def call(self, method, url, data=None, *, content_type="application/json", auth=True, length=None):
         path = url[len(self.api):] if url.startswith(self.api) else url
         self.calls.append((method, path))
+        if auth:
+            assert self.token, "an authenticated call was made without a token"
         if method == "GET" and path == f"/records/{CONCEPT}":
             self.resolves += 1
             if self.resolves == 1 and self.initial:
@@ -106,28 +130,32 @@ class FakeClient:
             if self.resolves > 1 and self.verify:
                 return self.verify.pop(0)
             return 200, {"id": int(LATEST), "conceptrecid": CONCEPT, "doi": "10.5281/zenodo.901",
-                         "metadata": dict(INHERITED), "files": [{"key": LATEST_FILE, "size": 10}]}
+                         "metadata": dict(RECORD_MD), "files": [{"key": LATEST_FILE, "size": 10}]}
         if method == "GET" and path.startswith("/records?q=conceptrecid:"):
             size = int(path.split("size=")[1].split("&")[0])
-            if size > 25:  # zenodo.org answers 400 to larger pages
+            if size > 25:  # zenodo.org answers 400 to larger anonymous pages
                 return 400, {"error": "Page size cannot be greater than 25."}
             hits = [{"metadata": {"version": v}} for v in self.versions]
             return 200, {"hits": {"hits": hits, "total": len(hits)}}
         if method == "GET" and path == f"/deposit/depositions/{LATEST}":
-            return 200, {"id": int(LATEST), "metadata": dict(INHERITED),
-                         "files": [{"id": "f0", "filename": LATEST_FILE}]}
+            return 200, self.latest_deposition()
         if method == "POST" and path.endswith("/actions/newversion"):
             if self.newversion_status in (200, 201):
+                # Zenodo returns the existing next-version draft if there is one.
                 return self.newversion_status, {"links": {"latest_draft": DRAFT}}
             return self.newversion_status, {"error": "Please remove all files first."}
         if method == "GET" and path.startswith("/deposit/depositions?status=draft"):
-            return 200, self.drafts
+            # The status filter is ignored: published versions are listed too.
+            return 200, [*self.drafts, self.latest_deposition()]
         if method == "GET" and url == DRAFT:
             files = [{"id": f"f{i + 1}", "filename": name} for i, name in enumerate(self.draft_files)]
-            return 200, {"id": 950, "links": {"bucket": BUCKET}, "files": files,
-                         "metadata": dict(INHERITED, version=None, publication_date=None)}
+            return 200, {"id": 950, "conceptrecid": CONCEPT, "submitted": False, "state": "unsubmitted",
+                         "links": {"bucket": BUCKET, "self": DRAFT}, "files": files,
+                         "metadata": dict(self.draft_metadata)}
         if method == "DELETE" and url.startswith(f"{DRAFT}/files/"):
             return 204, {}
+        if method == "DELETE" and url.startswith(f"{LATEST_URL}/files/"):
+            return 403, {"error": "You don't have the permission to access the requested resource."}
         if method == "PUT" and url.startswith(BUCKET + "/"):
             assert data is not None
             self.uploaded = (url, data.read(), length, content_type)
@@ -153,7 +181,7 @@ def files(tmp_path):
     citation.write_text(yaml.safe_dump(CITATION), encoding="utf-8")
     schema = tmp_path / "schema.yaml"
     schema.write_text(yaml.safe_dump(SCHEMA), encoding="utf-8")
-    archive = tmp_path / "example-2.0.0.tar.gz"
+    archive = tmp_path / ARCHIVE
     archive.write_bytes(b"archive bytes")
     return citation, schema, archive
 
@@ -170,6 +198,10 @@ def published_version_record(version="2.0.0"):
                  "metadata": {"version": version}}
 
 
+def this_runs_metadata():
+    return zr.build_metadata(DEPOSITION_MD, CITATION, "2.0.0", "2026-12-18", REPO, "2.0.0")
+
+
 def test_full_release_opens_a_new_version_and_publishes_in_order(files):
     client = FakeClient(verify=[published_version_record()])
     message = zr.run(args(files), client, sleep=lambda _: None)
@@ -178,14 +210,14 @@ def test_full_release_opens_a_new_version_and_publishes_in_order(files):
     assert client.writes()[0] == ("POST", f"/deposit/depositions/{LATEST}/actions/newversion")
     assert client.uploaded is not None
     url, body, length, content_type = client.uploaded
-    assert url == f"{BUCKET}/example-2.0.0.tar.gz"
+    assert url == f"{BUCKET}/{ARCHIVE}"
     assert body == b"archive bytes" and length == len(b"archive bytes")
     assert content_type == "application/octet-stream"
 
 
 def test_the_draft_metadata_sent_back_whole_is_refused_like_zenodo_does():
     # Why the script sends an allowlist (issue 7087): the inherited date has no value.
-    assert legacy_put_problem(dict(INHERITED)) == "Invalid date provided."
+    assert legacy_put_problem(dict(FRESH_DRAFT_MD)) == "Invalid date provided."
 
 
 def test_metadata_is_an_allowlist_with_citation_fields_and_inherited_licence(files):
@@ -202,8 +234,8 @@ def test_metadata_is_an_allowlist_with_citation_fields_and_inherited_licence(fil
     assert md["creators"] == [
         {"name": "Doe, Jane Q.", "affiliation": "Example Lab", "orcid": "0000-0002-1825-0097"},
         {"name": "Roe, Rick"}]
-    assert md["license"] == {"id": "mit-license"} and md["access_right"] == "open"
-    assert md["custom"] == INHERITED["custom"]
+    assert md["license"] == "mit-license" and md["access_right"] == "open"
+    assert md["custom"] == CUSTOM
     assert md["related_identifiers"] == [
         {"identifier": "https://example.org/paper", "relation": "isCitedBy"},
         {"identifier": f"https://github.com/{REPO}/tree/2.0.0", "relation": "isSupplementTo",
@@ -211,12 +243,25 @@ def test_metadata_is_an_allowlist_with_citation_fields_and_inherited_licence(fil
 
 
 def test_source_tree_links_do_not_pile_up_across_versions():
-    md = dict(INHERITED)
+    md = dict(RECORD_MD)
     for version in ("2.0.0", "2.1.0", "2.2.0"):
         md = zr.build_metadata(md, CITATION, version, "2026-12-18", REPO, version)
     trees = [r["identifier"] for r in md["related_identifiers"] if "/tree/" in r["identifier"]]
     assert trees == [f"https://github.com/{REPO}/tree/2.2.0"]
     assert {"identifier": "https://example.org/paper", "relation": "isCitedBy"} in md["related_identifiers"]
+
+
+def test_nothing_of_the_real_record_shapes_is_reported_as_dropped():
+    for inherited in (RECORD_MD, DEPOSITION_MD):
+        assert zr.dropped_fields(inherited, zr.build_metadata(inherited, CITATION, "2.0.0", "d", REPO, "r")) == []
+
+
+def test_fields_left_out_by_the_allowlist_are_reported(files, capsys):
+    extra = dict(DEPOSITION_MD, notes="A note.", grants=[{"id": "10.13039/x::1"}],
+                 dates=[{"type": "created"}, {"type": "valid", "start": "2025-01-01"}])
+    client = FakeClient(deposition_metadata=extra)
+    zr.run(args(files, "--dry-run"), client)
+    assert "Not carried over from the previous version: dates, grants, notes" in capsys.readouterr().out
 
 
 def test_a_version_already_on_zenodo_is_skipped_without_writes(files):
@@ -309,29 +354,47 @@ def test_a_version_doi_is_refused(files):
     assert client.writes() == []
 
 
-DRAFTS = [{"id": 950, "conceptrecid": CONCEPT, "links": {"self": DRAFT}},
-          {"id": 777, "conceptrecid": "123", "links": {"self": f"{API}/deposit/depositions/777"}}]
+LEFTOVER = {"id": 950, "conceptrecid": CONCEPT, "submitted": False, "links": {"self": DRAFT}}
+OTHER_CONCEPT = {"id": 777, "conceptrecid": "123", "submitted": False,
+                 "links": {"self": f"{API}/deposit/depositions/777"}}
 
 
-@pytest.mark.parametrize("draft_files", [(LATEST_FILE,), ("example-2.0.0.tar.gz",), ()])
+@pytest.mark.parametrize("draft_files", [(LATEST_FILE,), (ARCHIVE,), ()])
 def test_a_draft_left_by_a_failed_run_is_reused(files, draft_files):
-    client = FakeClient(newversion_status=400, drafts=DRAFTS, draft_files=draft_files,
+    client = FakeClient(newversion_status=400, drafts=[LEFTOVER, OTHER_CONCEPT], draft_files=draft_files,
                         verify=[published_version_record()])
     zr.run(args(files), client, sleep=lambda _: None)
     assert ("POST", "/deposit/depositions/950/actions/publish") in client.calls
 
 
-def test_a_draft_holding_someone_elses_files_is_left_alone(files):
-    client = FakeClient(newversion_status=400, drafts=DRAFTS, draft_files=(LATEST_FILE, "notes.pdf"))
-    with pytest.raises(zr.ReleaseError, match="other files"):
-        zr.run(args(files), client)
-    assert [m for m, _ in client.writes()] == ["POST"]  # only the refused newversion
+def test_a_draft_left_after_its_metadata_was_written_is_reused(files):
+    client = FakeClient(newversion_status=400, drafts=[LEFTOVER], draft_files=(ARCHIVE,),
+                        draft_metadata=this_runs_metadata(), verify=[published_version_record()])
+    zr.run(args(files), client, sleep=lambda _: None)
+    assert ("POST", "/deposit/depositions/950/actions/publish") in client.calls
 
 
-def test_new_version_failure_without_one_draft_stops(files):
+def test_the_listing_never_yields_the_published_version(files):
+    # Only the published latest version is listed; it must not be taken for a draft.
     client = FakeClient(newversion_status=400, drafts=[])
     with pytest.raises(zr.ReleaseError, match="opening a new version failed: HTTP 400"):
         zr.run(args(files), client)
+    assert [m for m, _ in client.writes()] == ["POST"]
+
+
+@pytest.mark.parametrize("newversion_status", [201, 400])
+@pytest.mark.parametrize("change, problem", [
+    ({"draft_files": (LATEST_FILE, "notes.pdf")}, "other files"),
+    ({"draft_metadata": dict(FRESH_DRAFT_MD, title="My new title")}, "title was changed"),
+    ({"draft_metadata": dict(FRESH_DRAFT_MD, creators=[{"name": "Someone, Else"}])}, "creators were changed"),
+    ({"draft_metadata": dict(FRESH_DRAFT_MD, version="2.1.0-dev")}, "version was set"),
+])
+def test_a_draft_someone_changed_is_left_alone(files, newversion_status, change, problem):
+    # newversion 201 hands back an existing draft (issue 7104); 400 falls back to the listing.
+    client = FakeClient(newversion_status=newversion_status, drafts=[LEFTOVER], **change)
+    with pytest.raises(zr.ReleaseError, match=problem):
+        zr.run(args(files), client)
+    assert [m for m, _ in client.writes()] == ["POST"]  # only newversion
 
 
 def test_concept_doi_that_does_not_move_to_the_new_version_fails(files):
@@ -356,6 +419,28 @@ def test_rehearsal_is_refused_against_production(files):
         args(files, "--rehearsal", ref="main")
 
 
+def test_client_refuses_an_authenticated_call_without_a_token():
+    with pytest.raises(zr.ReleaseError, match="ZENODO_TOKEN is not set"):
+        zr.Client(API, None).call("GET", "/deposit/depositions/1")
+
+
+def test_main_reports_a_stop_and_writes_the_summary_on_success(files, monkeypatch, tmp_path):
+    argv = ["--ref", "2.0.0", "--archive", str(files[2]), "--date", "2026-12-18",
+            "--citation", str(files[0]), "--repository", REPO]
+    monkeypatch.delenv("ZENODO_TOKEN", raising=False)
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+
+    def stop(*_args, **_kwargs):
+        raise zr.ReleaseError("stopped here")
+    monkeypatch.setattr(zr, "run", stop)
+    assert zr.main(argv) == 1
+    assert not summary.exists()
+    monkeypatch.setattr(zr, "run", lambda *_a, **_k: "2.0.0 archived")
+    assert zr.main(argv) == 0
+    assert summary.read_text(encoding="utf-8") == "2.0.0 archived\n"
+
+
 def test_repository_citation_has_what_the_release_needs():
     citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
     assert citation.get("abstract")
@@ -378,6 +463,20 @@ def _triggers(data):
     return data.get("on", data.get(True))  # PyYAML reads the key `on` as True
 
 
+def deposit_step_output(**env):
+    """Run the deposit step's shell with the release tool replaced by a printout."""
+    job = _workflow()["jobs"]["deposit"]
+    script = next(step["run"] for step in job["steps"] if step.get("name") == "Deposit on Zenodo")
+    lines = script.rstrip("\n").splitlines()
+    assert lines[-1].startswith("python tool/scripts/zenodo_release.py ")
+    lines[-1] = 'printf "%s\\n" "TOKEN=${ZENODO_TOKEN}" "${args[@]}"'
+    base = {"PATH": os.environ["PATH"], "CONCEPT_DOI": "", "ARCHIVE": "a.tar.gz",
+            "RELEASE_DATE": "2026-12-18", "PRODUCTION_TOKEN": "prod", "SANDBOX_TOKEN": "sand"}
+    result = subprocess.run(["bash", "-c", "\n".join(lines)], env={**base, **env},
+                            capture_output=True, text=True, check=True)
+    return result.stdout.splitlines()
+
+
 def test_zenodo_workflow_runs_on_released_and_by_hand():
     triggers = _triggers(_workflow())
     assert triggers["release"] == {"types": ["released"]}
@@ -387,15 +486,32 @@ def test_zenodo_workflow_runs_on_released_and_by_hand():
 
 def test_a_release_event_can_never_be_a_rehearsal_or_reach_the_sandbox():
     env = _workflow()["jobs"]["deposit"]["env"]
-    for name in ("DRY_RUN", "SANDBOX"):
-        assert env[name].startswith("${{ github.event_name == 'workflow_dispatch' && "), name
-        assert env[name].endswith("|| false }}"), name
+    assert env["REF"] == "${{ github.event_name == 'release' && github.event.release.tag_name || inputs.ref }}"
+    assert env["DRY_RUN"] == "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}"
+    assert env["SANDBOX"] == "${{ github.event_name == 'workflow_dispatch' && inputs.sandbox || false }}"
     text = WORKFLOW.read_text(encoding="utf-8")
-    rehearsal_lines = [line.strip() for line in text.splitlines() if "--rehearsal" in line]
-    assert rehearsal_lines == [
-        'if [ "$SANDBOX" = "true" ]; then args+=(--sandbox --rehearsal); fi',
-        'if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run --rehearsal); fi']
     assert "--allow-no-token" not in text and "--allow-older" not in text
+
+
+@pytest.mark.parametrize("ref, dry_run, sandbox, expected, unexpected", [
+    ("3.3.0", "false", "false", ["TOKEN=prod"], ["--dry-run", "--rehearsal", "--sandbox"]),  # a release
+    ("3.3.0", "true", "false", ["TOKEN=prod", "--dry-run"], ["--rehearsal", "--sandbox"]),  # issue 7105
+    ("main", "true", "false", ["TOKEN=prod", "--dry-run", "--rehearsal"], ["--sandbox"]),
+    ("main", "false", "true", ["TOKEN=sand", "--sandbox", "--rehearsal"], ["--dry-run"]),
+])
+def test_the_deposit_step_passes_the_right_token_and_flags(ref, dry_run, sandbox, expected, unexpected):
+    out = deposit_step_output(REF=ref, DRY_RUN=dry_run, SANDBOX=sandbox)
+    assert out[0].startswith("TOKEN=")
+    for item in expected:
+        assert item in out, (item, out)
+    for item in unexpected:
+        assert item not in out, (item, out)
+    assert out[out.index("--ref") + 1] == ref
+
+
+def test_a_missing_sandbox_token_never_falls_back_to_production():
+    out = deposit_step_output(REF="main", DRY_RUN="false", SANDBOX="true", SANDBOX_TOKEN="")
+    assert out[0] == "TOKEN="
 
 
 def test_the_job_runs_in_the_zenodo_environment_with_pinned_actions():
@@ -408,15 +524,13 @@ def test_the_job_runs_in_the_zenodo_environment_with_pinned_actions():
     assert all(step["with"]["persist-credentials"] is False for step in checkouts)
 
 
-def test_each_token_goes_only_to_its_own_zenodo():
+def test_the_production_token_has_a_name_no_repository_secret_shares():
     text = WORKFLOW.read_text(encoding="utf-8")
     code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
-    assert re.findall(r"secrets\.\w+", code) == ["secrets.ZENODO_TOKEN", "secrets.ZENODO_SANDBOX_TOKEN"]
-    assert code.count("PRODUCTION_TOKEN") == 3 and code.count("SANDBOX_TOKEN:") == 1
+    assert re.findall(r"secrets\.\w+", code) == ["secrets.ZENODO_PRODUCTION_TOKEN", "secrets.ZENODO_SANDBOX_TOKEN"]
     assignments = [line.strip() for line in code.splitlines() if "ZENODO_TOKEN=" in line]
     assert assignments == ['if [ "$SANDBOX" = "true" ]; then export ZENODO_TOKEN="$SANDBOX_TOKEN"; '
                            'else export ZENODO_TOKEN="$PRODUCTION_TOKEN"; fi']
-    assert ":-" not in code.split("Deposit on Zenodo")[1]  # no ${X:-fallback} in the deposit step
 
 
 def test_pypi_workflow_no_longer_runs_on_releases():

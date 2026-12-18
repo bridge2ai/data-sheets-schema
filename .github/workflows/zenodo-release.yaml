@@ -4,26 +4,30 @@
 # hand, so its first release would start a second concept DOI.
 #
 # Setup, once, by a repository admin (RELEASING.md has the steps):
-#   Environment "zenodo", deployment branches and tags limited to main and
-#   version tags, holding the environment secret
-#     ZENODO_TOKEN          zenodo.org personal token of an owner of the record,
-#                           scopes deposit:write and deposit:actions.
-#   Keep it out of the repository secrets: there, a workflow run from any
-#   branch could read it (issue 7089).
-#   Repository secret
-#     ZENODO_SANDBOX_TOKEN  the same from sandbox.zenodo.org, for rehearsals.
+#   Environment "zenodo" with required reviewers, and deployment branches and
+#   tags limited to main and version tags, holding the environment secret
+#     ZENODO_PRODUCTION_TOKEN  zenodo.org personal token of an owner of the
+#                              record, scopes deposit:write and deposit:actions.
+#   The name is used nowhere else, so a repository secret, which a workflow on
+#   any branch can read, is never picked up in its place (issues 7089, 7101).
+#   The reviewers matter: the branch and tag rules limit refs, not people
+#   (issue 7102). Repository secret
+#     ZENODO_SANDBOX_TOKEN     the same from sandbox.zenodo.org, for rehearsals.
 #
 # A release that is published, or a pre-release changed to a release, runs it
 # for the release tag (pre-releases are not archived). The tag, the version in
 # CITATION.cff and the schema versions must be the same string, or nothing is
 # done. A version Zenodo already holds is skipped, so running it twice is
 # harmless. One run at a time: a run waiting behind another is cancelled if a
-# third starts, so after releases close together check each tag was archived
-# and run the missed one by hand. See scripts/zenodo_release.py.
+# third starts, and a missed version cannot be archived once a later one is
+# (issue 7103), so publish one release at a time and wait for its run.
+# See scripts/zenodo_release.py.
 #
 # Run it by hand from the Actions tab ("Run workflow"):
 #   dry_run on (default)   checks the token and versions and prints the
-#                          metadata; creates nothing. Any ref.
+#                          metadata; creates nothing. Any ref; a ref that is a
+#                          version (digits and dots) is compared with the
+#                          versions as a release would be (issue 7105).
 #   sandbox on             rehearses the whole deposit on sandbox.zenodo.org
 #                          against the concept DOI given in concept_doi
 #                          (10.5072/zenodo.N). Any ref.
@@ -116,7 +120,7 @@ jobs:
       - name: Deposit on Zenodo
         shell: bash
         env:
-          PRODUCTION_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          PRODUCTION_TOKEN: ${{ secrets.ZENODO_PRODUCTION_TOKEN }}
           SANDBOX_TOKEN: ${{ secrets.ZENODO_SANDBOX_TOKEN }}
         run: |
           set -euo pipefail
@@ -130,5 +134,6 @@ jobs:
                 --schema release/src/data_sheets_schema/schema/data_sheets_schema_core.yaml)
           if [ -n "$CONCEPT_DOI" ]; then args+=(--concept-doi "$CONCEPT_DOI"); fi
           if [ "$SANDBOX" = "true" ]; then args+=(--sandbox --rehearsal); fi
-          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run --rehearsal); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$DRY_RUN" = "true" ] && ! [[ "$REF" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then args+=(--rehearsal); fi
           python tool/scripts/zenodo_release.py "${args[@]}"
