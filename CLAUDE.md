@@ -134,8 +134,8 @@ Keep release/install canaries and documentation/publication gates when applicabl
   authoritative missing file must not fall back to another checkout's copy.
   `chunking.anchored` follows the resource
 root; corpus data stays with the caller's selected tree. `repo.resource_root` (#1550; issue 7011) and `inputs.bundle_path`, `inputs.chunks.path`,
-  `inputs.source_manifest.path` and `prompts.files[].path` (issue 7057) are `~` or `~/…` under the account's home (password database, else `HOME`);
-  absolute outside it, with no usable home, and in older records. An input keeps its spelling (`~` replaces only the home prefix; a `..` step keeps it absolute) and reads back through `provenance.recorded_input_path`; a root a reader cannot expand restricts the remap, and such an input is unknown.
+  `inputs.source_manifest.path` and `prompts.files[].path` (issue 7057) are `~` or `~/…` under the account's home (password database, else `HOME`): the root compared after resolving, an input as spelled.
+  A relative spelling stays relative (a prompt the checkout owns, a chunk manifest under the record's owner unless D76 freezes it, an input given relative); an input spelled through an alias of the home, a path outside it, one written with no usable home and older records stay absolute. An input keeps its spelling (`~` replaces only the home prefix; a `..` step keeps it absolute) and reads back through `provenance.recorded_input_path`; a root a reader cannot expand restricts the remap, and such an input is unknown.
 - Prefer `schema_cache.load_yaml` for schema/provenance reads; preserve its copy
   and invalidation contract. Read-after-write verification must observe new bytes,
   not a stale cache. Do not cache away fresh evidence or validation requirements.

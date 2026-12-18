@@ -1870,10 +1870,10 @@ PYEOF
       "$PY" -c "import sys; from data_sheets_schema import runs; s = runs.verify_request(sys.argv[1], sys.argv[2], sys.argv[3]); print('render gate:', s[0]); sys.exit(0 if s[0] == 'match' else 1)" "$METHOD" "$LABEL" "$P" 2>&1 | tail -2
       echo "render_gate_exit ${PIPESTATUS[0]}"
       echo "--- no absolute home-directory path in what the run wrote"
-      # repo.resource_root names the checkout git facts were read from and is absolute by
-      # design (#1550); every other occurrence is a defect. The series of 2026-11-22 carried
-      # three different roots, so the search is for any path under a home directory, not
-      # only this worktree's.
+      # repo.resource_root names the checkout git facts were read from (#1550): `~/…` under the
+      # home from issue 7011 on, absolute outside it and in older records; any other occurrence is
+      # a defect. The series of 2026-11-22 carried three different roots, so the search is for any
+      # path under a home directory, not only this worktree's.
       # A path, not a URL: "/Users/" or "/home/" not preceded by a URL character.
       # The worktree path is matched as a fixed string, apart from that pattern, so a path
       # carrying ERE characters cannot break the search; grep's own failure (exit 2) fails
