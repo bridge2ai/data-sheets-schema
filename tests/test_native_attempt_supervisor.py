@@ -216,8 +216,17 @@ def test_captured_receipts_refuse_same_real_wrapper_failures(completed, tmp_path
     assert actual['passed'] is False, (mutation, actual)
 
 
-def test_captured_receipts_equal_actual_current_canary(completed):
+def test_captured_receipts_equal_actual_current_canary(completed, request):
     case, _, prepared, _, controls = completed
+    from data_sheets_schema.provenance import is_home_relative
+    recorded = prepared['record']['inputs']
+    if any(is_home_relative(value) for value in (recorded.get('bundle_path'), (recorded.get('chunks') or {}).get('path'))):
+        # The pinned September controller resolves a `~/…` record input under the working
+        # directory and refuses it, while the native gate expands it (issue 7121). Expected to
+        # fail only where pytest's temporary directory is under the home directory; elsewhere,
+        # CI included, the inputs are absolute and the comparison must pass.
+        request.applymarker(pytest.mark.xfail(strict=True, reason='issue 7121: the frozen API canary controller '
+                                              'resolves a ~/ record input under the working directory'))
     registered = prepared['state'].reg['inputs']
     expected = controls['run_api_canary'].check_canary_receipts(case['spec'], {
         'bundle': registered['bundle'], 'chunks': registered['chunk_manifest']})
