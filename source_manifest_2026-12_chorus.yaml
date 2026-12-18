@@ -1,0 +1,145 @@
+# Source selection for the CHORUS datasheet of December 2026, with the pages of the project
+# site and the access agreement that source_manifest_2026-12.yaml does not declare.
+#
+# source_manifest_2026-12.yaml keeps CHORUS's study sources unchanged: no newer CHORUS
+# release was found on 2026-12-03. On 2026-12-17 two pages of the project site that the study's
+# selection never declared were captured, the dataset page and the documentation page it links,
+# and on 2026-12-18 the access agreement that documentation page links. They are declared here,
+# in a manifest of their own with a bundle of its own: finished runs name the bytes of
+# source_manifest_2026-12.yaml and of its bundles by hash, so that manifest is not changed.
+#
+# It declares CHORUS only. A run consults one manifest, and a bundle's header names the manifest
+# it was built under, so declaring the other datasets here would either point at bundles that
+# name source_manifest_2026-12.yaml (which audit-bundles under this manifest reports stale)
+# or need copies of them. The source ranking, the default minimum length, CHORUS's naming and
+# scope and its four unchanged sources are copied from source_manifest_2026-12.yaml.
+#
+# It is a standalone manifest: its paths resolve from this directory, so it lives at the
+# repository root. Select it with `--manifest source_manifest_2026-12_chorus.yaml`. Built by
+# scripts/adhoc/build_chorus_release_manifest_20261218.py; data/release_2026-12_chorus/captures.tsv
+# says where and when each new file was captured. The bundle's first version is the one built
+# with this manifest; a rebuild adds a bundle_hash_history event, as the study's manifest
+# records them.
+version: 1
+profile: bridge2ai
+generated_at: "2026-12-18"
+selection_policy: >-
+  CHORUS's sources in source_manifest_2026-12.yaml, which describe the project and are
+  unchanged, plus the dataset's page on the project site, that page's documentation page and
+  the access agreement the documentation page links, captured on 2026-12-17 and 2026-12-18.
+
+scope:
+  # As in source_manifest_2026-12.yaml.
+  CHORUS:
+    referent: CHoRUS dataset
+    referent_id: https://chorus4ai.org/
+    # D04 (#5120): the document corpus carries no release record or dataset DOI
+    # for CHORUS (the XNBOPG RO-Crate is excluded by crate_manifest.yaml), so
+    # the omission context's release field is null rather than the landing page.
+    # The pages and the agreement added here give no DOI or other release identifier, so
+    # release stays null here too.
+    release: null
+    referent_note: >-
+      No dataset DOI appears in any CHORUS source document; the project site is
+      the identifier the records themselves use.
+    related_but_distinct: []
+
+# Unchanged from source_manifest_2026-12.yaml: source ranking and naming.
+source_priority:
+  1: [RO-Crate, structured metadata, data resource]
+  2: [documentation, license, DUA, IRB]
+  3: [publication, preprint, white paper]
+  4: [NIH project page, tutorial]
+  5: [historical data release, historical documentation]
+
+default_minimum_characters: 500
+
+naming:
+  CHORUS:
+    canonical_label: CHoRUS
+    gc_name: AI/ML for Clinical Care Grand Challenge
+    programme: the Bridge2AI AI/ML for Clinical Care Grand Challenge
+    b2ai_org_id: B2AI_ORG:115
+    variants: ["CHORUS", "Chorus", "CHoRUS4AI"]
+
+projects:
+  CHORUS:
+    raw_dir: data/release_2026-12_chorus/raw/CHORUS
+    source_dir: data/release_2026-12_chorus/processed/CHORUS
+    bundle: data/release_2026-12_chorus/CHORUS_preprocessed.txt
+    sources:
+      # Captured 2026-12-17 and 2026-12-18: the dataset's page, its documentation page and the
+      # access agreement; no newer release was found.
+      - id: dataset_page_2026_12
+        source_type: documentation
+        url: https://chorus4ai.org/dataset/
+        raw_file: chorus4ai_org_dataset_2026-12-17.html
+        processed_file: chorus4ai_org_dataset_2026-12-17.txt
+        captured_at: "2026-12-17"
+        curation_note: >-
+          The dataset's own page on the project site, linked from the front page as Dataset;
+          the study's selection does not declare it. It states the dataset's version, its size
+          and how access is granted. Documentation, tier 2: the project describing its own
+          release in prose. The site carries no repository record of the release, and the page
+          gives no DOI. The front page (project_documentation), this page and its
+          documentation page (dataset_documentation_v1) are one tier, so the declared ranking
+          does not settle a disagreement among them. The front page's title carries the site's
+          notice that the site is under review for potential modification; this page's title
+          does not.
+      - id: dataset_documentation_v1
+        source_type: documentation
+        url: https://chorus4ai.org/version-1-dataset/
+        raw_file: chorus4ai_org_version-1-dataset_2026-12-17.html
+        processed_file: chorus4ai_org_version-1-dataset_2026-12-17.txt
+        captured_at: "2026-12-17"
+        curation_note: >-
+          The dataset's documentation page on the project site, which the study's selection
+          does not declare. It was found as the documentation link on the dataset page (the
+          entry above); the front page does not link to it.
+      - id: data_agreement
+        source_type: DUA
+        url: https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf
+        raw_file: CHoRUS_Data_Agreement_2026-12-18.pdf
+        processed_file: CHoRUS_Data_Agreement_2026-12-18.txt
+        captured_at: "2026-12-18"
+        curation_note: >-
+          The access agreement the documentation page (the entry above) links and says must be
+          signed and uploaded with a registration request; that page also calls it the
+          dataset's licence terms. It is an agreement the requester signs, so it is declared
+          as a DUA, as the other datasets' signed agreements are. Fetched once, without a
+          login, from the address that page links.
+      # Unchanged.
+      - id: nih_reporter_project
+        source_type: NIH project page
+        url: https://reporter.nih.gov/project-details/10472824
+        raw_file: reporter_nih_gov_project-details-10472824_row7.txt
+        processed_file: reporter_nih_gov_project-details-10472824_row7.txt
+        minimum_characters: 1000
+      - id: cohort_2_webinar
+        source_type: tutorial
+        url: https://www.aim-ahead.net/media/jnzdnid3/bridge2ai-for-clinical-care-informational-webinar-cohort-2.pdf
+        raw_file: bridge2ai-for-clinical-care-informational-webinar-cohort-2_row9.pdf
+        processed_file: bridge2ai-for-clinical-care-informational-webinar-cohort-2_row9.txt
+      - id: project_documentation
+        source_type: documentation
+        url: https://chorus4ai.org/
+        raw_file: chorus4ai_org_row11.html
+        processed_file: chorus4ai_org_row11.txt
+      - id: github_organization_overview
+        source_type: historical documentation
+        url: https://github.com/chorus-ai#table-of-contents
+        raw_file: github_chorus_ai_overview_2025-11-14.pdf
+        processed_file: github_chorus_ai_overview_2025-11-14.txt
+        captured_at: "2025-11-14"
+        fetch: manual
+        fetch_note: >-
+          Not reproducible from the URL: the artifact is a PDF rendering of a web
+          page, so any handler fetching this URL returns HTML and never the
+          declared .pdf. `d4d download supplements` reports it rather than
+          failing. If this file is lost it cannot be regenerated by any command —
+          back it up.
+        curation_note: >-
+          Historical supplement retained because the current source sheet no
+          longer lists the CHoRUS GitHub organization overview and the current
+          project website does not preserve its repository, SOP, standards,
+          contributor-role, and software-tooling detail.
