@@ -34,8 +34,9 @@ What it does, in order:
 
 The metadata sent is an allowlist (issue 7087): the licence, access and custom
 fields are taken from the draft, which inherited them from the latest version;
-so is the funding (grants, issue 7145), sent as each grant's identifier alone,
-the form the deposit API returns and takes back; title, description (the
+the funding (grants, issue 7145) from the latest version itself, never from a
+draft (issue 7150), sent as each grant's identifier alone, the form the deposit
+API returns and takes back; title, description (the
 abstract, as HTML paragraphs), creators and keywords from CITATION.cff; version
 and publication date from the release; and the draft's related identifiers with
 every earlier link to this repository's source tree replaced by the one for this
@@ -197,13 +198,13 @@ def creators(citation: dict) -> list[dict]:
 def description_html(abstract: str) -> str:
     """The abstract as HTML paragraphs, the form Zenodo shows a description in.
 
-    Paragraphs are separated by a blank line. In a folded YAML block (>-), which
-    CITATION.cff uses, a blank line reaches the parsed text as a single line
-    break, so text without a blank line has one paragraph per line.
+    Each line of the parsed abstract is a paragraph, and empty lines are ignored.
+    YAML folds the lines inside a paragraph in every style but a literal block
+    (|): in the folded block (>-) CITATION.cff uses, a blank line between two
+    paragraphs reaches the parsed text as a line break, and extra blank lines as
+    empty lines (issue 7149). A literal block would need each paragraph on one line.
     """
-    text = abstract.strip()
-    separator = r"\n\s*\n" if re.search(r"\n\s*\n", text) else r"\n"
-    paragraphs = [" ".join(part.split()) for part in re.split(separator, text)]
+    paragraphs = [" ".join(line.split()) for line in abstract.splitlines()]
     return "".join(f"<p>{html.escape(p, quote=False)}</p>" for p in paragraphs if p)
 
 
@@ -228,13 +229,19 @@ def carried_grants(inherited: dict) -> list[dict]:
 
 
 def build_metadata(inherited: dict, citation: dict, version: str, date: str,
-                   repository: str, ref: str) -> dict:
-    """The metadata to send: an allowlist, never the draft's metadata as a whole."""
+                   repository: str, ref: str, grants: list[dict] | None = None) -> dict:
+    """The metadata to send: an allowlist, never the draft's metadata as a whole.
+
+    grants, when given, replaces the funding carried from inherited: the run
+    passes the latest version's, so a draft's own funding is never what is sent
+    (issue 7150).
+    """
     abstract = citation.get("abstract")
     if not isinstance(abstract, str) or not abstract.strip():
         raise ReleaseError("CITATION.cff has no abstract; Zenodo needs a description")
     metadata = {key: inherited[key] for key in INHERITED_FIELDS if inherited.get(key)}
-    grants = carried_grants(inherited)
+    if grants is None:
+        grants = carried_grants(inherited)
     if grants:
         metadata["grants"] = grants
     metadata.update({
@@ -401,8 +408,10 @@ def run(args: argparse.Namespace, client: Client,
         status, body = client.call("PUT", f"{draft['links']['bucket']}/{args.archive.name}",
                                    handle, content_type="application/octet-stream", length=size)
     need(status, body, (200, 201), "uploading " + args.archive.name)
+    # Funding comes from the latest version, as previewed and checked before any
+    # write, not from the draft, which an earlier run may have left without it (issue 7150).
     metadata = build_metadata(draft.get("metadata", {}), citation, version, args.date,
-                              args.repository, args.ref)
+                              args.repository, args.ref, grants=preview.get("grants", []))
     status, body = client.call("PUT", draft_url, {"metadata": metadata})
     need(status, body, (200,), "writing the metadata")
     status, published = client.call("POST", f"{draft_url}/actions/publish")

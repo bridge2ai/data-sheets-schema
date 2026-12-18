@@ -316,22 +316,45 @@ def test_a_grant_without_an_identifier_stops_before_any_write(files, grant):
     ("One paragraph.", "<p>One paragraph.</p>"),
     # A folded block (>-) turns its blank line into one line break.
     ("First paragraph.\nSecond paragraph.", "<p>First paragraph.</p><p>Second paragraph.</p>"),
-    # A literal block keeps its lines; a blank line separates the paragraphs.
-    ("First line\nof one.\n\nSecond.\n", "<p>First line of one.</p><p>Second.</p>"),
+    # ...and two blank lines into an empty line, which must not merge the others (issue 7149).
+    ("A.\nB.\n\nC.\n", "<p>A.</p><p>B.</p><p>C.</p>"),
     ("Tools & <b>tags</b> aren't markup.", "<p>Tools &amp; &lt;b&gt;tags&lt;/b&gt; aren't markup.</p>"),
 ])
 def test_the_abstract_is_sent_as_html_paragraphs(abstract, expected):
     assert zr.description_html(abstract) == expected
 
 
-def test_a_folded_two_paragraph_abstract_reaches_zenodo_as_two_paragraphs(files):
+@pytest.mark.parametrize("block, expected", [
+    ("abstract: >-\n  First paragraph,\n  still the first.\n\n  Second.\n",
+     "<p>First paragraph, still the first.</p><p>Second.</p>"),
+    ("abstract: >-\n  A,\n  still A.\n\n  B.\n\n\n  C.\n", "<p>A, still A.</p><p>B.</p><p>C.</p>"),
+])
+def test_a_folded_abstract_reaches_zenodo_one_paragraph_per_paragraph(files, block, expected):
     citation, _, _ = files
-    citation.write_text("abstract: >-\n  First paragraph,\n  still the first.\n\n  Second.\n"
-                        + yaml.safe_dump({k: v for k, v in CITATION.items() if k != "abstract"}),
+    citation.write_text(block + yaml.safe_dump({k: v for k, v in CITATION.items() if k != "abstract"}),
                         encoding="utf-8")
     client = FakeClient(verify=[published_version_record()])
     zr.run(args(files), client, sleep=lambda _: None)
-    assert client.metadata["description"] == "<p>First paragraph, still the first.</p><p>Second.</p>"
+    assert client.metadata["description"] == expected
+
+
+@pytest.mark.parametrize("draft_grants", [None, [], [{"code": "EX0001"}], [{"id": "10.13039/1::OTHER"}]])
+def test_funding_comes_from_the_latest_version_not_the_draft(files, draft_grants):
+    # Issue 7150: a draft left by an earlier run may hold no funding, or other funding.
+    draft_md = dict(FRESH_DRAFT_MD)
+    if draft_grants is not None:
+        draft_md["grants"] = draft_grants
+    client = FakeClient(deposition_metadata=dict(DEPOSITION_MD, grants=DEPOSITION_GRANTS),
+                        draft_metadata=draft_md, verify=[published_version_record()])
+    zr.run(args(files), client, sleep=lambda _: None)
+    assert client.metadata["grants"] == [{"id": GRANT_ID}]
+
+
+def test_no_funding_on_the_latest_version_sends_none_whatever_the_draft_holds(files):
+    client = FakeClient(draft_metadata=dict(FRESH_DRAFT_MD, grants=DEPOSITION_GRANTS),
+                        verify=[published_version_record()])
+    zr.run(args(files), client, sleep=lambda _: None)
+    assert "grants" not in client.metadata
 
 
 def test_a_version_already_on_zenodo_is_skipped_without_writes(files):
@@ -512,8 +535,11 @@ def test_main_reports_a_stop_and_writes_the_summary_on_success(files, monkeypatc
 
 
 def test_repository_citation_has_what_the_release_needs():
-    citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
+    text = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    citation = yaml.safe_load(text)
     assert citation.get("abstract")
+    # description_html reads each line as a paragraph, which holds for a folded block (issue 7149).
+    assert "\nabstract: >-\n" in text
     assert zr.description_html(citation["abstract"]).startswith("<p>")
     # The abstract describes the schema; a note about one archived version
     # belongs on that version's record only (issue 7145).
