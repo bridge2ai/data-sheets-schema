@@ -81,6 +81,14 @@ DEPOSITION_MD = {
 }
 FRESH_DRAFT_MD = dict(DEPOSITION_MD, version=None, publication_date=None, doi=None,
                       prereserve_doi={"doi": "10.5281/zenodo.950", "recid": 950})
+# Funding (issue 7145), in each API's shape as zenodo-rdm's legacy serializers
+# write it (site/zenodo_rdm/legacy, read 2026-12-18); funder and award invented.
+# The deposit API returns only the identifier; the records API the award in full,
+# with the identifier as internal_id and no id.
+GRANT_ID = "10.13039/999999999::EX0001"
+DEPOSITION_GRANTS = [{"id": GRANT_ID}]
+RECORD_GRANTS = [{"code": "EX0001", "internal_id": GRANT_ID, "title": "Example award",
+                  "funder": {"name": "Example Funder", "doi": "10.13039/999999999"}}]
 
 
 def legacy_put_problem(metadata: dict) -> str | None:
@@ -88,6 +96,10 @@ def legacy_put_problem(metadata: dict) -> str | None:
     for date in metadata.get("dates") or []:
         if not (date.get("start") or date.get("end")):
             return "Invalid date provided."
+    for grant in metadata.get("grants") or []:
+        # load_funding reads each grant's id and refuses an entry without one.
+        if not (isinstance(grant, dict) and isinstance(grant.get("id"), str)):
+            return "Invalid grant value provided"
     licence = metadata.get("license")
     if licence is not None and not (isinstance(licence, str) or (isinstance(licence, dict) and "id" in licence)):
         return "Invalid license value provided"
@@ -227,7 +239,7 @@ def test_metadata_is_an_allowlist_with_citation_fields_and_inherited_licence(fil
     assert set(md) == {"upload_type", "title", "description", "creators", "keywords", "version",
                        "publication_date", "license", "access_right", "custom", "related_identifiers"}
     assert md["title"] == "Example schema"
-    assert md["description"] == "An example abstract."
+    assert md["description"] == "<p>An example abstract.</p>"
     assert md["version"] == "2.0.0"
     assert md["publication_date"] == "2026-12-18"
     assert md["keywords"] == ["one", "two"]
@@ -257,11 +269,69 @@ def test_nothing_of_the_real_record_shapes_is_reported_as_dropped():
 
 
 def test_fields_left_out_by_the_allowlist_are_reported(files, capsys):
-    extra = dict(DEPOSITION_MD, notes="A note.", grants=[{"id": "10.13039/x::1"}],
+    extra = dict(DEPOSITION_MD, notes="A note.", grants=DEPOSITION_GRANTS,
                  dates=[{"type": "created"}, {"type": "valid", "start": "2025-01-01"}])
     client = FakeClient(deposition_metadata=extra)
     zr.run(args(files, "--dry-run"), client)
-    assert "Not carried over from the previous version: dates, grants, notes" in capsys.readouterr().out
+    assert "Not carried over from the previous version: dates, notes" in capsys.readouterr().out
+
+
+def test_funding_is_carried_to_the_new_version(files, capsys):
+    # Issue 7145: the release used to list grants as not carried over and drop them.
+    client = FakeClient(deposition_metadata=dict(DEPOSITION_MD, grants=DEPOSITION_GRANTS),
+                        draft_metadata=dict(FRESH_DRAFT_MD, grants=DEPOSITION_GRANTS),
+                        verify=[published_version_record()])
+    zr.run(args(files), client, sleep=lambda _: None)
+    assert client.metadata["grants"] == [{"id": GRANT_ID}]
+    assert "Not carried over" not in capsys.readouterr().out
+
+
+def test_funding_from_the_records_api_is_sent_as_its_identifier():
+    # A dry run without a token reads the records API, whose grants have no id.
+    md = zr.build_metadata(dict(RECORD_MD, grants=RECORD_GRANTS), CITATION, "2.0.0", "d", REPO, "r")
+    assert md["grants"] == [{"id": GRANT_ID}]
+    assert legacy_put_problem(md) is None
+
+
+def test_the_records_api_grants_sent_back_whole_are_refused_like_zenodo_does():
+    # Why carried_grants sends the identifier alone.
+    assert legacy_put_problem({"grants": RECORD_GRANTS}) == "Invalid grant value provided"
+
+
+def test_the_same_grant_is_sent_once():
+    md = zr.build_metadata(dict(DEPOSITION_MD, grants=DEPOSITION_GRANTS + [{"id": GRANT_ID}]),
+                           CITATION, "2.0.0", "d", REPO, "r")
+    assert md["grants"] == [{"id": GRANT_ID}]
+
+
+@pytest.mark.parametrize("grant", [{"code": "EX0001"}, {"id": ""}, {"id": 7}, "EX0001", None])
+def test_a_grant_without_an_identifier_stops_before_any_write(files, grant):
+    client = FakeClient(deposition_metadata=dict(DEPOSITION_MD, grants=[grant]))
+    with pytest.raises(zr.ReleaseError, match="no identifier to carry over"):
+        zr.run(args(files), client, sleep=lambda _: None)
+    assert client.writes() == []
+
+
+@pytest.mark.parametrize("abstract, expected", [
+    ("One paragraph.", "<p>One paragraph.</p>"),
+    # A folded block (>-) turns its blank line into one line break.
+    ("First paragraph.\nSecond paragraph.", "<p>First paragraph.</p><p>Second paragraph.</p>"),
+    # A literal block keeps its lines; a blank line separates the paragraphs.
+    ("First line\nof one.\n\nSecond.\n", "<p>First line of one.</p><p>Second.</p>"),
+    ("Tools & <b>tags</b> aren't markup.", "<p>Tools &amp; &lt;b&gt;tags&lt;/b&gt; aren't markup.</p>"),
+])
+def test_the_abstract_is_sent_as_html_paragraphs(abstract, expected):
+    assert zr.description_html(abstract) == expected
+
+
+def test_a_folded_two_paragraph_abstract_reaches_zenodo_as_two_paragraphs(files):
+    citation, _, _ = files
+    citation.write_text("abstract: >-\n  First paragraph,\n  still the first.\n\n  Second.\n"
+                        + yaml.safe_dump({k: v for k, v in CITATION.items() if k != "abstract"}),
+                        encoding="utf-8")
+    client = FakeClient(verify=[published_version_record()])
+    zr.run(args(files), client, sleep=lambda _: None)
+    assert client.metadata["description"] == "<p>First paragraph, still the first.</p><p>Second.</p>"
 
 
 def test_a_version_already_on_zenodo_is_skipped_without_writes(files):
@@ -444,6 +514,10 @@ def test_main_reports_a_stop_and_writes_the_summary_on_success(files, monkeypatc
 def test_repository_citation_has_what_the_release_needs():
     citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
     assert citation.get("abstract")
+    assert zr.description_html(citation["abstract"]).startswith("<p>")
+    # The abstract describes the schema; a note about one archived version
+    # belongs on that version's record only (issue 7145).
+    assert "0.1.0" not in citation["abstract"]
     assert zr.concept_record_id(citation.get("doi"), zr.ZENODO_API) == "13964135"
     schemas = [ROOT / "src/data_sheets_schema/schema/data_sheets_schema.yaml",
                ROOT / "src/data_sheets_schema/schema/data_sheets_schema_core.yaml"]

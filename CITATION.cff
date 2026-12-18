@@ -2,14 +2,25 @@ cff-version: 1.2.0
 message: "If you use data-sheets-schema (D4D), please cite this software."
 title: "data-sheets-schema: A LinkML Schema and Toolkit for Datasheets for Datasets"
 abstract: >-
-  A LinkML schema for the Datasheets for Datasets model of Gebru et al.
-  (https://doi.org/10.1145/3458723), who proposed that every dataset be
-  accompanied by a datasheet documenting its motivation, composition,
-  collection process, recommended uses and more, through over 50 questions.
-  This repository represents those topics and questions, and the entities and
-  fields expected in the answers, as a LinkML schema, with generated artifacts
-  and tools for creating, validating and rendering datasheets. Developed as part
-  of the NIH Bridge2AI program.
+  Datasheets for Datasets (D4D) is a structured, machine-actionable LinkML
+  schema that formalizes and extends the Datasheets for Datasets framework
+  (Gebru et al.) to document a dataset's motivation, composition, collection
+  process, recommended uses, and maintenance. D4D incorporates AI-readiness and
+  regulatory considerations, provides automated validation, and supports
+  semantic interoperability across standards ecosystems - including schema.org,
+  RO-Crate, FAIRSCAPE, and DCAT - to make dataset provenance and governance
+  transparent and reusable.
+
+  D4D was developed through the work of the Bridge to Artificial Intelligence
+  (Bridge2AI) Standards, Practices, and Quality Assessment Working Group. The
+  Working Group defines metadata and AI-readiness criteria, and builds
+  open-source, modality-agnostic tools and best practices. Its goal is to ensure
+  biomedical datasets are consistently structured, reproducible, and responsibly
+  documented across Bridge2AI Grand Challenges and the broader scientific
+  community. Bridge2AI is a National Institutes of Health (NIH) Common Fund
+  program aimed at advancing biomedical and behavioral research by generating
+  flagship, ethically sourced, AI-ready datasets - alongside the open standards,
+  tools, and best practices needed to accelerate trustworthy AI/ML adoption.
 type: software
 license: MIT
 version: 3.3.0

@@ -34,13 +34,17 @@ What it does, in order:
 
 The metadata sent is an allowlist (issue 7087): the licence, access and custom
 fields are taken from the draft, which inherited them from the latest version;
-title, description (the abstract), creators and keywords from CITATION.cff;
-version and publication date from the release; and the draft's related
-identifiers with every earlier link to this repository's source tree replaced by
-the one for this ref (issue 7088). Everything else the draft carries is left out:
-Zenodo's legacy format returns some fields, such as a date without its value,
-that it refuses to take back. Fields left out that had a value are listed in the
-log (issue 7106).
+so is the funding (grants, issue 7145), sent as each grant's identifier alone,
+the form the deposit API returns and takes back; title, description (the
+abstract, as HTML paragraphs), creators and keywords from CITATION.cff; version
+and publication date from the release; and the draft's related identifiers with
+every earlier link to this repository's source tree replaced by the one for this
+ref (issue 7088). Everything else the draft carries is left out: Zenodo's legacy
+format returns some fields, such as a date without its value, that it refuses to
+take back. Fields left out that had a value are listed in the log (issue 7106).
+Zenodo's legacy format cannot express funding that names no award, so a
+funder-only entry on the record is not carried; an award typed in by hand rather
+than chosen from Zenodo's award list has not been tried yet (issue 7145).
 
 Environment: ZENODO_TOKEN, a personal token with the deposit:write and
 deposit:actions scopes. Only the Python standard library and PyYAML are needed.
@@ -48,6 +52,7 @@ deposit:actions scopes. Only the Python standard library and PyYAML are needed.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import re
@@ -65,6 +70,7 @@ SANDBOX_API = "https://sandbox.zenodo.org/api"
 DOI_PREFIX = {ZENODO_API: "10.5281", SANDBOX_API: "10.5072"}
 CONCEPT_DOI_RE = re.compile(r"^(10\.\d+)/zenodo\.(\d+)$")
 # Inherited fields kept as they are; the release's own fields are set below.
+# Funding (grants) is inherited too, but normalised first: see carried_grants.
 INHERITED_FIELDS = ("license", "access_right", "custom")
 # Fields of the previous version that are system-assigned or replaced, so not
 # reported as dropped: identifiers, version links and type labels.
@@ -188,17 +194,53 @@ def creators(citation: dict) -> list[dict]:
     return result
 
 
+def description_html(abstract: str) -> str:
+    """The abstract as HTML paragraphs, the form Zenodo shows a description in.
+
+    Paragraphs are separated by a blank line. In a folded YAML block (>-), which
+    CITATION.cff uses, a blank line reaches the parsed text as a single line
+    break, so text without a blank line has one paragraph per line.
+    """
+    text = abstract.strip()
+    separator = r"\n\s*\n" if re.search(r"\n\s*\n", text) else r"\n"
+    paragraphs = [" ".join(part.split()) for part in re.split(separator, text)]
+    return "".join(f"<p>{html.escape(p, quote=False)}</p>" for p in paragraphs if p)
+
+
+def carried_grants(inherited: dict) -> list[dict]:
+    """The previous version's funding, in the form the deposit API takes back (issue 7145).
+
+    The deposit API returns each grant as {"id": "<funder>::<award number>"} and
+    its deserializer reads only that id. The public records API returns the award
+    in full, with the same identifier as "internal_id" and no "id". A grant with
+    neither stops the run rather than being dropped without a word.
+    """
+    result: list[dict] = []
+    for grant in inherited.get("grants") or []:
+        grant_id = None
+        if isinstance(grant, dict):
+            grant_id = grant.get("id") if isinstance(grant.get("id"), str) else grant.get("internal_id")
+        if not isinstance(grant_id, str) or not grant_id.strip():
+            raise ReleaseError(f"a grant of the previous version has no identifier to carry over: {grant!r}")
+        if {"id": grant_id} not in result:
+            result.append({"id": grant_id})
+    return result
+
+
 def build_metadata(inherited: dict, citation: dict, version: str, date: str,
                    repository: str, ref: str) -> dict:
     """The metadata to send: an allowlist, never the draft's metadata as a whole."""
     abstract = citation.get("abstract")
-    if not abstract:
+    if not isinstance(abstract, str) or not abstract.strip():
         raise ReleaseError("CITATION.cff has no abstract; Zenodo needs a description")
     metadata = {key: inherited[key] for key in INHERITED_FIELDS if inherited.get(key)}
+    grants = carried_grants(inherited)
+    if grants:
+        metadata["grants"] = grants
     metadata.update({
         "upload_type": "software",
         "title": citation["title"],
-        "description": abstract,
+        "description": description_html(abstract),
         "creators": creators(citation),
         "version": version,
         "publication_date": date,
