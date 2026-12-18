@@ -1,0 +1,139 @@
+# Archive each GitHub release on Zenodo as a new version under the concept DOI
+# that CITATION.cff and the README cite (issue 7029). Zenodo's own GitHub switch
+# is off for this repository: it cannot attach to a record that was uploaded by
+# hand, so its first release would start a second concept DOI.
+#
+# Setup, once, by a repository admin (RELEASING.md has the steps):
+#   Environment "zenodo" with required reviewers, and deployment branches and
+#   tags limited to main and version tags, holding the environment secret
+#     ZENODO_PRODUCTION_TOKEN  zenodo.org personal token of an owner of the
+#                              record, scopes deposit:write and deposit:actions.
+#   The name is used nowhere else, so a repository secret, which a workflow on
+#   any branch can read, is never picked up in its place (issues 7089, 7101).
+#   The reviewers matter: the branch and tag rules limit refs, not people
+#   (issue 7102). Repository secret
+#     ZENODO_SANDBOX_TOKEN     the same from sandbox.zenodo.org, for rehearsals.
+#
+# A release that is published, or a pre-release changed to a release, runs it
+# for the release tag (pre-releases are not archived). The tag, the version in
+# CITATION.cff and the schema versions must be the same string, or nothing is
+# done. A version Zenodo already holds is skipped, so running it twice is
+# harmless. One run at a time: a run waiting behind another is cancelled if a
+# third starts, and a missed version cannot be archived once a later one is
+# (issue 7103), so publish one release at a time and wait for its run.
+# See scripts/zenodo_release.py.
+#
+# Run it by hand from the Actions tab ("Run workflow"):
+#   dry_run on (default)   checks the token and versions and prints the
+#                          metadata; creates nothing. Any ref; a ref that is a
+#                          version (digits and dots) is compared with the
+#                          versions as a release would be (issue 7105).
+#   sandbox on             rehearses the whole deposit on sandbox.zenodo.org
+#                          against the concept DOI given in concept_doi
+#                          (10.5072/zenodo.N). Any ref.
+#   both off               archives the release named in ref on zenodo.org,
+#                          for a release the automatic run missed.
+name: Archive release on Zenodo
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Release tag to archive (any ref for a dry run or a sandbox rehearsal)
+        required: true
+      dry_run:
+        description: Only check and print; create nothing
+        type: boolean
+        default: true
+      sandbox:
+        description: Use sandbox.zenodo.org (needs concept_doi)
+        type: boolean
+        default: false
+      concept_doi:
+        description: Concept DOI to add a version to (default CITATION.cff doi; required for the sandbox)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zenodo-release
+  cancel-in-progress: false
+
+jobs:
+  deposit:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: zenodo
+    env:
+      REF: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.ref }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      SANDBOX: ${{ github.event_name == 'workflow_dispatch' && inputs.sandbox || false }}
+      CONCEPT_DOI: ${{ inputs.concept_doi }}
+      PUBLISHED_AT: ${{ github.event.release.published_at }}
+      REPO_NAME: ${{ github.event.repository.name }}
+    steps:
+      - name: Check out the release tool
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          path: tool
+          persist-credentials: false
+
+      - name: Check out the ref to archive
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          ref: ${{ env.REF }}
+          path: release
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b  # v5.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install "pyyaml==6.0.2"
+
+      - name: Release date and source archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PUBLISHED_AT" ]; then
+            date="${PUBLISHED_AT:0:10}"
+          elif published=$(gh release view "$REF" --repo "$GITHUB_REPOSITORY" --json publishedAt -q '.publishedAt' 2>/dev/null) && [ -n "$published" ]; then
+            date="${published:0:10}"
+          else
+            date=$(date -u +%F)
+          fi
+          name="${REPO_NAME}-${REF//\//-}"
+          git -C release archive --format=tar.gz --prefix="${name}/" -o "$PWD/${name}.tar.gz" HEAD
+          echo "RELEASE_DATE=${date}" >> "$GITHUB_ENV"
+          echo "ARCHIVE=$PWD/${name}.tar.gz" >> "$GITHUB_ENV"
+          ls -l "${name}.tar.gz"
+
+      - name: Deposit on Zenodo
+        shell: bash
+        env:
+          PRODUCTION_TOKEN: ${{ secrets.ZENODO_PRODUCTION_TOKEN }}
+          SANDBOX_TOKEN: ${{ secrets.ZENODO_SANDBOX_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Each token goes only to its own Zenodo; a missing sandbox token never
+          # falls back to the production one.
+          if [ "$SANDBOX" = "true" ]; then export ZENODO_TOKEN="$SANDBOX_TOKEN"; else export ZENODO_TOKEN="$PRODUCTION_TOKEN"; fi
+          unset PRODUCTION_TOKEN SANDBOX_TOKEN
+          args=(--ref "$REF" --archive "$ARCHIVE" --date "$RELEASE_DATE"
+                --citation release/CITATION.cff
+                --schema release/src/data_sheets_schema/schema/data_sheets_schema.yaml
+                --schema release/src/data_sheets_schema/schema/data_sheets_schema_core.yaml)
+          if [ -n "$CONCEPT_DOI" ]; then args+=(--concept-doi "$CONCEPT_DOI"); fi
+          if [ "$SANDBOX" = "true" ]; then args+=(--sandbox --rehearsal); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$DRY_RUN" = "true" ] && ! [[ "$REF" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then args+=(--rehearsal); fi
+          python tool/scripts/zenodo_release.py "${args[@]}"
