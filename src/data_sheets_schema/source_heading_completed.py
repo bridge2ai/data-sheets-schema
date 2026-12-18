@@ -1035,8 +1035,8 @@ def _provenance_links(spec, selection):
             raise UsageLedgerError('completed provenance schema MD5 claim differs')
     inputs = record['inputs']
     bundle = spec._captured_authority.raw(selected['bundle']['path'])
-    # A record spells an input under the account's home `~/…` (issue 7057):
-    # the selected absolute path matches its own home-relative spelling.
+    # A record spells an input under the account's home `~/…` (issue 7057); the selected
+    # absolute path ending in that remainder matches it on any account (issue 7124).
     if (not provenance.same_recorded_input(inputs.get('bundle_path'), selected['bundle']['path'])
             or inputs.get('bundle_md5') != hashlib.md5(bundle).hexdigest()
             or inputs.get('bundle_bytes') != len(bundle)

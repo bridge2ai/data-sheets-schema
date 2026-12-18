@@ -1493,7 +1493,7 @@ def bundle_drift_detail(method: str, label: str, project: str,
 
     bundle = resolve_record_input(Path(declared), path)
     if bundle is None:
-        return BUNDLE_UNRESOLVED, f"cannot resolve {declared}: record owner is unknown", declared
+        return BUNDLE_UNRESOLVED, f"cannot resolve {declared}: {_unresolved_input_cause(declared)}", declared
     if not bundle.exists():
         return BUNDLE_ABSENT, f"{declared} does not exist", declared
 
@@ -2046,7 +2046,7 @@ def canonical_prompt_status(method: str, label: str, project: str,
     """
     import yaml as _yaml
     from data_sheets_schema import prompt_registry as _pr
-    from data_sheets_schema.provenance import record_path_for, recorded_input_path
+    from data_sheets_schema.provenance import record_path_for
 
     p = record_path_for(project, method, label, concat_dir)
     if not p.exists():
@@ -2074,8 +2074,8 @@ def canonical_prompt_status(method: str, label: str, project: str,
     for entry in files:
         if not isinstance(entry, dict) or not entry.get("path"):
             continue
-        paths.add(_pr.normalise(declared := (recorded_input_path(entry["path"]) or entry["path"])))   # `~/…` (issue 7057)
-        seen.append(_pr.status_of_hash(declared, entry.get("sha256")))
+        # `~/…` expands (issue 7057); one this process cannot expand is looked up nowhere (issue 7123).
+        _note_recorded_prompt(entry["path"], entry.get("sha256"), paths, seen)
     if not seen:
         return "absent", None
 
@@ -2786,3 +2786,30 @@ def _write_archive_note(root: Path, moved: list[tuple[Path, Path]],
         existing = _ARCHIVE_PREAMBLE
     path.write_text(existing.rstrip("\n") + "\n" + "".join(section),
                     encoding="utf-8")
+
+
+def _note_recorded_prompt(path, sha256, paths: set[str], seen: list) -> None:
+    """Add one recorded prompt file's registry key and pin status for
+    `canonical_prompt_status` (issues 7057 and 7123). A `~/…` spelling
+    expands through `provenance.recorded_input_path` before the lookup. One
+    this process cannot expand is looked up nowhere, so no key is anchored
+    for it under the working directory: it stands as written and reads
+    `unpinned`, naming why."""
+    from data_sheets_schema import prompt_registry as _pr
+    from data_sheets_schema.provenance import UNEXPANDABLE_HOME_INPUT, recorded_input_path
+    declared = recorded_input_path(path)
+    if declared is None:
+        paths.add(str(path))
+        seen.append((_pr.UNPINNED, f"{path} {UNEXPANDABLE_HOME_INPUT}, so no pin was looked up for it"))
+        return
+    paths.add(_pr.normalise(declared))
+    seen.append(_pr.status_of_hash(declared, sha256))
+
+
+def _unresolved_input_cause(declared) -> str:
+    """Why `resolve_record_input` named no file for a recorded input (issue
+    7128): a `~/…` spelling this process cannot expand, else a relative path
+    whose record owner is unknown."""
+    from data_sheets_schema.provenance import UNEXPANDABLE_HOME_INPUT, is_home_relative
+    return (f"the home-relative spelling {UNEXPANDABLE_HOME_INPUT}" if is_home_relative(declared)
+            else "record owner is unknown")

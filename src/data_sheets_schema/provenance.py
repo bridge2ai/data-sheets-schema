@@ -2418,7 +2418,7 @@ def bundle_bytes_for(bundle_path: str, md5: str | None = None,
     return None
 
 
-@functools.lru_cache(maxsize=None)
+# Not memoised itself: it expands a `~/…` spelling first, so the memo below keys on the expanded path (issue 7133).
 def bundle_blob_history(bundle_path: str) -> tuple[dict[str, str], ...]:
     """Every committed version of a repository file reachable from HEAD
     under this name, on every merged side (`--full-history`; 17 versions
@@ -2439,11 +2439,21 @@ def bundle_blob_history(bundle_path: str) -> tuple[dict[str, str], ...]:
     if "\0" not in bundle_path and is_home_relative(bundle_path):
         # A record's `~/…` spelling names its expansion (issue 7057). One
         # this process cannot expand names nothing git can be asked about.
+        # Expanded before the memo, never inside it: a cached `~/x` would
+        # otherwise outlive a change of home, and answer where the home has
+        # since become unusable (issue 7133).
         named = recorded_input_path(bundle_path)
         if named is None:
-            raise GitUnavailable(f"{bundle_path} cannot be expanded here (no usable home directory, or a "
-                                 "malformed spelling), so no committed version of it can be looked for")
+            raise GitUnavailable(f"{bundle_path} {UNEXPANDABLE_HOME_INPUT}, so no committed version "
+                                 "of it can be looked for")
         bundle_path = str(named)
+    return _bundle_blob_history_memo(bundle_path)
+
+
+@functools.lru_cache(maxsize=None)
+def _bundle_blob_history_memo(bundle_path: str) -> tuple[dict[str, str], ...]:
+    """`bundle_blob_history` for a path already expanded: the memo itself,
+    keyed on a spelling that no longer depends on this process's home."""
     if "\0" not in bundle_path and Path(bundle_path).is_absolute():
         tail = _repo_preprocessed_tail(Path(bundle_path))
         if tail is not None:
@@ -2482,6 +2492,11 @@ def bundle_blob_history(bundle_path: str) -> tuple[dict[str, str], ...]:
                     "sha256": hashlib.sha256(blob.stdout).hexdigest(),
                     "md5": hashlib.md5(blob.stdout).hexdigest()})
     return tuple(out)
+
+
+# The memo's controls, under the name callers have always used (issue 7133).
+bundle_blob_history.cache_clear = _bundle_blob_history_memo.cache_clear
+bundle_blob_history.cache_info = _bundle_blob_history_memo.cache_info
 
 
 # Neutral names for the two lookups above (#3412): they recover any
@@ -2735,15 +2750,33 @@ def recorded_input_path(value: str | Path) -> Path | None:
 
 
 def same_recorded_input(recorded: Any, selected: Any) -> bool:
-    """Whether a recorded input path names the selected one by its spelling
-    alone: equal strings, or the record's home-relative spelling of an
-    absolute selected path (what `home_relative_input` writes for it, issue
-    7057). Lexical: neither path is resolved or read, so a pure reader can
-    ask it about a captured path, and an unexpandable `~` never matches."""
+    """Whether a recorded input path names the selected one, by spelling alone
+    and on any host (issues 7057 and 7124): equal values, or a record's
+    `~/rest` and an absolute, lexically clean selected path that ends in
+    `/rest` below a non-root prefix. No home directory is consulted: the
+    account that reads a record need not be the one that wrote it, and the
+    hashes recorded beside the path bind the bytes. Nothing is resolved or
+    read, so a pure reader can ask it about a captured path. An absolute or
+    relative recorded value compares exactly, as before; `~` alone, `~user`
+    and a malformed remainder (`~//…`, a `.` or `..` step) match only an
+    equal value."""
     if recorded == selected:
         return True
-    return (isinstance(recorded, str) and isinstance(selected, str) and bool(selected)
-            and Path(selected).is_absolute() and home_relative_input(selected) == recorded)
+    if not (isinstance(recorded, str) and isinstance(selected, str) and recorded.startswith("~/")):
+        return False
+    rest = recorded[2:]
+    steps = rest.split("/")
+    if not rest or rest.startswith("/") or Path(rest).as_posix() != rest or "." in steps or ".." in steps:
+        return False
+    given = Path(selected)
+    if not given.is_absolute() or given.as_posix() != selected or ".." in given.parts:
+        return False
+    return selected.endswith("/" + rest) and len(selected) > len(rest) + 1
+
+
+#: Why a reader names no file for a recorded `~/…` input (issues 7123, 7128):
+#: `recorded_input_path` returned None for it.
+UNEXPANDABLE_HOME_INPUT = "cannot be expanded here (no usable home directory, or a malformed spelling)"
 
 
 def home_relative_input(path: str | Path) -> str:
