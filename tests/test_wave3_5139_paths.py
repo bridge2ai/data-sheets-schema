@@ -10,6 +10,7 @@ from pathlib import Path
 import socket
 import sys
 
+from data_sheets_schema import provenance
 from data_sheets_schema.evaluation import arm_comparison
 from scripts.adhoc import review_5139_paths_20261026 as probe
 
@@ -66,10 +67,18 @@ def test_historical_canaries_and_disclosed_writer_scope(tmp_path, monkeypatch):
     # claim that moving their records to another checkout is supported.
     for paths in (
         spec["progress_input_paths"],
-        observed["new_flat_provenance_paths"],
         observed["new_registration_paths"],
     ):
         for value in paths.values():
             assert Path(value).is_absolute()
             assert Path(value).is_relative_to(ROOT)
+    # The flat provenance record names the same owner-bound locators, spelled
+    # `~/...` where they are under the home directory (issue 7057), as CI's
+    # checkout is: each must be exactly the writer's spelling of an absolute
+    # path in this checkout, and read back to that path.
+    for value in observed["new_flat_provenance_paths"].values():
+        expanded = provenance.recorded_input_path(value)
+        assert expanded is not None and expanded.is_absolute()
+        assert expanded.is_relative_to(ROOT)
+        assert value == provenance.home_relative_input(expanded)
     assert observed["registration_written"] is False

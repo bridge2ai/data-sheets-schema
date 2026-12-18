@@ -69,4 +69,4 @@ def test_explicit_symlink_namespace_reaches_recorded_chunk_identity(selected_ali
         selected_manifest=manifest, chunk_manifest=mapping)
     assert record.data["inputs"]["chunks"] is not None
     assert record.data["inputs"]["chunks"]["bundle_name"] == bundle.name
-    assert record.data["inputs"]["source_manifest"]["path"] == (str(manifest) if consumed else None)
+    assert record.data["inputs"]["source_manifest"]["path"] == (pv.home_relative_input(manifest) if consumed else None)
