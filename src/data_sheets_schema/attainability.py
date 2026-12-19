@@ -325,6 +325,15 @@ def _anchored(path: str) -> Path:
     if path.startswith("data/rubric/"):
         from data_sheets_schema.resources import resource_path
         return resource_path(path)
+    from data_sheets_schema.provenance import is_home_relative, recorded_input_path
+    if is_home_relative(path):
+        # A record's `~/…` spelling (issue 7057) names its expansion under
+        # this process's home; one that cannot be expanded here names no file.
+        expanded = recorded_input_path(path)
+        if expanded is None:
+            raise AttainabilityError(path, ["the recorded home-relative path cannot be expanded here "
+                                            "(no usable home directory, or a malformed spelling)"])
+        return expanded
     from data_sheets_schema.corpus import anchored
     return anchored(Path(path))
 

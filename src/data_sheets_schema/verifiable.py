@@ -154,7 +154,7 @@ def declared_bundle(method: str, label: str, project: str) -> Path | None:
     answer; assuming it was the failure.
     """
     import yaml as _yaml
-    from data_sheets_schema.provenance import record_path_for
+    from data_sheets_schema.provenance import record_path_for, recorded_input_path
 
     from data_sheets_schema.corpus import root
     corpus_root = root()
@@ -166,8 +166,8 @@ def declared_bundle(method: str, label: str, project: str) -> Path | None:
     path = (data.get("inputs") or {}).get("bundle_path")
     if not path:
         return None
-    p = Path(path)
-    return p if p.is_absolute() else corpus_root / p
+    p = recorded_input_path(path)    # `~/…` expands; None where it cannot here (issue 7057)
+    return None if p is None else p if p.is_absolute() else corpus_root / p
 
 
 def identifier_slots(schema_path: Path = FULL_SCHEMA) -> set[str]:

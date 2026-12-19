@@ -41,4 +41,4 @@ def test_explicit_record_binding_controls_input_spelling(external, monkeypatch, 
             (inputs['source_manifest']['path'], external.manifest),
             (inputs['chunks']['path'], external.chunk_manifest)):
         expected = selected if binding else selected.relative_to(root)
-        assert actual == str(expected)
+        assert actual == provenance.home_relative_input(str(expected))   # `~/…` under the home (issue 7057)

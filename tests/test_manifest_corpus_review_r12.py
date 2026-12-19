@@ -80,7 +80,7 @@ def test_header_only_reconstruction_uses_the_discovered_artifact_owner(project_t
                     "id: https://example.org/clinical\n")
     result = provenance.build_record("CLINICAL_X", "external", "run", mode="reconstructed",
         input_verified=True, concat_dir=owner / "data/d4d_concatenated")
-    assert Path(result.data["inputs"]["bundle_path"]).resolve() == bundle
+    assert provenance.recorded_input_path(result.data["inputs"]["bundle_path"]).resolve() == bundle   # `~/…` expands (issue 7057)
     assert result.data["inputs"]["source_manifest"]["md5"] == hashlib.md5(manifest.read_bytes()).hexdigest()
 
 

@@ -57,7 +57,7 @@ def test_missing_record_backfill_retains_the_positive_header_manifest(prior, ver
     result = CliRunner().invoke(cli, args)
     assert result.exit_code == 0, result.output
     record = yaml.safe_load(target.read_text())
-    assert record["inputs"]["source_manifest"]["path"] == str(selected)
+    assert record["inputs"]["source_manifest"]["path"] == pv.home_relative_input(selected)   # `~/…` under the home (issue 7057)
     if present and verified:
         assert record["inputs"]["source_manifest"]["md5"] == pv._md5(selected)
     else:
@@ -75,7 +75,7 @@ def test_header_selection_preserves_unused_and_explicit_caller_choices(prior, ex
     kwargs = {} if explicit == "auto" else {"manifest": spec.manifest if explicit == "path" else None}
     rec = pv.build_record(spec.project, spec.method, spec.label, mode="reconstructed",
                           input_verified=True, **kwargs)
-    assert rec.data["inputs"]["source_manifest"]["path"] == (str(spec.manifest) if explicit == "path" else None)
+    assert rec.data["inputs"]["source_manifest"]["path"] == (pv.home_relative_input(spec.manifest) if explicit == "path" else None)
 
 
 @pytest.mark.parametrize("relative", [False, True])
@@ -91,7 +91,7 @@ def test_a_positive_manifest_path_containing_unused_words_is_still_selected(prio
     full.write_text(f"# Source bundle: {spec.bundle}\n# Source manifest: {selected}\nid: example:cohort\n")
     rec = pv.build_record(spec.project, spec.method, spec.label, mode="reconstructed", input_verified=True)
     captured = rec.data["inputs"]["source_manifest"]
-    assert Path(captured["path"]).resolve() == selected.resolve()
+    assert pv.recorded_input_path(captured["path"]).resolve() == selected.resolve()   # `~/…` expands (issue 7057)
     assert captured["md5"] == pv._md5(selected)
     changed = replace(spec, manifest=selected, manifest_line=spec.header_for_manifest(selected))
     assert changed.manifest_used

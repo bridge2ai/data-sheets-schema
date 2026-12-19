@@ -369,8 +369,9 @@ print("%s\t%s" % tuple(spelled))
 # md5, which is what the recorder writes, or sha256), its bundle (inputs.bundle_path with
 # bundle_md5 and/or bundle_sha256) and its chunk manifest (inputs.chunks: path and sha256) must
 # name the selected files, every hash it carries must be that of the selected file's bytes, and
-# at least one must be there. A recorded absolute path counts when it resolves to the selected
-# file. Optional arguments 5 to 7: the sha256 the preflight audited, which the files must still
+# at least one must be there. A recorded absolute path, or a home-relative one (~/..., which the
+# shared reader provenance.recorded_input_path expands; issue 7057), counts when it resolves to the
+# selected file. Optional arguments 5 to 7: the sha256 the preflight audited, which the files must still
 # have. Prints one line per mismatch and exits 1 on any.
 RECORD_INPUTS_PY='
 import hashlib, os, sys
@@ -403,8 +404,13 @@ problems = []
 for name in names:
     path, hashes = recorded[name]
     want = selected[name]
-    if not (isinstance(path, str) and (path == want or (os.path.isabs(path)
-            and os.path.realpath(path) == os.path.realpath(want)))):
+    named = path if isinstance(path, str) and os.path.isabs(path) else None
+    if isinstance(path, str) and path.startswith("~"):
+        from data_sheets_schema.provenance import recorded_input_path
+        named = recorded_input_path(path)
+        named = str(named) if named is not None and named.is_absolute() else None
+    if not (isinstance(path, str) and (path == want or (named is not None
+            and os.path.realpath(named) == os.path.realpath(want)))):
         problems.append("%s: the record names %s, the selection %s" % (name, path, want))
         continue
     present = dict((algorithm, value) for algorithm, value in hashes.items() if value is not None)
@@ -1864,10 +1870,10 @@ PYEOF
       "$PY" -c "import sys; from data_sheets_schema import runs; s = runs.verify_request(sys.argv[1], sys.argv[2], sys.argv[3]); print('render gate:', s[0]); sys.exit(0 if s[0] == 'match' else 1)" "$METHOD" "$LABEL" "$P" 2>&1 | tail -2
       echo "render_gate_exit ${PIPESTATUS[0]}"
       echo "--- no absolute home-directory path in what the run wrote"
-      # repo.resource_root names the checkout git facts were read from and is absolute by
-      # design (#1550); every other occurrence is a defect. The series of 2026-11-22 carried
-      # three different roots, so the search is for any path under a home directory, not
-      # only this worktree's.
+      # repo.resource_root names the checkout git facts were read from (#1550): `~/…` under the
+      # home from issue 7011 on, absolute outside it and in older records; any other occurrence is
+      # a defect. The series of 2026-11-22 carried three different roots, so the search is for any
+      # path under a home directory, not only this worktree's.
       # A path, not a URL: "/Users/" or "/home/" not preceded by a URL character.
       # The worktree path is matched as a fixed string, apart from that pattern, so a path
       # carrying ERE characters cannot break the search; grep's own failure (exit 2) fails

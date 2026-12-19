@@ -95,11 +95,11 @@ def declared_bundle(record: dict[str, Any], provenance: Path | None = None) -> P
     """The bundle the record says it read, if it says."""
     inputs = record.get("inputs") or {}
     path = inputs.get("bundle_path") or inputs.get("bundle")
+    from data_sheets_schema.provenance import recorded_input_path, resolve_record_input
     if path and provenance is not None:
-        from data_sheets_schema.provenance import resolve_record_input
         return resolve_record_input(Path(path), provenance)
-    from data_sheets_schema.corpus import anchored
-    return anchored(Path(path)) if path else None
+    from data_sheets_schema.corpus import anchored                    # `~/…` expands first (issue 7057)
+    return anchored(named) if path and (named := recorded_input_path(path)) is not None else None
 
 
 def compute(provenance: Path, declared: dict[str, set[str]] | None = None,
@@ -343,10 +343,10 @@ def compute(provenance: Path, declared: dict[str, set[str]] | None = None,
         pass
     elif bundle is None:
         out["grounding"] = {"checked": False,
-                            "reason": ("the input bundle's relative path has no recorded base"
-                                       if (record.get("inputs") or {}).get("bundle_path")
-                                       or (record.get("inputs") or {}).get("bundle")
-                                       else "the record names no input bundle"),
+                            # The cause, not only the absence: no bundle named, a relative path
+                            # with no recorded base, or a `~/…` this process cannot expand (issue 7128).
+                            "reason": _no_bundle_reason((record.get("inputs") or {}).get("bundle_path")
+                                                        or (record.get("inputs") or {}).get("bundle")),
                             "recorded_by": RECORDED_BY}
     elif not bundle.exists():
         out["grounding"] = {"checked": False,
@@ -575,3 +575,13 @@ def summarise(blocks: dict[str, Any]) -> str:
     else:
         bits.append("receipts —" if rcp.get("expected") else "receipts n/a")
     return " · ".join(bits)
+
+
+def _no_bundle_reason(declared) -> str:
+    """Why grounding has no bundle to read (issue 7128)."""
+    from data_sheets_schema.provenance import UNEXPANDABLE_HOME_INPUT, is_home_relative
+    if not declared:
+        return "the record names no input bundle"
+    if is_home_relative(declared):
+        return f"the input bundle's home-relative path {UNEXPANDABLE_HOME_INPUT}"
+    return "the input bundle's relative path has no recorded base"

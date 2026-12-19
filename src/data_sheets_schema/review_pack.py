@@ -565,7 +565,7 @@ def build_pack(provenance: Path, instruction_file: Path | None = None,
     declared_manifest = Path(chunks_in["path"]) if chunks_in.get("path") else None
     manifest_path = _record_input(declared_manifest, provenance) if declared_manifest else None
     if declared_manifest is not None and manifest_path is None:
-        pack["gaps"].append(f"chunk manifest base unavailable for recorded relative path: {declared_manifest}")
+        pack["gaps"].append(_unknown_manifest_gap(declared_manifest))     # the cause named (issue 7128)
     pack["bundle"] = {"path": str(declared_bundle) if declared_bundle else None, "md5": inputs.get("bundle_md5"),
                       "manifest": _pack_path(manifest_path) if manifest_path else None}
     pack["records"] = {"full": str(paths["full"]), "core": str(paths["core"]),
@@ -585,7 +585,7 @@ def build_pack(provenance: Path, instruction_file: Path | None = None,
     # review, finding 4). Relative input paths resolve from the record's
     # corpus; schemas remain resources of the selected implementation.
     bundle_text = None
-    bundle_state = "relative bundle path has no recorded base" if unknown_bundle_base else "no bundle_path recorded"
+    bundle_state = _unknown_bundle_state(declared_bundle) if unknown_bundle_base else "no bundle_path recorded"
     if bundle:
         bpath = bundle
         pack["bundle"]["resolved_path"] = _pack_path(bpath)   # absolute only when its resolved spelling is not under the resolved resource root (#6425)
@@ -1291,3 +1291,21 @@ def _pack_path(path: Path) -> str:
         return Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
     except ValueError:
         return str(path)
+
+
+def _unknown_manifest_gap(declared: Path) -> str:
+    """Why the recorded chunk manifest names no file (issue 7128): a `~/…`
+    spelling this process cannot expand is said to be one, not reported as a
+    relative path whose record base is unknown."""
+    from data_sheets_schema.provenance import UNEXPANDABLE_HOME_INPUT, is_home_relative
+    if is_home_relative(declared):
+        return f"chunk manifest home-relative path {UNEXPANDABLE_HOME_INPUT}: {declared}"
+    return f"chunk manifest base unavailable for recorded relative path: {declared}"
+
+
+def _unknown_bundle_state(declared: Path) -> str:
+    """Why the recorded bundle names no file; as `_unknown_manifest_gap`."""
+    from data_sheets_schema.provenance import UNEXPANDABLE_HOME_INPUT, is_home_relative
+    if is_home_relative(declared):
+        return f"home-relative bundle path {UNEXPANDABLE_HOME_INPUT}"
+    return "relative bundle path has no recorded base"

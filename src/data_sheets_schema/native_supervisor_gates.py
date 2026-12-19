@@ -32,7 +32,7 @@ class CapturedPath:
     """Only the three operations the frozen source-binding helper consumes."""
     def __init__(self, value, snapshot):
         self.snapshot = snapshot
-        self.path = snapshot.path(value.path if isinstance(value, CapturedPath) else value)
+        self.path = snapshot.path(value.path if isinstance(value, CapturedPath) else recorded_path_for_capture(value))
 
     def resolve(self):
         return self.path
@@ -159,7 +159,7 @@ def capture(composition_path, attempt, controls):
         if isinstance(item, dict):
             for key in ('path', 'bundle_path'):
                 if isinstance(item.get(key), str):
-                    snap.path(item[key])
+                    snap.path(recorded_path_for_capture(item[key]))
     # Capture the resolver's authoritative index inputs before resolving once.
     directory = Path(paths['receipt']).parent
     index_dir = directory/'intermediate'
@@ -428,3 +428,19 @@ def check(prepared, projections, declaration, controls, *, exit_code, shutdown, 
     run('observation', observed)
     run('accounting', accounting)
     return gates
+
+
+def recorded_path_for_capture(value):
+    """The file a provenance record's input path names, for the capture and
+    for the sealed binding's `Path` (issue 7057). A record spells an input
+    under the account's home `~/…`; the shared reader
+    `provenance.recorded_input_path` expands it against this process's
+    home. Any other value is returned as given, so a registration's absolute
+    path and every earlier record capture exactly as before. A `~` spelling
+    that cannot be expanded here is kept as written: it then names no
+    registered file, and the binding refuses it."""
+    from data_sheets_schema.provenance import is_home_relative, recorded_input_path
+    if not is_home_relative(value):
+        return value
+    expanded = recorded_input_path(value)
+    return value if expanded is None else expanded
