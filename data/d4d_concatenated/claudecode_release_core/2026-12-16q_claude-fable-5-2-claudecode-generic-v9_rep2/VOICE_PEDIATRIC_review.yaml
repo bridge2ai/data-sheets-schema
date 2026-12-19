@@ -1,0 +1,457 @@
+reviewer: d4d-review-record
+model: claude-opus-5-5
+reviewed_at: '2026-12-16T21:20:56Z'
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+pack_sha256: b065626aeb7654bc8e57a1c874d7951ed68aba48240a297e82c712544b4ada79
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: >-
+    lines 1-21 are the concatenation header and table of contents (input
+    directory, file count, extensions, selection manifest name, the seven
+    source file names); no fact about the dataset, nothing the full record
+    leaves empty or states otherwise
+- id: chunk-c015
+  verdict: confirmed
+  evidence: >-
+    lines 3389-3433 are the closing clauses 7-10 of the Data Transfer and Use
+    Agreement template (recipient IRB documentation on request, adherence to
+    PhysioNet requirements citing PhysioNet's grant R01EB030362 at 3394-3397,
+    unilateral amendment, a Florida 787.06 coercion warranty), page footers
+    'Approved for use through August 31, 2025' and the empty Attachment 3
+    personnel placeholder (3424-3429). These are template terms of the
+    controlled-access raw-audio route, which the record describes in
+    raw_sources[0].raw_data_details from c014; the PhysioNet grant is
+    correctly kept out of funders (top-level source_caveats). No slot is left
+    empty or misstated for want of this chunk.
+- id: slot-003
+  verdict: supported
+  evidence: >-
+    line 240 'Parnaz Rafatjou' in the release page's author list (lines
+    66-304) for the Bridge2AI-Voice Pediatric Dataset v2.0.0; BibTeX line 326
+    'Rafatjou, Parnaz'. creators[87].name reads the listed author.
+- id: slot-004
+  verdict: supported
+  evidence: >-
+    lines 812-823: 'Cited by' / '1 publication cites this project.' / 'LLM
+    research on public biosignals data is needed to protect patients' / 'James
+    Anibal, Jasmine Gunkel, Hannah B. Huth et al.' / 'npj Digital Medicine,
+    2026' / 'Citation data from OpenAlex. Papers that use the project without
+    citing it may be missing.' use_repository[0].repository_details describes
+    that citation index as the slot asks (use-tracking resource), and its
+    source_caveats does not over-read the citation as a use.
+- id: slot-005
+  verdict: supported
+  evidence: >-
+    line 470 'The phenotype subfolder contains organized information collected
+    from the participant or a parent or guardian during their encounter';
+    line 414 'The protocol included the collection of demographic information,
+    voice and speech related questionnaires, and questionnaires inquiring
+    about medical history'. was_reported_by_subjects true fits the slot's
+    'survey responses, questionnaires', and acquisition_details discloses the
+    parent/guardian proxy that line 415 also states.
+- id: slot-006
+  verdict: supported
+  evidence: >-
+    line 430 'Binary files are made available as Parquet, an open-source
+    column-oriented data file format' supports format and description of
+    distribution_formats[0]. Its access_urls value (the release page URL) is
+    not in the cited c003 passage but is attested as the page's Source URL at
+    line 31 and by the Files/access block at lines 880-885.
+- id: slot-007
+  verdict: supported
+  evidence: >-
+    lines 863-864 'Website' / 'https://b2ai-voice.org/' in the release page's
+    Discovery sidebar; external_resources[0] names it Project website with
+    that URL.
+- id: slot-008
+  verdict: supported
+  evidence: line 118 'Moroni Berrios' in the release page author list (66-304); creators[26].name matches.
+- id: slot-009
+  verdict: supported
+  evidence: >-
+    line 530 'a consented participant is withheld only when we have no
+    phenotypic data or no audio for them'; the value restates it as the
+    handling of wholly missing participant data, the strategy the slot asks for.
+- id: slot-010
+  verdict: supported
+  evidence: >-
+    lines 881-885 'This is a restricted-access resource. To access the files,
+    you must ... be a credentialed user ... sign the data use agreement';
+    lines 974-975 credentialing, 'No ethics training (e.g., CITI training) is
+    required', 'The PhysioNet team reviews each application to verify the
+    applicant's identity and legitimate interest'; lines 976-977 contact the
+    Data Access Compliance Office; lines 1518-1522 Registered Access steps;
+    line 963 raw audio 'subject to review and approval by the DACO'. The value
+    answers who submits, what is required and who reviews, as the slot asks.
+- id: slot-011
+  verdict: supported
+  evidence: >-
+    lines 562-567 'Autism is recorded in peds_mc_psych_disorders___asd ...
+    both in pediatric/pediatric_medical_conditions.tsv'; variables[10] matches.
+- id: slot-012
+  verdict: supported
+  evidence: line 248 'John Ramos' in the release page author list; creators[91].name matches.
+- id: slot-013
+  verdict: supported
+  evidence: >-
+    lines 540-543 'No participant is a control ( is_control_participant is No
+    for everyone)' and 743-746 'Control status is now given by
+    is_control_participant in the new enrollment/eligibility.tsv; no
+    participant in this dataset is a control'. subpopulations[1] gives how the
+    subgroup is identified and its distribution, as the slot asks.
+- id: slot-014
+  verdict: supported
+  evidence: >-
+    line 94 'Frank Rudzicz' in the release page author list; the docs' variant
+    'Rudzizc' (line 1645) is recorded only in creators[14].source_caveats.
+- id: slot-015
+  verdict: supported
+  evidence: line 214 'Marian Mikhael' in the release page author list; creators[74].name matches.
+- id: slot-016
+  verdict: supported
+  evidence: line 92 'Jordan Lerner-Ellis' in the release page author list; creators[13].name matches.
+- id: slot-017
+  verdict: supported
+  evidence: >-
+    line 100 'Toufeeq Ahmed Syed'; BibTeX line 326 '{Ahmed Syed}, Toufeeq'
+    confirms the compound surname; creators[17].name matches.
+- id: slot-018
+  verdict: supported
+  evidence: line 134 'Abhijeet Dalal' in the release page author list; creators[34].name matches.
+- id: slot-019
+  verdict: supported
+  evidence: >-
+    line 412 '656 participants aged 2–17'; line 1026 'Pediatric participants
+    are recruited strictly from the Hospital for Sick Children (SickKids) and
+    are grouped by age'; lines 1072-1076 'Pediatrics / Peds 10+ / Peds 6-10 /
+    Peds 4-6 / Peds 2-4' under the protocols list. subpopulations[0] states
+    each at the passage's reach, attributing the grouping and protocol names
+    to the project documentation.
+- id: slot-020
+  verdict: supported
+  evidence: line 266 'Elizabeth Silberholz' in the release page author list; creators[100].name matches.
+- id: slot-021
+  verdict: supported
+  evidence: >-
+    lines 855-860 'Topics' / 'health' / 'pediatric' / 'biomarkers' /
+    'bridge2ai' / 'voice'; a keyword line filling keywords and nothing else.
+- id: slot-022
+  verdict: supported
+  evidence: >-
+    value_label Parquet; line 430 'Binary files are made available as
+    Parquet, an open-source column-oriented data file format' states the
+    format of the recordings' feature files, which is the data substrate
+    instances[0] carries.
+- id: slot-023
+  verdict: supported
+  evidence: >-
+    line 2922 'VUMC Maria Powell, PhD Investigator – Voice Disorders' in IRB
+    protocol Annex C Table 4 (Lead Investigator / Role, lines 2909-2927);
+    creators[4].description states that role, attributed to the protocol.
+- id: slot-024
+  verdict: supported
+  evidence: line 252 'Sarah Rohde' in the release page author list; creators[93].name matches.
+- id: slot-025
+  verdict: supported
+  evidence: >-
+    line 470 phenotype subfolder 'collected from the participant or a parent
+    or guardian during their encounter'; lines 518-526 the enrollment,
+    pediatric, pediatric_questionnaire (PHQ-A, VHI-10, Voice Outcome Survey,
+    Voice-Related Quality of Life Survey) and task folders; tree 472-517 of
+    .tsv/.json pairs and line 415 'tab-delimited phenotype tables'; line 635
+    phenotype dictionaries; line 658 'Participant and session identifiers
+    contain leading zeros, so read them as text'.
+- id: slot-026
+  verdict: supported
+  evidence: >-
+    line 500 '├── pediatric_vhi10.json' under 'pediatric_questionnaire' (494)
+    in the phenotype tree (469-517); line 629 'Every data file has a data
+    dictionary with the same file stem and a JSON suffix' supports
+    file_type metadata_file; format and media_type are read from the
+    extension, which rule-24 exempts.
+- id: slot-027
+  verdict: supported
+  evidence: >-
+    value_label Voice; line 411 'a comprehensive collection of data derived
+    from voice recordings with corresponding clinical information' on this
+    dataset's release page abstract.
+- id: rule-01
+  verdict: followed
+  evidence: >-
+    all 25 sampled receipted values are supported by their passages; slots
+    without evidence are left empty and named in source_caveats (collection
+    dates, file sizes, counts, checksums; no raw_data_format, errata,
+    compensation_provided). Phase 3 removed the values it found inferred
+    (existing_uses, creators[11]/[12].affiliations,
+    subpopulations[0].subpopulation_elements_present; report Claims table).
+- id: rule-02
+  verdict: followed
+  evidence: >-
+    disagreements are represented, not silently resolved:
+    creators[13].source_caveats (IRB 'Mount Sinai Hospital (MSH)' line 2488
+    vs docs 'Sinai Health' line 1645); creators[11]/[12].source_caveats
+    ('Don Bolser', 'Jennifer Sui' at 1645 vs release page 88-90);
+    raw_sources[0].source_caveats (Synapse future tense line 312 vs present
+    tense line 963); ethical_reviews[0].source_caveats (V2 'pediatric cohort
+    under single IRB' line 2494 vs separate Canadian REB 2569).
+- id: rule-03
+  verdict: followed
+  evidence: >-
+    reconciliation report 'Referent and scope' names the Bridge2AI-Voice
+    Pediatric Dataset at release 2.0.0; full and core both carry id
+    doi:10.13026/3ymv-t964 and every shared top-level slot is identical
+    between the two records; the adult dataset appears only in
+    related_datasets[0].
+- id: rule-04
+  verdict: followed
+  evidence: >-
+    slots are populated where the bundle speaks and left empty where it does
+    not (raw_data_format, errata, future_guarantees, credit_roles, approval
+    number/date per ethical_reviews[0].source_caveats); no filler values.
+- id: rule-05
+  verdict: followed
+  evidence: >-
+    one object per entity: creators one per listed author (120), funders one
+    per grantor/grant number, prohibited_uses six separate prohibitions
+    (lines 2278-2281, 2266, 2271), ip_restrictions four statements,
+    preprocessing_strategies[2].used_software split into openSMILE, Praat,
+    parselmouth, torchaudio. collection_mechanisms[3] 'Questionnaires' answers
+    to the one survey the source names ('completed the survey during the
+    recording on a separate tablet', line 415) and [4] to the one pediatric
+    protocol (line 1032).
+- id: rule-06
+  verdict: followed
+  evidence: >-
+    no value is a pointer or a pending/absent statement standing in for an
+    answer; absences sit in source_caveats (ethical_reviews[0] 'No approval
+    number or date is stated'; top-level caveat on dates, sizes, checksums).
+    at_risk_populations.special_protections mentions the HRP-416 checklist
+    alongside a substantive provision (pediatric enrollment only at pediatric
+    sites, line 2763), so it answers the field.
+- id: rule-07
+  verdict: followed
+  evidence: >-
+    the access route is in data_governance.access_review_process and
+    raw_sources[0], not in distribution_formats (whose format values are
+    Parquet/TSV/JSON, lines 430, 462, 629); planned additions are in
+    updates.update_details, not future guarantees; data_governance.committee_name
+    names the body the release page itself calls 'the access committee'
+    (line 311), with source_caveats stating its reach.
+- id: rule-08
+  verdict: followed
+  evidence: >-
+    class-ranged objects carry their declared fields: Person objects with
+    id/name/email/affiliation (creators[0], creators[3]
+    .principal_investigator), affiliations as Organization objects with name,
+    grants with grant_number, Software with id/name/version/url,
+    ethical_reviews[0].reviewing_organization. reference_attributes is empty.
+    Software.license for b2aiprep is unset; the docs' 'Prep Library ...
+    License: Apache-2.0' (lines 2172-2174) is not named b2aiprep there, so
+    omitting it avoids an inference.
+- id: rule-09
+  verdict: followed
+  evidence: >-
+    id doi:10.13026/3ymv-t964 and version_access.latest_version_doi
+    doi:10.13026/mf9s-5r03 are CURIEs in uriorcurie slots; doi is the bare
+    10.13026/3ymv-t964; Software.id values are GitHub URLs (no declared
+    prefix); the only doi.org URL is inside citation prose (exempt);
+    raw_sources[0].access_url and distribution_formats[*].access_urls are
+    uri-ranged URLs.
+- id: rule-10
+  verdict: followed
+  evidence: >-
+    every external identifier is in the bundle: Synapse URL line 314, adult
+    dataset URL 317, b2aiprep 798, senselab 805, REDCap repo 1060,
+    b2aivoicescholars 988, docs site 915, RRID in citation 323, latest DOI
+    854; no ROR, ORCID or registry id added from outside; creators carry no ids.
+- id: rule-11
+  verdict: followed
+  evidence: >-
+    id_slots: all 47 minted ids are fragments on doi:10.13026/3ymv-t964, the
+    dataset DOI the bundle states (lines 851-852) written with the declared
+    doi prefix; no invented prefix; no fragment on an organization's or
+    another dataset's identifier; person fragments are the rule-20 form.
+- id: rule-14
+  verdict: not_applicable
+  evidence: >-
+    id_slots: every minted id is forced (Person x2, Software x5,
+    FileCollection x3, File x37); there are no constructed ids, and the two
+    stated ids (b2aiprep, senselab GitHub URLs) are evidence matters, so no
+    unforced mint exists for the pointing test.
+- id: rule-12
+  verdict: followed
+  evidence: >-
+    a search of the full record's prose for British forms (-isation, -our,
+    centre, licence, programme, paediatric, enrolment) finds none; the
+    record writes 'organization', 'labeled', 'characterize'-type American
+    forms; the source title's 'bioaccoustic' is kept verbatim in
+    funders[0].grants[0].name.
+- id: rule-13
+  verdict: followed
+  evidence: >-
+    creators[13].source_caveats records IRB 'Mount Sinai Hospital (MSH)'
+    (line 2488) against docs 'Sinai Health' (line 1645), states that the IRB
+    protocol is ranked higher and uses its name; release-page spellings
+    (Yael, Rudzicz, Bolser, Siu) are preferred over the lower-ranked docs
+    with caveats naming the docs' forms.
+- id: rule-15
+  verdict: followed
+  evidence: >-
+    coverage receipt carries bundle_md5 e7ca700ac02130da12e879be349ceb28 and
+    15 entries c001-c015 in order: 12 extracted, c010 redundant_with [c004,
+    c009] (the DUA page lines 2365-2419 repeats the license page 2246-2302),
+    c001 and c015 nothing_relevant with reasons; provenance summary 'chunks
+    15/15 reviewed, snippets 430/430 verified'; sampled snippets are verbatim
+    (lines 240, 430, 530, 2922).
+- id: rule-16
+  verdict: followed
+  evidence: >-
+    creators[0].principal_investigator and creators[3].principal_investigator
+    are Person objects with id, name, email and an affiliation object list;
+    funders[*].grants are Grant objects with grant_number; affiliations are
+    Organization objects; no object reduced to a string or reference inflated
+    (reference_attributes empty).
+- id: rule-17
+  verdict: followed
+  evidence: >-
+    plans keep the source's tense: raw_sources[0] 'will be made available via
+    Synapse' (312) with a tense caveat; updates.update_details 'will be added
+    in later versions' (554, 691); at_risk_populations assent and permission
+    'will provide' (2882); participant_compensation 'will be provided to the
+    adult population only' (2849). Earlier versions are confined to
+    version_access and explicitly labeled descriptions; the docs' adult-only
+    sections (1597, 1668, 1772, 1812, 1838) are kept out. Minor:
+    ethical_reviews[0].review_details renders the protocol's 'will apply for
+    a separate REB' (2569) as 'apply', while the SickKids approval is itself
+    attested at line 784.
+- id: rule-18
+  verdict: not_applicable
+  evidence: >-
+    the record computes no figure; every count it states is stated in the
+    bundle (41,831 and 656 at 412; 41,828 at 452-458; 653 and 655 at 532-536;
+    357, 299 of 300, 198 and 78 at 689-697).
+- id: rule-19
+  verdict: followed
+  evidence: >-
+    each of the 120 creators has its own name receipt in c002 (lines 66-304;
+    four short names receipted from the BibTeX line 326); each file under
+    file_collections[0..2].resources has its own c003 receipt (443-468,
+    472-517, 626-630); each of the 14 variables and both funders carry their
+    own receipts.
+- id: rule-20
+  verdict: followed
+  evidence: >-
+    the bundle states no ORCID for either PI (only the generic 'ORCID iD' at
+    line 975); ids are doi:10.13026/3ymv-t964#person-yael-bensoussan and
+    #person-olivier-elemento; email addresses from the DUA (lines 2412-2414)
+    sit in email, not in id.
+- id: rule-21
+  verdict: followed
+  evidence: >-
+    the adult dataset appears only in related_datasets[0]; the docs' adult
+    Study Metadata/Healthsheet facts ('contains only adult populations' 1597,
+    '833 instances' 1668, compensation amounts 1772, Health Data Nexus 1812,
+    semi-annual updates 1838) are excluded per source_caveats; the PhysioNet
+    footer grants (887) are kept out of funders; USF single-IRB protocol
+    statements are attributed and limited to its pediatric provisions.
+- id: rule-22
+  verdict: followed
+  evidence: >-
+    creators, affiliations, funders, prohibited_uses, machine_annotation_tools
+    and used_software entries each name one entity; collection_mechanisms[3]
+    'Questionnaires' and [4] 'Pediatric acoustic tasks in the protocol' have
+    plural names but each answers to one thing the sources name, 'the survey'
+    on a separate tablet (line 415) and the Bridge2AI-Voice pediatric protocol
+    (line 1032).
+- id: rule-23
+  verdict: followed
+  evidence: >-
+    Software ids take the identifiers the bundle states where it states one
+    (b2aiprep 798, senselab 805); openSMILE, Praat, parselmouth, torchaudio
+    (references 799-803) and reproschema-ui (1031) have none and are minted on
+    the record's own id, a declared CURIE and not a shared root; creators
+    carry no id; one fragment marker per id; no fragment on another entity's
+    identifier.
+- id: rule-24
+  verdict: followed
+  evidence: >-
+    file_collections[0].collection_type processed_data rests on line 636 'the
+    code used to preprocess the raw audio waveforms into the feature files'
+    (enum: 'processed, or transformed data files'); phenotype and top-level
+    collections carry no type; data_use_permission no_commercial_use (2266);
+    confidentiality_level restricted (881); related_datasets[0]
+    .relationship_type references rests on the release page pointing to the
+    adult dataset (316-317), with source_caveats saying no formal relation is
+    named; file_type/format read from file names (exempt).
+- id: rule-25
+  verdict: followed
+  evidence: >-
+    raw_data_format is empty in both records; the documents describe the
+    release (features from 'the raw audio waveforms', line 636) without
+    stating the raw form's format; Parquet, TSV and JSON appear only in
+    distribution_formats and the file entries.
+- id: rule-26
+  verdict: followed
+  evidence: >-
+    creators[0].principal_investigator (Bensoussan) and
+    creators[3].principal_investigator (Elemento) are the persons designated
+    'Principal Investigators of the Bridge2AI Voice Consortium' (DUA
+    2412-2414) and 'co-principal investigators for the project' (1645);
+    Bensoussan also 'PRINCIPAL INVESTIGATOR' (2455) and RePORTER (2950).
+    Co-leads and leads (Sigaras, Rameau, Watts, Bahr, Ghosh, Johnson) keep
+    their IRB roles in description, not promoted.
+- id: rule-27
+  verdict: followed
+  evidence: >-
+    keywords come from the Topics line (855-860) and fill nothing else; no
+    consequence is added beyond the source (collection_mechanisms[2] reason
+    from 415; 'code written for v1.1 needs updating' from 689); table-derived
+    values (collection_mechanisms[4], subpopulations[0]) are attributed as
+    what the documentation lists, and subpopulations[0] has the sentence at
+    1026 behind it.
+- id: rule-28
+  verdict: followed
+  evidence: >-
+    remarks about lists are not entries: file_collections[0].source_caveats
+    notes that only torchaudio_spectrogram.json is named (629-630) rather
+    than listing a placeholder; file entries are files from the tree
+    (472-517, 443-468); variables are columns the text names.
+- id: rule-29
+  verdict: followed
+  evidence: >-
+    errata and future_guarantees are empty; distribution_formats formats are
+    file formats and the access route is in data_governance and access_urls;
+    stated absences sit in source_caveats. participant_compensation[0]
+    records the protocol's 'Compensation will be provided to the adult
+    population only' (2849), attributed, with compensation_provided left
+    unset and a caveat that no pediatric-site statement exists; the class
+    carries compensation status, so this is not an invented entry.
+- id: rule-30
+  verdict: followed
+  evidence: >-
+    scalar slots hold strings (funders[*].grantor,
+    ethical_reviews[0].reviewing_organization,
+    human_subject_research.ethics_review_board, license); the full record
+    validates against Dataset ('No issues found', report Phase 3/4), so no
+    object sits in a string-ranged slot.
+- id: pair-01
+  verdict: consistent
+  evidence: >-
+    compared full file_collections[0..2] (3 collections; 12, 24 and 1 files)
+    with core distributions (40) by id: every id matched, no core-only
+    distribution, and every shared key (id, name, path, description, format,
+    media_type, source_caveats) is equal; only collection_type and file_type
+    are absent in the core, which CoreDistribution does not declare.
+notes: >-
+  Pack gaps: none. receipt_join basis is index (no phase-1 snapshot under
+  intermediate/); the 25 sampled paths all resolve in the final record, so no
+  index shift affected a verdict. The record's own id is a declared CURIE on
+  the bundle's v2.0.0 DOI, so id_slots has no null-based entries. Instrument
+  observation, not a verdict: an entry-level receipt credits every leaf of
+  the entry, so distribution_formats[0].access_urls is counted as receipted
+  by a c003 passage that does not contain the URL (the URL itself is
+  attested at line 31); see #721 on entry receipts covering leaves. Judgement
+  calls recorded under their rules: participant_compensation[0] (rule-29),
+  collection_mechanisms[3]/[4] plural names (rule-05, rule-22),
+  related_datasets[0].relationship_type references (rule-24).

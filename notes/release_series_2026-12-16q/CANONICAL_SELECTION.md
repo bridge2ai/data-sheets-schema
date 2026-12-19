@@ -1,0 +1,155 @@
+# Canonical selection, VOICE_PEDIATRIC, release runtime, 2026-12-17
+
+Dates here are UTC. From 2026-12-17 the canonical VOICE_PEDIATRIC datasheet of the release
+runtime (`Claude Code (release)`, method `claudecode_release`) is rep1 of the series
+`2026-12-16q_claude-fable-5-2-claudecode-generic-v9`. The series has VOICE_PEDIATRIC only, three
+replicates: generic_v9 prompt, claude-fable-5-2, reasoning effort recorded as high, headless Claude
+Code, repository commit `d0bebe7a8`, bundle `data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt`.
+The 2026-11-25c series read `data/preprocessed/concatenated/VOICE_PEDIATRIC_preprocessed.txt`.
+
+| Replicate | Populated slots | Validation | Adverse review verdicts | Combined score (mean of 3 scorings) |
+|---|---|---|---|---|
+| **rep1** | **62** | valid | 4 | **79.54** |
+| rep2 | 52 | valid | 0 | 77.49 |
+| rep3 | 54 | valid | 5 | 72.46 |
+
+## How it was chosen
+
+Recorded at 05:07 on 2026-12-17 with
+`d4d runs select --method claudecode_release --project VOICE_PEDIATRIC --config 2026-12-16q_claude-fable-5-2-claudecode-generic-v9 --execute`.
+The pick is the command's own rule: full and core both validate, then most populated slots,
+then lowest label. Rep1 leads the runner-up by 8 slots, which the command calls a thin margin.
+The owner approved recording rep1 on 2026-12-17, in the lead's session, after seeing the slot
+counts, the rubric scores, the review counts and the sibling comparison below.
+
+**The command also demoted the previous mark.** The release-runtime mark on
+`2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2` moved to that record's
+`canonical_history`, and the record gained `canonical_superseded_by` naming 2026-12-16q rep1.
+That is how the command keeps one canonical record per project and runtime. The agentic
+canonical (`2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2`) is kept, as the command's
+output says.
+
+## The site is not changed
+
+This change renders no HTML. The site's VOICE_PEDIATRIC page comes from the committed
+`data/d4d_html/concatenated/claudecode_release/VOICE_PEDIATRIC_d4d.html`, which is still the
+2026-11-25c rep2 page. Until the page is rendered again from the new record, which needs its own
+decision, the repository's canonical VOICE_PEDIATRIC release record and the site's page are
+different records.
+
+## Rubric scores
+
+`rubric_scores_root_scope_v6.tsv` has one row per evaluation file with its sha256. It is written by
+`scripts/adhoc/vp_16q_data_pr_tables_20261217.py`, which reads only the `overall_score` numbers.
+Rubric10 is out of 50, rubric20 out of 88.
+
+| Replicate | rubric10, scorings 1/2/3 | rubric20, scorings 1/2/3 | rubric10 mean | rubric20 mean | combined mean |
+|---|---|---|---|---|---|
+| **rep1** | 40 / 41 / 40 | 69 / 69 / 69 | 80.67% | 78.41% | **79.54** |
+| rep2 | 39 / 37 / 40 | 67 / 69 / 69 | 77.33% | 77.65% | 77.49 |
+| rep3 | 35 / 38 / 37 | 65 / 61 / 63 | 73.33% | 71.59% | 72.46 |
+
+- Instrument: `2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6`, the instrument of the
+  2026-11-25c scorings: gpt-6-astra through the Codex CLI at effort ultra, scorer at `9452a5c49`.
+  The CLI was Codex 0.172.0, installed privately for these scorings; its entry point has the same
+  sha256 as the one the November scorings ran. All 18 runs were validated by the strict exact-file
+  validator and published byte for byte; none was refused. `scoring_receipts_2026-12-16q.tsv`
+  gives each run's receipt status and exit codes, with the sha256 of its output, plan and
+  receipt. `vp_16q_data_pr_tables_20261217.py --receipts DIR` reads the receipts and refuses a
+  cell without exactly one accepted run whose output is the committed file.
+- Scoring 1 is in `data/evaluation_llm/{rubric10,rubric20}_semantic/label_aware/<instrument>/`,
+  scorings 2 and 3 in `data/evaluation_repeats/<instrument>/scoring_rep{2,3}/`, and
+  `data/evaluation_repeats/<instrument>/scorings_2026-12-16q.tsv` lists all 18 cells.
+- The combined score is the mean of the two rubric percentages, scoring k paired with scoring k.
+- **Which noise estimate gives 1.615.** `score_gap_v1` (`notes/score_selection_policy_2026-11-26.md`)
+  pools the within-record standard deviation over the records of the series being selected.
+  For this series that is three records: s = 0.989 points with 6 degrees of freedom, so the
+  threshold for a gap between two means of three scorings is T = 2 s sqrt(2/3) = 1.615 points.
+  The November scorings on the same instrument give larger estimates
+  (`notes/root_scope_v6_scoring_variation_2026-11-26.md`):
+  - all 15 records of 2026-11-25c: s = 1.26 with 30 degrees of freedom, so T = 2.06 from
+    the rounded s (that note prints 2.05, from the unrounded s);
+  - its three VOICE_PEDIATRIC records alone: s = 1.84 with 6 degrees of freedom, so T is
+    about 3.0.
+
+  Rep1 leads rep2 by 2.05 points. That is more than this series' threshold, not more than the
+  November all-project one and well short of the November VOICE_PEDIATRIC one. Whether the gap
+  exceeds scoring noise therefore depends on the estimate, and this series' three records give
+  the smallest one. **The pick does not depend on it.** The rule replaces the command's pick
+  only when another replicate's mean exceeds the pick's by more than T. Rep1 is both the pick
+  and the highest mean, so no replicate replaces it under any of the three estimates. Rep1 is
+  also at least equal on each rubric's mean.
+- The mark was recorded without `--score-policy`, so its `canonical` block names the command's
+  criterion and carries no score block.
+- These scores describe different records of a different bundle from the 2026-11-25c scorings, so
+  a difference between the two series is not a measurement of one input.
+
+## Content reviews
+
+Each record has one `d4d-review-record` review: `VOICE_PEDIATRIC_review.yaml` beside the core
+record, with its pack and instruction. Adverse verdicts are 4 for rep1, 0 for rep2 and 5 for rep3.
+They are reported only (#835) and did not decide the pick. All three reviews record the reviewer
+model `claude-opus-5-5`, the reviewer of the 2026-11-25c reviews too; since 2026-12-17
+`tests/data/reviewer_basis.json` declares it for this arm.
+
+A subagent compared each charged slot with the sibling records and reported only whether each
+sibling holds the same value, a different one or none. The lead read no record value.
+
+| Charged replicate | Rule | Slot | rep1 | rep2 | rep3 |
+|---|---|---|---|---|---|
+| rep1 | rule-05 | `collection_mechanisms[1]` | charged | different | same, charged |
+| rep1 | rule-08 | `sampling_strategies[0].source_data`, `human_subject_research.irb_approval` | charged | different | different |
+| rep1 | rule-10 | `publisher` | charged | absent | same, charged |
+| rep1 | rule-22 | `collection_mechanisms[1].name` | charged | different | same, charged |
+| rep3 | rule-01 | `preprocessing_strategies[0].used_software[0].license` | same, passed | absent | charged |
+| rep3 | rule-05, rule-22 | `collection_mechanisms[1]` and its `name` | same, charged | different | charged |
+| rep3 | rule-05, rule-22 | `collection_mechanisms[2]` and its `name` | different | different | charged |
+| rep3 | rule-07 | `data_collectors[0].collector_details` | same, passed | absent | charged |
+| rep3 | rule-07 | `data_collectors[0].name` | different | absent | absent; the charge says no collector is named |
+| rep3 | rule-10 | `publisher` | same, charged | absent | charged |
+
+- Three of rep1's four findings are shared with rep3, whose review charged them too. Rule 08 is
+  rep1's alone: it leaves empty two slots that both siblings fill.
+- Rep2 holds none of the charged values.
+- The same value was passed in one review and charged in another twice: rep3's rule 01 and the
+  `collector_details` part of rule 07.
+- Rep3's rule-07 evidence was checked against this table on 2026-12-17 (issue #7023). It names
+  two slots. It charges `data_collectors[0].collector_details`, which names no collector and
+  carries recruitment facts. It names `sampling_strategies[0].source_data` only as the
+  neighboring slot those facts answer, where in rep3 the same text already sits; that slot is
+  not charged and has no row. In rep1 that slot is empty (rep1's rule 08). The evidence does
+  not name `data_collectors[0].name`; that row records the "names no collector" half of the
+  charge. Rep3 has no name there, rep1 has one, and rep2 has no `data_collectors`. Rep1's
+  "passed" for `collector_details` is rep1's overall rule-07 verdict; its rule-07 evidence does
+  not mention `data_collectors`.
+- The review findings name full-record paths. The core record carries the same values for all
+  four rep1 findings: the same `publisher`, the same `collection_mechanisms[1]` entry with its
+  `name`, and the same `sampling_strategies[0]` and `human_subject_research`, each without the
+  slot rule 08 finds empty. Each rep1 finding therefore applies to the core record too.
+- `notes/score_selection_policy_2026-11-26.md` lets a finding count against a replicate where its
+  siblings differ, but only by the owner's ruling. The owner has made no such ruling on these
+  findings, and none moved the pick.
+
+## Dispositions
+
+All four rep1 findings (rule 05, 08, 10 and 22) were recorded as `retain` on 2026-12-17, under
+`dispositions` in rep1's provenance record, by `d4d review disposition`. Retain was chosen
+because the one-leaf `amend` route cannot express these corrections: rule 05 and rule 22
+would split an entry, rule 08 would add slots the record lacks, and rule 10 would remove a
+value. Each `retain` documents the finding and leaves the record as generated. Correcting
+any of them would need another recorded route; that is the owner's call.
+
+## Not in this change
+
+- HTML pages (see above).
+- The launch and gate evidence itself (transcripts, gate files, launch records, driver logs).
+  `README.md` here summarizes it, with each gate's exit lines and an evidence-boundary
+  statement for rep2 and rep3. The files carry machine-local paths and stay outside the
+  repository.
+- The launch and scoring wrappers that bind machine-local paths
+  (`plan_vp_16q_root_scope_scoring_20261216.sh`, `vp_16q_scoring_codex0172_20261217.sh`,
+  `vp_16q_score_summary_20261217.py`), and the scoring receipts and plans. They are kept with
+  the run evidence outside the repository; `scoring_receipts_2026-12-16q.tsv` lists the
+  receipts' hashes. The scoring commands are those of
+  `scripts/adhoc/score_semantic_rubric_codex_20261125.py` at `9452a5c49`.
+- Presence evaluation: not run for this series.
