@@ -35,13 +35,13 @@ authors:
     given-names: Orion
     orcid: "https://orcid.org/0000-0001-6482-0030"
     affiliation: Sage Bionetworks
-  - family-names: Reese
-    given-names: Justin T.
-    orcid: "https://orcid.org/0000-0002-2170-2250"
-    affiliation: Lawrence Berkeley National Laboratory
   - family-names: Caufield
     given-names: J. Harry
     orcid: "https://orcid.org/0000-0001-5705-7831"
+    affiliation: Lawrence Berkeley National Laboratory
+  - family-names: Reese
+    given-names: Justin T.
+    orcid: "https://orcid.org/0000-0002-2170-2250"
     affiliation: Lawrence Berkeley National Laboratory
   - family-names: Clark
     given-names: Timothy
