@@ -1,0 +1,107 @@
+bundle: CHORUS_preprocessed.txt
+bundle_md5: d93f20cb3f87ec3863b4dc0006b5cd57
+bundle_sha256: daf3c0b128227f505031f6870cf333ddea238fb4157da5b61c0500c5ae6d0e5e
+bundle_lines: 2129
+bundle_bytes: 52621
+rule:
+  version: 2
+  unit: source-document
+  boundary: 'FILE: line followed by PATH: or ROLE:'
+  preamble: own-chunk
+  split: line-window
+  max_lines: 400
+  max_bytes: 48000
+chunk_count: 11
+chunks:
+- id: c001
+  source: <preamble>
+  lines:
+  - 1
+  - 21
+  bytes: 958
+  sha256: ef3d2f0462da4f751c8539f5556baa215f69ebe3e553b6f94d204e8d547172e0
+- id: c002
+  source: chorus4ai_org_dataset_2026-12-17.txt
+  lines:
+  - 22
+  - 109
+  bytes: 3203
+  sha256: 695e94fbd0725e96c02b15920c023a0dfea7187f5b80c80a0e9cc0062ed8dbec
+- id: c003
+  source: chorus4ai_org_version-1-dataset_2026-12-17.txt
+  lines:
+  - 110
+  - 282
+  bytes: 6387
+  sha256: 802e516f367f6d5982552326980d9c75ab6899c882a78bc7ca41eccdaeb35fd1
+- id: c004
+  source: CHoRUS_Data_Agreement_2026-12-18.txt
+  lines:
+  - 283
+  - 449
+  bytes: 6841
+  sha256: 874a97de53e53f3afb41c359f94fc86dda1c189dcc747b1bd709f1baac32aef1
+- id: c005
+  source: reporter_nih_gov_project-details-10472824_row7.txt
+  lines:
+  - 450
+  - 485
+  bytes: 5857
+  sha256: b8946d4568b9e54071dfaa4d7f2c581bfb6cca0e7f7ff73796634c1ce4f8cded
+- id: c006
+  source: bridge2ai-for-clinical-care-informational-webinar-cohort-2_row9.txt
+  lines:
+  - 486
+  - 885
+  bytes: 6307
+  sha256: 17eef592fdc3bccce20308c85e12e8588dad6122c992dfd8ac2fd9a29b939c0f
+  part:
+  - 1
+  - 3
+- id: c007
+  source: bridge2ai-for-clinical-care-informational-webinar-cohort-2_row9.txt
+  lines:
+  - 886
+  - 1285
+  bytes: 7739
+  sha256: 64adc1a37d2a772d017ea0eb39f8b751c75f7adae796dce0a8730445c4a03fb3
+  part:
+  - 2
+  - 3
+- id: c008
+  source: bridge2ai-for-clinical-care-informational-webinar-cohort-2_row9.txt
+  lines:
+  - 1286
+  - 1462
+  bytes: 2611
+  sha256: 3b2989ee48e73860e1bd54675ae17785d619dba1a73f7ccec37356f334bdc4d8
+  part:
+  - 3
+  - 3
+- id: c009
+  source: chorus4ai_org_row11.txt
+  lines:
+  - 1463
+  - 1543
+  bytes: 3187
+  sha256: 4d5bb610041daff03f8b8645a0637b08f21ed203d80a21b275e2f20a6afd7590
+- id: c010
+  source: github_chorus_ai_overview_2025-11-14.txt
+  lines:
+  - 1544
+  - 1943
+  bytes: 7993
+  sha256: f3b5d0ee6c31a1bc2b2ad50f29b2b0161ab59cff5a6262c9df4aa240afd88fda
+  part:
+  - 1
+  - 2
+- id: c011
+  source: github_chorus_ai_overview_2025-11-14.txt
+  lines:
+  - 1944
+  - 2129
+  bytes: 1538
+  sha256: 54489f4b36803baceeb5e3bfdc5f2c04302a4fd76d750c507a4a902d8ff4ecdd
+  part:
+  - 2
+  - 2

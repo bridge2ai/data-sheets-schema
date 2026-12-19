@@ -1,0 +1,164 @@
+SOURCE METADATA
+Project: CHORUS
+Source ID: dataset_documentation_v1
+Source type: documentation
+Source URL: https://chorus4ai.org/version-1-dataset/
+Raw file: data/release_2026-12_chorus/raw/CHORUS/chorus4ai_org_version-1-dataset_2026-12-17.html
+--------------------------------------------------------------------------------
+Version 1.0 Documentation – CHoRUS
+Skip to content
+CHoRUS
+Homepage
+Team
+Project Overview
+Tools
+Data Acquisition
+Standards
+Community Engagement
+Ethics
+Dataset
+Learning Resources & Opportunities
+Version 1.0 Dataset Documentation
+Register to access
+Public Data Enclave
+About
+Data Access Agreement
+Dataset Standardization
+Data Dictionary
+Access Walk through
+The CHoRUS dataset consists of multi-modal data (structured data, unstructured data, telemetry data, imagining data, etc) collected from Intensive Care Unit admissions and standardized across 14 different health care institutions. The dataset includes retrospective ICU admissions. The dataset is set out to advance Critical Care AI/ML research by providing the richest possible data, covering more than 2% of total number of ICU beds in the US.
+The CHoRUS consortium’s goal is to address a critical grand challenge to improve recovery from acute illnesses. This is through equitable AI, creating an AICC ecosystem for our most severe and vulnerable patients. Due to linkage of the multi-modal data no data can be downloaded. The full dataset is under controlled access and has to be accessed through the CHoRUS cloud enclave. The enclave will be accessible by signing a licensing agreement. The dataset includes EHR data, imaging data, telemetry data, and non-human medical factor data. As data collection and standardization is ongoing until end of 2026, periodic updates to data releases may not have all data types available.
+The CHoRUS dataset has a current total of 50,000 admissions. The public dataset provides 60% of the full CHoRUS dataset. This allows for a 20% Holdout set for validation during training programs/datathons and another 20% for FDA compliant holdout.
+The CHoRUS dataset is shared under an access agreement that has been developed as part of the project. The full licenses terms are available. It is recommended to read through all terms the access requirements fits your expected use. The Access Agreement must be signed and uploaded during the registration request.
+CHoRUS_Data_Agreement
+Download
+Domain
+Standard
+Demographics
+OMOP
+Medication administration
+OMOP
+Procedures
+OMOP
+Nursing Flowsheets
+OMOP
+Diagnoses
+OMOP
+Clinical Notes
+NLP Tokenization
+Imaging
+DICOM
+Waveform Telemetry
+WFDB
+Waveform EEG
+Pending
+Column Name
+Data Type
+Description
+Data Example
+source_code
+varchar
+source code
+B2AI:1000346
+source_concept_id
+integer
+source auto-generated concept ID: here predefined 0 for mapped source concepts and 2-bill for unmapped source terms
+0
+source_vocabulary_id
+text
+source vocabulary
+B2AI-DelphiR2
+source_description
+varchar
+source term name, created by concatenating the original fields of Delphi R2:
+subdomain || ‘ | ‘ ||data_GROUP|| ‘ | ‘ ||data_element
+CARDIAC | IINTERVAL | QRS Interval
+source_description_synonym
+varchar
+source term synonym (“FlowsheetMeasureNM” Delphi R2 field)
+R PHS IP CARDIAC INTERVAL QRS
+clinical_expert_specialty
+varchar
+The medical specialty of the clinical expert involved in the validation process.
+Cardiology
+specialty_validation
+varchar
+Indicates the validity of the assigned clinical_expert_specialty. This can either be represented numerically (1 for correct, 2 for incorrect) or through a textual designation specifying an additional specialty role
+1
+predicate_id
+varchar
+relation between a source (subject) and target (object). It can be exactMatch (1-to-1 full equivalent mapping), narrowMatch (mapping to child), broadMatch (mapping to parent), relatedMatch (mapping to something related).
+skos:exactMatch
+confidence
+float8
+score between 0 and 1 (0.0-1.0 in fact) – the confidence or probability that the match is correct, where 1 denotes total confidence; 0.8 – 80% of confidence, 0.5 – 50% of confidence
+1
+target_concept_id
+integer
+target standard OMOP concept id
+4218048
+target_concept_name
+varchar
+target standard OMOP concept name
+QRS interval
+target_vocabulary_id
+varchar
+target standard OMOP concept vocabulary
+SNOMED
+target_domain_id
+varchar
+target standard OMOP concept domain
+Measurement
+decision
+integer
+1 – mapping is correct; 2 – mapping is wrong
+1
+review_date
+text
+date of review
+03-25-2024
+reviewer_name
+text
+name of reviewer or review group/team
+John Doe
+reviewer_specialty
+The Clinical Expert’s specialty
+Cardiologist
+reviewer_comment
+text
+Any comments or justifications for your decision
+While cardiac sound is a rarely used term, the two concepts can be interchangeable semantically
+orcid_id
+varchar
+Provides the expert’s unique identifier, if applicable
+N/A
+status
+text
+The current status of the review process related to the mapping. This field is used to track the progress and discussions needed before finalizing the decision. Can be “Completed”, “To be done” and “Under validation”
+Under validation
+site_name
+text
+The official name of Clinical Expert’s site
+Columbia University
+author_comment
+text
+The current status of the task or review process related to the entry. This field is used to track the progress and discussions needed before finalizing the entry.
+change_required
+text
+designed to indicate whether the mapping modification is urgent and important. It is used to flag terms that may have doubtful mappings, helping prioritize changes. Values can be Y – Yes and N – No
+Public Access Walkthrough 2026
+This project is funded by the NIH under award number OT2OD032701. The content on this website is solely the responsibility of the authors and does not necessarily represent the official views of the NIH.
+Pages
+Homepage
+Team
+Project Overview
+Tools
+Data Acquisition
+Standards
+Community Engagement
+Ethics
+Dataset
+Learning Resources & Opportunities
+Contact Us
+Ciera McCrary, MGH, Program Manager
+cmccrary@mgh.havard.edu
