@@ -27,20 +27,26 @@ What it does, in order:
    run left for this concept. Zenodo hands back an existing draft whichever way
    it is asked, so every draft is checked before it is changed: it must hold
    only the latest version's files or this archive, and keep the latest
-   version's title, creators and version or this run's (issues 7091, 7104).
+   version's title, creators and version or this run's (issues 7091, 7104),
+   and the latest version's funding or none (issue 7151).
    Then it removes the inherited files, uploads the source archive, writes the
    metadata and publishes.
 6. Checks that the concept DOI now resolves to the new version.
 
 The metadata sent is an allowlist (issue 7087): the licence, access and custom
 fields are taken from the draft, which inherited them from the latest version;
-title, description (the abstract), creators and keywords from CITATION.cff;
-version and publication date from the release; and the draft's related
-identifiers with every earlier link to this repository's source tree replaced by
-the one for this ref (issue 7088). Everything else the draft carries is left out:
-Zenodo's legacy format returns some fields, such as a date without its value,
-that it refuses to take back. Fields left out that had a value are listed in the
-log (issue 7106).
+the funding (grants, issue 7145) from the latest version itself, never from a
+draft (issue 7150), sent as each grant's identifier alone, the form the deposit
+API returns and takes back; title, description (the
+abstract, as HTML paragraphs), creators and keywords from CITATION.cff; version
+and publication date from the release; and the draft's related identifiers with
+every earlier link to this repository's source tree replaced by the one for this
+ref (issue 7088). Everything else the draft carries is left out: Zenodo's legacy
+format returns some fields, such as a date without its value, that it refuses to
+take back. Fields left out that had a value are listed in the log (issue 7106).
+Zenodo's legacy format cannot express funding that names no award, so a
+funder-only entry on the record is not carried; an award typed in by hand rather
+than chosen from Zenodo's award list has not been tried yet (issue 7145).
 
 Environment: ZENODO_TOKEN, a personal token with the deposit:write and
 deposit:actions scopes. Only the Python standard library and PyYAML are needed.
@@ -48,6 +54,7 @@ deposit:actions scopes. Only the Python standard library and PyYAML are needed.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import re
@@ -65,6 +72,7 @@ SANDBOX_API = "https://sandbox.zenodo.org/api"
 DOI_PREFIX = {ZENODO_API: "10.5281", SANDBOX_API: "10.5072"}
 CONCEPT_DOI_RE = re.compile(r"^(10\.\d+)/zenodo\.(\d+)$")
 # Inherited fields kept as they are; the release's own fields are set below.
+# Funding (grants) is inherited too, but normalised first: see carried_grants.
 INHERITED_FIELDS = ("license", "access_right", "custom")
 # Fields of the previous version that are system-assigned or replaced, so not
 # reported as dropped: identifiers, version links and type labels.
@@ -188,17 +196,59 @@ def creators(citation: dict) -> list[dict]:
     return result
 
 
+def description_html(abstract: str) -> str:
+    """The abstract as HTML paragraphs, the form Zenodo shows a description in.
+
+    Each line of the parsed abstract is a paragraph, and empty lines are ignored.
+    YAML folds the lines inside a paragraph in every style but a literal block
+    (|): in the folded block (>-) CITATION.cff uses, a blank line between two
+    paragraphs reaches the parsed text as a line break, and extra blank lines as
+    empty lines (issue 7149). A literal block would need each paragraph on one line.
+    """
+    paragraphs = [" ".join(line.split()) for line in abstract.splitlines()]
+    return "".join(f"<p>{html.escape(p, quote=False)}</p>" for p in paragraphs if p)
+
+
+def carried_grants(inherited: dict) -> list[dict]:
+    """The previous version's funding, in the form the deposit API takes back (issue 7145).
+
+    The deposit API returns each grant as {"id": "<funder>::<award number>"} and
+    its deserializer reads only that id. The public records API returns the award
+    in full, with the same identifier as "internal_id" and no "id". A grant with
+    neither stops the run rather than being dropped without a word.
+    """
+    result: list[dict] = []
+    for grant in inherited.get("grants") or []:
+        grant_id = None
+        if isinstance(grant, dict):
+            grant_id = grant.get("id") if isinstance(grant.get("id"), str) else grant.get("internal_id")
+        if not isinstance(grant_id, str) or not grant_id.strip():
+            raise ReleaseError(f"a grant of the previous version has no identifier to carry over: {grant!r}")
+        if {"id": grant_id} not in result:
+            result.append({"id": grant_id})
+    return result
+
+
 def build_metadata(inherited: dict, citation: dict, version: str, date: str,
-                   repository: str, ref: str) -> dict:
-    """The metadata to send: an allowlist, never the draft's metadata as a whole."""
+                   repository: str, ref: str, grants: list[dict] | None = None) -> dict:
+    """The metadata to send: an allowlist, never the draft's metadata as a whole.
+
+    grants, when given, replaces the funding carried from inherited: the run
+    passes the latest version's, so a draft's own funding is never what is sent
+    (issue 7150).
+    """
     abstract = citation.get("abstract")
-    if not abstract:
+    if not isinstance(abstract, str) or not abstract.strip():
         raise ReleaseError("CITATION.cff has no abstract; Zenodo needs a description")
     metadata = {key: inherited[key] for key in INHERITED_FIELDS if inherited.get(key)}
+    if grants is None:
+        grants = carried_grants(inherited)
+    if grants:
+        metadata["grants"] = grants
     metadata.update({
         "upload_type": "software",
         "title": citation["title"],
-        "description": abstract,
+        "description": description_html(abstract),
         "creators": creators(citation),
         "version": version,
         "publication_date": date,
@@ -270,6 +320,15 @@ def draft_problems(draft: dict, inherited: dict, target: dict, allowed_files: se
         problems.append("its creators were changed")
     if metadata.get("version") not in (None, "", inherited.get("version"), target["version"]):
         problems.append(f"its version was set to {metadata.get('version')!r}")
+    # The latest version's funding is what is sent (issue 7150), so a draft may
+    # hold that funding or none (left by an earlier run); other funding was added
+    # or changed by someone and would be overwritten (issue 7151).
+    try:
+        held = sorted(g["id"] for g in carried_grants(metadata))
+    except ReleaseError:
+        held = None
+    if held != [] and held != sorted(g["id"] for g in target.get("grants") or []):
+        problems.append("its funding was changed")
     return problems
 
 
@@ -359,8 +418,10 @@ def run(args: argparse.Namespace, client: Client,
         status, body = client.call("PUT", f"{draft['links']['bucket']}/{args.archive.name}",
                                    handle, content_type="application/octet-stream", length=size)
     need(status, body, (200, 201), "uploading " + args.archive.name)
+    # Funding comes from the latest version, as previewed and checked before any
+    # write, not from the draft, which an earlier run may have left without it (issue 7150).
     metadata = build_metadata(draft.get("metadata", {}), citation, version, args.date,
-                              args.repository, args.ref)
+                              args.repository, args.ref, grants=preview.get("grants", []))
     status, body = client.call("PUT", draft_url, {"metadata": metadata})
     need(status, body, (200,), "writing the metadata")
     status, published = client.call("POST", f"{draft_url}/actions/publish")
