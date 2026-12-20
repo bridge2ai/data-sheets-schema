@@ -1,0 +1,192 @@
+reviewer: d4d-review-record
+model: claude-opus-5-5
+reviewed_at: "2026-12-16T21:20:39Z"
+pack_sha256: 769cea189ad85b2e9501d8b2a8c9c0759fba86ff5e2d8f32ee888c2b744e8752
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: "lines 1-21 are the concatenation header (input directory, file count, selection manifest) and a table of contents of the seven source file names; no dataset fact, nothing a datasheet slot would hold"
+- id: chunk-c015
+  verdict: confirmed
+  evidence: "lines 3389-3433 are the closing clauses of the raw-audio data transfer agreement template (recipient IRB documentation on request, adherence to PhysioNet requirements, unilateral amendment, a Florida labor-coercion warranty, the template's 'Approved for use through August 31, 2025' footer, an empty Attachment 3 personnel list). They govern controlled access to raw audio, which raw_sources[0].raw_data_details already summarizes from c014; nothing here fills a slot the record leaves empty or contradicts what it states"
+- id: slot-003
+  verdict: supported
+  evidence: "line 478 lists enrollment_form.json inside the enrollment subtree (lines 472-484) of the phenotype folder (line 470), so path phenotype/enrollment/enrollment_form.json is right; line 629 says every data file has a JSON data dictionary with the same stem, which supports file_type metadata_file; format/media_type read from the extension"
+- id: slot-004
+  verdict: supported
+  evidence: "line 2467 lists 'Tempestt Neal PhD - Assistant Professor, Department of Engineering' under the heading 'Other USF Co-investigators' (line 2460); line 2555 expands USF as University of South Florida; Annex C line 2919 repeats 'USF Tempestt Neal, PhD'. creators[77] is Tempestt Neal"
+- id: slot-005
+  verdict: supported
+  evidence: "line 513 lists acoustic_task.tsv under the task folder (line 511) of the phenotype tree; path phenotype/task/acoustic_task.tsv, data_file and TSV follow from the tree and the extension"
+- id: slot-006
+  verdict: supported
+  evidence: "line 411 states verbatim that the Bridge2AI-Voice project seeks to create an ethically sourced flagship dataset ... voice as a biomarker of health; line 997 gives the 10,000-voices aim and line 2536 the protocol's primary objective, both attributed in the value to their sources; line 2965 (NIH aim 1) restates the same objective. The value states the purpose for which the dataset was created, as the slot asks"
+- id: slot-007
+  verdict: supported
+  evidence: "line 458: sparc_pitch.parquet (n=41,828) contains F0 estimated with a different algorithm (CREPE), range 50-550 Hz, dimension T at 50 frames per second; file_collections[0].resources[7] is sparc_pitch.parquet and its description restates exactly this"
+- id: slot-008
+  verdict: supported
+  evidence: "line 250 in the dataset page's author list; also line 326 BibTeX '{de Riesthal}, Michael'"
+- id: slot-009
+  verdict: supported
+  evidence: "line 852 'DOI (v2.0.0) 10.13026/3ymv-t964' and line 332 BibTeX doi; the record describes release 2.0.0, so the version DOI (not the 'latest' DOI at line 854) is the right reading for doi"
+- id: slot-010
+  verdict: supported
+  evidence: "line 627: data_explorer.html, 'at the top level of the dataset'; the collection name 'Top-level files' is a plain restatement of that location for the grouping that holds this one file (the bundle names no collection here, and the label claims nothing beyond the stated location)"
+- id: slot-011
+  verdict: supported
+  evidence: "line 114 in the dataset page's author list; creators[24] is Helena Beltran"
+- id: slot-012
+  verdict: supported
+  evidence: "line 2849 '21.1 Compensation will be provided to the adult population only.' (USF protocol); the value states it as the protocol's provision in the protocol's tense, and the caveat that the bundle does not say what was done at the pediatric site is accurate (the dataset page, lines 410-787, says nothing about compensation)"
+- id: slot-013
+  verdict: supported
+  evidence: "line 456: sparc_periodicity.parquet (n=41,828) contains the estimated periodicity (confidence of pitch presence), dimension T at 50 frames per second; file_collections[0].resources[6] is sparc_periodicity.parquet"
+- id: slot-014
+  verdict: supported
+  evidence: "line 104 in the dataset page's author list; creators[19] is Stephen Aradi"
+- id: slot-015
+  verdict: supported
+  evidence: "variables[26] is recording_platform_version; line 556 says columns recorded only by the study app are empty because all data were collected before the app was used, and lines 589-604 list recording_platform_version under task/recording.tsv"
+- id: slot-016
+  verdict: supported
+  evidence: "line 415 (repeated at 422): a headset was used to record for most participants, the rest used the built-in tablet microphone; 'Recording microphones' is a label for the recording devices the passage names. Whether one entry may carry both devices is a rule question, charged under rule-05/rule-22, not a support question"
+- id: slot-017
+  verdict: supported
+  evidence: "line 262 in the dataset page's author list; creators[98] is Suketu Shah"
+- id: slot-018
+  verdict: supported
+  evidence: "line 430 'Each row contains a unique identifier for the participant (participant_id' for the feature parquet files, and line 417 'Participants are identified by a six-digit pseudonym that is the same across versions of this dataset.' together say what variables[0].description says"
+- id: slot-019
+  verdict: supported
+  evidence: "line 228 in the dataset page's author list; creators[81] is Amanda Peltier"
+- id: slot-020
+  verdict: supported
+  evidence: "line 530 'a consented participant is withheld only when we have no phenotypic data or no audio for them' in the passage on incomplete per-participant data; it is how missing data is handled, as handling_strategy asks"
+- id: slot-021
+  verdict: supported
+  evidence: "line 146 in the dataset page's author list; creators[40] is Mahmoud Elmahdy"
+- id: slot-022
+  verdict: supported
+  evidence: "line 272 in the dataset page's author list; creators[103] is Shrramana Ganesh Sudhakar"
+- id: slot-023
+  verdict: supported
+  evidence: "line 222 in the dataset page's author list; creators[78] is Karlee Newberry"
+- id: slot-024
+  verdict: supported
+  evidence: "line 563 names peds_mc_psych_disorders___asd as the column in pediatric/pediatric_medical_conditions.tsv where autism is recorded (lines 562-567); variables[11].variable_name matches"
+- id: slot-025
+  verdict: supported
+  evidence: "line 116 in the dataset page's author list; creators[25] is Alexander Bernier"
+- id: slot-026
+  verdict: supported
+  evidence: "line 2862 'Please see Consent, Assent and Parental Permission Documents' shows the USF protocol defers its consent wording to documents the bundle does not include (the table of contents, lines 13-19, has no consent form); the caveat's other clause, Canadian institutions applying for a separate REB review, is at line 2569 in the same protocol (chunk c011, not cited by this receipt). The caveat is accurate commentary on the evidence"
+- id: slot-027
+  verdict: supported
+  evidence: "line 1645 (project documentation, tier 3) gives 'Jordan Lerner-Ellis, PhD (Sinai Health)'; the protocol (tier 2) lists him under 'Mount Sinai Hospital (MSH)' at lines 2488 and 2926. The caveat states both values, the ranking, and which was recorded, matching creators[13].affiliations[0].name 'Mount Sinai Hospital'"
+- id: rule-01
+  verdict: violated
+  evidence: "preprocessing_strategies[0].used_software[0].license 'Apache-2.0': no passage states b2aiprep's license. Line 2174 gives Apache-2.0 for the documentation's 'B2Ai-Voice | Prep Library' (description at line 2173), and the record joins it to b2aiprep because line 636 describes the b2aiprep code in near-identical words. The source_caveats discloses the join, but it is an inference from two lines, not a stated value. A minor case; most other slots are stated values"
+- id: rule-02
+  verdict: followed
+  evidence: "disagreements are represented, not silently resolved: grant 3OT2OD032720-01S1 (line 787) vs 3OT2OD032720-01S3 (line 2947) in top-level source_caveats with both kept under funders[0].grants; ages 2-17 (line 412) vs 2 to 18 (line 414) in source_caveats; BIDS-like (line 415) vs BIDS (line 1850) in source_caveats; Siu/Sui and Mount Sinai Hospital/Sinai Health in creators[12] and creators[13] source_caveats. Creators are one entry per person"
+- id: rule-03
+  verdict: followed
+  evidence: "the reconciliation report's Referent section names one referent, the Bridge2AI-Voice Pediatric Dataset release 2.0.0 on PhysioNet; both records carry id doi:10.13026/3ymv-t964 and version 2.0.0; the adult dataset the scope declares distinct appears only in related_datasets[0]; the latest DOI 10.13026/mf9s-5r03 (line 854) is kept as version_access.latest_version_doi"
+- id: rule-04
+  verdict: followed
+  evidence: "the record leaves slots empty where the pediatric evidence is absent (collection_timeframes, maintainers, updates.frequency, known_biases, sampling is_random/is_representative) and does not pad with the documentation's adult-only healthsheet answers (833 instances line 1668, semi-annual updates line 1838), so density follows evidence rather than a target"
+- id: rule-05
+  verdict: violated
+  evidence: "collection_mechanisms[1] (name 'Recording microphones') carries two instruments the source states separately, the headset and the built-in tablet microphone (line 415); collection_mechanisms[2] (name 'Questionnaires and demographic forms') carries the demographic forms plus four separately named validated questionnaires, C-VHI-10, PVOS, PVRQOL and PHQ-A (lines 1504-1514), in one object"
+- id: rule-06
+  verdict: followed
+  evidence: "slots carry the information asked for: raw_sources[0].raw_data_details states the raw-audio access process and terms rather than a pointer; the corresponding author shown only to logged-in users (line 872) is not entered as a contact but kept in top-level source_caveats; updates.update_details states the planned addition of app-collected participants (line 554) as the plan it is"
+- id: rule-07
+  verdict: violated
+  evidence: "data_collectors[0].collector_details names no collector (the phase 3 audit, finding F2, removed the name because no passage states it) and instead carries recruitment and enrollment facts (patients at the Hospital for Sick Children considered for enrollment, line 414; participants recruited strictly from SickKids, line 1026), which answer the neighboring sampling_strategies[0].source_data, where the same text already sits. The slot asks who performed data collection; the rule's remedy is that field or omission"
+- id: rule-08
+  verdict: followed
+  evidence: "class-ranged objects carry their declared fields: creators[0].principal_investigator has id, name, email and affiliation; funders[0] has grantor and grants[].grant_number; related_datasets[0] has target_dataset and relationship_type; data_governance has committee_name, access_review_process and access_decision_timeframe; used_software entries have id, name, version and url. participant_compensation[0].compensation_provided is left empty because the evidence is a protocol plan (line 2849), not the current state"
+- id: rule-09
+  verdict: followed
+  evidence: "uriorcurie slots use the declared prefix where one fits: id doi:10.13026/3ymv-t964, version_access.latest_version_doi doi:10.13026/mf9s-5r03, instances[0].data_topic B2AI_TOPIC:36, all minted ids on the doi CURIE; publisher and related_datasets[0].target_dataset are physionet.org URLs, a host no declared prefix covers; the string doi slot holds the bare DOI; the citation keeps its resolver URL as text"
+- id: rule-10
+  verdict: violated
+  evidence: "publisher 'https://physionet.org/' identifies an organization outside the dataset by a URL the bundle never states as itself: physionet.org occurs only as the prefix of longer URLs (lines 31, 317, 975, 2214, 2333), and the publisher receipt cites 'journal = {{PhysioNet}},' and the Source URL line, neither of which is this identifier. The host root was derived, not taken from the evidence. Other external identifiers are taken as stated: used_software ids github.com/sensein/b2aiprep and senselab (lines 798, 805), related_datasets[0].target_dataset (line 317), external_resources URLs (lines 864, 988, 1057, 1060)"
+- id: rule-11
+  verdict: followed
+  evidence: "every minted id is a fragment on doi:10.13026/3ymv-t964, the dataset's own DOI attested at lines 332 and 852 and written with the declared doi prefix; no undeclared prefix is invented; persons are labeled on the dataset id under the person rule, never on an organization's identifier; id_slots lists 45 mints (36 File, 3 FileCollection, 2 Person, 4 Software), all forced"
+- id: rule-12
+  verdict: followed
+  evidence: "a search of the full record for British forms (-isation, -ise, -our, -yse, -tre, licence, programme, paediatric, enrolment and the like) finds none; 'bioaccoustic' sits inside the quoted grant title in funders[0].grants[0].name, as the source spells it (line 787)"
+- id: rule-13
+  verdict: followed
+  evidence: "the manifest ranks the dataset page tier 1, protocol/license/DUA tier 2, documentation tier 3, NIH record tier 4. creators[13] records the protocol's 'Mount Sinai Hospital' over the documentation's 'Sinai Health' and says so; creators[12] keeps the page's 'Siu' over the documentation's 'Sui'; the page's grant 3OT2OD032720-01S1 is preferred over the NIH record's -01S3, with both stated in source_caveats"
+- id: rule-14
+  verdict: not_applicable
+  evidence: "id_slots lists 45 mints, every one forced (File, FileCollection, Person, Software ids are required identifiers), and no constructed ids; the pointed-at test does not reach a forced id. The objects themselves are evidenced (files in the tree at lines 470-517 and 443-468, software named at lines 464 and 415, PIs designated at lines 2295 and 2412), so none is noise-as-structure"
+- id: rule-15
+  verdict: followed
+  evidence: "the coverage receipt has one entry per chunk c001-c015 with a closed status (12 extracted, 2 nothing_relevant, 1 redundant_with for c010, which repeats the c009 license); the pack counts 428 receipted slots and 0 receiptless"
+- id: rule-16
+  verdict: followed
+  evidence: "pack.reference_attributes is empty and every class-ranged attribute is an object: creators[0].principal_investigator and creators[3].principal_investigator are Person objects with id, name, email (and affiliation for the first); creators[*].affiliations are Organization objects; grants are Grant objects with grant_number; no object was reduced to a string"
+- id: rule-17
+  verdict: followed
+  evidence: "protocol intentions are stated as the protocol's, in its tense: participant_compensation[0] (line 2849), consent_revocations[0] (line 2781), at_risk_populations.assent_procedures (line 2882); earlier releases appear only in version_access.version_details, labeled v1.1 and v1.0 (lines 689-782); the adult dataset's facts appear only in related_datasets[0]; the Synapse note keeps its future tense (line 312)"
+- id: rule-18
+  verdict: not_applicable
+  evidence: "the record states no figure of its own computation: counts 41,831, 41,828, 656, 653, 655, 23,533, 198, 78 and 299 of 300 are each stated by the page (lines 412, 452-460, 530-536, 689-697); no total file count, size or per-collection count is carried"
+- id: rule-19
+  verdict: followed
+  evidence: "the receipt names each of the 120 creators[i].name separately (120 distinct creator-name receipts), and each file, variable and collection carries its own receipt (e.g. slot-003, slot-005, slot-024); the pack counts no receiptless slot"
+- id: rule-20
+  verdict: followed
+  evidence: "creators[0].principal_investigator.id doi:10.13026/3ymv-t964#person-yael-bensoussan and creators[3].principal_investigator.id doi:10.13026/3ymv-t964#person-olivier-elemento follow the record-id, hash, person-and-name form; the bundle states no ORCID for either (the one ORCID mention, line 975, is generic); the addresses from lines 2296-2297 sit in email, not in id"
+- id: rule-21
+  verdict: followed
+  evidence: "own slots rest on passages about the pediatric release or the study that produced it; the documentation's adult-only study-metadata and healthsheet answers (833 instances line 1668, $40/$80 compensation line 1772, Health Data Nexus hosting line 1828, semi-annual updates line 1838, iPad/Avid devices line 1706) appear nowhere in the record; the adult dataset is confined to related_datasets[0], as the declared scope directs"
+- id: rule-22
+  verdict: violated
+  evidence: "collection_mechanisms[1].name 'Recording microphones' is a plural standing where one instrument belongs and covers two devices the source names separately (headset and built-in tablet microphone, line 415); collection_mechanisms[2].name 'Questionnaires and demographic forms' joins separately named instruments with 'and' (C-VHI-10, PVOS, PVRQOL, PHQ-A at lines 1504-1514, plus the demographic forms of line 414)"
+- id: rule-23
+  verdict: followed
+  evidence: "forced ids are present and take the stated identifier first: used_software b2aiprep and senselab use the GitHub URLs the bundle states (lines 798, 805); openSMILE, Praat, parselmouth and torchaudio, for which the bundle states no identifier, get labels on the record's own doi CURIE id; files and collections are labeled on that id with one fragment marker each; creators entries carry no id, the evidence stating none"
+- id: rule-24
+  verdict: followed
+  evidence: "enumeration slots are filled only where a passage states the category: variables[0].data_type identifier from 'a unique identifier for the participant' (line 430), no data_type elsewhere; no collection_type on any collection; data_use_permission no_commercial_use/general_research_use from 'exclusively for non-commercial research purposes' (line 2266); the required related_datasets[0].relationship_type references (dcterms:references, 'this dataset references the target') rests on the page pointing to the adult dataset (lines 316-317). File format/media_type/file_type are outside the rule"
+- id: rule-25
+  verdict: followed
+  evidence: "raw_data_format is empty on both raw_data_sources entries; the released formats (Parquet, TSV, JSON) sit in distribution_formats, and the BIDS-like layout is not recorded as conformance, with the reason in source_caveats"
+- id: rule-26
+  verdict: followed
+  evidence: "principal_investigator objects exist only for Yael Bensoussan and Olivier Elemento, whom the license and DUA designate 'Principal Investigators of the Bridge2AI Voice Consortium' (lines 2295, 2412) and the documentation 'co-principal investigators' (line 1645); site leads such as Alistair Johnson ('Lead - data integration', line 2927) are not promoted"
+- id: rule-27
+  verdict: followed
+  evidence: "the page's Topics list (lines 855-860) fills keywords only; instances[0].data_topic is receipted by the abstract sentence at line 411, not by the topic list; the protocol's task table is recorded in collection_mechanisms[3] as what the table lists, with a caveat that it is not an inventory of release 2.0.0; no consequence or scope_impact is asserted"
+- id: rule-28
+  verdict: followed
+  evidence: "variables are columns the page names (lines 430-442, 540-625, 658-666, 722-746); the remark that some columns are empty in this version is recorded in missing_data_documentation[2], not as a variable; the data dictionary example torchaudio_spectrogram.json was taken out of the files (finding F3) because the page names it only as an example"
+- id: rule-29
+  verdict: followed
+  evidence: "errata and future_guarantees are empty; distribution_formats name file formats only, and the access route sits in data_governance; the hidden corresponding author (line 872) is a source_caveats statement, not a contact entry; prohibited_uses entries are the prohibitions themselves, from lines 2266-2281"
+- id: rule-30
+  verdict: followed
+  evidence: "scalar slots hold strings or identifiers (license is the license name from line 845, publisher a URL, doi the bare DOI, language 'English'); no object sits in a string-ranged slot, and the reconciliation report records both records validating against Dataset and CoreDataset"
+- id: pair-01
+  verdict: consistent
+  evidence: "compared $.file_collections (3 collections, 36 File resources) with the core's $.distributions: 39 ids on each side, none on one side only, and no difference in name, path, description, format, media_type, compression or encoding on any of the 39"
+notes: >-
+  The pack lists no gaps. Its receipt_join basis is index (no phase-1 snapshot
+  under intermediate/), so receipted paths were judged at their written
+  addresses; every sampled path resolved to the entry its snippet names. The
+  pack was generated by this review (none existed before), with the
+  instruction re-rendered from the recorded spec (sha256 matches). Adverse
+  items: rule-01 (b2aiprep license joined across sources), rule-05 and rule-22
+  (two collection_mechanisms entries each merge separately named
+  instruments), rule-07 (data_collectors[0] carries recruitment facts and no
+  collector) and rule-10 (publisher URL derived as a host root). No defect the
+  receipt validator should have caught was found. The pair comparison used a
+  read-only script outside the launch checkout.

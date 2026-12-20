@@ -33,6 +33,15 @@ def registered_schema_pairs() -> list[dict]:
 #: `assert_recorded_schema_replay_matches`, never by the default comparison.
 PROVENANCE_RECORD_ORIGIN = "d4d provenance record"
 
+#: The instrument label `report_claims.check_report` writes on a v8 block
+#: computed with the #684 `No slots were removed.` recognizer, which
+#: `d4d provenance record` has enabled since 2026-12-02 (82eb1cb14). Admitted
+#: only for the paths `v8_no_removals_sentinel` lists in
+#: tests/data/report_claims_origins.json (the 2026-12-17 extension); every
+#: listed block must carry the `no_removals_sentinel` key and no other may.
+V8_SENTINEL_INSTRUMENT = ("v8+no-removals-sentinel (#684): recognizes `No slots were removed.` "
+                          "under `## Claims`; " + rc.REPORT_CLAIMS_INSTRUMENT)
+
 
 def assert_measurement_matches(stored, fresh, context, expected_origin, *, schemas=None):
     """Compare measurements without recasting original-run checks as backfills.
@@ -261,6 +270,8 @@ def test_all_report_measurements_reproduce_with_the_registered_aggregate():
     manifest = json.loads(Path("tests/data/report_claims_origins.json").read_text())
     origins = manifest["origins"]
     v8_origins = manifest["v8_origins"]
+    sentinel = set(manifest.get("v8_no_removals_sentinel", []))
+    assert sentinel <= {p for p, o in v8_origins.items() if o == PROVENANCE_RECORD_ORIGIN}
     blocks = []
     v8_blocks = []
     recorded_v8_blocks = []
@@ -276,7 +287,12 @@ def test_all_report_measurements_reproduce_with_the_registered_aggregate():
             # recorded schema (#4062). Replayed exactly as that command
             # computes it (`bc.compute` defaults: v8, recorded policy, the
             # run's own declared slots and ranges), not as a legacy replay.
-            assert stored["instrument"] == rc.REPORT_CLAIMS_INSTRUMENT
+            # 2026-12-17: a listed block was computed with the #684 sentinel
+            # recognizer; `bc.compute` replays it so because the block
+            # carries the key, and the replay must reproduce the label too.
+            assert ("no_removals_sentinel" in stored) == (str(path) in sentinel), str(path)
+            assert stored["instrument"] == (V8_SENTINEL_INSTRUMENT if str(path) in sentinel
+                                            else rc.REPORT_CLAIMS_INSTRUMENT)
             fresh = bc.compute(path, only={"report_claims"}, report_claims_version=8,
                                schema_policy="recorded")["report_claims"]
             assert_recorded_schema_replay_matches(stored, fresh, str(path), schemas=schemas)
@@ -335,9 +351,12 @@ def test_all_report_measurements_reproduce_with_the_registered_aggregate():
     # 2026-11-25: the 15 release-runtime generic-v9 records of series
     # 2026-11-25c (reps 1-3 of five projects) add 15 such blocks: no findings,
     # 9 claims, 2 prose-retention claims (16 -> 31, 9 -> 18, 4 -> 6).
-    assert len(recorded_v8_blocks) == 31
+    # 2026-12-17: the 3 release-runtime generic-v9 VOICE_PEDIATRIC records of
+    # series 2026-12-16q (reps 1-3) add 3 such blocks: no findings, 15 claims,
+    # no prose-retention claims (31 -> 34, 18 -> 33, 6 unchanged).
+    assert len(recorded_v8_blocks) == 34
     assert Counter(f["kind"] for b in recorded_v8_blocks for f in b["findings"]) == {}
-    assert sum(b["claims_checked"] for b in recorded_v8_blocks) == 18
+    assert sum(b["claims_checked"] for b in recorded_v8_blocks) == 33
     assert sum(b["prose_retention_claims"] for b in recorded_v8_blocks) == 6
     assert sum(b.get("removals_unrecorded_count") or 0 for b in recorded_v8_blocks) == 0
     assert sum(b["snapshot_checked"] for b in recorded_v8_blocks) == 0

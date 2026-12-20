@@ -2192,8 +2192,11 @@ def test_the_committed_corpus_locates_every_snippet_and_names_the_five_joined_on
     # not-verified and unresolved counts are those of the earlier corpus.
     # The 15 release-runtime receipts of series 2026-11-25c add 5,666 more,
     # every one located and verified (14930 -> 20596, 14458 -> 20124).
+    # The 3 release-runtime VOICE_PEDIATRIC receipts of series 2026-12-16q
+    # (2026-12-17) add 1,570 more (514 + 430 + 626), every one located and
+    # verified (20596 -> 22166, 20124 -> 21694).
     assert (t["snippets"], t["located"], t["not_verified"], t["value_unresolved"], t["malformed_entries"]) == (
-        20596, 20124, 466, 6, 0)
+        22166, 21694, 466, 6, 0)
     joined = sorted((u["receipt"].split("/")[0][:-len("_core")], u["receipt"].split("/")[1],
                      u["receipt"].split("/")[2][:-len("_coverage_receipt.yaml")])
                     for p in out["projects"].values() for u in p["form_located_snippets"])

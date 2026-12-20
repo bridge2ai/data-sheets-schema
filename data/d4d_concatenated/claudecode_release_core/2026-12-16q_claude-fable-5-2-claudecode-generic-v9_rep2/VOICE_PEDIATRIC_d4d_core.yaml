@@ -1,0 +1,926 @@
+# D4D Core Datasheet for VOICE_PEDIATRIC Dataset
+# Generation Method: derived by projection from the full record (#694)
+# Agent runtime: Claude Code (release)
+# Provider: Anthropic
+# Model: claude-fable-5-2
+# Mode: four-phase project agent, generic-v9 prompt
+# Prompt: src/download/prompts/d4d_generic_arm_prompt_v9.md (identical for all projects)
+# Arm: BASELINE (input documents only)
+# Source bundle: data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt
+# Sources: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_d4d.yaml
+# Source manifest: source_manifest_2026-12.yaml
+# Schema: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
+# Prior D4D factual reuse: prohibited
+# Temperature: unknown (not observed from the agent runtime)
+# Generated: 2026-12-16
+# Phase 4 reconciliation: completed
+
+distributions:
+- description: Derived audio features. Binary files are made available as Parquet; each of
+    the parquet files is formatted similarly, each row holding the participant identifier,
+    the session number within that participant, the task performed, the number of time frames
+    for that feature, and the tensor data for the feature. The folder also contains two tab-separated
+    files. Every data file has a data dictionary with the same file stem and a JSON suffix;
+    for the parquet files the dictionary lists each field with its type and description and
+    gives the tensor's shape, units, frame rate, extraction parameters and software version.
+  id: doi:10.13026/3ymv-t964#features
+  name: features
+  path: features
+  source_caveats: Of the feature data dictionaries only torchaudio_spectrogram.json is named
+    in the documents, as an example; the others are not listed individually here.
+- description: Log-magnitude spectrograms (dB) of dimension 201xT (n=41,831), generated with
+    the short-time Fourier transform using a 25 ms window, 10 ms hop length and a 400-point
+    FFT. Every second frame was then dropped, giving an effective hop of 20 ms (50 frames
+    per second).
+  id: doi:10.13026/3ymv-t964#features/torchaudio_spectrogram.parquet
+  name: torchaudio_spectrogram.parquet
+  path: features/torchaudio_spectrogram.parquet
+- description: Mel spectrograms (power) of dimension 60xT (n=41,831), generated with a 25
+    ms window, 10 ms hop length, a 400-point FFT and 60 Mel bins. Every second frame was then
+    dropped, giving an effective hop of 20 ms (50 frames per second).
+  id: doi:10.13026/3ymv-t964#features/torchaudio_mel_spectrogram.parquet
+  name: torchaudio_mel_spectrogram.parquet
+  path: features/torchaudio_mel_spectrogram.parquet
+- description: 60 Mel-frequency cepstral coefficients of dimension 60xT (n=41,831), computed
+    from Mel spectrograms with a 25 ms window, 10 ms hop length, a 400-point FFT and 60 Mel
+    bins. Every second frame was then dropped, giving an effective hop of 20 ms (50 frames
+    per second).
+  id: doi:10.13026/3ymv-t964#features/torchaudio_mfcc.parquet
+  name: torchaudio_mfcc.parquet
+  path: features/torchaudio_mfcc.parquet
+- description: Detected pitch (fundamental frequency) over time (n=41,831), of dimension T
+    at 100 frames per second, with a minimum and maximum pitch of 80 and 500 Hz.
+  id: doi:10.13026/3ymv-t964#features/torchaudio_pitch.parquet
+  name: torchaudio_pitch.parquet
+  path: features/torchaudio_pitch.parquet
+- description: 'Estimated electromagnetic articulography (EMA) from a deep learning model
+    (n=41,828), of dimension Tx12 at 50 frames per second, where the 12 channels are the X/Y
+    positions of six articulators: tongue dorsum, tongue body, tongue tip, lower incisor,
+    upper lip and lower lip.'
+  id: doi:10.13026/3ymv-t964#features/sparc_ema.parquet
+  name: sparc_ema.parquet
+  path: features/sparc_ema.parquet
+- description: Estimated loudness (n=41,828), the average absolute amplitude of the z-scored
+    audio waveform in 20 ms windows, of dimension T at 50 frames per second.
+  id: doi:10.13026/3ymv-t964#features/sparc_loudness.parquet
+  name: sparc_loudness.parquet
+  path: features/sparc_loudness.parquet
+- description: Estimated periodicity (confidence of pitch presence) (n=41,828), of dimension
+    T at 50 frames per second.
+  id: doi:10.13026/3ymv-t964#features/sparc_periodicity.parquet
+  name: sparc_periodicity.parquet
+  path: features/sparc_periodicity.parquet
+- description: Fundamental frequency (F0) estimated with a different algorithm (CREPE) (n=41,828),
+    with a range of 50–550 Hz, of dimension T at 50 frames per second.
+  id: doi:10.13026/3ymv-t964#features/sparc_pitch.parquet
+  name: sparc_pitch.parquet
+  path: features/sparc_pitch.parquet
+- description: Phonetic posteriorgram probabilities across 40 categories (39 phonemes and
+    silence) (n=41,831), of dimension 40xT at 100 frames per second.
+  id: doi:10.13026/3ymv-t964#features/ppgs.parquet
+  name: ppgs.parquet
+  path: features/ppgs.parquet
+- description: One row per recording (n=41,831) of features derived from openSMILE, Praat,
+    parselmouth and torchaudio, and a transcription column with an automatic transcript of
+    the recording made with Whisper large-v3-turbo.
+  format: TSV
+  id: doi:10.13026/3ymv-t964#features/static_features.tsv
+  media_type: text/tab-separated-values
+  name: static_features.tsv
+  path: features/static_features.tsv
+- description: 'Five audio quality measures per recording (n=41,831): proportion clipped,
+    proportion silent, peak SNR, spectral-gating SNR and amplitude-modulation depth, each
+    with a pass/fail check.'
+  format: TSV
+  id: doi:10.13026/3ymv-t964#features/audio_quality_metrics.tsv
+  media_type: text/tab-separated-values
+  name: audio_quality_metrics.tsv
+  path: features/audio_quality_metrics.tsv
+- description: Data dictionary for torchaudio_spectrogram.parquet.
+  format: JSON
+  id: doi:10.13026/3ymv-t964#features/torchaudio_spectrogram.json
+  media_type: application/json
+  name: torchaudio_spectrogram.json
+  path: features/torchaudio_spectrogram.json
+- description: Organized information collected from the participant or a parent or guardian
+    during their encounter, as tab-separated tables with JSON data dictionaries. The enrollment
+    folder holds participant, eligibility and enrollment-form tables; pediatric holds demographics
+    and medical conditions; pediatric_questionnaire holds the pediatric PHQ-A, VHI-10, Voice
+    Outcome Survey and Voice-Related Quality of Life Survey; and task holds sessions, acoustic
+    tasks and recordings. For phenotype tables, the data dictionary gives the source form
+    and, for each column, its description, value type and response options. Participant and
+    session identifiers contain leading zeros and should be read as text.
+  id: doi:10.13026/3ymv-t964#phenotype
+  name: phenotype
+  path: phenotype
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/enrollment/eligibility.json
+  media_type: application/json
+  name: eligibility.json
+  path: phenotype/enrollment/eligibility.json
+- format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/enrollment/eligibility.tsv
+  media_type: text/tab-separated-values
+  name: eligibility.tsv
+  path: phenotype/enrollment/eligibility.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/enrollment/enrollment_form.json
+  media_type: application/json
+  name: enrollment_form.json
+  path: phenotype/enrollment/enrollment_form.json
+- format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/enrollment/enrollment_form.tsv
+  media_type: text/tab-separated-values
+  name: enrollment_form.tsv
+  path: phenotype/enrollment/enrollment_form.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/enrollment/participant.json
+  media_type: application/json
+  name: participant.json
+  path: phenotype/enrollment/participant.json
+- description: Lists every participant in this release, one row each.
+  format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/enrollment/participant.tsv
+  media_type: text/tab-separated-values
+  name: participant.tsv
+  path: phenotype/enrollment/participant.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric/pediatric_demographics.json
+  media_type: application/json
+  name: pediatric_demographics.json
+  path: phenotype/pediatric/pediatric_demographics.json
+- format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric/pediatric_demographics.tsv
+  media_type: text/tab-separated-values
+  name: pediatric_demographics.tsv
+  path: phenotype/pediatric/pediatric_demographics.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric/pediatric_medical_conditions.json
+  media_type: application/json
+  name: pediatric_medical_conditions.json
+  path: phenotype/pediatric/pediatric_medical_conditions.json
+- description: Medical conditions form; 653 rows.
+  format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric/pediatric_medical_conditions.tsv
+  media_type: text/tab-separated-values
+  name: pediatric_medical_conditions.tsv
+  path: phenotype/pediatric/pediatric_medical_conditions.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric_questionnaire/pediatric_hqa.json
+  media_type: application/json
+  name: pediatric_hqa.json
+  path: phenotype/pediatric_questionnaire/pediatric_hqa.json
+- format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric_questionnaire/pediatric_hqa.tsv
+  media_type: text/tab-separated-values
+  name: pediatric_hqa.tsv
+  path: phenotype/pediatric_questionnaire/pediatric_hqa.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric_questionnaire/pediatric_vhi10.json
+  media_type: application/json
+  name: pediatric_vhi10.json
+  path: phenotype/pediatric_questionnaire/pediatric_vhi10.json
+- description: VHI-10 form; 655 rows.
+  format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric_questionnaire/pediatric_vhi10.tsv
+  media_type: text/tab-separated-values
+  name: pediatric_vhi10.tsv
+  path: phenotype/pediatric_questionnaire/pediatric_vhi10.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric_questionnaire/pediatric_voice_outcome_survey.json
+  media_type: application/json
+  name: pediatric_voice_outcome_survey.json
+  path: phenotype/pediatric_questionnaire/pediatric_voice_outcome_survey.json
+- format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric_questionnaire/pediatric_voice_outcome_survey.tsv
+  media_type: text/tab-separated-values
+  name: pediatric_voice_outcome_survey.tsv
+  path: phenotype/pediatric_questionnaire/pediatric_voice_outcome_survey.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric_questionnaire/pediatric_voice_related_qol_survey.json
+  media_type: application/json
+  name: pediatric_voice_related_qol_survey.json
+  path: phenotype/pediatric_questionnaire/pediatric_voice_related_qol_survey.json
+- format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/pediatric_questionnaire/pediatric_voice_related_qol_survey.tsv
+  media_type: text/tab-separated-values
+  name: pediatric_voice_related_qol_survey.tsv
+  path: phenotype/pediatric_questionnaire/pediatric_voice_related_qol_survey.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/task/acoustic_task.json
+  media_type: application/json
+  name: acoustic_task.json
+  path: phenotype/task/acoustic_task.json
+- format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/task/acoustic_task.tsv
+  media_type: text/tab-separated-values
+  name: acoustic_task.tsv
+  path: phenotype/task/acoustic_task.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/task/recording.json
+  media_type: application/json
+  name: recording.json
+  path: phenotype/task/recording.json
+- description: Per-recording metadata, including the task, instructions, stimulus and audio
+    format.
+  format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/task/recording.tsv
+  media_type: text/tab-separated-values
+  name: recording.tsv
+  path: phenotype/task/recording.tsv
+- format: JSON
+  id: doi:10.13026/3ymv-t964#phenotype/task/session.json
+  media_type: application/json
+  name: session.json
+  path: phenotype/task/session.json
+- format: TSV
+  id: doi:10.13026/3ymv-t964#phenotype/task/session.tsv
+  media_type: text/tab-separated-values
+  name: session.tsv
+  path: phenotype/task/session.tsv
+- description: Files at the top level of the dataset.
+  id: doi:10.13026/3ymv-t964#top-level
+  name: Top-level files
+- description: 'Summarizes every phenotype field: its description, how often it is blank,
+    and the distribution of its values. It opens in any web browser.'
+  format: HTML
+  id: doi:10.13026/3ymv-t964#data_explorer.html
+  media_type: text/html
+  name: data_explorer.html
+  path: data_explorer.html
+purposes:
+- response: The release page presents the dataset as part of a project that "seeks to create
+    an ethically sourced flagship dataset to enable future research in artificial intelligence
+    and support critical insights into the use of voice as a biomarker of health".
+addressing_gaps:
+- response: The study's IRB protocol states that the literature is sparser for pediatric voice
+    and speech analysis, partly due to ethical concerns and challenges in data acquisition
+    for this cohort, and that, because voice and speech vary with a child's development, creating
+    a voice database of a "normal cohort" of different age groups will be key to help machine
+    learning models diagnose age-specific speech delays and disorders.
+creators:
+- name: Yael Bensoussan
+  description: Co-Lead of Data Acquisition, as listed for USF in the study's IRB protocol.
+  affiliations:
+  - name: University of South Florida
+  principal_investigator:
+    id: doi:10.13026/3ymv-t964#person-yael-bensoussan
+    name: Yael Bensoussan
+    email: yaelbensoussan@usf.edu
+    affiliation:
+    - name: University of South Florida
+  source_caveats: The data use agreement names Yael Bensoussan and Olivier Elemento as "the
+    Principal Investigators of the Bridge2AI Voice Consortium"; the IRB protocol and the NIH
+    RePORTER page name Yael Bensoussan as principal investigator; the project documentation
+    calls the two "co-principal investigators for the project" and writes her name "Yaël Bensoussan"
+    with the affiliation "USF Health Morsani College of Medicine". The organization name here
+    follows the NIH RePORTER page.
+- name: Alexandros Sigaras
+  description: Co-Lead – Tools – Software and IT infrastructure, as listed for WCM in the
+    study's IRB protocol.
+  affiliations:
+  - name: Weill Cornell Medicine
+- name: Anais Rameau
+  description: Co-Lead of Data Acquisition, as listed for WCM in the study's IRB protocol.
+  affiliations:
+  - name: Weill Cornell Medicine
+  source_caveats: The project documentation writes the name "Anaïs Rameau".
+- name: Olivier Elemento
+  description: Co-Lead – Tools – Software and IT infrastructure, as listed for WCM in the
+    study's IRB protocol.
+  affiliations:
+  - name: Weill Cornell Medicine
+  principal_investigator:
+    id: doi:10.13026/3ymv-t964#person-olivier-elemento
+    name: Olivier Elemento
+    email: ole2001@med.cornell.edu
+    affiliation:
+    - name: Weill Cornell Medicine
+- name: Maria Powell
+  description: Investigator – Voice Disorders, as listed for VUMC in the study's IRB protocol.
+  affiliations:
+  - name: Vanderbilt University Medical Center
+- name: David Dorr
+  affiliations:
+  - name: Oregon Health & Science University
+- name: Philip Payne
+  affiliations:
+  - name: Washington University in St. Louis
+- name: Vardit Ravitsky
+  affiliations:
+  - name: The Hastings Center
+- name: Jean-Christophe Bélisle-Pipon
+  affiliations:
+  - name: Simon Fraser University
+- name: Ruth Bahr
+  description: Lead Voice Disorders, as listed for USF in the study's IRB protocol.
+  affiliations:
+  - name: University of South Florida
+  source_caveats: The IRB protocol lists her among USF co-investigators; the project documentation
+    gives "USF Health Morsani College of Medicine".
+- name: Stephanie Watts
+  description: Lead Respiratory Disorders, as listed for USF in the study's IRB protocol.
+  affiliations:
+  - name: University of South Florida
+- name: Donald Bolser
+  source_caveats: The project documentation lists a lead investigator "Don Bolser, PhD (University
+    of Florida)". The name differs from the release page's author list, so no affiliation
+    is recorded.
+- name: Jennifer Siu
+  source_caveats: The project documentation lists a lead investigator "Jennifer Sui, MD (Hospital
+    for Sick Children)". The surname is spelled differently from the release page's author
+    list, so no affiliation is recorded.
+- name: Jordan Lerner-Ellis
+  description: Lead – Genomic data (separate IRB), as listed for MSH in the study's IRB protocol.
+  affiliations:
+  - name: Mount Sinai Hospital
+  source_caveats: The IRB protocol gives "Mount Sinai Hospital (MSH)" and the project documentation
+    gives "Sinai Health"; the IRB protocol is ranked higher in the source manifest and its
+    name is used.
+- name: Frank Rudzicz
+  description: Lead Neuro Disorders, as listed for UofT in the study's IRB protocol.
+  affiliations:
+  - name: University of Toronto
+  source_caveats: The project documentation writes the name "Frank Rudzizc".
+- name: Micah Boyer
+  affiliations:
+  - name: University of South Florida
+- name: Yassmeen Abdel-Aty
+  affiliations:
+  - name: University of South Florida
+- name: Toufeeq Ahmed Syed
+- name: James Anibal
+- name: Stephen Aradi
+  description: Investigator - Neurology, as listed for USF in the study's IRB protocol.
+  affiliations:
+  - name: University of South Florida
+- name: Kirollos Armosh
+- name: Ana Sophia Martinez
+- name: Shaheen Awan
+- name: Steven Bedrick
+- name: Helena Beltran
+- name: Alexander Bernier
+- name: Moroni Berrios
+- name: Isaac Bevers
+- name: Alden Blatter
+- name: Rahul Brito
+- name: Amy Brown
+- name: Johnathan Brown
+- name: Selina Casalino
+- name: John Costello
+- name: Abhijeet Dalal
+- name: Iris De Santiago
+- name: Enrique Diaz-Ocampo
+- name: Emily Doerksen
+- name: Mohamed Ebraheem
+- name: Ellie Eiseman
+- name: Mahmoud Elmahdy
+- name: Emily Evangelista
+- name: Kenneth Fletcher
+- name: Hortense Gallois
+- name: Gaelyn Garrett
+- name: Alexander Gelbard
+  affiliations:
+  - name: Vanderbilt University Medical Center
+- name: Omar Ghaffar
+- name: Anna Goldenberg
+- name: Karim Hanna
+  description: Investigator – Control data, as listed for USF in the study's IRB protocol.
+  affiliations:
+  - name: University of South Florida
+- name: William Hersh
+- name: Jennifer Jain
+- name: Lochana Jayachandran
+- name: Kaley Jenney
+- name: Kathy Jenkins
+- name: Phillip Jenkins
+- name: Stacy Jo
+- name: Alistair Johnson
+  description: Lead – data integration, as listed for HSC in the study's IRB protocol.
+  affiliations:
+  - name: Hospital for Sick Children
+- name: Ayush Kalia
+- name: Megha Kalia
+- name: Zoha Khawa
+- name: Kenji Kobayashi
+- name: Cindy Kostelnik
+- name: Alisa Krause
+- name: Andrea Krussel
+- name: Elisa Lapadula
+- name: Genelle Leo
+- name: Justin Levinsky
+- name: Chloe Loewith
+- name: Linda Mah
+- name: Vrishni Maharaj
+- name: Sudhiksha Maramraju
+- name: Siyu Miao
+- name: LeAnn Michaels
+- name: Matthew Mifsud
+  affiliations:
+  - name: University of South Florida
+- name: Marian Mikhael
+- name: Elijah Moothedan
+- name: Yosef Nafii
+- name: Tempestt Neal
+  description: Investigator – Machine Learning Readiness, as listed for USF in the study's
+    IRB protocol.
+  affiliations:
+  - name: University of South Florida
+- name: Karlee Newberry
+- name: Evan Ng
+- name: Christopher Nickel
+  affiliations:
+  - name: University of South Florida
+- name: Amanda Peltier
+- name: Trevor Pharr
+- name: Matthew Pontell
+- name: Jaiden Potter
+- name: Jacqueline Persaud
+- name: Claire Premi-Bortolotto
+- name: Parnaz Rafatjou
+- name: JM Rahman
+- name: Gayathiri Rajkumar
+- name: Starry Rajkumari
+- name: John Ramos
+- name: Michael de Riesthal
+- name: Sarah Rohde
+- name: Jillian Rossi
+- name: Laurie Russell
+- name: Samantha Salvi Cruz
+- name: Joyce Samuel
+- name: Suketu Shah
+  affiliations:
+  - name: University of South Florida
+- name: Ahmed Shawkat
+  affiliations:
+  - name: University of South Florida
+- name: Elizabeth Silberholz
+- name: John Stark
+- name: Lala Su
+- name: Shrramana Ganesh Sudhakar
+- name: Duncan Sutherland
+- name: Venkata Swarna Mukhi
+- name: Jeffrey Tang
+- name: Luka Taylor
+- name: Jamie Toghranegar
+- name: Julie Tu
+- name: Megan Urbano
+- name: Kimberly Vinson
+- name: Jordan Wilke
+- name: Claire Wilson
+- name: Madeleine Zanin
+- name: Xijie Zeng
+- name: Theresa Zesiewicz
+  affiliations:
+  - name: University of South Florida
+- name: Robin Zhao
+- name: Pantelis Zisimopoulos
+- name: Satrajit Ghosh
+  description: Lead Mood Disorders, as listed for MIT in the study's IRB protocol.
+  affiliations:
+  - name: Massachusetts Institute of Technology
+funders:
+- grantor: National Institutes of Health (NIH)
+  grants:
+  - grant_number: 3OT2OD032720-01S1
+    name: 'Bridge2AI: Voice as a Biomarker of Health - Building an ethically sourced, bioaccoustic
+      database to understand disease like never before'
+  source_caveats: The grant number is the one the release page's acknowledgement gives. The
+    NIH RePORTER page in the bundle carries the same title under project number 3OT2OD032720-01S3
+    (core project number OT2OD032720), a different supplement suffix; the documents do not
+    say how the two supplements relate to this dataset, and the RePORTER number is not recorded
+    as a grant here.
+- grantor: NIH Common Fund
+  name: Bridge2AI Program
+  grants:
+  - grant_number: OT2OD032720
+  source_caveats: From the project documentation ("supported by NIH grant OT2OD032720 through
+    the NIH Bridge2AI Common Fund program"), which speaks of the project as a whole; the same
+    documentation also prints two garbled award strings that are not recorded.
+instances:
+- name: Recordings
+  instance_type: recording
+  counts: 41831
+  data_topic: B2AI_TOPIC:36
+  data_substrate: B2AI_SUBSTRATE:30
+  description: Derived audio features for 41,831 recordings (59.5 hours of audio). The original
+    voice recordings are not part of the release. Each feature row matches one row of recording.tsv
+    on participant, session and task.
+- name: Participants
+  instance_type: participant
+  counts: 656
+  description: 656 participants aged 2–17, collected at a single site. enrollment/participant.tsv
+    lists every participant in this release, one row each.
+subpopulations:
+- identification: Age. Participants are aged 2–17. The project documentation states that pediatric
+    participants are grouped by age and lists pediatric protocols named Peds 2-4, Peds 4-6,
+    Peds 6-10 and Peds 10+.
+- identification: Control status, given by is_control_participant in enrollment/eligibility.tsv.
+  distribution: No participant in this dataset is a control.
+- identification: Language, given by ef_primary_language and ef_select_language in enrollment/enrollment_form.tsv
+    and selected_language in participant.tsv.
+  distribution: English for everyone.
+- identification: Race, recorded in the demographics table as one column per option (peds_race___1
+    to peds_race___8).
+acquisition_methods:
+- name: Audio features
+  was_inferred_derived: true
+  acquisition_details: The released audio data are features derived from voice recordings;
+    acoustic features were computed with senselab, and the original recordings are not included.
+- name: Phenotypic information
+  was_reported_by_subjects: true
+  acquisition_details: The phenotype tables hold information collected from the participant
+    or a parent or guardian during their encounter, through demographic, voice and speech,
+    and medical-history questionnaires.
+collection_mechanisms:
+- name: reproschema-ui on tablets
+  mechanism_details: All data was collected through customized software, reproschema-ui, on
+    tablets, with the Bridge2AI-Voice pediatric protocol. All released participants were collected
+    with reproschema-ui, not with the Bridge2AI-Voice app. All participants completed the
+    recording and demographic data collection in one session.
+  used_software:
+  - id: doi:10.13026/3ymv-t964#software-reproschema-ui
+    name: reproschema-ui
+- name: Headset
+  mechanism_details: A headset was used to record for most participants.
+- name: Built-in tablet microphone
+  mechanism_details: The remaining recordings used the built-in tablet microphone, due to
+    low tolerance of wearing headphones or existing complex medical conditions.
+- name: Questionnaires
+  mechanism_details: A standardized age-appropriate protocol included the collection of demographic
+    information, voice and speech related questionnaires, and questionnaires inquiring about
+    medical history. For participants without adequate comprehension and familiarity with
+    their past medical history, parents or decision-makers completed the survey during the
+    recording on a separate tablet.
+- name: Pediatric acoustic tasks in the protocol
+  mechanism_details: 'The project documentation''s table of acoustic tasks in the protocol
+    marks these tasks with the part "Peds": ABC''s (recalling alphabet); Ready For School
+    (recalling a typical day preparing for school); Favorite Show (recalling favorite shows);
+    Favorite Food (describing their favorite food); Outside of School (after school activities
+    description); Months (listing the months); Counting; Naming Animals (listing animals);
+    Naming Food (listing foods); Identifying Pictures (picture identification); Picture Description
+    (Pediatrics) (describing a picture); Long Sounds (sustained /ee/ and /ah/ sounds); Noisy
+    Sounds (/jj/ /ah/ /ee/ /oo/ /sh/ /ss/ /muh/ /nuh/ /zz/ /hh/); Caterpillar Passage (Pediatrics)
+    (validated passage); Repeat Words (word repetition); Role naming (recalling days, months,
+    and counting from 60 to 70); Repeat Sentences (sentence recall); Silly Sounds (/PUH/ /TUH/
+    /KUH/ /PUH TUH KUH/).'
+  source_caveats: The table describes the protocol. The documents do not state which of these
+    tasks have recordings in release 2.0.0.
+missing_data_documentation:
+- missing_data_patterns: SPARC features could not be computed for 3 recordings (two longer
+    than about 290 seconds and one of 0.34 seconds); these recordings are absent from the
+    SPARC files only, which are listed with n=41,828 where the other feature files are listed
+    with n=41,831.
+- missing_data_patterns: 'The phenotype tables other than participant.tsv have a row for each
+    participant and session in which that form was filled in, so some have fewer rows than
+    participant.tsv: 3 participants have no data on the medical conditions form (653 rows)
+    and 1 has none on the VHI-10 (655 rows).'
+  handling_strategy: A consented participant is withheld only when there is no phenotypic
+    data or no audio for them.
+- missing_data_patterns: 'Some columns have no values in this version: self_reported_autism
+    and self_reported_speech_delay in enrollment/eligibility.tsv; ef_duration, ef_any_cognitive_challeges,
+    ef_any_hearing_related_req, ef_any_physical_challenges, ef_any_vision_related_req and
+    ef_fluent_languages___1 to ef_fluent_languages___5 in enrollment/enrollment_form.tsv;
+    session_assigned_tasks in task/session.tsv; and recording_input_gain, recording_microphone,
+    recording_profile_name, recording_profile_version, recording_device_info, recording_device_type,
+    recording_platform, recording_platform_version, recording_screen_resolution and recording_window_resolution
+    in task/recording.tsv.'
+  missing_data_causes: These columns are recorded only by the study app, and all data in this
+    version were collected before the app was used.
+- missing_data_patterns: 'recording_browser in task/recording.tsv is empty: it was not collected
+    for pediatric participants and is kept for compatibility with the adult data.'
+raw_data_sources:
+- source_description: An export of the study's REDCap project, into which the pediatric data
+    collected with reproschema-ui were imported; v2.0 is built from this export rather than
+    directly from the reproschema-ui data used for v1.1.
+sampling_strategies:
+- source_data: Patients and healthy volunteers at the Hospital for Sick Children. The project
+    documentation states that pediatric participants are recruited strictly from the Hospital
+    for Sick Children (SickKids).
+  strategies: Enrollment by eligibility. Patients were eligible if they fulfilled the inclusion
+    criteria of 2 to 18 years of age and English proficiency; exclusion criteria included
+    participants over 18 years of age and individuals who were non-verbal. Non-patients, recruited
+    through research postings, were evaluated for eligibility on the same inclusion and exclusion
+    criteria.
+raw_sources:
+- name: Raw audio
+  access_url: https://www.synapse.org/Synapse:syn73617068
+  raw_data_details: 'The release does not contain raw audio. The release page states that
+    accessing raw audio is a more involved process that requires institutional sign off, that
+    raw audio for the pediatric cohort will be made available via Synapse, and that those
+    interested should reach the access committee at DACO@b2ai-voice.org. The project documentation
+    states that access to the original raw audio is available under controlled access methods
+    through Synapse, subject to review and approval by the DACO, and that raw audio is disseminated
+    through controlled access only to protect participants'' privacy. Its steps for controlled
+    access are: complete the Data Access Request Form (DARF); complete the Data Use Agreement
+    (DUA); submit the application to the Data Access Compliance Office for review; and, upon
+    approval, ensure a Data Use and Transfer Agreement (DTUA) is signed by an authorized official
+    at the requesting institution. The DTUA template in the bundle names the University of
+    South Florida Board of Trustees as provider institution, requires collaborators at other
+    research organizations and other research teams at the same organization to apply independently
+    and sign their own DTUA, takes effect only upon review and approval by the DACO, and ends
+    two years after its start date, upon completion of the project, upon expiration of the
+    applicable ethics approval, or upon termination by the provider, whichever occurs first.'
+  source_caveats: The release page's notice is dated March 9, 2026 and words Synapse availability
+    in the future tense ("Data will be made available via Synapse"); the project documentation,
+    captured 2026-12-03, words it in the present tense. Both are recorded as stated. The DTUA
+    template does not name the pediatric dataset.
+preprocessing_strategies:
+- name: Export, organization, de-identification and bundling
+  preprocessing_details: Data were exported, organized into a BIDS-like folder structure with
+    tab-delimited phenotype tables, and de-identified and bundled using b2aiprep, an open-source
+    library developed by the dataset's team. The code used to preprocess the raw audio waveforms
+    into the feature files and to merge the source data into the phenotype files is open source
+    in the b2aiprep library.
+  used_software:
+  - id: https://github.com/sensein/b2aiprep
+    name: b2aiprep
+    description: Bridge2AI Data Processing Library
+    version: 4.0.0
+    url: https://github.com/sensein/b2aiprep
+- name: Acoustic feature computation
+  preprocessing_details: Acoustic features were computed with senselab.
+  used_software:
+  - id: https://github.com/sensein/senselab
+    name: senselab
+    description: a Python package for speech and voice analysis
+    version: 1.4.0-alpha.0
+    url: https://github.com/sensein/senselab
+- name: Static per-recording features
+  preprocessing_details: static_features.tsv contains one row per recording of features derived
+    from openSMILE, Praat, parselmouth and torchaudio.
+  used_software:
+  - id: doi:10.13026/3ymv-t964#software-opensmile
+    name: openSMILE
+  - id: doi:10.13026/3ymv-t964#software-praat
+    name: Praat
+  - id: doi:10.13026/3ymv-t964#software-parselmouth
+    name: parselmouth
+  - id: doi:10.13026/3ymv-t964#software-torchaudio
+    name: torchaudio
+- name: REDCap import and export
+  preprocessing_details: The pediatric data have been imported into the study's REDCap project,
+    and v2.0 is built from a REDCap export rather than directly from the reproschema-ui data
+    used for v1.1. The project documentation states that pediatric data collected through
+    ReproSchema-UI is extracted and transformed into REDCap format, and subsequently converted
+    to the Brain Imaging Data Structure (BIDS).
+  source_caveats: The release page calls the released layout "BIDS-like"; the project documentation
+    speaks of conversion to BIDS. No conformance of the released files to a standard is recorded.
+- name: Feature recomputation for release 2.0.0
+  preprocessing_details: All features were recomputed for this release, including for recordings
+    released in v1.1, so values for the same recording can differ slightly from v1.1.
+cleaning_strategies:
+- name: Manual review of recordings
+  cleaning_details: Recordings were manually reviewed for the voices of people other than
+    the participant and for personally identifying information. Recordings flagged in this
+    review, and recordings not yet reviewed, are excluded from this release. Every released
+    free-speech recording was individually listened to before release.
+machine_annotation_tools:
+- tools:
+  - Whisper large-v3-turbo
+  tool_descriptions: Whisper large-v3-turbo made the automatic transcript of each recording
+    held in the transcription column of static_features.tsv.
+use_repository:
+- repository_details: 'The release page lists publications citing the project under "Cited
+    by", with citation data from OpenAlex, and notes that papers that use the project without
+    citing it may be missing. At capture it states that 1 publication cites this project:
+    "LLM research on public biosignals data is needed to protect patients" (James Anibal,
+    Jasmine Gunkel, Hannah B. Huth et al., npj Digital Medicine, 2026).'
+  source_caveats: The page records that the publication cites the project; it does not say
+    whether the publication used the data, so no existing use is recorded.
+intended_uses:
+- description: Non-commercial research. The release page states that the dataset "is available
+    for non-commercial research only", and the data use agreement binds users to use the data
+    "exclusively for non-commercial research purposes".
+  use_category: research
+prohibited_uses:
+- name: Re-identification
+  description: Users agree not to attempt to re-identify research participants, nor to take
+    any actions that could reasonably be expected to result in their re-identification.
+- name: Contacting participants
+  description: Users agree not to attempt to contact or communicate with the research participants.
+- name: Harm or stigmatization
+  description: Users agree not to use the data in a manner that is reasonably anticipated
+    to cause research participants, their families, their communities, or members of specific
+    populations to experience harm or stigmatization.
+- name: Commercial use
+  description: Users agree to use the data exclusively for non-commercial research purposes.
+- name: Transfer outside the research team
+  description: Users agree not to transfer or to disclose the data to third parties outside
+    of their research team.
+- name: Publishing personal data
+  description: Users agree that publications arising from their research will not contain
+    the personal data of research participants.
+distribution_formats:
+- format: Parquet
+  description: Binary feature files are made available as Parquet, an open-source column-oriented
+    data file format.
+  access_urls:
+  - https://physionet.org/content/b2ai-voice-pediatric/2.0.0/
+- format: Tab-separated values (TSV)
+  media_type: text/tab-separated-values
+  description: Two tab-separated feature files in the features folder and the tab-delimited
+    phenotype tables.
+  access_urls:
+  - https://physionet.org/content/b2ai-voice-pediatric/2.0.0/
+- format: JSON
+  media_type: application/json
+  description: 'Data dictionaries: every data file has a data dictionary with the same file
+    stem and a JSON suffix.'
+  access_urls:
+  - https://physionet.org/content/b2ai-voice-pediatric/2.0.0/
+distribution_dates:
+- release_dates:
+  - 2025-12-17 (version 1.0.0)
+  - 2026-05-01 (version 1.1.0)
+  - 2026-10-19 (version 2.0.0)
+updates:
+  update_details: The release page states that participants collected with the study app will
+    be added in later versions, and that the REDCap-based format allows pediatric data collected
+    with the app to be included in a future version.
+retention_limit:
+  retention_details: Under the data use agreement, users agree to destroy the data once it
+    is no longer useful for their research, upon termination of the agreement, or immediately
+    upon request of the Data Provider, whichever comes first, and not to retain any copies
+    except as required to ensure compliance with applicable legal requirements, to ensure
+    compliance with data retention or audit requirements, or to preserve study integrity.
+version_access:
+  latest_version_doi: doi:10.13026/mf9s-5r03
+  versions_available:
+  - 1.0.0 (Dec. 17, 2025)
+  - 1.1.0 (May 1, 2026)
+  - 2.0.0 (Oct. 19, 2026)
+  version_details: 'Release notes. v2.0: 357 new participants were added and one v1.1 participant
+    was withheld, for 656 in total; 299 of the 300 v1.1 participants are included with the
+    same participant_id. Recordings number 41,831 (v1.1: 23,533); 198 recordings released
+    in v1.1 are not linked to a record in the REDCap project and are not included, and a further
+    78 v1.1 recordings belonged to the withheld participant. This version also changes identifiers,
+    task names and the file layout, so code written for v1.1 needs updating. v1.1: no new
+    participants; released audio features for all free speech tasks that were manually checked
+    for presence of unconsented speakers and personally identifying information, with new
+    audio-quality metrics and per-recording metadata. v1.0: the first release of the dataset.'
+ethical_reviews:
+- reviewing_organization: Research Ethics Board at the Hospital for Sick Children
+  review_details: Data collection and sharing was approved by the Research Ethics Board at
+    the Hospital for Sick Children. The study's University of South Florida IRB protocol states
+    that Canadian institutions (MSH, SickKids and UofT) do not follow the single IRB process
+    and apply for a separate research ethics board review to comply with Canadian regulations.
+  source_caveats: No approval number or date is stated. The same IRB protocol's revision table
+    says version V2 (May 3, 2023) was "Modified to include pediatric cohort under single IRB";
+    the documents do not reconcile that line with the separate Canadian review.
+human_subject_research:
+  involves_human_subjects: true
+  irb_approval:
+  - Data collection and sharing was approved by the Research Ethics Board at the Hospital
+    for Sick Children.
+  ethics_review_board: Research Ethics Board at the Hospital for Sick Children
+  special_populations:
+  - Children (participants aged 2–17)
+informed_consent:
+- consent_obtained: true
+  consent_type: Parental or participant consent
+  consent_scope: Data collection and data sharing
+at_risk_populations:
+  at_risk_groups_included: true
+  special_protections:
+  - The study's IRB protocol, under "Vulnerable Populations", states that pediatric patients
+    will be enrolled only through the pediatric sites and not at USF, and that Checklist HRP-416
+    for children under 21 has been completed and is appended to the protocol.
+  assent_procedures: The study's IRB protocol states that when children participate, parents
+    or guardians will provide consent and children will provide verbal assent where appropriate;
+    that where young children cannot reasonably be asked to assent, which typically holds
+    for children under seven years of age, they will not be asked to do so; and that assent
+    will be documented.
+  guardian_consent:
+  - The release page states that parental or participant consent was obtained prior to data
+    collection and data sharing.
+  - The study's IRB protocol states that parental permission will be obtained from one or
+    both parents, and that the research is minimal risk and does not require permission from
+    both parents or legal guardians.
+  source_caveats: The assent and parental-permission statements come from the University of
+    South Florida single-IRB protocol, which words them as procedure to be followed. The same
+    protocol states that Canadian institutions, including SickKids, apply to a separate research
+    ethics board, whose documents are not in the bundle.
+license_and_use_terms:
+  license_terms: Only credentialed users who sign the data use agreement can access the files;
+    no training is required. The license is the Bridge2AI Voice Registered Access License
+    Non-Commercial, which replicates the content of the data use agreement, the Bridge2AI
+    Voice Registered Access Non-Commercial Agreement. Under it, users agree to use the data
+    exclusively for non-commercial research purposes; to include the attribution statement
+    associated with the dataset when publishing findings; to hold the data using state-of-the-art
+    security measures, including at a minimum organizational, technological and physical safeguards;
+    and to give immediate notice to the Data Provider if a data breach, a breach of confidentiality,
+    or an instance of individual re-identification is known or reasonably suspected.
+  data_use_permission:
+  - no_commercial_use
+ip_restrictions:
+  restrictions:
+  - The Data Provider and the B2AI-Voice Consortium provide no guarantees that the data are
+    free of third-party intellectual property rights, database rights, and other related rights.
+  - Nothing in the agreement transfers to the user any intellectual property rights in or
+    relating to the data.
+  - Users agree not to use intellectual property protection, database rights, or related rights
+    in a way that could prevent or limit access to, or use of, any element of the data or
+    research conclusion derived from it.
+  - Users can elect to perform further research that would add intellectual and resource capital
+    to the data and decide to obtain intellectual property rights on these downstream discoveries.
+regulatory_restrictions:
+  confidentiality_level: restricted
+  other_compliance: Under the data use agreement, users agree to comply with all data security
+    and privacy standards established by the U.S. National Institutes of Health under its
+    Genomic Data Sharing (GDS) Policy.
+data_governance:
+  committee_name: Data Access Compliance Office (DACO)
+  access_review_process: 'The released files are a restricted-access resource on PhysioNet:
+    a requester must be a credentialed PhysioNet user and sign the data use agreement for
+    the project (the Bridge2AI Voice Registered Access Non-Commercial Agreement). No ethics
+    training is required. To become credentialed, applicants submit information about themselves
+    and their research, and the PhysioNet team reviews each application to verify the applicant''s
+    identity and legitimate interest in the data. The project documentation directs questions
+    about the application process, or about which level of access suits a project, to the
+    Data Access Compliance Office, which also reviews requests for the controlled-access raw
+    audio.'
+  access_decision_timeframe: PhysioNet credentialing usually takes 1–2 weeks.
+  source_caveats: The documents name the DACO as the access committee for raw audio and as
+    the contact for questions about access. For the released files they describe PhysioNet
+    credentialing and a signed agreement, not a decision by the DACO. No committee members
+    are named.
+is_deidentified:
+  identifiers_removed: Calendar dates and times (timing is given instead as intervals, such
+    as days since a procedure or seconds since the first session, or as the local hour of
+    day); free-text responses.
+  deidentification_details: Participants are identified by a six-digit pseudonym that is the
+    same across versions of this dataset, and sessions are numbered per participant. Participants
+    whose answers were judged to carry a high risk of re-identification were not released.
+    To make speaker identification more difficult, the time axis of the spectrogram, Mel spectrogram
+    and MFCC features was down-sampled by keeping every second frame.
+external_resources:
+- name: Project website
+  external_resources:
+  - https://b2ai-voice.org/
+- name: Project documentation
+  external_resources:
+  - https://docs.b2ai-voice.org/
+- name: Training opportunities for using the dataset
+  external_resources:
+  - https://www.b2aivoicescholars.org/
+- name: REDCap data dictionary, metadata, and instrument PDFs
+  external_resources:
+  - https://github.com/eipm/bridge2ai-redcap
+related_datasets:
+- name: Bridge2AI-Voice Adult Dataset
+  target_dataset: https://physionet.org/content/b2ai-voice/
+  relationship_type: references
+  description: The release page notes that the Bridge2AI-Voice Adult Dataset is also available
+    on PhysioNet and states that the enrollment, eligibility, session and recording forms
+    are shared with the adult study, so those tables have the same columns in both datasets.
+    The project documentation describes adult and pediatric featurized datasets, both available
+    under registered access through PhysioNet.
+  source_caveats: No passage names a formal relation between the two datasets; the type records
+    only that this dataset's release page points to the adult one. The project documentation's
+    Study Metadata and Healthsheet sections describe the adult dataset and are not transcribed
+    here.
+conforms_to_class: CoreDataset
+conforms_to_schema: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
+doi: 10.13026/3ymv-t964
+issued: '2026-10-19T00:00:00Z'
+keywords:
+- health
+- pediatric
+- biomarkers
+- bridge2ai
+- voice
+language: English
+license: Bridge2AI Voice Registered Access License Non-Commercial
+page: https://physionet.org/content/b2ai-voice-pediatric/2.0.0/
+title: Bridge2AI-Voice Pediatric Dataset
+version: 2.0.0
+id: doi:10.13026/3ymv-t964
+name: Bridge2AI-Voice Pediatric Dataset
+description: Bridge2AI-Voice Pediatric Dataset v2.0.0 contains derived audio features for
+  41,831 recordings (59.5 hours of audio) collected from 656 participants aged 2–17 at a single
+  site. The release contains data considered low risk, including derivations such as spectrograms
+  but not the original voice recordings; detailed demographic, clinical, and validated questionnaire
+  data are also made available. The dataset holds derived audio features (under features)
+  and phenotypic information acquired during data collection (under phenotype).
+source_caveats: 'Referent: the Bridge2AI-Voice Pediatric Dataset on PhysioNet, described at
+  its release 2.0.0. The release page gives two DOIs, one for v2.0.0 (10.13026/3ymv-t964,
+  used as this record''s id and doi because the page''s citation uses it) and one labeled
+  "DOI (latest)" (10.13026/mf9s-5r03, recorded under version_access). The project documentation
+  in the bundle (docs.b2ai-voice.org) covers the adult and pediatric datasets together; its
+  Study Metadata and Healthsheet sections state that "The current v.2.0.0 dataset contains
+  only adult populations" and count "around 833 instances", so they describe the adult dataset
+  and were not used for this dataset''s own slots (de-identification levels, consent type,
+  collection devices, sites, compensation amounts, hosting on Health Data Nexus, update cadence
+  and discouraged uses stated there are not carried here). The IRB protocol in the bundle
+  is the University of South Florida single-IRB protocol for the whole study; it states that
+  Canadian institutions, including SickKids, apply to a separate research ethics board, and
+  the SickKids board''s own documents are not in the bundle. The Data Transfer and Use Agreement
+  in the bundle concerns the controlled-access raw audio route, not the files of this release.
+  The release page states an eligibility criterion of 2 to 18 years of age and describes the
+  released participants as aged 2–17; these are an eligibility rule and a description of who
+  was released, not a conflict. No collection dates, file sizes, file counts or checksums
+  are stated, and the corresponding author''s contact details are hidden behind a login on
+  the captured page. The captured pages carry a footer about PhysioNet itself (its maintainer
+  and its own NIH grants); those are facts about the platform and are not recorded as this
+  dataset''s maintainer or funders.'

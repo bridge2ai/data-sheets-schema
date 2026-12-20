@@ -1,0 +1,907 @@
+bundle_md5: e7ca700ac02130da12e879be349ceb28
+chunks:
+- id: c001
+  status: nothing_relevant
+  reason: "Concatenation preamble and table of contents only: input directory, file count and the seven source file names; no dataset facts."
+- id: c002
+  status: extracted
+  extracted:
+  - slot: title
+    snippet: "Bridge2AI-Voice Pediatric Dataset"
+  - slot: page
+    snippet: "Source URL: https://physionet.org/content/b2ai-voice-pediatric/2.0.0/"
+  - slot: version
+    snippet: "Version 2.0.0"
+  - slot: issued
+    snippet: "Published Oct. 19, 2026"
+  - slot: id
+    snippet: "https://doi.org/10.13026/3ymv-t964"
+  - slot: doi
+    snippet: "doi = {10.13026/3ymv-t964}"
+  - slot: citation
+    snippet: "Bensoussan, Y., Sigaras, A., Rameau, A., Elemento, O., Powell, M., Dorr, D., Payne, P., Ravitsky, V., Bélisle-Pipon, J., Bahr, R., Watts, S., Bolser, D., Siu, J., Lerner-Ellis, J., Rudzicz, F., Boyer, M., Abdel-Aty, Y., Ahmed Syed, T., Anibal, J., ... Ghosh, S. (2026). Bridge2AI-Voice Pediatric Dataset (version 2.0.0)."
+  - slot: description
+    snippet: "Bridge2AI-Voice Pediatric Dataset v2.0.0 contains derived audio features for 41,831 recordings (59.5 hours of audio) collected from 656 participants aged 2–17 at a single site"
+  - slot: description
+    snippet: "The release contains data considered low risk, including derivations such as spectrograms but not the original voice recordings. Detailed demographic, clinical, and validated questionnaire data are also made available."
+  - slot: creators[0].name
+    snippet: "Yael Bensoussan"
+  - slot: creators[1].name
+    snippet: "Alexandros Sigaras"
+  - slot: creators[2].name
+    snippet: "Anais Rameau"
+  - slot: creators[3].name
+    snippet: "Olivier Elemento"
+  - slot: creators[4].name
+    snippet: "Maria Powell"
+  - slot: creators[5].name
+    snippet: "David Dorr"
+  - slot: creators[6].name
+    snippet: "Philip Payne"
+  - slot: creators[7].name
+    snippet: "Vardit Ravitsky"
+  - slot: creators[8].name
+    snippet: "Jean-Christophe Bélisle-Pipon"
+  - slot: creators[9].name
+    snippet: "Ruth Bahr"
+  - slot: creators[10].name
+    snippet: "Stephanie Watts"
+  - slot: creators[11].name
+    snippet: "Donald Bolser"
+  - slot: creators[12].name
+    snippet: "Jennifer Siu"
+  - slot: creators[13].name
+    snippet: "Jordan Lerner-Ellis"
+  - slot: creators[14].name
+    snippet: "Frank Rudzicz"
+  - slot: creators[15].name
+    snippet: "Micah Boyer"
+  - slot: creators[16].name
+    snippet: "Yassmeen Abdel-Aty"
+  - slot: creators[17].name
+    snippet: "Toufeeq Ahmed Syed"
+  - slot: creators[18].name
+    snippet: "James Anibal"
+  - slot: creators[19].name
+    snippet: "Stephen Aradi"
+  - slot: creators[20].name
+    snippet: "Kirollos Armosh"
+  - slot: creators[21].name
+    snippet: "Ana Sophia Martinez"
+  - slot: creators[22].name
+    snippet: "Shaheen Awan"
+  - slot: creators[23].name
+    snippet: "Steven Bedrick"
+  - slot: creators[24].name
+    snippet: "Helena Beltran"
+  - slot: creators[25].name
+    snippet: "Alexander Bernier"
+  - slot: creators[26].name
+    snippet: "Moroni Berrios"
+  - slot: creators[27].name
+    snippet: "Isaac Bevers"
+  - slot: creators[28].name
+    snippet: "Alden Blatter"
+  - slot: creators[29].name
+    snippet: "Rahul Brito"
+  - slot: creators[30].name
+    snippet: "Amy Brown"
+  - slot: creators[31].name
+    snippet: "Johnathan Brown"
+  - slot: creators[32].name
+    snippet: "Selina Casalino"
+  - slot: creators[33].name
+    snippet: "John Costello"
+  - slot: creators[34].name
+    snippet: "Abhijeet Dalal"
+  - slot: creators[35].name
+    snippet: "Iris De Santiago"
+  - slot: creators[36].name
+    snippet: "Enrique Diaz-Ocampo"
+  - slot: creators[37].name
+    snippet: "Emily Doerksen"
+  - slot: creators[38].name
+    snippet: "Mohamed Ebraheem"
+  - slot: creators[39].name
+    snippet: "Ellie Eiseman"
+  - slot: creators[40].name
+    snippet: "Mahmoud Elmahdy"
+  - slot: creators[41].name
+    snippet: "Emily Evangelista"
+  - slot: creators[42].name
+    snippet: "Kenneth Fletcher"
+  - slot: creators[43].name
+    snippet: "Hortense Gallois"
+  - slot: creators[44].name
+    snippet: "Gaelyn Garrett"
+  - slot: creators[45].name
+    snippet: "Alexander Gelbard"
+  - slot: creators[46].name
+    snippet: "Omar Ghaffar"
+  - slot: creators[47].name
+    snippet: "Anna Goldenberg"
+  - slot: creators[48].name
+    snippet: "Karim Hanna"
+  - slot: creators[49].name
+    snippet: "William Hersh"
+  - slot: creators[50].name
+    snippet: "Jennifer Jain"
+  - slot: creators[51].name
+    snippet: "Lochana Jayachandran"
+  - slot: creators[52].name
+    snippet: "Kaley Jenney"
+  - slot: creators[53].name
+    snippet: "Kathy Jenkins"
+  - slot: creators[54].name
+    snippet: "Phillip Jenkins"
+  - slot: creators[55].name
+    snippet: "Jo, Stacy and Johnson"
+  - slot: creators[56].name
+    snippet: "Alistair Johnson"
+  - slot: creators[57].name
+    snippet: "Ayush Kalia"
+  - slot: creators[58].name
+    snippet: "Megha Kalia"
+  - slot: creators[59].name
+    snippet: "Zoha Khawa"
+  - slot: creators[60].name
+    snippet: "Kenji Kobayashi"
+  - slot: creators[61].name
+    snippet: "Cindy Kostelnik"
+  - slot: creators[62].name
+    snippet: "Alisa Krause"
+  - slot: creators[63].name
+    snippet: "Andrea Krussel"
+  - slot: creators[64].name
+    snippet: "Elisa Lapadula"
+  - slot: creators[65].name
+    snippet: "Genelle Leo"
+  - slot: creators[66].name
+    snippet: "Justin Levinsky"
+  - slot: creators[67].name
+    snippet: "Chloe Loewith"
+  - slot: creators[68].name
+    snippet: "Linda Mah"
+  - slot: creators[69].name
+    snippet: "Vrishni Maharaj"
+  - slot: creators[70].name
+    snippet: "Sudhiksha Maramraju"
+  - slot: creators[71].name
+    snippet: "Siyu Miao"
+  - slot: creators[72].name
+    snippet: "LeAnn Michaels"
+  - slot: creators[73].name
+    snippet: "Matthew Mifsud"
+  - slot: creators[74].name
+    snippet: "Marian Mikhael"
+  - slot: creators[75].name
+    snippet: "Elijah Moothedan"
+  - slot: creators[76].name
+    snippet: "Yosef Nafii"
+  - slot: creators[77].name
+    snippet: "Tempestt Neal"
+  - slot: creators[78].name
+    snippet: "Karlee Newberry"
+  - slot: creators[79].name
+    snippet: "Ng, Evan and Nickel"
+  - slot: creators[80].name
+    snippet: "Christopher Nickel"
+  - slot: creators[81].name
+    snippet: "Amanda Peltier"
+  - slot: creators[82].name
+    snippet: "Trevor Pharr"
+  - slot: creators[83].name
+    snippet: "Matthew Pontell"
+  - slot: creators[84].name
+    snippet: "Jaiden Potter"
+  - slot: creators[85].name
+    snippet: "Jacqueline Persaud"
+  - slot: creators[86].name
+    snippet: "Claire Premi-Bortolotto"
+  - slot: creators[87].name
+    snippet: "Parnaz Rafatjou"
+  - slot: creators[88].name
+    snippet: "JM Rahman"
+  - slot: creators[89].name
+    snippet: "Gayathiri Rajkumar"
+  - slot: creators[90].name
+    snippet: "Starry Rajkumari"
+  - slot: creators[91].name
+    snippet: "John Ramos"
+  - slot: creators[92].name
+    snippet: "Michael de Riesthal"
+  - slot: creators[93].name
+    snippet: "Sarah Rohde"
+  - slot: creators[94].name
+    snippet: "Jillian Rossi"
+  - slot: creators[95].name
+    snippet: "Laurie Russell"
+  - slot: creators[96].name
+    snippet: "Samantha Salvi Cruz"
+  - slot: creators[97].name
+    snippet: "Joyce Samuel"
+  - slot: creators[98].name
+    snippet: "Suketu Shah"
+  - slot: creators[99].name
+    snippet: "Ahmed Shawkat"
+  - slot: creators[100].name
+    snippet: "Elizabeth Silberholz"
+  - slot: creators[101].name
+    snippet: "John Stark"
+  - slot: creators[102].name
+    snippet: "Su, Lala and Sudhakar"
+  - slot: creators[103].name
+    snippet: "Shrramana Ganesh Sudhakar"
+  - slot: creators[104].name
+    snippet: "Duncan Sutherland"
+  - slot: creators[105].name
+    snippet: "Venkata Swarna Mukhi"
+  - slot: creators[106].name
+    snippet: "Jeffrey Tang"
+  - slot: creators[107].name
+    snippet: "Luka Taylor"
+  - slot: creators[108].name
+    snippet: "Jamie Toghranegar"
+  - slot: creators[109].name
+    snippet: "Tu, Julie and Urbano"
+  - slot: creators[110].name
+    snippet: "Megan Urbano"
+  - slot: creators[111].name
+    snippet: "Kimberly Vinson"
+  - slot: creators[112].name
+    snippet: "Jordan Wilke"
+  - slot: creators[113].name
+    snippet: "Claire Wilson"
+  - slot: creators[114].name
+    snippet: "Madeleine Zanin"
+  - slot: creators[115].name
+    snippet: "Xijie Zeng"
+  - slot: creators[116].name
+    snippet: "Theresa Zesiewicz"
+  - slot: creators[117].name
+    snippet: "Robin Zhao"
+  - slot: creators[118].name
+    snippet: "Pantelis Zisimopoulos"
+  - slot: creators[119].name
+    snippet: "Satrajit Ghosh"
+  - slot: purposes[0].response
+    snippet: "The Bridge2AI-Voice project seeks to create an ethically sourced flagship dataset to enable future research in artificial intelligence and support critical insights into the use of voice as a biomarker of health"
+  - slot: instances[0]
+    snippet: "contains derived audio features for 41,831 recordings (59.5 hours of audio)"
+  - slot: instances[0].data_topic
+    snippet: "a comprehensive collection of data derived from voice recordings with corresponding clinical information"
+  - slot: instances[1]
+    snippet: "collected from 656 participants aged 2–17 at a single site"
+  - slot: name
+    snippet: "Bridge2AI-Voice Pediatric Dataset"
+  - slot: subpopulations[0]
+    snippet: "656 participants aged 2–17"
+  - slot: informed_consent[0]
+    snippet: "Following confirmation of eligibility, parental or participant consent was obtained prior to data collection and data sharing"
+  - slot: at_risk_populations.guardian_consent
+    snippet: "parental or participant consent was obtained prior to data collection and data sharing"
+  - slot: at_risk_populations.at_risk_groups_included
+    snippet: "collected from 656 participants aged 2–17"
+  - slot: human_subject_research.special_populations
+    snippet: "656 participants aged 2–17"
+  - slot: intended_uses[0]
+    snippet: "It is available for non-commercial research only"
+  - slot: distribution_formats[1]
+    snippet: "organized into a BIDS-like folder structure with tab-delimited phenotype tables"
+  - slot: acquisition_methods[0]
+    snippet: "contains derived audio features for 41,831 recordings"
+  - slot: acquisition_methods[0]
+    snippet: "Acoustic features were computed with senselab"
+  - slot: acquisition_methods[1]
+    snippet: "The protocol included the collection of demographic information, voice and speech related questionnaires, and questionnaires inquiring about medical history"
+  - slot: variables[0]
+    snippet: "Participants are identified by a six-digit pseudonym that is the same across versions of this dataset"
+  - slot: sampling_strategies[0].source_data
+    snippet: "Patients/healthy volunteers at the Hospital for Sick Children were considered for enrollment in the study"
+  - slot: sampling_strategies[0].strategies
+    snippet: "Patients were considered eligible for the study if they fulfilled the inclusion criteria of 2 to 18 years of age, and English proficiency. Exclusion criteria included participants over 18 years of age, and individuals who were non-verbal."
+  - slot: sampling_strategies[0].strategies
+    snippet: "Non-patients, recruited through research postings, were evaluated for eligibility based on the study’s inclusion and exclusion criteria"
+  - slot: collection_consents[0].consent_details
+    snippet: "Following confirmation of eligibility, parental or participant consent was obtained prior to data collection and data sharing"
+  - slot: collection_mechanisms[0]
+    snippet: "All data was collected through customized software – reproschema-ui – on tablets"
+  - slot: collection_mechanisms[1]
+    snippet: "A headset was used to record for most participants"
+  - slot: collection_mechanisms[2]
+    snippet: "the remaining recordings utilized the built-in tablet microphone due to low tolerance of wearing headphones or existing complex medical conditions"
+  - slot: collection_mechanisms[3]
+    snippet: "The protocol included the collection of demographic information, voice and speech related questionnaires, and questionnaires inquiring about medical history"
+  - slot: collection_mechanisms[3]
+    snippet: "For participants without adequate comprehension and familiarity with their past medical history, parents or decision-makers completed the survey during the recording on a separate tablet"
+  - slot: preprocessing_strategies[0]
+    snippet: "Data were exported, organized into a BIDS-like folder structure with tab-delimited phenotype tables, and de-identified and bundled using b2aiprep, an open-source library developed by our team"
+  - slot: preprocessing_strategies[1]
+    snippet: "Acoustic features were computed with senselab"
+  - slot: cleaning_strategies[0]
+    snippet: "Recordings were manually reviewed for the voices of people other than the participant and for personally identifying information. Recordings flagged in this review, and recordings not yet reviewed, are excluded from this release."
+  - slot: cleaning_strategies[0]
+    snippet: "Every released free-speech recording was individually listened to before release"
+  - slot: is_deidentified.deidentification_details
+    snippet: "Participants are identified by a six-digit pseudonym that is the same across versions of this dataset"
+  - slot: is_deidentified.deidentification_details
+    snippet: "Participants whose answers were judged to carry a high risk of re-identification were not released"
+  - slot: is_deidentified.deidentification_details
+    snippet: "To make speaker identification more difficult, the time axis of the spectrogram, Mel spectrogram and MFCC features was down-sampled by keeping every second frame"
+  - slot: is_deidentified.identifiers_removed
+    snippet: "Calendar dates and times were removed; timing is given instead as intervals"
+  - slot: is_deidentified.identifiers_removed
+    snippet: "Free-text responses were removed"
+  - slot: license_and_use_terms.license_terms
+    snippet: "It is available for non-commercial research only"
+  - slot: raw_sources[0]
+    snippet: "This project does not contain raw audio. Accessing raw audio is a more involved process and requires institutional sign off"
+  - slot: raw_sources[0].raw_data_details
+    snippet: "Please reach out to the access committee if you are interested in access: DACO@b2ai-voice.org"
+  - slot: raw_sources[0].raw_data_details
+    snippet: "Raw Audio Data Access for Bridge2AI Voice Pediatric Cohort is via Synapse"
+  - slot: raw_sources[0].access_url
+    snippet: "Data will be made available via Synapse : https://www.synapse.org/Synapse:syn73617068"
+  - slot: related_datasets[0]
+    snippet: "Note that the Bridge2AI-Voice Adult Dataset is also available on PhysioNet : https://physionet.org/content/b2ai-voice/"
+- id: c003
+  status: extracted
+  extracted:
+  - slot: description
+    snippet: "The dataset contains derived audio features (under features) and phenotypic information acquired during data collection (under phenotype)"
+  - slot: collection_mechanisms[0]
+    snippet: "All participants completed the recording and demographic data collection in one session"
+  - slot: file_collections[0].name
+    snippet: "The dataset contains derived audio features (under features)"
+  - slot: file_collections[0].path
+    snippet: "ds = Dataset.from_parquet(\"features/torchaudio_spectrogram.parquet\")"
+  - slot: file_collections[0].description
+    snippet: "Binary files are made available as Parquet, an open-source column-oriented data file format. Each of the parquet files is formatted similarly."
+  - slot: file_collections[0].description
+    snippet: "The features folder also contains two tab-separated files"
+  - slot: file_collections[0].description
+    snippet: "Every data file has a data dictionary with the same file stem and a JSON suffix"
+  - slot: file_collections[0].collection_type
+    snippet: "The code used to preprocess the raw audio waveforms into the feature files"
+  - slot: file_collections[0].resources[0]
+    snippet: "torchaudio_spectrogram.parquet (n=41,831) contains log-magnitude spectrograms (dB) of dimension 201xT generated with the short-time Fourier transform using a 25 ms window, 10 ms hop length and a 400-point FFT"
+  - slot: file_collections[0].resources[1]
+    snippet: "torchaudio_mel_spectrogram.parquet (n=41,831) contains Mel spectrograms (power) of dimension 60xT generated with a 25 ms window, 10 ms hop length, a 400-point FFT and 60 Mel bins"
+  - slot: file_collections[0].resources[2]
+    snippet: "torchaudio_mfcc.parquet (n=41,831) contains 60 Mel-frequency cepstral coefficients of dimension 60xT computed from Mel spectrograms"
+  - slot: file_collections[0].resources[3]
+    snippet: "torchaudio_pitch.parquet (n=41,831) contains the detected pitch (fundamental frequency) over time, of dimension T at 100 frames per second, with a minimum and maximum pitch of 80 and 500 Hz"
+  - slot: file_collections[0].resources[4]
+    snippet: "sparc_ema.parquet (n=41,828) contains the estimated electromagnetic articulography (EMA) from a deep learning model [12], of dimension Tx12 at 50 frames per second"
+  - slot: file_collections[0].resources[5]
+    snippet: "sparc_loudness.parquet (n=41,828) contains the estimated loudness, the average absolute amplitude of the z-scored audio waveform in 20 ms windows, of dimension T at 50 frames per second"
+  - slot: file_collections[0].resources[6]
+    snippet: "sparc_periodicity.parquet (n=41,828) contains the estimated periodicity (confidence of pitch presence), of dimension T at 50 frames per second"
+  - slot: file_collections[0].resources[7]
+    snippet: "sparc_pitch.parquet (n=41,828) contains the fundamental frequency (F0) estimated with a different algorithm (CREPE [14]), with a range of 50–550 Hz, of dimension T at 50 frames per second"
+  - slot: file_collections[0].resources[8]
+    snippet: "ppgs.parquet (n=41,831) contains phonetic posteriorgram [13] probabilities across 40 categories (39 phonemes and silence), of dimension 40xT at 100 frames per second"
+  - slot: file_collections[0].resources[9]
+    snippet: "static_features.tsv (n=41,831) contains one row per recording of features derived from openSMILE [5], Praat [6], parselmouth [7] and torchaudio [8, 9], and a transcription column with an automatic transcript of the recording made with Whisper large-v3-turbo"
+  - slot: file_collections[0].resources[10]
+    snippet: "audio_quality_metrics.tsv (n=41,831) contains five audio quality measures per recording (proportion clipped, proportion silent, peak SNR, spectral-gating SNR and amplitude-modulation depth), each with a pass/fail check"
+  - slot: file_collections[0].resources[11]
+    snippet: "Every data file has a data dictionary with the same file stem and a JSON suffix (e.g. torchaudio_spectrogram.json )"
+  - slot: file_collections[1].name
+    snippet: "phenotypic information acquired during data collection (under phenotype)"
+  - slot: file_collections[1].path
+    snippet: "\"phenotype/pediatric/pediatric_demographics.tsv\""
+  - slot: file_collections[1].description
+    snippet: "The phenotype subfolder contains organized information collected from the participant or a parent or guardian during their encounter"
+  - slot: file_collections[1].description
+    snippet: "For phenotype tables, the dictionary gives the source form and, for each column, its description, value type and response options"
+  - slot: file_collections[1].description
+    snippet: "Participant and session identifiers contain leading zeros, so read them as text"
+  - slot: file_collections[1].resources[0]
+    snippet: "├── eligibility.json"
+  - slot: file_collections[1].resources[1]
+    snippet: "├── eligibility.tsv"
+  - slot: file_collections[1].resources[2]
+    snippet: "├── enrollment_form.json"
+  - slot: file_collections[1].resources[3]
+    snippet: "├── enrollment_form.tsv"
+  - slot: file_collections[1].resources[4]
+    snippet: "├── participant.json"
+  - slot: file_collections[1].resources[5]
+    snippet: "enrollment/participant.tsv lists every participant in this release, one row each"
+  - slot: file_collections[1].resources[6]
+    snippet: "├── pediatric_demographics.json"
+  - slot: file_collections[1].resources[7]
+    snippet: "├── pediatric_demographics.tsv"
+  - slot: file_collections[1].resources[8]
+    snippet: "├── pediatric_medical_conditions.json"
+  - slot: file_collections[1].resources[9]
+    snippet: "pediatric/pediatric_medical_conditions.tsv , 653 rows"
+  - slot: file_collections[1].resources[10]
+    snippet: "├── pediatric_hqa.json"
+  - slot: file_collections[1].resources[11]
+    snippet: "├── pediatric_hqa.tsv"
+  - slot: file_collections[1].resources[12]
+    snippet: "├── pediatric_vhi10.json"
+  - slot: file_collections[1].resources[13]
+    snippet: "pediatric_questionnaire/pediatric_vhi10.tsv , 655 rows"
+  - slot: file_collections[1].resources[14]
+    snippet: "├── pediatric_voice_outcome_survey.json"
+  - slot: file_collections[1].resources[15]
+    snippet: "├── pediatric_voice_outcome_survey.tsv"
+  - slot: file_collections[1].resources[16]
+    snippet: "├── pediatric_voice_related_qol_survey.json"
+  - slot: file_collections[1].resources[17]
+    snippet: "└── pediatric_voice_related_qol_survey.tsv"
+  - slot: file_collections[1].resources[18]
+    snippet: "├── acoustic_task.json"
+  - slot: file_collections[1].resources[19]
+    snippet: "├── acoustic_task.tsv"
+  - slot: file_collections[1].resources[20]
+    snippet: "├── recording.json"
+  - slot: file_collections[1].resources[21]
+    snippet: "The recording.tsv file holds per-recording metadata, including the task, instructions, stimulus and audio format"
+  - slot: file_collections[1].resources[22]
+    snippet: "├── session.json"
+  - slot: file_collections[1].resources[23]
+    snippet: "└── session.tsv"
+  - slot: file_collections[2].resources[0]
+    snippet: "data_explorer.html , at the top level of the dataset, summarizes every phenotype field: its description, how often it is blank, and the distribution of its values. It opens in any web browser."
+  - slot: file_collections[2].name
+    snippet: "at the top level of the dataset"
+  - slot: file_collections[2].description
+    snippet: "data_explorer.html , at the top level of the dataset"
+  - slot: distribution_formats[0]
+    snippet: "Binary files are made available as Parquet, an open-source column-oriented data file format"
+  - slot: distribution_formats[1]
+    snippet: "The features folder also contains two tab-separated files"
+  - slot: distribution_formats[2]
+    snippet: "Every data file has a data dictionary with the same file stem and a JSON suffix"
+  - slot: instances[0].data_substrate
+    snippet: "Binary files are made available as Parquet, an open-source column-oriented data file format"
+  - slot: instances[0].description
+    snippet: "Each feature row matches one row of recording.tsv on participant, session and task"
+  - slot: instances[1].description
+    snippet: "enrollment/participant.tsv lists every participant in this release, one row each"
+  - slot: raw_data_sources[0]
+    snippet: "the pediatric data have been imported into the study's REDCap project, and v2.0 is built from a REDCap export rather than directly from the reproschema-ui data used for v1.1"
+  - slot: language
+    snippet: "ef_primary_language and ef_select_language , are English for everyone"
+  - slot: subpopulations[3]
+    snippet: "race is now one column per option ( peds_race___1 to peds_race___8 ) instead of a single column"
+  - slot: variables[0]
+    snippet: "Each row contains a unique identifier for the participant ( participant_id )"
+  - slot: variables[1]
+    snippet: "the session number within that participant ( session_id ; sessions are numbered 01, 02, … for each participant"
+  - slot: variables[2]
+    snippet: "the task performed ( task_name )"
+  - slot: variables[3]
+    snippet: "the number of time frames for that feature ( n_frames )"
+  - slot: variables[4]
+    snippet: "a transcription column with an automatic transcript of the recording made with Whisper large-v3-turbo"
+  - slot: variables[5]
+    snippet: "recording_id is unchanged, so v1.1 task names and sessions can be mapped to v2.0 by joining the two versions'"
+  - slot: variables[6]
+    snippet: "No participant is a control ( is_control_participant is No for everyone)"
+  - slot: variables[7]
+    snippet: "The only filled enrollment columns, ef_primary_language and ef_select_language , are English for everyone"
+  - slot: variables[8]
+    snippet: "ef_primary_language and ef_select_language , are English for everyone"
+  - slot: variables[9]
+    snippet: "as is selected_language in participant.tsv"
+  - slot: variables[10]
+    snippet: "Autism is recorded in peds_mc_psych_disorders___asd"
+  - slot: variables[11]
+    snippet: "voice disorder or speech delay in peds_mc_v_dis , both in pediatric/pediatric_medical_conditions.tsv"
+  - slot: variables[12]
+    snippet: "stimulus_asset_n_images in task/recording.tsv is filled only for stimuli made of several images"
+  - slot: variables[13]
+    snippet: "stimulus_asset holds a URL pattern with {n}"
+  - slot: subpopulations[1]
+    snippet: "No participant is a control ( is_control_participant is No for everyone)"
+  - slot: subpopulations[2]
+    snippet: "ef_primary_language and ef_select_language , are English for everyone, as is selected_language in participant.tsv"
+  - slot: preprocessing_strategies[0].used_software[0]
+    snippet: "Bridge2AI Data Processing Library (Version 4.0.0) [Computer software]. https://github.com/sensein/b2aiprep"
+  - slot: preprocessing_strategies[0]
+    snippet: "The code used to preprocess the raw audio waveforms into the feature files and to merge the source data into the phenotype files has been made open source in the b2aiprep library"
+  - slot: preprocessing_strategies[1].used_software[0]
+    snippet: "senselab: a Python package for speech and voice analysis (Version 1.4.0-alpha.0) [Computer software]. https://github.com/sensein/senselab"
+  - slot: preprocessing_strategies[2]
+    snippet: "contains one row per recording of features derived from openSMILE [5], Praat [6], parselmouth [7] and torchaudio [8, 9]"
+  - slot: preprocessing_strategies[3]
+    snippet: "the pediatric data have been imported into the study's REDCap project, and v2.0 is built from a REDCap export rather than directly from the reproschema-ui data used for v1.1"
+  - slot: preprocessing_strategies[4]
+    snippet: "all features were recomputed for this release, including for recordings released in v1.1, so values for the same recording can differ slightly from v1.1"
+  - slot: machine_annotation_tools[0]
+    snippet: "an automatic transcript of the recording made with Whisper large-v3-turbo"
+  - slot: missing_data_documentation[0].missing_data_patterns
+    snippet: "SPARC features could not be computed for 3 recordings (two longer than about 290 seconds and one of 0.34 seconds); these recordings are absent from the SPARC files only"
+  - slot: missing_data_documentation[1].missing_data_patterns
+    snippet: "3 participants have no data on the medical conditions form"
+  - slot: missing_data_documentation[1].missing_data_patterns
+    snippet: "and 1 has none on the VHI-10"
+  - slot: missing_data_documentation[1].handling_strategy
+    snippet: "a consented participant is withheld only when we have no phenotypic data or no audio for them"
+  - slot: missing_data_documentation[2].missing_data_patterns
+    snippet: "Some columns have no values in this version"
+  - slot: missing_data_documentation[2].missing_data_causes
+    snippet: "Recorded only by the study app. All data in this version were collected before the app was used, so these columns are empty"
+  - slot: missing_data_documentation[3].missing_data_patterns
+    snippet: "Not collected for pediatric participants, and kept for compatibility with the adult data: recording_browser"
+  - slot: collection_mechanisms[0]
+    snippet: "All released participants were collected with reproschema-ui, not with the Bridge2AI-Voice app"
+  - slot: version_access.version_details
+    snippet: "357 new participants have been added and one v1.1 participant was withheld, for 656 in total"
+  - slot: version_access.version_details
+    snippet: "299 of the 300 v1.1 participants are included with the same participant_id"
+  - slot: version_access.version_details
+    snippet: "41,831 (v1.1: 23,533). 198 recordings released in v1.1 are not linked to a record in the REDCap project and are not included in this version. A further 78 v1.1 recordings belonged to the withheld participant."
+  - slot: version_access.version_details
+    snippet: "This version also changes identifiers, task names and the file layout, so code written for v1.1 needs updating"
+  - slot: version_access.version_details
+    snippet: "No new participants released in this minor update, but releasing audio features for all free speech tasks that were manually checked for presence of unconsented speakers and PII"
+  - slot: version_access.version_details
+    snippet: "This was the first release of the Bridge2AI-Voice Pediatric dataset"
+  - slot: updates.update_details
+    snippet: "Both tables are kept because participants collected with the study app, for whom these forms are filled, will be added in later versions"
+  - slot: updates.update_details
+    snippet: "the REDCap-based format allows pediatric data collected with the app to be included in a future version"
+  - slot: ethical_reviews[0].review_details
+    snippet: "Data collection and sharing was approved by the Research Ethics Board at the Hospital for Sick Children"
+  - slot: ethical_reviews[0].reviewing_organization
+    snippet: "approved by the Research Ethics Board at the Hospital for Sick Children"
+  - slot: human_subject_research.irb_approval
+    snippet: "Data collection and sharing was approved by the Research Ethics Board at the Hospital for Sick Children"
+  - slot: human_subject_research.ethics_review_board
+    snippet: "Research Ethics Board at the Hospital for Sick Children"
+  - slot: funders[0].grantor
+    snippet: "This project was funded by NIH project number 3OT2OD032720-01S1"
+  - slot: funders[0].grants[0].grant_number
+    snippet: "NIH project number 3OT2OD032720-01S1"
+  - slot: funders[0].grants[0].name
+    snippet: "Bridge2AI: Voice as a Biomarker of Health - Building an ethically sourced, bioaccoustic database to understand disease like never before"
+  - slot: use_repository[0].repository_details
+    snippet: "LLM research on public biosignals data is needed to protect patients"
+  - slot: use_repository[0].repository_details
+    snippet: "1 publication cites this project"
+  - slot: acquisition_methods[1]
+    snippet: "The phenotype subfolder contains organized information collected from the participant or a parent or guardian during their encounter"
+- id: c004
+  status: extracted
+  extracted:
+  - slot: use_repository[0].repository_details
+    snippet: "Papers that use the project without citing it may be missing"
+  - slot: license
+    snippet: "Bridge2AI Voice Registered Access License Non-Commercial"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Only credentialed users who sign the DUA can access the files"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Bridge2AI Voice Registered Access Non-Commercial Agreement"
+  - slot: license_and_use_terms.license_terms
+    snippet: "No training required"
+  - slot: doi
+    snippet: "DOI (v2.0.0) 10.13026/3ymv-t964"
+  - slot: version_access.latest_version_doi
+    snippet: "DOI (latest) 10.13026/mf9s-5r03"
+  - slot: version_access.versions_available
+    snippet: "1.0.0 Dec. 17, 2025 1.1.0 May 1, 2026 2.0.0 Oct. 19, 2026"
+  - slot: distribution_dates[0].release_dates
+    snippet: "1.0.0 Dec. 17, 2025 1.1.0 May 1, 2026 2.0.0 Oct. 19, 2026"
+  - slot: keywords
+    snippet: "Topics health pediatric biomarkers bridge2ai voice"
+  - slot: external_resources[0]
+    snippet: "Website https://b2ai-voice.org/"
+  - slot: regulatory_restrictions.confidentiality_level
+    snippet: "This is a restricted-access resource"
+  - slot: third_party_sharing[0]
+    snippet: "Only credentialed users who sign the DUA can access the files"
+  - slot: data_governance.access_review_process
+    snippet: "This is a restricted-access resource. To access the files, you must fulfill all of the following requirements: be a credentialed user sign the data use agreement for the project"
+- id: c005
+  status: extracted
+  extracted:
+  - slot: data_governance.access_review_process
+    snippet: "Access to the featurized B2AI-Voice datasets is restricted to credentialed PhysioNet users who agree to the terms of the project’s data use agreement. No ethics training (e.g., CITI training) is required to access these datasets."
+  - slot: data_governance.access_review_process
+    snippet: "To become credentialed, applicants submit information about themselves and their research. The PhysioNet team reviews each application to verify the applicant’s identity and legitimate interest in the data."
+  - slot: data_governance.access_decision_timeframe
+    snippet: "This process usually takes 1–2 weeks"
+  - slot: data_governance.committee_name
+    snippet: "please contact the Data Access Compliance Office at"
+  - slot: raw_sources[0].raw_data_details
+    snippet: "Access to the original raw audio is available under controlled access methods through Synapse, and is subject to review and approval by the DACO"
+  - slot: raw_sources[0].raw_data_details
+    snippet: "Raw audio data is disseminated through controlled access only to protect participants’ privacy"
+  - slot: sampling_strategies[0].source_data
+    snippet: "Pediatric participants are recruited strictly from the Hospital for Sick Children (SickKids) and are grouped by age"
+  - slot: collection_mechanisms[0]
+    snippet: "For Pediatrics, all data is collected using reproschema-ui with the Bridge2AI-Voice pediatric protocol"
+  - slot: funders[1].grantor
+    snippet: "developed as part of the Bridge2AI Program funded by the NIH Common Fund"
+  - slot: subpopulations[0]
+    snippet: "Pediatrics Peds 10+ Peds 6-10 Peds 4-6 Peds 2-4"
+  - slot: subpopulations[0]
+    snippet: "Pediatric participants are recruited strictly from the Hospital for Sick Children (SickKids) and are grouped by age"
+  - slot: related_datasets[0]
+    snippet: "Adult and pediatric featurized datasets are available under registered access methods through PhysioNet"
+  - slot: funders[1].name
+    snippet: "developed as part of the Bridge2AI Program funded by the NIH Common Fund"
+  - slot: external_resources[1]
+    snippet: "Source URL: https://docs.b2ai-voice.org/"
+  - slot: external_resources[2]
+    snippet: "Training opportunities for using the dataset: https://www.b2aivoicescholars.org/"
+  - slot: external_resources[3]
+    snippet: "The supporting REDCap data dictionary, metadata, and instrument PDFs are available at https://github.com/eipm/bridge2ai-redcap"
+- id: c006
+  status: extracted
+  extracted:
+  - slot: collection_mechanisms[4]
+    snippet: "ABC’s Recalling alphabet Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Ready For School Recalling a typical day preparing for School Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Favorite Show Recalling favorite shows Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Favorite Food Describing their favorite food Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Outside of School After school activities description Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Months Listing the months Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Counting Counting Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Naming Animals Listing animals Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Naming Food Listing foods Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Identifying Pictures Picture identification Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Picture Description (Pediatrics) describing a picture Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Long Sounds Sustained /ee/ and /ah/ sounds Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Noisy Sounds /jj/ /ah/ /ee/ /oo/ /sh/ /ss/ /muh/ /nuh/ /zz/ /hh/ Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Caterpillar Passage (Pediatrics) validated passage Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Repeat Words Word repetition Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Role naming recalling days, months, and counting from 60 – 70 Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Repeat Sentences Sentence Recall Peds"
+  - slot: collection_mechanisms[4]
+    snippet: "Silly Sounds /PUH/ /TUH/ /KUH/ /PUH TUH KUH/ Peds"
+  - slot: data_governance.access_review_process
+    snippet: "Registered Access (features-only data): Register on PhysioNet and confirm your identity ( Registered Access License ). Sign the Bridge2AI-Voice Registered Access Agreement, which outlines the terms and conditions for data use."
+  - slot: raw_sources[0].raw_data_details
+    snippet: "Controlled Access (raw audio data): Complete the Data Access Request Form (DARF) Complete the Data Use Agreement (DUA) Submit your application to the Data Access Compliance Office for review Upon approval, ensure a Data Use and Transfer Agreement (DTUA) is signed by an authorized official at your institution."
+  - slot: creators[0].principal_investigator
+    snippet: "Voice as a Biomarker of Health is being co-led by Dr. Yaël Bensoussan, MD, MSc, from USF Health Morsani College of Medicine and Olivier Elemento, PhD, from Weill Cornell Medicine, who are co-principal investigators for the project"
+  - slot: creators[3].principal_investigator
+    snippet: "Olivier Elemento, PhD, from Weill Cornell Medicine, who are co-principal investigators for the project"
+  - slot: creators[3].affiliations[0].name
+    snippet: "Olivier Elemento, PhD, from Weill Cornell Medicine"
+  - slot: creators[1].affiliations[0].name
+    snippet: "Alexandros Sigaras, MSc and Anaïs Rameau, MD, MPhil (Weill Cornell Medicine)"
+  - slot: creators[2].affiliations[0].name
+    snippet: "Anaïs Rameau, MD, MPhil (Weill Cornell Medicine)"
+  - slot: creators[4].affiliations[0].name
+    snippet: "Maria Powell, CCC-SLP, PhD (Vanderbilt University Medical Center)"
+  - slot: creators[6].affiliations[0].name
+    snippet: "Philip Payne, PhD (Washington University in St. Louis)"
+  - slot: creators[5].affiliations[0].name
+    snippet: "David Dorr, MD (Oregon Health & Science University)"
+  - slot: creators[8].affiliations[0].name
+    snippet: "Jean-Christophe Bélisle-Pipon, PhD (Simon Fraser University)"
+  - slot: creators[7].affiliations[0].name
+    snippet: "Vardit Ravitsky, PhD (The Hastings Center)"
+  - slot: creators[119].affiliations[0].name
+    snippet: "Satrajit Ghosh, PhD (Massachusetts Institute of Technology)"
+  - slot: creators[14].affiliations[0].name
+    snippet: "Frank Rudzizc, PhD (University of Toronto)"
+  - slot: funders[0].grantor
+    snippet: "U.S. National Institutes of Health (NIH) Grant/Contract Award Number"
+  - slot: funders[1].grantor
+    snippet: "which is funded by the NIH Common Fund within the Bridge2AI Program"
+  - slot: funders[1].grants[0].grant_number
+    snippet: "Bridge2AI-Voice is supported by NIH grant OT2OD032720 through the NIH Bridge2AI Common Fund program"
+- id: c007
+  status: extracted
+  extracted:
+  - slot: preprocessing_strategies[3]
+    snippet: "Pediatric data collected through ReproSchema-UI is extracted and transformed into REDCap format, and subsequently converted to the Brain Imaging Data Structure (BIDS)"
+- id: c008
+  status: extracted
+  extracted:
+  - slot: funders[1].grantor
+    snippet: "Bridge2AI-Voice is part of the Bridge2AI Program, funded by the NIH Common Fund"
+- id: c009
+  status: extracted
+  extracted:
+  - slot: license
+    snippet: "Bridge2AI Voice Registered Access License Non-Commercial"
+  - slot: license_and_use_terms.license_terms
+    snippet: "This License replicates the content of the Bridge2AI Voice Registered Access Agreement and is provided for informational purposes"
+  - slot: license_and_use_terms.license_terms
+    snippet: "You agree to use the Data exclusively for non-commercial research purposes"
+  - slot: license_and_use_terms.license_terms
+    snippet: "In publishing the findings from Your research, You agree to include the attribution statement that is associated to the dataset"
+  - slot: license_and_use_terms.license_terms
+    snippet: "You agree to hold the Data using state-of-the-art security measures. These measures must at a minimum include organizational safeguards, technological safeguards, and physical safeguards."
+  - slot: license_and_use_terms.license_terms
+    snippet: "You agree to provide immediate notice to the Data Provider if a data breach, a breach of confidentiality, or an instance of individual re-identification is known, or is reasonably suspected to have affected the Data"
+  - slot: license_and_use_terms.data_use_permission
+    snippet: "You agree to use the Data exclusively for non-commercial research purposes"
+  - slot: prohibited_uses[0]
+    snippet: "You agree not to attempt to re-identify research participants, nor to take any actions that could reasonably be expected to result in the re-identification thereof"
+  - slot: prohibited_uses[1]
+    snippet: "You further agree not to attempt to contact or communicate with the research participants"
+  - slot: prohibited_uses[2]
+    snippet: "You agree not to use the Data in a manner that is reasonably anticipated to cause research participants, their families, their communities, or members of specific populations to experience harm or stigmatization"
+  - slot: prohibited_uses[3]
+    snippet: "You agree to use the Data exclusively for non-commercial research purposes"
+  - slot: prohibited_uses[4]
+    snippet: "You agree not to transfer or to disclose the Data to third parties outside of Your Research Team"
+  - slot: prohibited_uses[5]
+    snippet: "In addition, You agree that the publications arising from Your research will not contain the personal data of research participants"
+  - slot: intended_uses[0]
+    snippet: "You agree to use the Data exclusively for non-commercial research purposes"
+  - slot: third_party_sharing[0].description
+    snippet: "Should You wish to share the Data with external collaborator(s), they must first complete a Data Access Agreement authorizing them to access and use the Data"
+  - slot: third_party_sharing[0].description
+    snippet: "the Data can be transferred or disclosed to third parties for the purpose of ensuring compliance with the monitoring and audit requirements that research funding agencies, sponsors, and regulators impose, or with binding public law"
+  - slot: ip_restrictions.restrictions
+    snippet: "The Data Provider and the B2AI-Voice Consortium provide no guarantees that the Bridge2AI Voice Data is free of third-party intellectual property rights, database rights, and other related rights"
+  - slot: ip_restrictions.restrictions
+    snippet: "Nothing in this Agreement shall operate to transfer to You any intellectual property rights in or relating to the Data"
+  - slot: ip_restrictions.restrictions
+    snippet: "You agree not to use intellectual property protection, database rights, or related rights in a way that could prevent or limit access to, or use of, any element of the Data or research conclusion derived from it"
+  - slot: ip_restrictions.restrictions
+    snippet: "You can elect to perform further research that would add intellectual and resource capital to the Data and decide to obtain intellectual property rights on these downstream discoveries"
+  - slot: regulatory_restrictions.other_compliance
+    snippet: "You further agree to comply with all data security and privacy standards established by the U.S. National Institutes of Health under its Genomic Data Sharing (GDS) Policy from time to time"
+  - slot: retention_limit.retention_details
+    snippet: "You agree to destroy the Data once it is no longer useful for Your research, upon termination of this Agreement, or immediately upon request of the Data Provider, whichever comes first"
+  - slot: retention_limit.retention_details
+    snippet: "You agree not to retain any copies of the Data, except as required to ensure compliance with applicable legal requirements; to ensure compliance with Data retention or audit requirements; or to preserve study integrity"
+  - slot: creators[0].principal_investigator
+    snippet: "the Principal Investigators of the Bridge2AI Voice Consortium: Yael Bensoussan ( yaelbensoussan@usf.edu ) and Olivier Elemento (ole2001@med.cornell.edu)"
+  - slot: creators[3].principal_investigator
+    snippet: "the Principal Investigators of the Bridge2AI Voice Consortium: Yael Bensoussan ( yaelbensoussan@usf.edu ) and Olivier Elemento (ole2001@med.cornell.edu)"
+- id: c010
+  status: redundant_with
+  chunks: [c004, c009]
+- id: c011
+  status: extracted
+  extracted:
+  - slot: creators[0].principal_investigator
+    snippet: "PRINCIPAL INVESTIGATOR: Yael Bensoussan, MD MSc, FRCSC"
+  - slot: creators[16].affiliations[0].name
+    snippet: "Other USF Co-investigators Yassmeen Abdel-Aty, MD – Deparment of Otolaryngology ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[19].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Stephen Aradi, MD – Assistant Professor, Department of Neurology ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[9].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Ruth Bahr, PhD CCC-SLP – Professor, Department of Communication Sciences & Disorders ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[15].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Micah Boyer, PhD – Clinical Research Associate ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[48].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Karim Hanna, MD – Assistant Professor, TCOP Department of Pharmacy Practice ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[73].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Matthew Mifsud, MD – Associate Professor, College of Medicine Otolaryngology ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[77].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Tempestt Neal PhD – Assistant Professor, Department of Engineering ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[80].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Christopher Nickel, MD – Assistant Professor, College of Medicine Otolaryngology ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[98].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Suketu Shah, MD – Assistant Professor, College of Medicine Otolaryngology ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[99].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Ahmed Shawkat, MD – Internal Medicine, Morsani College of Medicine ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[10].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Stephanie Watts, PhD, CCC-SLP – Assistant Professor, Department of OTOHNS ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[116].affiliations[0].name
+    snippet: "Other USF Co-investigators ... Theresa Zesiewicz, MD – Professor, Department of Neurology ... University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[0].affiliations[0].name
+    snippet: "University of South Florida, Tampa, Florida, US (USF)"
+  - slot: at_risk_populations.at_risk_groups_included
+    snippet: "11. Vulnerable Populations Pediatric patients will be enrolled ONLY through the pediatric sites and not at USF"
+  - slot: creators[16].affiliations[0].name
+    snippet: "University of South Florida, Tampa, Florida, US (USF)"
+  - slot: creators[45].affiliations[0].name
+    snippet: "Vanderbilt University Medical Center (VUMC) Maria Powell, PhD Alexander Gelbard, MD"
+  - slot: creators[56].affiliations[0].name
+    snippet: "Hospital for Sick Children (HSC) Alistair Johnson, DPhil"
+  - slot: creators[14].affiliations[0].name
+    snippet: "University of Toronto (UofT) Frank Rudzicz, PhD"
+  - slot: creators[1].affiliations[0].name
+    snippet: "Weill Cornell Medicine (WCM) Alexandros Sigaras, PhD"
+  - slot: creators[2].affiliations[0].name
+    snippet: "Weill Cornell Medicine (WCM) Alexandros Sigaras, PhD Anais Rameau, MD, MPhil"
+  - slot: creators[3].affiliations[0].name
+    snippet: "Weill Cornell Medicine (WCM) Alexandros Sigaras, PhD Anais Rameau, MD, MPhil Olivier Elemento, PhD"
+  - slot: creators[119].affiliations[0].name
+    snippet: "Massachusetts Institute of Technology (MIT) Satrajit Ghosh, PhD"
+  - slot: creators[4].affiliations[0].name
+    snippet: "Vanderbilt University Medical Center (VUMC) Maria Powell, PhD"
+  - slot: creators[13].affiliations[0].name
+    snippet: "Mount Sinai Hospital (MSH) Jordan Lerner-Ellis, PhD"
+  - slot: ethical_reviews[0].review_details
+    snippet: "Canadian Institutions (MSH, SickKids and UofT) do not abide to the SINGLE IRB process and will apply for a separate REB (research ethics board application) to comply with the Canadian regulations"
+  - slot: at_risk_populations.special_protections
+    snippet: "Pediatric patients will be enrolled ONLY through the pediatric sites and not at USF. Checklist HRP-416 for children under 21 has been completed and is appended to this protocol."
+  - slot: at_risk_populations.guardian_consent
+    snippet: "in the case of pediatric participants, not receiving consent from a parent or guardian"
+  - slot: addressing_gaps[0].response
+    snippet: "The literature is sparser in terms of pediatric voice and speech analysis partly due to ethical concerns and challenges in data acquisition for this cohort"
+  - slot: addressing_gaps[0].response
+    snippet: "Due to the important variations in voice and speech with development of a child, creating a voice database of “normal cohort” of different age groups will be key to help machine learning models diagnose age specific speech delays and disorders"
+- id: c012
+  status: extracted
+  extracted:
+  - slot: at_risk_populations.special_protections
+    snippet: "No pediatric data collection will be performed at USF. Data Collection for Pediatric cohorts will ONLY be performed at the pediatric participating institutions."
+  - slot: at_risk_populations.assent_procedures
+    snippet: "When children will be participating in the research, parents or guardians will provide consent, and children will provide verbal assent where appropriate"
+  - slot: at_risk_populations.assent_procedures
+    snippet: "Where young children cannot reasonably be asked to assent (due to limitations in understanding due to age and development) they will not be asked to do so. This typically holds for children under seven years of age. Assent will be documented"
+  - slot: at_risk_populations.guardian_consent
+    snippet: "Parental permission will be obtained from one or both parents; this research is minimal risk and does not require permission from both parents or legal guardians"
+  - slot: participant_compensation[0].description
+    snippet: "Compensation will be provided to the adult population only"
+  - slot: human_subject_research.involves_human_subjects
+    snippet: "This is a human subjects research project, so an informed consent should be required by the IRB"
+  - slot: creators[0].description
+    snippet: "USF Yael Bensoussan MD, MSc Co-Lead of Data Acquisition"
+  - slot: creators[2].description
+    snippet: "WCM Anais Rameau, MD, MPhil Co-Lead of Data Acquisition"
+  - slot: creators[1].description
+    snippet: "WCM Alexandros Sigaras, PhD Co-Lead – Tools – Software and IT infrastructure"
+  - slot: creators[3].description
+    snippet: "WCM Olivier Elemento, PhD Co-Lead – Tools – Software and IT infrastructure"
+  - slot: creators[10].description
+    snippet: "USF Stephanie Watts, PhD, CCC-SLP Lead Respiratory Disorders"
+  - slot: creators[9].description
+    snippet: "USF Ruth Bahr PhD, CCC-SLP Lead Voice Disorders"
+  - slot: creators[119].description
+    snippet: "MIT Satrajit Ghosh, PhD Lead Mood Disorders"
+  - slot: creators[14].description
+    snippet: "UofT Frank Rudzicz, PhD Lead Neuro Disorders"
+  - slot: creators[77].description
+    snippet: "USF Tempestt Neal, PhD Investigator – Machine Learning Readiness"
+  - slot: creators[48].description
+    snippet: "USF Karim Hanna, PhD Investigator – Control data"
+  - slot: creators[19].description
+    snippet: "USF Stephen Aradi, MD Investigator - Neurology"
+  - slot: creators[4].description
+    snippet: "VUMC Maria Powell, PhD Investigator – Voice Disorders"
+  - slot: creators[13].description
+    snippet: "MSH Jordan Lerner-Ellis, PhD Lead – Genomic data (separate IRB)"
+  - slot: creators[56].description
+    snippet: "HSC Alistair Johnson Lead – data integration"
+- id: c013
+  status: extracted
+  extracted:
+  - slot: creators[0].principal_investigator
+    snippet: "Principal investigator: BENSOUSSAN, YAEL EMILIE"
+  - slot: creators[0].principal_investigator.affiliation[0].name
+    snippet: "Organization: UNIVERSITY OF SOUTH FLORIDA"
+  - slot: creators[0].affiliations[0].name
+    snippet: "Organization: UNIVERSITY OF SOUTH FLORIDA"
+  - slot: funders[1].grants[0].grant_number
+    snippet: "Core project number: OT2OD032720"
+  - slot: funders[0].grants[0].name
+    snippet: "Title: Bridge2AI: Voice as a Biomarker of Health - Building an ethically sourced, bioaccoustic database to understand disease like never before"
+- id: c014
+  status: extracted
+  extracted:
+  - slot: raw_sources[0].raw_data_details
+    snippet: "Provider Institution: University of South Florida Board of Trustees pursuant to Agreement concerning: Bridge2AI: Voice as a Biomarker of Health"
+  - slot: raw_sources[0].raw_data_details
+    snippet: "Collaborators at other research organizations, and other research teams at the same organization, must apply independently for access to the Data and sign a Data Transfer and Use Agreement (DTUA) with the Provider, before accessing the data"
+  - slot: raw_sources[0].raw_data_details
+    snippet: "This Agreement shall only be effective upon the review and subject ot the approval of the Data Access Compliance Office (“DACO”) requiring a distinct application"
+  - slot: raw_sources[0].raw_data_details
+    snippet: "End Date: Two years after the Start Date, upon completion of the project, upon expiration of the applicable ethics approval, or termination by Provider Institution, whichever occurs first"
+- id: c015
+  status: nothing_relevant
+  reason: "Closing clauses of the Data Transfer and Use Agreement template (recipient IRB documentation, adherence to PhysioNet requirements, unilateral amendment, a Florida labor-coercion warranty) and the empty Attachment 3 personnel placeholder; no fact about the dataset beyond what c014 already receipted for the raw-audio agreement."

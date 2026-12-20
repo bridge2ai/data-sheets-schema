@@ -1,0 +1,194 @@
+reviewer: d4d-review-record
+model: claude-opus-5-5
+reviewed_at: '2026-12-16T21:23:55Z'
+pack_sha256: bdc9620929f7231b20a512cd29022506e6c55ab09fb7254c96122ea7c7e02850
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: "lines 1-21 are the concatenation header (input directory, file count, selection manifest) and the table of contents naming the seven source files; no dataset fact, and every listed source is read in its own chunks"
+- id: chunk-c015
+  verdict: confirmed
+  evidence: "lines 3389-3433 hold the DTUA template's recipient clauses 7 (recipient IRB assurance), 8 (adhere to PhysioNet requirements), 9 (provider may amend; objection terminates), 10 (coercion warranty) and the empty Attachment 3 personnel placeholder with page footers; none answers a slot the record leaves empty, and nothing contradicts raw_sources[0].raw_data_details, which already carries the DTUA's provider, DACO approval, end date and Certificate of Confidentiality (lines 3003-3020, 3155, 3332)"
+- id: slot-003
+  verdict: supported
+  evidence: "line 200 'Chloe Loewith' in the landing-page author list (lines 66-304) and in the BibTeX author field (line 326); creators[67].name is that name"
+- id: slot-004
+  verdict: supported
+  evidence: "line 164 'William Hersh' in the landing-page author list; BibTeX line 326 'Hersh, William'; creators[49].name matches"
+- id: slot-005
+  verdict: supported
+  evidence: "line 2921, protocol Annex C table 4: 'USF  Stephen Aradi, MD  Investigator - Neurology'; creators[19] is Stephen Aradi and its description reports that role as the protocol's listing"
+- id: slot-006
+  verdict: supported
+  evidence: "line 2488 'Mount Sinai Hospital (MSH)  Jordan Lerner-Ellis, PhD' (protocol, institutions under separate REB); creators[13].affiliations[0].name is Mount Sinai Hospital; the documentation's 'Sinai Health' (line 1645) is kept in the entry's source_caveats and the protocol (manifest tier 2) is preferred over the documentation (priority 3)"
+- id: slot-007
+  verdict: supported
+  evidence: "line 1645 names Olivier Elemento, PhD, from Weill Cornell Medicine as co-principal investigator for the project; lines 2295-2297 (license) name him among 'the Principal Investigators of the Bridge2AI Voice Consortium' with his email; creators[3].principal_investigator carries that name, that email and affiliation Weill Cornell Medicine; the id is a fragment on the record's own id because the bundle states no ORCID"
+- id: slot-008
+  verdict: supported
+  evidence: "line 516 'session.json' in the phenotype tree under task (lines 470, 511-517), so path phenotype/task/session.json; line 629 says every data file has a data dictionary with the same stem and a JSON suffix, which is what metadata_file reads; format JSON and media_type application/json follow from the extension (rule-24 exempts these)"
+- id: slot-009
+  verdict: supported
+  evidence: "line 240 'Parnaz Rafatjou' in the landing-page author list; BibTeX line 326 'Rafatjou, Parnaz'; creators[87].name matches"
+- id: slot-010
+  verdict: supported
+  evidence: "line 142 'Mohamed Ebraheem' in the landing-page author list; creators[38].name matches"
+- id: slot-011
+  verdict: supported
+  evidence: "line 252 'Sarah Rohde' in the landing-page author list; creators[93].name matches"
+- id: slot-012
+  verdict: supported
+  evidence: "line 226 'Christopher Nickel' in the landing-page author list supports the creator entry; the entry's University of South Florida affiliation is stated at lines 2460/2468 ('Other USF Co-investigators ... Christopher Nickel, MD') and carries its own receipt; creators[80] matches"
+- id: slot-013
+  verdict: supported
+  evidence: "line 122 'Alden Blatter' in the landing-page author list; creators[28].name matches"
+- id: slot-014
+  verdict: supported
+  evidence: "lines 2762-2763, the protocol's '11. Vulnerable Populations' section: pediatric patients enrolled only through the pediatric sites and not at USF, Checklist HRP-416 for children under 21 completed; this supports at_risk_groups_included true and the two special_protections, which the record states as the protocol's statements; guardian_consent and assent_procedures carry their own receipts (lines 414, 2759, 2882), and at_risk_populations.source_caveats says these are the USF single-IRB protocol's provisions while SickKids applies for a separate REB review (line 2569)"
+- id: slot-015
+  verdict: supported
+  evidence: "lines 2455-2456 'PRINCIPAL INVESTIGATOR: Yael Bensoussan, MD MSc, FRCSC'; line 2950 RePORTER 'Principal investigator: BENSOUSSAN, YAEL EMILIE'; line 1645 co-principal investigator from USF Health Morsani College of Medicine; lines 2295-2296 license PI with her email; creators[0].principal_investigator's name, email and affiliation match, and the Yael/Yael Emilie spellings are recorded in creators[0].source_caveats"
+- id: slot-016
+  verdict: supported
+  evidence: "line 286 'Megan Urbano' in the landing-page author list; creators[110].name matches"
+- id: slot-017
+  verdict: supported
+  evidence: "line 2460 'Other USF Co-investigators' and line 2466 'Matthew Mifsud, MD - Associate Professor, College of Medicine Otolaryngology'; creators[73] is Matthew Mifsud with affiliation University of South Florida"
+- id: slot-018
+  verdict: supported
+  evidence: "line 282 'Jamie Toghranegar' in the landing-page author list; creators[108].name matches"
+- id: slot-019
+  verdict: supported
+  evidence: "lines 722-727 (v2.0 release notes): recording_id is unchanged, so v1.1 task names and sessions can be mapped to v2.0 by joining the two versions' phenotype/task/recording.tsv files on recording_id; variables[5] names the column, its table and that it is unchanged between v1.1 and v2.0, labeled by version"
+- id: slot-020
+  verdict: supported
+  evidence: "lines 2172-2174: 'B2Ai-Voice | Prep Library', description 'The code used to preprocess the raw audio waveforms into the parquet file and to merge the source data into the phenotype files', 'License: Apache-2.0'; that description is the landing page's sentence about b2aiprep (line 636) and line 2087 names b2aiprep as the organizing and preprocessing toolkit, so the license belongs to preprocessing_strategies[0].used_software[0] (b2aiprep)"
+- id: slot-021
+  verdict: supported
+  evidence: "lines 455-456 'sparc_periodicity.parquet (n=41,828) contains the estimated periodicity (confidence of pitch presence), of dimension T at 50 frames per second'; file_collections[0].resources[6] restates the count and dimension; file_type data_file from the file name"
+- id: slot-022
+  verdict: supported
+  evidence: "lines 445-446 'torchaudio_mel_spectrogram.parquet (n=41,831) contains Mel spectrograms (power) of dimension 60xT generated with a 25 ms window, 10 ms hop length, a 400-point FFT and 60 Mel bins. Every second frame was then dropped'; file_collections[0].resources[1].description matches"
+- id: slot-023
+  verdict: supported
+  evidence: "lines 733-739 (v2.0 release notes, Sessions): session.tsv adds session_index, session_local_hour and session_seconds_since_first_session; variables[15] states the column was added to session.tsv in v2.0"
+- id: slot-024
+  verdict: supported
+  evidence: "line 697 (v2.0 release notes, Recordings): 198 recordings released in v1.1 are not linked to a record in the REDCap project and are not included, and 78 belonged to the withheld participant; anomalies[0] carries this as written, named as a v1.1-to-v2.0 irregularity with its stated cause, which DataAnomaly's 'errors, noise sources ... including their known causes' admits"
+- id: slot-025
+  verdict: supported
+  evidence: "line 2460 'Other USF Co-investigators' and line 2462 'Stephen Aradi, MD - Assistant Professor, Department of Neurology'; creators[19].affiliations[0] is University of South Florida"
+- id: slot-026
+  verdict: supported
+  evidence: "line 414 (landing page, this release) 'parental or participant consent was obtained prior to data collection and data sharing' supports guardian_consent[0]; line 2882 'Parental permission will be obtained from one or both parents; this research is minimal risk and does not require permission from both parents or legal guardians' and line 2759 (pediatric participants: not receiving consent from a parent or guardian is an exclusion) support guardian_consent[1], which the record attributes to the study protocol in its future tense"
+- id: slot-027
+  verdict: supported
+  evidence: "line 146 'Mahmoud Elmahdy' in the landing-page author list; creators[40].name matches"
+- id: rule-01
+  verdict: followed
+  evidence: "values checked are stated: id/doi (line 852), version (307), issued (305), counts 41,831 and 656 (412), ethics approval (784), access terms (843-849, 881); booleans and enumerations rest on passages (confidentiality_level restricted from 881, no_commercial_use from 2266, acquisition booleans from 470 and 466); slots without evidence stay empty (raw_data_format, collection_timeframes, errata, participant_compensation, prohibition_reason, variable data_type); the documentation's adult answers (1597 'only adult populations', 1668 '833 instances', 1772 compensation) were not used. The truncated publisher URL is judged under rule-10."
+- id: rule-02
+  verdict: followed
+  evidence: "disagreements are represented: the two project numbers 3OT2OD032720-01S1 (line 787) and -01S3 (2947) are separate grants with funders[0].source_caveats; PI designations from license (2295), documentation (1645), protocol (2455) and RePORTER (2950) are set out in creators[0].source_caveats; age 2-17 (412) and inclusion 2 to 18 (414) are each kept; name spellings Siu/Sui, Rudzicz/Rudzizc and Donald/Don Bolser are in the entries' caveats. The one merged list entry is judged under rule-05 and rule-22."
+- id: rule-03
+  verdict: followed
+  evidence: "the report's 'Referent and scope' section chooses release 2.0.0 (DOI 10.13026/3ymv-t964, line 852) and puts the latest-version DOI (line 854) in version_access.latest_version_doi; full and core both carry id doi:10.13026/3ymv-t964, doi 10.13026/3ymv-t964, version 2.0.0 and issued 2026-10-19; the adult dataset appears only in related_datasets[0]"
+- id: rule-04
+  verdict: followed
+  evidence: "the report gives slot counts as 'observations, not targets' and lists slots left empty for want of evidence ('Decisions held without change'); nothing in the record is padded to a density"
+- id: rule-05
+  verdict: violated
+  evidence: "collection_mechanisms[1] (name 'Recording microphones') holds in one object two devices the source states separately: 'A headset was used to record for most participants, while the remaining recordings utilized the built-in tablet microphone' (lines 415, 422). Other multivalued slots hold one entity per entry (120 creators, 2 grants, 5 prohibited uses, 8 software tools)."
+- id: rule-06
+  verdict: followed
+  evidence: "fields hold the information asked for: raw_sources[0].raw_data_details gives the raw-audio access conditions (lines 311-314, 963, 3003-3020); use_repository[0] describes the Cited-by listing itself (812-823); statements of absence sit in source_caveats (no visible contact, line 872; compensation for adults only, line 2849), not in slots"
+- id: rule-07
+  verdict: followed
+  evidence: "values sit in the field they answer: raw-audio access procedures in raw_sources[0].raw_data_details (RawData asks for access procedures and conditions); credentialing turnaround in data_governance.access_decision_timeframe (line 975); future additions in updates (554, 691); file formats in distribution_formats and the files' format/media_type; the Cited-by listing in use_repository; the ethics approval in ethical_reviews (784)"
+- id: rule-08
+  verdict: violated
+  evidence: "sampling_strategies[0] is a name plus description holding the eligibility and recruitment text, with none of SamplingStrategy's declared fields populated, although line 414 ('Patients/healthy volunteers at the Hospital for Sick Children were considered for enrollment'; 'Non-patients, recruited through research postings') states the population the participants were drawn from, which source_data asks for. Also human_subject_research.irb_approval is empty though line 784 states the approval, which appears only in ethical_reviews[0].review_details. Other class-ranged objects populate their declared fields (principal_investigator id/name/email/affiliation, grants grant_number, affiliations as Organization)."
+- id: rule-09
+  verdict: followed
+  evidence: "uriorcurie slots use CURIEs where a prefix is declared: id doi:10.13026/3ymv-t964, version_access.latest_version_doi doi:10.13026/mf9s-5r03, person, collection and file ids as doi: fragments, data_topic/data_substrate as B2AI_TOPIC:/B2AI_SUBSTRATE: CURIEs; the URLs left in uriorcurie slots (publisher on physionet.org, two software ids on github.com) fall under no declared prefix; doi holds the bare DOI; URLs in uri/string slots (access_url, repository_url, external_resources, target_dataset) and in citation text are exempt"
+- id: rule-10
+  verdict: violated
+  evidence: "publisher (uriorcurie, the publishing organization's identifier) is https://physionet.org/, which the bundle never states as itself: every occurrence is the prefix of a longer URL (lines 31, 317, 975, 2214, 2333); the record built it by truncating the landing-page URL, as its top-level source_caveats concedes. The other external identifiers are taken as stated: grant numbers (787, 2947), adult dataset URL (317), Synapse URL (314), software URLs (798, 805), external-resource links (377, 864, 988, 1057, 1060); the manifest-only adult DOI is not written and RRID:SCR_007345 is not used as an id."
+- id: rule-11
+  verdict: followed
+  evidence: "every mint is a fragment on the record's own id doi:10.13026/3ymv-t964, an identifier the bundle supplies (lines 324, 852) under the declared doi prefix; the two person ids sit on that base, not on an organization's identifier; no undeclared prefix is invented"
+- id: rule-12
+  verdict: followed
+  evidence: "the record's prose is American English (preprocessing_strategies[0].name 'organization', collection_mechanisms[2] 'standardized', data_governance.stewardship_roles 'organization' where the license at line 2254 writes 'organisation'); no British form found in the full record; the quoted grant title keeps the source's own spelling"
+- id: rule-13
+  verdict: followed
+  evidence: "the manifest ranks the landing page tier 1, license/DUA/IRB tier 2, documentation priority 3 and the NIH page tier 4; creators[13] states the protocol's Mount Sinai Hospital (2488) over the documentation's Sinai Health (1645) with both in source_caveats; creators[12] and [14] use the landing page's Siu and Rudzicz (90, 94) with the documentation's spellings in caveats; the documentation's commercial-use answer (1643) concerns the adult dataset and the pediatric license (2266) governs"
+- id: rule-14
+  verdict: not_applicable
+  evidence: "id_slots lists 47 mints (2 Person, 6 Software, 3 FileCollection, 36 File) and 2 stated software URLs; every mint is forced and none is constructed, so the pointed-at test does not reach them; the objects themselves are attested (files at lines 443-468, 472-517, 626; tools at 415, 464, 691, 1031; persons at 2295, 2455, 1645)"
+- id: rule-15
+  verdict: followed
+  evidence: "the coverage receipt lists all 15 chunks c001-c015 in order with statuses from the closed set (12 extracted, 2 nothing_relevant, 1 redundant_with) and bundle_md5 e7ca700ac02130da12e879be349ceb28; the report records the strict check at 15/15 chunks, 514/514 snippets, 589/589 slots"
+- id: rule-16
+  verdict: followed
+  evidence: "pack.reference_attributes is empty; class-ranged attributes are objects with their keys: funders[0].grants[*].grant_number, creators[*].affiliations as Organization objects, creators[0] and creators[3].principal_investigator as Person with id, name, email and an affiliation list"
+- id: rule-17
+  verdict: followed
+  evidence: "plans stay in the source's tense (updates 'will be added in later versions', lines 554/691; raw_sources 'will be made available via Synapse', 312); protocol provisions are attributed ('The study protocol states ...') in informed_consent[0], consent_revocations[0] and at_risk_populations; v1.0/v1.1 facts are labeled by version (version_access.description, known_limitations[1], variables[5]); adult-dataset facts appear only in related_datasets[0]"
+- id: rule-18
+  verdict: followed
+  evidence: "the one derived figure, 299 + 357 = 656, is stated in the top-level source_caveats as the record's own computation from lines 689 and 693 and set against the stated total 656 (689)"
+- id: rule-19
+  verdict: followed
+  evidence: "the receipt has an entry-level receipt for each of the 120 creators (names at lines 66-304), the 16 variables and the 36 files (lines 443-468, 472-517, 626)"
+- id: rule-20
+  verdict: followed
+  evidence: "no ORCID is stated for either PI; both Person ids are fragments on the record's own id in the prescribed form (#person-yael-bensoussan, #person-olivier-elemento) and the addresses are in email (lines 2296, 2297), never as ids"
+- id: rule-21
+  verdict: followed
+  evidence: "the referent's own slots rest on pediatric sources (landing page lines 34-901, pediatric license/DUA, the documentation's pediatric sentences at 1026, 1030-1032, 1850); the documentation's adult Study Metadata/Healthsheet answers (1597, 1668, 1772) are not used; creator affiliations from line 1645 describe the project team, not the adult release; the adult dataset is carried only in related_datasets[0] as the scope declares; USF protocol and DTUA provisions are attributed with caveats"
+- id: rule-22
+  verdict: violated
+  evidence: "collection_mechanisms[1] is named with a plural, 'Recording microphones', and the one entry answers to two instruments the source names separately, a headset and the built-in tablet microphone (line 415); the other list entries name one entity each (funders[0] one program, data_collectors[0] one hospital, machine_annotation_tools[0].tools one model)"
+- id: rule-23
+  verdict: followed
+  evidence: "forced ids are present: software with a stated URL uses it (b2aiprep, line 798; senselab, line 805); tools with none (reproschema-ui, openSMILE, Praat, parselmouth, torchaudio, REDCap) and all collections and files are fragments on the record's own id, a declared doi CURIE equal to the top-level id; one fragment marker per id; person ids follow the person rule"
+- id: rule-24
+  verdict: followed
+  evidence: "enumerations rest on passages: confidentiality_level restricted from line 881 'This is a restricted-access resource'; data_use_permission no_commercial_use from 2266; related_datasets[0].relationship_type references (a required slot) from lines 316-317, the landing page's note pointing to the adult dataset, with the entry's caveat saying no typed relation is stated; no variable data_type, collection_type, credit_roles or limitation_type is guessed; file_type/format/media_type come from file names"
+- id: rule-25
+  verdict: followed
+  evidence: "raw_data_format is empty at the top level and in raw_data_sources; the bundle describes the released feature and phenotype files and states no form for this release's raw recordings; the BIDS-like layout and the Parquet/TSV formats sit in conforms_to and distribution_formats"
+- id: rule-26
+  verdict: followed
+  evidence: "principal_investigator is given only to Yael Bensoussan (protocol 2455, RePORTER 2950, license 2295) and Olivier Elemento (license 2295, documentation 1645 'co-principal investigators'); the protocol's leads and co-leads (Annex C, 2911-2927) are recorded as stated roles in creators[*].description, not promoted"
+- id: rule-27
+  verdict: followed
+  evidence: "keywords come from the Topics line (855-860) and fill only keywords; limitations are recorded with only the consequences the source states (known_limitations[0] from 540; known_limitations[1] 'can differ slightly' and 'code written for v1.1 needs updating' from 774 and 689); no scope_impact is populated"
+- id: rule-28
+  verdict: followed
+  evidence: "list entries are members: the 16 variables are columns the bundle names; the 36 files are files in the stated tree and top level; remarks about the lists (fewer rows in some tables, empty columns) sit in missing_data_documentation, not as entries"
+- id: rule-29
+  verdict: followed
+  evidence: "errata, future_guarantees and prohibition_reason are empty; distribution_formats are formats (Parquet 430, TSV 462, JSON 629, HTML 626), not the access route; the hidden contact (872) and adult-only compensation (2849) are in source_caveats, not entries"
+- id: rule-30
+  verdict: followed
+  evidence: "string-ranged slots hold strings (license, page, citation, ethics_review_board, grantor, grant_number); the report records schema validation passing for the full and core records"
+- id: pair-01
+  verdict: consistent
+  evidence: "compared $.file_collections (3 collections, 36 files) with $.distributions (39): every id matches one-to-one with none unmatched either way; on every shared key (id, name, path, description, format, media_type) the values are identical; only file_type, which the core distribution does not declare, is dropped by the projection"
+notes: >-
+  Pack at pack_version 7 with no gaps; instruction re-rendered with matching
+  sha256. receipt_join basis is index (no phase-1 snapshot); every sampled value
+  at its path matched the receipted passage, so no index shift arose. The four
+  adverse rules are minor and two of them (rule-05, rule-22) rest on the same
+  entry, collection_mechanisms[1]. The record's top-level source_caveats says
+  the documentation's Study Metadata and Healthsheet "figures and answers" were
+  not used, yet creator affiliations and the co-PI designation come from that
+  Healthsheet's "Who created this dataset" answer (line 1645) and the grant
+  acknowledgement from line 1627; those are project-level facts, so the use is
+  sound, but the caveat overstates the exclusion. Instrument observation: the
+  receipt validator accepts the publisher receipt (the landing page's Source
+  URL) although the value is a truncation of that URL; it cannot tell a derived
+  identifier from a stated one.
