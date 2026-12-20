@@ -194,7 +194,7 @@ These scores are not comparable with the semantic rubric scores above.
   and the flat `data/d4d_html/concatenated/claudecode_release/<PROJECT>_d4d.html`
   (`d4d render generate-all --method claudecode_release --label L --project P --publish --execute`).
 - Since issue 6499 each flat `<PROJECT>_d4d.html` also carries a marked note after its header
-  that links to this record on main
+  that links to this record on main (VOICE_PEDIATRIC since 2026-12-20: see the last bullet)
   (`scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py`), so the per-label
   copy is the page as rendered. Any `--publish` of this method that includes a project
   rewrites that project's flat page and removes its note. Rerunning the script restores the
@@ -210,7 +210,8 @@ These scores are not comparable with the semantic rubric scores above.
 - Previews of all 15 runs: `html/` (see its README). They were not rendered again: they are
   the pages as rendered at the commit their README names, with the earlier tables.
 - The documentation build (`make gendoc`) now copies the flat release pages after the flat
-  agentic pages, so the site's `html_output/<PROJECT>_d4d.html` is this series' page and no
+  agentic pages, so the site's `html_output/<PROJECT>_d4d.html` is this series' page
+  (VOICE_PEDIATRIC since 2026-12-20: see the last bullet) and no
   longer the 2026-11-22b agentic page (the owner's decision of 2026-11-26). The agentic pages
   stay in `data/d4d_html/concatenated/claudecode_agent/`. The site's home page links the
   `curated` pages and is unchanged.
@@ -225,6 +226,7 @@ These scores are not comparable with the semantic rubric scores above.
 - Since PR 6483 (merged 2026-12-01) the site's `<PROJECT>_evaluation.html`,
   `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show the root-scope v6 rubric
   evaluations of these five canonical records
+  (VOICE_PEDIATRIC since 2026-12-20: see the last bullet)
   (`scripts/adhoc/render_release_evaluation_pages_20261130.py`, which reads the label on each
   `<PROJECT>_d4d.html`). PR 6486 marked the older `_d4d_interleaved` pages and the v5
   evaluation pages as historical. The four older `_d4d_human_readable` pages are still served

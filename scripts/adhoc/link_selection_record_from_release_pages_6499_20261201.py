@@ -25,7 +25,10 @@ true of a one-dataset series of three replicates; the earlier words, which name 
 all 15 replicates of the series (three per dataset), are true only of the 2026-11-25 record.
 RECORD_URLS and WORDING give each project's address and words, and note() and
 expected_bytes() take the project. The notes of the other four pages are byte for byte as
-before, and RECORD_URL is still the address of the 2026-11-25 record.
+before, and RECORD_URL is still the address of the 2026-11-25 record. After review 1 of PR
+7165 (issue 7167) the VOICE_PEDIATRIC words name "the dispositions of the selected
+replicate's review findings", not of all review findings, as the record gives dispositions
+for the selected replicate's findings only.
 Serves: issue 6499. Date: 2026-12-01.
 """
 import argparse
@@ -45,7 +48,8 @@ WORDING = {project: ('How this datasheet was selected from three generated repli
                      'reviews and caveats') for project in PROJECTS}
 WORDING['VOICE_PEDIATRIC'] = ('How this datasheet was selected from three generated replicates, in a series '
                               'made for this dataset alone. The record also gives the scores of the three '
-                              'replicates, their content reviews and the dispositions of the review findings')
+                              'replicates, their content reviews and the dispositions of the selected '
+                              "replicate's review findings")
 START = b'<!-- selection-record-link-6499 -->'
 END = b'<!-- end-selection-record-link-6499 -->'
 ANCHOR = b'<p class="subtitle">Datasheet for Dataset - Human Readable Format</p>\n    </div>'

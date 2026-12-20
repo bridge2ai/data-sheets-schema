@@ -2,9 +2,10 @@
 """Negative cases for verify_selection_record_link_pages_6499_20261201.py (issue 6503), 2026-12-01.
 
 Purpose: show that the verify script fails when the VOICE page or the selection record is
-broken in nine ways. Each case changes one file in the working tree, runs the verify
-script for VOICE with --allow-uncommitted, records its exit status and the checks that are
-false, and puts the file's bytes back. The unbroken tree is verified first, without that
+broken in nine ways. Each case changes one file in the working tree (one VOICE_PEDIATRIC
+case of 2026-12-20 changes two, see below), runs the verify script for VOICE with
+--allow-uncommitted, records its exit status and the checks that are false, and puts the
+file's bytes back. The unbroken tree is verified first, without that
 option, so the page, its copy, the record and the scripts must be as committed at HEAD.
 No case expects these checks to fail: record_exists_at_base and record_exists_at_head (they
 need another commit); checked_files_unchanged_from_head (false in every case, because each
@@ -27,8 +28,13 @@ Five change the page as the VOICE cases do (with a second label of the 2026-12-1
 and a sixth puts the note of the 2026-11-25 record in place of the page's own. Four change
 the record's own label rule: its selection sentence and bold rows naming another replicate
 together, a second selection sentence, one bold row naming another replicate, and its title
-naming another project; the last removes the record. Each project is verified unbroken
-first. The VOICE_PEDIATRIC page was rendered after any base that holds its note, so pass
+naming another project; the last removes the record. A twelfth case, added after review 1 of
+PR 7165 (issue 7167), changes the record and the page together into a wrong state that is
+consistent in itself: the record's selection sentence and bold rows name rep2 of the series
+2026-11-25c, and the flat page is the kept 2026-11-25c rep2 per-label copy with this page's
+note inserted, as if republished from it. The verify script must refuse it because that
+series is not the record's own (the record's directory names 2026-12-16q); before that review
+it passed. Each project is verified unbroken first. The VOICE_PEDIATRIC page was rendered after any base that holds its note, so pass
 --rendered-after-base whenever its cases run against such a base. The link script now
 takes the project in note(); the output gives each project's results under by_project.
 Serves: issue 6503 (finding P3-4 of review 2; findings 6 and 7 of review 3). Date: 2026-12-01.
@@ -47,6 +53,7 @@ VERIFY = 'scripts/adhoc/verify_selection_record_link_pages_6499_20261201.py'
 LINK = 'scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py'
 PROJECT = 'VOICE'
 PROJECTS = ('VOICE', 'VOICE_PEDIATRIC')
+KEPT_LABEL = '2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2'
 
 
 def load(relative, name):
@@ -170,6 +177,21 @@ def main():
         def note_of_the_other_record(data):
             return data.replace(mark.note(project), mark.note(PROJECT), 1)
 
+        def record_names_the_kept_series(data):
+            # the selection sentence and the bold rows name rep2 of the 2026-11-25c series
+            text = data.decode('utf-8')
+            found = verify.PICK.search(text)
+            if not found:
+                raise RuntimeError('the record has no selection sentence to change')
+            series = KEPT_LABEL.rsplit('_rep', 1)[0]
+            text = f'{text[:found.start()]}is rep2 of the series `{series}`{text[found.end():]}'
+            return text.encode('utf-8').replace(bold, bold.replace(b'rep1', b'rep2'))
+
+        def page_from_the_kept_copy(data):
+            # the flat page republished from the kept per-label copy, with this page's note
+            kept = ROOT / mark.RELEASE / KEPT_LABEL / f'{project}_d4d.html'
+            return mark.expected_bytes(kept.read_bytes(), project)
+
         key = f'{project}.page_label_matches_selection_table'
         both = {'selection_table_names_every_project_once', key}
         other_label = b'<!-- 2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep2 -->\n'
@@ -181,6 +203,8 @@ def main():
             ('a second selection sentence', record, second_sentence, both),
             ('one bold replicate row names another replicate', record, one_bold_row, both),
             ('the title names another project', record, title, both),
+            ("record and page name the kept 2026-11-25c rep2, a series not the record's own",
+             (record, page), (record_names_the_kept_series, page_from_the_kept_copy), both),
             ('record absent from the working tree', record, None,
              {'record_exists_in_working_tree', 'selection_table_names_every_project_once'}),
         ]
@@ -191,23 +215,27 @@ def main():
         code, false = run_verify(args.base, project, *extra)
         mine = {'unbroken': {'exit': code, 'false_checks': false}, 'cases': {}}
         ok = ok and code == 0 and not false
-        for name, path, change, expected in cases:
-            original = path.read_bytes()
-            away = path.with_name(path.name + '.away-6503')
+        for name, paths, changes, expected in cases:
+            # a case changes one file, or several when paths and changes are tuples
+            edits = list(zip(paths, changes)) if isinstance(paths, tuple) else [(paths, changes)]
+            originals = {path: path.read_bytes() for path, _ in edits}
             try:
-                if change is None:
-                    path.rename(away)
-                else:
-                    changed = change(original)
-                    if changed == original:
-                        raise RuntimeError(f'{name}: the change did not alter {path.name}')
-                    path.write_bytes(changed)
+                for path, change in edits:
+                    if change is None:
+                        path.rename(path.with_name(path.name + '.away-6503'))
+                    else:
+                        changed = change(originals[path])
+                        if changed == originals[path]:
+                            raise RuntimeError(f'{name}: the change did not alter {path.name}')
+                        path.write_bytes(changed)
                 code, false = run_verify(args.base, project, '--allow-uncommitted', *extra)
             finally:
-                if away.exists():
-                    away.rename(path)
-                if path.read_bytes() != original:
-                    path.write_bytes(original)
+                for path, original in originals.items():
+                    away = path.with_name(path.name + '.away-6503')
+                    if away.exists():
+                        away.rename(path)
+                    if path.read_bytes() != original:
+                        path.write_bytes(original)
             if args.rendered_after_base:
                 expected = expected - {f'{project}.without_note_equals_base'}
             as_expected = code == 1 and expected <= set(false)
@@ -224,6 +252,7 @@ def main():
     results['ok'] = ok and not dirty
     print(json.dumps(results, indent=2, ensure_ascii=False))
     return 0 if results['ok'] else 1
+
 
 if __name__ == '__main__':
     raise SystemExit(main())

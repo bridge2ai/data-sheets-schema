@@ -8,9 +8,10 @@ note holds one link, to the selection record on main, and is well formed; that t
 record's path exists at --base, at HEAD and in the working tree; and that the page still
 shows exactly one run label, both to page_label() of
 scripts/adhoc/render_release_evaluation_pages_20261130.py and to a plain-text grep for a
-release label (WATCHER, the pattern the lead's site watcher, kept outside the repository,
-uses). Placement is checked with the link script's own expected bytes: the note must sit
-directly after the page header.
+release label (WATCHER, the repository's copy of the pattern of the lead's site watcher; that
+watcher is kept outside the repository, see the paragraph of 2026-12-20). Placement is
+checked with the link script's own expected bytes: the note must sit directly after the page
+header.
 Added after reviews 2 and 3 of PR 6501 (issue 6503):
 - The whole page is parsed with and without the note. The note may change neither what
   fails to balance nor the elements left open, and the page's one link to the record must
@@ -41,13 +42,21 @@ comparison (both records). The 2026-12-16q record has no project table, so its l
 its own and narrow (selected_label_one_dataset): its title names the project once
 ("# Canonical selection, <PROJECT>, "), its text says once that the canonical datasheet
 "is rep<N> of the series `<label>`", and every table row that begins with a replicate in bold
-names that same replicate; a label read from it counts for VOICE_PEDIATRIC only, and one read
-from the 2026-11-25 table for the other four only. Since PR 7012 that table's VOICE_PEDIATRIC
-row has a form the table rule does not read, so before this change the check failed on that
-page. VOICE_PEDIATRIC now has two per-label copies, the 2026-11-25c rep2 page kept as history
-and the new one: its page without the note is compared with the copy under the label its
-record names, while each of the other four must still have exactly one copy. WATCHER now also
-matches December labels (2026-12-DD), which the November pattern cannot see.
+names that same replicate. After review 1 of PR 7165 (issue 7167) the series that sentence
+names must also be the record's own series, the one the record's directory names
+(release_series_2026-12-16q gives labels that begin 2026-12-16q_; record_series), as the
+table rule ties each row to the 2026-11-25 record's series. Before that, a record edited to
+name rep2 of the 2026-11-25c series, with the flat page republished from that series' kept
+per-label copy and this page's note, passed. A label read from the 2026-12-16q record counts
+for VOICE_PEDIATRIC only, and one read from the 2026-11-25 table for the other four only.
+Since PR 7012 that table's VOICE_PEDIATRIC row has a form the table rule does not read, so
+before this change the check failed on that page. VOICE_PEDIATRIC now has two per-label
+copies, the 2026-11-25c rep2 page kept as history and the new one: its page without the note
+is compared with the copy under the label its record names, while each of the other four must
+still have exactly one copy. The repository's copy of the watcher pattern, WATCHER, was
+widened on 2026-12-20 to match December labels (2026-12-DD), which the November pattern
+cannot see. The lead's site watcher, kept outside the repository, uses a pattern of the same
+form since that date; that cannot be checked from the repository.
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
 claudecode_release/; notes/release_series_2026-11-25/CANONICAL_SELECTION.md and
 notes/release_series_2026-12-16q/CANONICAL_SELECTION.md; --base, a
@@ -75,6 +84,8 @@ RECORD_PATH_16Q = 'notes/release_series_2026-12-16q/CANONICAL_SELECTION.md'
 RECORD_FOR = {'VOICE_PEDIATRIC': RECORD_PATH_16Q}
 LINK_SCRIPT = 'scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py'
 RENDER_SCRIPT = 'scripts/adhoc/render_release_evaluation_pages_20261130.py'
+# The repository's copy of the site watcher's pattern, widened on 2026-12-20 to December labels.
+# The watcher itself is kept outside the repository; that it uses the same form cannot be checked here.
 WATCHER = re.compile(r'2026-1(?:1-2[0-9]|2-[0-3][0-9])[a-z]*_[A-Za-z0-9.-]*_rep[0-9]')
 SERIES = re.compile(r'series\s+`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
 TABLE_ROW = re.compile(r'^\| ([A-Z][A-Z0-9_]*) \| `(20\d\d-\d\d-\d\d[a-z]?)_…_rep(\d)` \|', re.M)
@@ -146,24 +157,34 @@ def selected_labels(record_text):
             and series.group(1).startswith(prefix + '_')}
 
 
-def selected_label_one_dataset(record_text):
+def record_series(path):
+    """The series a selection record belongs to, from its directory: release_series_<S>/ gives <S>."""
+    directory = Path(path).parent.name
+    return directory[len('release_series_'):] if directory.startswith('release_series_') else None
+
+
+def selected_label_one_dataset(record_text, own_series):
     """Project -> full run label in the record of a one-dataset series (the 2026-12-16q form).
 
     The title names the project once, the text says once that the canonical datasheet "is
-    rep<N> of the series `<label>`", and every table row that begins with a replicate in bold
-    names that same replicate (there must be one). Anything else gives no label."""
+    rep<N> of the series `<label>`", every table row that begins with a replicate in bold
+    names that same replicate (there must be one), and the series is the record's own: its
+    label begins with own_series and an underscore (issue 7167). Anything else gives no label."""
     titles = TITLE.findall(record_text)
     picks = PICK.findall(record_text)
     bold = BOLD_ROW.findall(record_text)
     if len(titles) != 1 or len(picks) != 1 or not bold or set(bold) != {picks[0][0]}:
         return {}
     replicate, series = picks[0]
+    if not own_series or not series.startswith(own_series + '_'):
+        return {}
     return {titles[0]: f'{series}_rep{replicate}'}
 
 
 def selected_by_record(projects):
     """Project -> the run label its own record names, each record read by its own rule."""
-    rules = {RECORD_PATH: selected_labels, RECORD_PATH_16Q: selected_label_one_dataset}
+    rules = {RECORD_PATH: selected_labels,
+             RECORD_PATH_16Q: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_16Q))}
     selected = {}
     for path in sorted({record_path(project) for project in projects}):
         if (ROOT / path).is_file():

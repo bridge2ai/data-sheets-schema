@@ -57,17 +57,20 @@ python scripts/adhoc/render_release_evaluation_pages_20261130.py --project VOICE
 
 The link script, its verifier and the verifier's negative cases were changed in place for this
 page, each with a dated paragraph in its docstring: the page is checked against this record, the
-other four against the 2026-11-25 record.
+other four against the 2026-11-25 record. `find_pins_of_release_pages_6502_20261201.sh` now
+exits 2 only when it finds fewer than the ten files it was written for, since the per-label copy
+added here is an eleventh (a dated comment says so).
 
 Checks, on all five pages, with `--base origin/main` (`3d1f8e6ca`) where a base is needed:
 
 | Check | Result |
 |---|---|
 | `find_pins_of_release_pages_6502_20261201.sh origin/main`, before any change | 10 files searched, 0 pins |
+| `find_pins_of_release_pages_6502_20261201.sh HEAD`, with this change | 11 files searched, 0 pins |
 | the three earlier VOICE_PEDIATRIC evaluation pages: their digests searched at origin/main | 0 pins |
 | `link_selection_record_from_release_pages_6499_20261201.py --check` | 5 pages, 0 notes missing; a second run inserts 0 |
 | `verify_selection_record_link_pages_6499_20261201.py --rendered-after-base` | 5 of 5 pages pass |
-| `negative_cases_verify_selection_record_link_pages_6503_20261201.py --rendered-after-base` | both unbroken pages pass; 20 of 20 cases fail as expected (9 VOICE, 11 VOICE_PEDIATRIC) |
+| `negative_cases_verify_selection_record_link_pages_6503_20261201.py --rendered-after-base` | both unbroken pages pass; 21 of 21 cases fail as expected (9 VOICE, 12 VOICE_PEDIATRIC) |
 | `audit_release_page_value_coverage_6502_20261201.py --compare-with-render` | 0 of 2,708 record values absent, 0 table problems; per-label copy equals a render made now on 3 of 5 pages |
 | `verify_release_evaluation_pages_6484_20261130.py` | 15 of 15 pages pass, 6,378 checks (VOICE_PEDIATRIC: 3 pages, 1,250 checks) |
 
@@ -179,7 +182,7 @@ any of them would need another recorded route; that is the owner's call.
 
 ## Not in this change
 
-- HTML pages (see above).
+- HTML pages: rendered by a later change (see above).
 - The launch and gate evidence itself (transcripts, gate files, launch records, driver logs).
   `README.md` here summarizes it, with each gate's exit lines and an evidence-boundary
   statement for rep2 and rep3. The files carry machine-local paths and stay outside the
