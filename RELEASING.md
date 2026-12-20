@@ -76,6 +76,11 @@ show that Zenodo takes the real record's licence and development status back in
 that form, or that they come through the write unchanged: the first production
 release would be the first run to try it. If Zenodo refused them there, the run
 would stop before publishing and leave a draft (see "If the run failed" below).
+Before publishing, every run, with funding to write or without, reads the draft
+back and compares it with the published latest version: its licence, access and
+custom fields must be the latest version's and its funding the latest version's
+(or none). On any difference it stops and leaves the draft
+([issues 7161 and 7162](https://github.com/bridge2ai/data-sheets-schema/issues/7161)).
 
 A run with `dry_run` ticked (the default) checks the token and the versions and
 prints the metadata without creating anything, on either Zenodo. If the token is
@@ -84,7 +89,9 @@ version tag (digits and dots, such as `3.3.0`), the tag is compared with the
 versions as a release would compare it; any other ref is not. A dry run shows
 that the token can read the record, but not that it has the `deposit:actions`
 scope, which only opening a draft would show. It prints the funding a real run
-would write, but only a real run shows that Zenodo accepts it.
+would write, but only a real run shows that Zenodo accepts it. Like a real run,
+it stops if the latest version has unpublished edits on Zenodo (see "If the run
+failed"); a local dry run without a token cannot see them, and says so.
 
 ## Make the release
 
@@ -132,20 +139,53 @@ Do not delete the release or the tag. The log names the step that stopped.
   `dry_run` unticked. A draft the failed run left on Zenodo is reused if it
   holds only the previous version's files or this archive and nobody changed
   its title, creators, version or funding; a version Zenodo already holds is
-  skipped. If the run stopped at "reading the draft before writing its funding",
+  skipped.
+
+  What a reused draft gets overwritten with
+  ([issue 7162](https://github.com/bridge2ai/data-sheets-schema/issues/7162)):
+  its licence, access, custom fields (such as the repository URL and the
+  development status) and related identifiers are replaced by the latest
+  version's, with this release's source tree link in place of the earlier one,
+  whatever the draft holds; the log names each of these fields that the draft
+  held differently ("The draft does not hold the latest version's ..."). An
+  earlier run that stopped part way can leave a draft with less than the latest
+  version ([issue 7158](https://github.com/bridge2ai/data-sheets-schema/issues/7158)),
+  and these fields go out in the deposit API's metadata write, which replaces
+  the draft's metadata as a whole on every run, so taking them from the draft
+  would publish whatever it lost. Funding is treated differently
+  ([issue 7151](https://github.com/bridge2ai/data-sheets-schema/issues/7151)):
+  it is written in a separate step, through the records API, and a draft that
+  holds funding other than the latest version's or none was changed on Zenodo
+  or by a funding write that Zenodo saved only in part, so the run leaves that
+  draft alone for someone to look at rather than overwrite it.
+
+  If the run stopped at "reading the draft before writing its funding",
   "writing the funding through the records API" or "reading the draft after
-  writing its funding" (each names issue 7155), nothing was published, and the
-  draft holds this release's archive and metadata, perhaps without its funding.
-  Look at it on Zenodo, then run again: the rerun uploads the archive and writes
-  the metadata again, with the licence, access, custom fields and related
-  identifiers taken from the latest version and not from the draft
-  ([issue 7158](https://github.com/bridge2ai/data-sheets-schema/issues/7158)),
-  and then the funding. If the run stops because the draft cannot be reused,
-  someone else has a draft of a new version open on Zenodo, or an earlier run
-  left one this run cannot take over (for example one whose funding Zenodo saved
-  only in part): look at it there, then finish or discard it before running
-  again. If the run published but stopped because the concept DOI did
-  not yet open the new version, wait an hour and check
+  writing its funding" (each names issue 7155), or because the draft "does not
+  carry what the latest version carries" (issues 7161 and 7162), nothing was
+  published, and the draft holds this release's archive and metadata, perhaps
+  without its funding. Run it again once: the rerun uploads the archive and
+  writes the metadata again, with the licence, access, custom fields and related
+  identifiers taken from the latest version and not from the draft, and then the
+  funding. If it stops at the same step again, do not run it again: discard the
+  draft on Zenodo and report it. If the message says that a rerun would not set
+  some part of the draft again (the funding write also changed its pids, parent,
+  file order, or media files setting or order), discard the draft on Zenodo
+  before running again; a change to the parent record is shared by every
+  version, so report that too.
+
+  If the run stops because the latest version has unpublished edits on Zenodo
+  ([issue 7161](https://github.com/bridge2ai/data-sheets-schema/issues/7161)),
+  someone has an edit of the published latest version open (its Edit button was
+  used, and the edit was neither published nor discarded): publish or discard
+  those edits on Zenodo, then run again. While such an edit is open, the deposit
+  API answers with its values in place of the published ones, so the new version
+  would carry values that were never published. If the run stops because the
+  draft cannot be reused, someone else has a draft of a new version open on
+  Zenodo, or an earlier run left one this run cannot take over (for example one
+  whose funding Zenodo saved only in part): look at it there, then finish or
+  discard it before running again. If the run published but stopped because
+  the concept DOI did not yet open the new version, wait an hour and check
   [doi.org](https://doi.org/10.5281/zenodo.13964135) before re-running; Zenodo
   may only have been slow to update.
 - **Something inside the tagged files** (the versions disagree, `CITATION.cff`

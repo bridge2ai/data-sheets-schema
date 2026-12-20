@@ -22,7 +22,12 @@ What it does, in order:
 4. Stops with success if a version with this version string is already there,
    so running it twice is harmless, and refuses a version lower than one already
    there unless --allow-older is given (the concept DOI resolves to the version
-   published last, issue 7095).
+   published last, issue 7095). Then stops if the latest version has an edit
+   open on Zenodo with unpublished changes (its deposition, read with the token,
+   has the state "inprogress"): the deposit API answers that read with the open
+   edit, not the published version, so its values would reach the new version
+   (issue 7161). A dry run with a token stops on it too; a dry run without a
+   token cannot see it.
 5. Unless --dry-run: opens a new-version draft, or reuses the one draft a failed
    run left for this concept. Zenodo hands back an existing draft whichever way
    it is asked, so every draft is checked before it is changed: it must hold
@@ -31,7 +36,8 @@ What it does, in order:
    and the latest version's funding or none (issue 7151), read through the
    records API (issue 7155).
    Then it removes the inherited files, uploads the source archive, writes the
-   metadata, writes the funding and publishes.
+   metadata, writes the funding, compares the draft with the published latest
+   version (issues 7161, 7162) and publishes.
 6. Checks that the concept DOI now resolves to the new version.
 
 The metadata sent is an allowlist (issue 7087): the licence, access, custom
@@ -45,7 +51,8 @@ link to this repository's source tree is replaced by the one for this ref
 legacy format returns some fields, such as a date without its value, that it
 refuses to take back. Fields left out that had a value are listed in the log
 (issue 7106). On a first run the draft holds the latest version's values anyway;
-a reused draft that holds others is named in the log.
+a reused draft that holds others is overwritten with the latest version's, and
+the fields that differed are named in the log (issue 7162).
 
 The funding (issue 7145) is the latest version's, never a draft's (issue 7150),
 and it is not sent through the deposit API (issue 7155). That API turns each
@@ -58,17 +65,30 @@ metadata and custom fields are written back as read, except that each entry
 chosen from a vocabulary is given by its id alone, the form the API keeps (it
 refuses a licence given by both id and title). The run stops before publishing
 unless Zenodo answers 200 with no errors and the draft, read again afterwards,
-holds exactly that funding and, compared with the read before the write, the same
-other metadata, custom fields, access, identifiers, parent and file options
-(funding_write_problems lists what is compared).
+holds exactly that funding and, compared with the read just before the funding
+write, the same other metadata, custom fields, access, identifiers, parent and
+file options (funding_write_problems lists what is compared). That check is
+relative: it shows what the funding write changed, not what the metadata write
+before it lost.
+
+Then, on every run, whether or not funding was written, the draft about to be
+published is read in the InvenioRDM format and compared with the published
+latest version as the records API returned it before any write
+(end_state_problems, issues 7161 and 7162): its licence (metadata.rights),
+custom fields and access, in stored form, must be the latest version's, and its
+funding the funding written, or none if the latest version has none. Any
+difference stops the run before publishing. Related identifiers are not
+compared: this ref's source tree link replaces the earlier one by design.
 
 The funding written is the latest version's as the records API returns it: each
 funder by its id (or its name, if it has no id), and each award by its id if it
 was chosen from Zenodo's award list, or else by the number, title, identifiers,
 acronym and program the record holds. The script adds no award title of its
-own: the title, if any, is the record's, and must be a mapping of language to
-text. Zenodo's award schema has needed only one of a number and a title since
-2024 (record 13964136's award had a number and no title on 2026-12-19).
+own: the title, if any, is the record's. An empty title ({}, "" or none) counts
+as none; any other must map two-letter language codes to text, as Zenodo's
+award schema requires (issue 7162). That schema has needed only one of a number
+and a title since 2024 (record 13964136's award had a number and no title on
+2026-12-19).
 Funding that names no award is carried too (issue 7147). The grants the deposit
 API lists for the latest version serve only as a check: the funding read through
 the records API must hold each of their awards.
@@ -116,6 +136,13 @@ AWARD_FIELDS = ("number", "title", "identifiers", "acronym", "program")
 # form, and the files options it sends back as read and compares (issue 7160).
 KEPT_PARTS = ("custom_fields", "access", "pids", "parent")
 FILE_OPTIONS = ("enabled", "default_preview", "order")
+# Parts of the draft the funding write could change that a rerun does not set
+# again (issue 7162): the deposit API's metadata write replaces the metadata,
+# custom fields and access, and sets the files' enabled and default preview
+# options (InvenioRDM unsets a default preview it is not sent); nothing else.
+NOT_WRITTEN_AGAIN = ("pids", "parent", "files.order", "media_files.enabled", "media_files.order")
+# The keys of an award title in Zenodo's award schema, i18n_strings (issue 7162).
+LANGUAGE = re.compile(r"[a-z]{2}")
 
 
 class ReleaseError(Exception):
@@ -275,9 +302,21 @@ def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def _title(value: Any) -> bool:
-    """A title as InvenioRDM keeps one: a non-empty mapping of language to non-empty text."""
-    return isinstance(value, dict) and bool(value) and all(_text(k) and _text(v) for k, v in value.items())
+def award_title(value: Any, whose: str, entry: Any) -> dict | None:
+    """An award title in the form the records API takes back, or None for none (issue 7162).
+
+    An empty title ({}, "" or None) is none. Any other must be a mapping whose
+    keys are two lower-case letters and whose values are strings, empty ones
+    included, as Zenodo's award schema (i18n_strings) takes them; anything else
+    stops the run rather than being refused by Zenodo after the upload.
+    """
+    if value is None or value == "" or value == {}:
+        return None
+    if isinstance(value, dict) and all(isinstance(key, str) and LANGUAGE.fullmatch(key) and isinstance(text, str)
+                                       for key, text in value.items()):
+        return value
+    raise ReleaseError(f"an award title of {whose} is not a mapping of two-letter language codes to text: "
+                       f"{entry!r}")
 
 
 def write_funding(entries: Any, whose: str) -> list[dict]:
@@ -287,9 +326,9 @@ def write_funding(entries: Any, whose: str) -> list[dict]:
     their names and titles filled in, and keeps only their ids; they are sent back
     by id alone, a form it takes. An award typed in by hand has no id and is kept
     by its own fields, as the record holds them: nothing is added, so its title is
-    the record's or none. An entry that names no funder, an award with neither id,
-    number nor title, or an award title that is not a non-empty mapping of
-    language to non-empty text (issue 7160) stops the run rather than being
+    the record's or none, and an empty one is none (award_title). An entry that
+    names no funder, an award with neither id, number nor title, or an award
+    title Zenodo would refuse (issues 7160, 7162) stops the run rather than being
     dropped without a word or refused by Zenodo after the upload.
     """
     if entries is None or entries == []:
@@ -308,11 +347,13 @@ def write_funding(entries: Any, whose: str) -> list[dict]:
         award = entry.get("award")
         if isinstance(award, dict) and _text(award.get("id")):
             item["award"] = {"id": award["id"]}
-        elif isinstance(award, dict) and (_text(award.get("number")) or award.get("title") is not None):
-            if award.get("title") is not None and not _title(award["title"]):
-                raise ReleaseError(f"an award title of {whose} is not a mapping of language to text: {entry!r}")
-            item["award"] = {key: award[key] for key in AWARD_FIELDS if award.get(key)}
-        elif award not in (None, {}):
+        elif isinstance(award, dict) and award:
+            title = award_title(award.get("title"), whose, entry)
+            if not (_text(award.get("number")) or title):
+                raise ReleaseError(f"an award of {whose} has no id, number or title: {entry!r}")
+            fields = dict(award, title=title)
+            item["award"] = {key: fields[key] for key in AWARD_FIELDS if fields.get(key)}
+        elif award is not None and award != {}:
             raise ReleaseError(f"an award of {whose} has no id, number or title: {entry!r}")
         if item not in result:
             result.append(item)
@@ -501,24 +542,14 @@ def funding_body(draft: dict, funding: list[dict]) -> dict:
     return body
 
 
-def funding_write_problems(before: dict, after: dict, funding: list[dict]) -> list[str]:
-    """Why the draft read after the funding write is not the draft read before it plus that funding.
+def changed_parts(before: dict, after: dict) -> list[str]:
+    """The parts of the draft, other than its funding, that differ between two reads (issue 7160).
 
-    before and after are both GET answers in the InvenioRDM format (issue 7160),
-    never the PUT answer. Compared, each in stored form, so that labels Zenodo
-    fills in do not count: every metadata field but funding, and custom_fields,
-    access, pids and parent (absent on both sides counts as the same). Compared as
-    read: the files and media_files options enabled, default_preview and order.
-    The funding afterwards must be the funding written, in any order. Not
-    compared: the file entries, links, revision, timestamps and anything else.
+    Compared, each in stored form, so that labels Zenodo fills in do not count:
+    every metadata field but funding, and custom_fields, access, pids and parent
+    (absent on both sides counts as the same). Compared as read: the files and
+    media_files options enabled, default_preview and order.
     """
-    problems = []
-    try:
-        held = funding_key(write_funding(after["metadata"].get("funding"), "the draft"))
-    except ReleaseError:
-        held = None
-    if held != funding_key(funding):
-        problems.append(f"the draft holds the funding {after['metadata'].get('funding')!r}")
     old, new = stored_part(before["metadata"]), stored_part(after["metadata"])
     changed = [f"metadata.{key}" for key in sorted(set(old) | set(new))
                if key != "funding" and old.get(key) != new.get(key)]
@@ -527,23 +558,77 @@ def funding_write_problems(before: dict, after: dict, funding: list[dict]) -> li
         was = before.get(part) if isinstance(before.get(part), dict) else {}
         now = after.get(part) if isinstance(after.get(part), dict) else {}
         changed += [f"{part}.{option}" for option in FILE_OPTIONS if was.get(option) != now.get(option)]
+    return changed
+
+
+def funding_write_problems(before: dict, after: dict, funding: list[dict]) -> list[str]:
+    """Why the draft read after the funding write is not the draft read before it plus that funding.
+
+    before and after are both GET answers in the InvenioRDM format (issue 7160),
+    never the PUT answer. The funding afterwards must be the funding written, in
+    any order, and nothing else may have changed (changed_parts lists what is
+    compared). Not compared: the file entries, links, revision, timestamps and
+    anything else. This check is relative: what the metadata write before it
+    lost is missing from both reads and passes, which end_state_problems, a
+    comparison with the published latest version, is there to catch (issue 7162).
+    """
+    problems = []
+    try:
+        held = funding_key(write_funding(after["metadata"].get("funding"), "the draft"))
+    except ReleaseError:
+        held = None
+    if held != funding_key(funding):
+        problems.append(f"the draft holds the funding {after['metadata'].get('funding')!r}")
+    changed = changed_parts(before, after)
     if changed:
         problems.append("the write also changed " + ", ".join(changed))
     return problems
 
 
-def write_draft_funding(client: Client, path: str, funding: list[dict]) -> None:
+# What to do after a stop that left a draft whose metadata a rerun writes again (issue 7162).
+RERUN_ONCE = ("Run this again once: it uploads the archive and writes the metadata and any funding again, "
+              "with the licence, access, custom fields and related identifiers from the latest version "
+              "(issue 7158). If it stops at this step again, do not run it again: discard the draft on "
+              "Zenodo and report it (issue 7162).")
+
+
+def rerun_advice(changed: list[str]) -> str:
+    """What to do after the funding write changed the parts named (issue 7162).
+
+    A rerun writes the metadata, custom fields, access and the files' enabled and
+    default preview options again, so a change to those is undone by it; a change
+    to anything in NOT_WRITTEN_AGAIN would be in the rerun's own read before its
+    funding write, pass its check and be published, so the draft is discarded first.
+    """
+    kept = [part for part in changed if part in NOT_WRITTEN_AGAIN]
+    if not kept:
+        return RERUN_ONCE
+    advice = (f"A rerun would not set {', '.join(kept)} again, so discard the draft on Zenodo before "
+              "running this again (issue 7162).")
+    if "parent" in kept:
+        advice += (" The parent record is shared by every version, and discarding the draft does not undo a "
+                   "change to it: look at the record on Zenodo and report it.")
+    return advice
+
+
+def write_draft_funding(client: Client, path: str, funding: list[dict]) -> dict:
     """Write the funding on the draft through the records API, changing nothing else (issue 7155).
 
     The PUT answer is used only for its status and the errors it reports: the
-    draft is read again with GET and compared with the read made before the write
-    (funding_write_problems), so the check does not rest on what the answer holds
-    (issue 7160).
+    draft is read again with GET and compared with the read made just before the
+    write (funding_write_problems), so the check does not rest on what the answer
+    holds (issue 7160). Returns that second read, which the caller compares with
+    the published latest version (end_state_problems). Every stop here says
+    whether to run again or discard the draft first (issue 7162).
     """
-    before = rdm_read(client, path, "reading the draft before writing its funding (issue 7155)")
-    status, answer = client.call("PUT", path, funding_body(before, funding), accept=RDM_JSON)
-    need(status, answer, (200,), "writing the funding through the records API (issue 7155)")
-    problems = []
+    try:
+        before = rdm_read(client, path, "reading the draft before writing its funding (issue 7155)")
+        status, answer = client.call("PUT", path, funding_body(before, funding), accept=RDM_JSON)
+        need(status, answer, (200,), "writing the funding through the records API (issue 7155)")
+    except ReleaseError as error:
+        raise ReleaseError(f"{error}; the draft was not published. {RERUN_ONCE}") from None
+    problems: list[str] = []
+    changed: list[str] = []
     if isinstance(answer, dict) and answer.get("errors"):
         problems.append("Zenodo reported " + json.dumps(answer["errors"], ensure_ascii=False)[:600])
     try:
@@ -552,12 +637,83 @@ def write_draft_funding(client: Client, path: str, funding: list[dict]) -> None:
         problems.append(str(error))
     else:
         problems += funding_write_problems(before, after, funding)
+        changed = changed_parts(before, after)
     if problems:
         raise ReleaseError("writing the funding through the records API (issue 7155) did not hold: "
-                           + "; ".join(problems) + "; the draft was not published: look at it on Zenodo, "
-                           "then run this again, which uploads the archive and writes the metadata and the "
-                           "funding again, the licence, access and custom fields from the latest version "
-                           "(issue 7158); if that run refuses the draft, discard it on Zenodo first")
+                           + "; ".join(problems) + "; the draft was not published. " + rerun_advice(changed))
+    return after
+
+
+def settled(value: Any) -> Any:
+    """A value with None, empty mappings and empty lists left out of every mapping in it.
+
+    So that a field Zenodo leaves out and one it gives as null or empty compare
+    the same; an empty value on its own becomes None.
+    """
+    if isinstance(value, dict):
+        kept = {key: settled(item) for key, item in value.items()}
+        value = {key: item for key, item in kept.items() if item is not None}
+    elif isinstance(value, list):
+        value = [settled(item) for item in value]
+    return None if value in ({}, []) else value
+
+
+def access_form(access: Any) -> Any:
+    """A records API access block as it bears on a version (issue 7161).
+
+    The status is left out: Zenodo computes it when it returns a record, from
+    the record and files protection and the embargo, which are compared, and
+    from whether the record holds files, which is not. An embargo that is not
+    active is no embargo: it restricts nothing, and the date and reason Zenodo
+    keeps for a lifted one are not carried by the deposit API's access_right.
+    """
+    if not isinstance(access, dict):
+        return settled(access)
+    form = {key: value for key, value in access.items() if key != "status"}
+    embargo = settled(form.get("embargo"))
+    form["embargo"] = None if isinstance(embargo, dict) and not embargo.get("active") else embargo
+    return settled(form)
+
+
+def end_state(record: dict) -> dict:
+    """The parts of a records API record the end-state check compares, each in stored form."""
+    return {
+        "metadata.rights": settled(stored_form((record.get("metadata") or {}).get("rights"))),
+        "custom_fields": settled(stored_part(record.get("custom_fields"))),
+        "access": access_form(record.get("access")),
+    }
+
+
+def _shown(value: Any) -> str:
+    return "none" if value is None else json.dumps(value, ensure_ascii=False, sort_keys=True)[:300]
+
+
+def end_state_problems(draft: dict, latest: dict, funding: list[dict]) -> list[str]:
+    """Why the draft about to be published does not carry what the latest version carries (issues 7161, 7162).
+
+    draft is the draft read through the records API after every write; latest
+    is the published latest version read through the records API before any
+    write. Compared, in stored form and with an absent, null or empty value
+    counting as none (settled): metadata.rights, custom_fields, and access
+    without its status (access_form). The draft's funding must be the funding
+    written, in any order, or none if the latest version has none. Not compared:
+    what the release sets itself (title, description, creators, keywords,
+    version, dates), the related identifiers (this ref's source tree link
+    replaces the earlier one by design), and what Zenodo sets for each version
+    (identifiers, files, links, revision, timestamps).
+    """
+    mine, theirs = end_state(draft), end_state(latest)
+    problems = [f"{part}: the draft holds {_shown(mine[part])}, the latest version {_shown(theirs[part])}"
+                for part in mine if mine[part] != theirs[part]]
+    held_funding = draft["metadata"].get("funding")
+    try:
+        held = funding_key(write_funding(held_funding, "the draft"))
+    except ReleaseError:
+        held = None
+    if held != funding_key(funding):
+        problems.append(f"funding: the draft holds {_shown(held_funding)}, the latest version's funding as "
+                        f"written is {_shown(funding or None)}")
+    return problems
 
 
 def open_draft(client: Client, latest: str, concept: str) -> tuple[str, bool]:
@@ -599,15 +755,20 @@ def run(args: argparse.Namespace, client: Client,
 
     inherited = record.get("metadata", {})
     latest_files = {f.get("key") or f.get("filename") for f in record.get("files") or []}
+    edit_open = False
     if not client.token:
         if not (args.dry_run and args.allow_no_token):
             raise ReleaseError("ZENODO_TOKEN is not set, so the token cannot be checked")
-        print("Dry run without a token: the token was not checked.")
+        print("Dry run without a token: the token was not checked, and whether the latest version has "
+              "unpublished edits on Zenodo cannot be seen without it (issue 7161).")
     else:
         status, deposition = client.call("GET", f"/deposit/depositions/{latest}")
         need(status, deposition, (200,), "reading the latest version with the token")
         inherited = deposition.get("metadata", {})
         latest_files |= {f.get("filename") for f in deposition.get("files") or []}
+        # Zenodo answers this read with the record's open edit, if it has one,
+        # marked "inprogress", rather than with the published version (issue 7161).
+        edit_open = deposition.get("state") == "inprogress"
         print("The token can edit the record.")
 
     archived = archived_versions(client, concept)
@@ -616,6 +777,10 @@ def run(args: argparse.Namespace, client: Client,
         print(message)
         return message
     check_order(version, archived, args.allow_older)
+    if edit_open:
+        raise ReleaseError("the latest version has unpublished edits on Zenodo (an edit of it is open, whose "
+                           "values the deposit API returns in place of the published ones, issue 7161); "
+                           "publish or discard them, then run this again")
 
     # The funding is the latest version's (issue 7150), read in the InvenioRDM
     # format, the only one that keeps an award typed in by hand (issue 7155).
@@ -678,7 +843,19 @@ def run(args: argparse.Namespace, client: Client,
     # written after it: the latest version's, as previewed and checked before any
     # write, never the draft's (issues 7150, 7155).
     if funding:
-        write_draft_funding(client, records_draft, funding)
+        final = write_draft_funding(client, records_draft, funding)
+    else:
+        try:
+            final = rdm_read(client, records_draft, "reading the draft before publishing it (issue 7161)")
+        except ReleaseError as error:
+            raise ReleaseError(f"{error}; the draft was not published. {RERUN_ONCE}") from None
+    # Whatever was written, the draft must carry the published latest version's
+    # licence, access, custom fields and funding (issues 7161, 7162).
+    problems = end_state_problems(final, latest_rdm, funding)
+    if problems:
+        raise ReleaseError(f"the draft {draft_url} does not carry what the latest version carries (issues 7161, "
+                           "7162): " + "; ".join(problems) + "; the draft was not published. " + RERUN_ONCE)
+    print("The draft carries the latest version's licence, access, custom fields and funding (issue 7161).")
     status, published = client.call("POST", f"{draft_url}/actions/publish")
     need(status, published, (202,), "publishing")
     new_id, new_doi = str(published["id"]), published.get("doi")
