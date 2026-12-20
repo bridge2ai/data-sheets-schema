@@ -106,7 +106,10 @@ def _git(root: Path, *args: str) -> bytes:
 
 
 def _relative(root: Path, value: str) -> Path:
-    if not isinstance(value, str) or not value or Path(value).is_absolute():
+    from data_sheets_schema.provenance import is_home_relative
+    # A record's `~/…` spelling (issue 7057) is an absolute path outside any
+    # input repository, refused like one rather than read under `root`.
+    if not isinstance(value, str) or not value or Path(value).is_absolute() or is_home_relative(value):
         raise PlanError(f"expected a repository-relative path: {value!r}")
     path = root / value
     if ".." in Path(value).parts or not path.resolve().is_relative_to(root.resolve()):

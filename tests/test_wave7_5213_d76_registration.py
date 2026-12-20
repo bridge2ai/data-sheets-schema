@@ -93,10 +93,11 @@ def _assert_sg2_root_launch(tmp_path, draft_files, monkeypatch, layout, capsys):
         assert getattr(spec, attribute) == (Path(expected['path']) if expected else None)
     record = yaml.safe_load(spec.provenance_path.read_bytes())
     inputs = record['inputs']
-    assert inputs['bundle_path'] == reg['inputs']['bundle']['path']
-    assert inputs['chunks']['path'] == reg['inputs']['chunk_manifest']['path']
-    assert inputs['source_manifest']['path'] == (
-        reg['inputs']['source_manifest']['path'] if reg['inputs']['source_manifest'] else None)
+    # Spelled `~/…` where the registered path is under the home directory (issue 7057).
+    assert inputs['bundle_path'] == provenance.home_relative_input(reg['inputs']['bundle']['path'])
+    assert inputs['chunks']['path'] == provenance.home_relative_input(reg['inputs']['chunk_manifest']['path'])
+    assert inputs['source_manifest']['path'] == (provenance.home_relative_input(
+        reg['inputs']['source_manifest']['path']) if reg['inputs']['source_manifest'] else None)
     # A completed replay independently rechecks the retained capture and makes
     # no fake deliveries or count requests.
     replay = client(spec)
@@ -168,9 +169,10 @@ def test_registered_record_keeps_absolute_inputs_at_owner(external, tmp_path, mo
         prompt_request=spec.instruction, prompt_request_spec=spec.render_spec(),
         outputs={'full': spec.full_path, 'core': spec.core_path, 'report': spec.report_path})
     inputs = record.data['inputs']
-    assert inputs['bundle_path'] == str(base.bundle)
-    assert inputs['chunks']['path'] == str(base.chunk_manifest)
-    assert inputs['source_manifest']['path'] == str(base.manifest)
+    # Spelled `~/…` where the registered path is under the home directory (issue 7057).
+    assert inputs['bundle_path'] == provenance.home_relative_input(base.bundle)
+    assert inputs['chunks']['path'] == provenance.home_relative_input(base.chunk_manifest)
+    assert inputs['source_manifest']['path'] == provenance.home_relative_input(base.manifest)
     assert inputs['bundle_md5'] == hashlib.md5(base.bundle.read_bytes()).hexdigest()
     assert inputs['source_manifest']['md5'] == hashlib.md5(base.manifest.read_bytes()).hexdigest()
     assert inputs['chunks']['sha256'] == hashlib.sha256(base.chunk_manifest.read_bytes()).hexdigest()

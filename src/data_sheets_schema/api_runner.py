@@ -3252,8 +3252,8 @@ def _receipts_block(spec: RunSpec, record: dict[str, Any]) -> dict[str, Any]:
     return block_for(spec.full_path, _receipt_path(spec), spec.bundle,
                      inputs.get("bundle_md5"),
                      spec.writes_receipt,
-                     manifest=(Path(chunks["path"]) if chunks and chunks.get("path")
-                               else spec.chunk_manifest),
+                     manifest=(provenance.recorded_input_path(chunks["path"]) if chunks and chunks.get("path")
+                               else spec.chunk_manifest), allow_manifest_discovery=not (chunks and chunks.get("path")),
                      bundle_rel_path=inputs.get("bundle_path"),
                      record_bundle_sha256=inputs.get("bundle_sha256"),
                      record_chunks=inputs.get("chunks") if isinstance(inputs.get("chunks"), dict) else None,
@@ -8048,7 +8048,7 @@ def _require_recorded_inputs(spec: RunSpec, record: dict[str, Any]) -> None:
             raise UsageLedgerError(f"no recorded generation input hash for {name}; restore its "
                                    "input evidence or use --no-resume for an explicit new generation")
         if path:
-            changed = str(Path(path).resolve()) != selected.get("path")
+            changed = (named := provenance.recorded_input_path(path)) is None or str(named.resolve()) != selected.get("path")
             for algorithm in ("sha256", "md5"):
                 expected = recorded.get(algorithm)
                 if expected:

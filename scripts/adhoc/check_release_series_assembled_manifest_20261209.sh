@@ -167,8 +167,13 @@ problems = []
 for name in names:
     path, hashes = recorded[name]
     want = selected[name]
-    if not (isinstance(path, str) and (path == want or (os.path.isabs(path)
-            and os.path.realpath(path) == os.path.realpath(want)))):
+    named = path if isinstance(path, str) and os.path.isabs(path) else None
+    if isinstance(path, str) and path.startswith("~"):
+        from data_sheets_schema.provenance import recorded_input_path
+        named = recorded_input_path(path)
+        named = str(named) if named is not None and named.is_absolute() else None
+    if not (isinstance(path, str) and (path == want or (named is not None
+            and os.path.realpath(named) == os.path.realpath(want)))):
         problems.append("%s: the record names %s, the selection %s" % (name, path, want))
         continue
     present = dict((algorithm, value) for algorithm, value in hashes.items() if value is not None)

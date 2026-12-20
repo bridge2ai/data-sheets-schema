@@ -132,8 +132,8 @@ def test_agentic_render_to_record_preserves_selected_inputs(external, tmp_path, 
     result = CliRunner().invoke(cli, args)
     assert result.exit_code == 0, result.output
     record = yaml.safe_load(destination.read_text())
-    assert record["inputs"]["source_manifest"]["path"] == (str(selected) if selected else None)
-    assert record["inputs"]["chunks"]["path"] == str(spec.chunk_manifest)
+    assert record["inputs"]["source_manifest"]["path"] == (pv.home_relative_input(selected) if selected else None)
+    assert record["inputs"]["chunks"]["path"] == pv.home_relative_input(spec.chunk_manifest)   # `~/…` under the home (issue 7057)
     assert record["inputs"]["chunks"]["sha256"] == chunking.file_sha256(spec.chunk_manifest)
 
 

@@ -1035,14 +1035,17 @@ def _provenance_links(spec, selection):
             raise UsageLedgerError('completed provenance schema MD5 claim differs')
     inputs = record['inputs']
     bundle = spec._captured_authority.raw(selected['bundle']['path'])
-    if (inputs.get('bundle_path') != selected['bundle']['path']
+    # A record spells an input under the account's home `~/…` (issue 7057); the selected
+    # absolute path ending in that remainder matches it on any account (issue 7124).
+    if (not provenance.same_recorded_input(inputs.get('bundle_path'), selected['bundle']['path'])
             or inputs.get('bundle_md5') != hashlib.md5(bundle).hexdigest()
             or inputs.get('bundle_bytes') != len(bundle)
-            or any(inputs.get('chunks', {}).get(k) != selected['chunk_manifest'][k] for k in ('path','sha256'))):
+            or not provenance.same_recorded_input(inputs.get('chunks', {}).get('path'), selected['chunk_manifest']['path'])
+            or inputs.get('chunks', {}).get('sha256') != selected['chunk_manifest']['sha256']):
         raise UsageLedgerError('completed provenance source identity differs')
     source = selected['source_manifest']
     recorded_source = inputs.get('source_manifest') or {}
-    if (recorded_source.get('path') != (source['path'] if source else None)
+    if (not provenance.same_recorded_input(recorded_source.get('path'), source['path'] if source else None)
             or recorded_source.get('md5') != (hashlib.md5(spec._captured_authority.raw(source['path'])).hexdigest() if source else None)):
         raise UsageLedgerError('completed provenance manifest identity differs')
     for key in ('full', 'core', 'report'):

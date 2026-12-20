@@ -88,7 +88,7 @@ def test_programmatic_record_uses_manifest_outputs_and_preserves_explicit_bundle
     full.write_text("id: https://example.org/clinical\ntitle: Synthetic\n")
     record = provenance.build_record("CLINICAL_X", "external", "run", mode="live",
         input_bundle=own_bundle, input_verified=True, manifest=manifest)
-    assert Path(record.data["inputs"]["bundle_path"]).is_absolute()
+    assert record.data["inputs"]["bundle_path"] == provenance.home_relative_input(own_bundle.absolute())   # absolute; `~/…` under the home (issue 7057)
     assert Path(record.data["outputs"]["full"]["path"]).resolve() == full
 
 
