@@ -229,6 +229,13 @@ These scores are not comparable with the semantic rubric scores above.
   `<PROJECT>_d4d.html`). PR 6486 marked the older `_d4d_interleaved` pages and the v5
   evaluation pages as historical. The four older `_d4d_human_readable` pages are still served
   without such a mark (issue 6492).
+- On 2026-12-20 UTC the VOICE_PEDIATRIC page and its three evaluation pages were rendered again
+  from the record now canonical for that project, rep1 of
+  `2026-12-16q_claude-fable-5-2-claudecode-generic-v9` (see the VOICE_PEDIATRIC paragraph under
+  the table above), so they now show 2026-12-16q rep1. The page's selection-record note now links
+  to `notes/release_series_2026-12-16q/CANONICAL_SELECTION.md`, which records that selection and
+  the commands and checks of the render. The 2026-11-25c rep2 per-label copy is kept as it was
+  rendered; the other four pages and their notes are unchanged.
 
 ## Questions of 2026-12-01
 
