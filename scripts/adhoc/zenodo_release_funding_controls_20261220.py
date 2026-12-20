@@ -8,6 +8,11 @@ Inputs:  argv[1] = repository root (a checkout of the fix branch),
          checkout is never modified).
 Output:  one line per control, "ok" or "BAD"; exit 1 if any control is BAD.
 Serves:  issue 7155 (Zenodo refuses the carried NIH grant through the deposit API).
+Round 2 (2026-12-20, review of PR 7157): controls for issues 7158 (the licence,
+access, custom fields and related identifiers come from the latest version, not a
+reused draft) and 7160 (the draft is read again after the funding write and
+compared in stored form, with the files options, access, pids and parent; award
+titles are checked before any write); anchors the round moved were updated.
 """
 from __future__ import annotations
 
@@ -48,16 +53,47 @@ CONTROLS = {
          "    status, published")],
         "test_the_funding_is_written_after_the_metadata_and_before_publishing"),
     "funding write status not checked": ([(
-        "    need(status, after, (200,), \"writing the funding through the records API (issue 7155)\")",
+        "    need(status, answer, (200,), \"writing the funding through the records API (issue 7155)\")",
         "    pass")],
         "test_a_funding_write_that_fails_stops_before_publishing"),
     "funding write result not checked": ([(
-        "    problems = funding_write_problems(before, after, funding)\n    if problems:",
-        "    problems = funding_write_problems(before, after, funding)\n    if False:")],
+        "        problems += funding_write_problems(before, after, funding)\n    if problems:",
+        "        problems += funding_write_problems(before, after, funding)\n    if False:")],
         "test_a_funding_write_that_fails_stops_before_publishing"),
     "errors Zenodo reports not checked": ([(
-        "    if after.get(\"errors\"):", "    if False:")],
+        "    if isinstance(answer, dict) and answer.get(\"errors\"):", "    if False:")],
         "test_a_funding_write_that_fails_stops_before_publishing"),
+    # Round 2, issue 7160 N1: the answer to the PUT is not trusted; the draft is read again.
+    "the PUT answer trusted, no second read": ([(
+        "        after = rdm_read(client, path, \"reading the draft after writing its funding (issue 7155)\")",
+        "        after = answer")],
+        "test_the_draft_read_again_after_the_write_is_compared_with_the_draft_before_it"),
+    "files options not compared": ([(
+        "    for part in (\"files\", \"media_files\"):", "    for part in ():")],
+        "test_the_draft_read_again_after_the_write_is_compared_with_the_draft_before_it"),
+    "access, pids and parent not compared": ([(
+        "KEPT_PARTS = (\"custom_fields\", \"access\", \"pids\", \"parent\")",
+        "KEPT_PARTS = (\"custom_fields\",)")],
+        "test_the_draft_read_again_after_the_write_is_compared_with_the_draft_before_it"),
+    "labels compared, not stored forms": ([(
+        "    old, new = stored_part(before[\"metadata\"]), stored_part(after[\"metadata\"])",
+        "    old, new = before[\"metadata\"], after[\"metadata\"]")],
+        "test_labels_alone_are_not_a_change"),
+    # Round 2, issue 7158: the licence, access, custom fields and related identifiers
+    # come from the latest version, never from a reused draft.
+    "fields taken from the reused draft (7158)": ([(
+        "    status, body = client.call(\"PUT\", draft_url, {\"metadata\": metadata})\n",
+        "    status, body = client.call(\"PUT\", draft_url, {\"metadata\": build_metadata(\n"
+        "        draft.get(\"metadata\", {}), citation, version, args.date, args.repository, args.ref)})\n")],
+        "test_a_reused_draft_that_lost_fields_is_published_with_the_latest_versions"),
+    "draft difference not logged (7158)": ([(
+        "    if differs:\n", "    if False:\n")],
+        "test_a_reused_draft_that_lost_fields_is_published_with_the_latest_versions"),
+    # Round 2, issue 7160 N6: an award title is checked before any write.
+    "award title not checked": ([(
+        "            if award.get(\"title\") is not None and not _title(award[\"title\"]):",
+        "            if False:")],
+        "test_an_award_title_must_map_languages_to_text"),
     "funding read back not checked": ([(
         "    if held != funding_key(funding):\n        problems.append(f\"the draft holds",
         "    if False:\n        problems.append(f\"the draft holds")],

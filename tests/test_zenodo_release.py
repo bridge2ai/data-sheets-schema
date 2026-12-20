@@ -10,9 +10,15 @@ replaced, and two related identifiers are added. The fake behaves as Zenodo's
 current software does where the script once assumed otherwise: its metadata
 update refuses a date without a value (issue 7087), its draft listing ignores
 the status filter, and newversion hands back an existing draft (issue 7104).
+Its records API (issue 7155) saves the parts of a draft update that pass the
+schema and reports the rest as errors, refuses the whole update with HTTP 400
+when an award id is not on the award list (checked when the draft is committed,
+so nothing is saved), and unsets the default preview when that file is removed,
+as InvenioRDM does (issue 7160).
 """
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
 import os
@@ -176,12 +182,21 @@ def rdm_metadata_problems(metadata: dict) -> list[dict]:
         if not (funder.get("id") or funder.get("name")):
             errors.append({"field": f"metadata.funding.{i}.funder",
                            "messages": ["An existing id or a free text name must be present."]})
-        elif award is not None and award.get("id") and award["id"] not in AWARDS:
-            errors.append({"field": f"metadata.funding.{i}.award", "messages": ["Invalid value."]})
         elif award is not None and not (award.get("id") or award.get("number") or award.get("title")):
             errors.append({"field": f"metadata.funding.{i}.award",
                            "messages": ["An existing id or either number or title must be present."]})
     return errors
+
+
+def rdm_relation_problem(metadata: dict) -> str | None:
+    """An award id not on the award list. InvenioRDM checks relations when it commits
+    the draft (RelationsField.pre_commit), so the whole update fails with HTTP 400 and
+    nothing is saved; this is how the deposit API's refusal arose too (issue 7160)."""
+    for entry in metadata.get("funding") or []:
+        award = entry.get("award") if isinstance(entry, dict) else None
+        if isinstance(award, dict) and award.get("id") and award["id"] not in AWARDS:
+            return f"Invalid value {award['id']}."
+    return None
 
 
 def legacy_put_problem(metadata: dict) -> str | None:
@@ -245,12 +260,18 @@ class FakeClient:
         # The records API (issue 7155): the latest version's funding as it returns
         # it, and the draft as InvenioRDM keeps it; newversion copies the funding.
         self.funding = funding
+        self.files_held = list(self.draft_files)
         self.rdm_draft = {"metadata": {k: v for k, v in RDM_STORED_MD.items()
                                        if k not in ("version", "publication_date")},
                           "custom_fields": dict(RDM_STORED_CUSTOM), "access": dict(RDM_ACCESS),
                           "pids": {"doi": {"identifier": "10.5281/zenodo.950", "provider": "datacite"}},
-                          "files": {"enabled": True, "default_preview": LATEST_FILE, "order": []},
+                          "parent": {"id": CONCEPT, "access": {"owned_by": {"user": "1"}}, "communities": {},
+                                     "pids": {"doi": {"identifier": f"10.5281/zenodo.{CONCEPT}",
+                                                      "provider": "datacite"}}},
+                          "files": {"enabled": True, "order": []},
                           "media_files": {"enabled": False, "order": []}}
+        if LATEST_FILE in self.files_held:  # newversion copies the latest version's default preview
+            self.rdm_draft["files"]["default_preview"] = LATEST_FILE
         held = funding if draft_funding is UNSET else draft_funding
         if held is not None:
             self.rdm_draft["metadata"]["funding"] = rdm_stored(held)
@@ -269,10 +290,10 @@ class FakeClient:
                 "ui": {"publication_date_l10n_long": "None"},
                 **{k: rdm_labelled(v) for k, v in self.rdm_draft.items() if k not in ("files", "media_files")}}
         dump["metadata"] = {k: rdm_labelled(v, k) for k, v in self.rdm_draft["metadata"].items()}
-        names = [ARCHIVE] if self.uploaded else self.draft_files
+        names = self.files_held
         dump["files"] = dict(self.rdm_draft["files"], count=len(names), entries={n: {"key": n} for n in names})
         dump["media_files"] = dict(self.rdm_draft["media_files"], count=0, entries={})
-        return dump
+        return copy.deepcopy(dump)
 
     def rdm_update(self, body):
         """InvenioRDM's draft update: validated parts replace the draft, the rest are errors."""
@@ -281,6 +302,9 @@ class FakeClient:
             return self.funding_put(self, body)
         if self.funding_put is not None:
             return self.funding_put
+        problem = rdm_relation_problem(body.get("metadata") or {})
+        if problem:  # the whole update fails and nothing is saved
+            return 400, {"error": json.dumps({"status": 400, "message": problem})}
         metadata = dict(body.get("metadata") or {})
         errors = rdm_metadata_problems(metadata)
         for error in errors:  # a lax load leaves out what failed
@@ -347,12 +371,20 @@ class FakeClient:
                          "links": {"bucket": BUCKET, "self": DRAFT}, "files": files,
                          "metadata": dict(self.draft_metadata)}
         if method == "DELETE" and url.startswith(f"{DRAFT}/files/"):
+            name = self.draft_files[int(url.rsplit("/f", 1)[1]) - 1]
+            self.files_held.remove(name)
+            # FilesManager.delete unsets the default preview when that file is removed.
+            if self.rdm_draft["files"].get("default_preview") == name:
+                del self.rdm_draft["files"]["default_preview"]
+            if name in self.rdm_draft["files"]["order"]:
+                self.rdm_draft["files"]["order"].remove(name)
             return 204, {}
         if method == "DELETE" and url.startswith(f"{LATEST_URL}/files/"):
             return 403, {"error": "You don't have the permission to access the requested resource."}
         if method == "PUT" and url.startswith(BUCKET + "/"):
             assert data is not None
             self.uploaded = (url, data.read(), length, content_type)
+            self.files_held.append(url.rsplit("/", 1)[1])
             return 201, {}
         if method == "PUT" and url == DRAFT:
             assert isinstance(data, dict)
@@ -508,12 +540,15 @@ def test_the_funding_is_written_after_the_metadata_and_before_publishing(files):
     assert [m for m, _ in client.writes()] == ["POST", "DELETE", "PUT", "PUT", "PUT", "POST"]
     legacy = client.calls.index(("PUT", DRAFT[len(API):]))
     funding = client.calls.index(("PUT", "/records/950/draft"))
+    publish = client.calls.index(("POST", "/deposit/depositions/950/actions/publish"))
     assert legacy < client.calls.index(("GET", "/records/950/draft"), legacy) < funding
-    assert funding < client.calls.index(("POST", "/deposit/depositions/950/actions/publish"))
-    # Every records API call asks for the InvenioRDM format.
+    # The draft is read again after the write, and that read is what is checked (issue 7160).
+    assert funding < client.calls.index(("GET", "/records/950/draft"), funding) < publish
+    # Every records API call asks for the InvenioRDM format: the latest version, the
+    # draft before the checks, before the write, the write and after it.
     rdm_paths = (f"/records/{LATEST}", "/records/950/draft")
     asked = [a for (_, p), a in zip(client.calls, client.accepts) if p in rdm_paths]
-    assert len(asked) == 4 and set(asked) == {RDM}
+    assert len(asked) == 5 and set(asked) == {RDM}
 
 
 def test_the_records_api_body_is_the_draft_as_read_with_its_funding_replaced(files):
@@ -527,8 +562,25 @@ def test_the_records_api_body_is_the_draft_as_read_with_its_funding_replaced(fil
     assert body["metadata"] == dict(expected, funding=FUNDING_SENT)
     assert body["metadata"]["rights"] == [{"id": "mit"}]
     assert body["custom_fields"] == RDM_STORED_CUSTOM
-    assert body["files"] == {"enabled": True, "default_preview": LATEST_FILE, "order": []}
+    # Removing the previewed file unset the default preview (issue 7160), so none is sent.
+    assert body["files"] == {"enabled": True, "order": []}
     assert body["media_files"] == {"enabled": False, "order": []}
+
+
+def test_a_default_preview_the_draft_holds_is_sent_back_as_read():
+    dump = funded(draft_files=(ARCHIVE,)).rdm_draft_dump()
+    dump["files"].update(default_preview=ARCHIVE, order=[ARCHIVE])
+    body = zr.funding_body(dump, FUNDING_SENT)
+    assert body["files"] == {"enabled": True, "default_preview": ARCHIVE, "order": [ARCHIVE]}
+
+
+def test_removing_the_previewed_file_unsets_the_default_preview_like_zenodo_does():
+    # InvenioRDM's FilesManager.delete (issue 7160); the fake must not keep a preview of a removed file.
+    client = FakeClient()
+    assert client.rdm_draft_dump()["files"]["default_preview"] == LATEST_FILE
+    client.call("DELETE", f"{DRAFT}/files/f1")
+    files = client.rdm_draft_dump()["files"]
+    assert "default_preview" not in files and files["entries"] == {}
 
 
 def test_the_draft_sent_back_with_its_labels_would_lose_its_licence():
@@ -560,9 +612,15 @@ def test_funding_is_sent_in_the_form_the_records_api_takes_back(funding, sent):
     assert zr.write_funding(funding, "the latest version") == sent
 
 
+# Award titles that are not a non-empty mapping of language to non-empty text (issue 7160).
+BAD_TITLES = ["A title", {"en": ""}, {"en": " "}, {}, {"": "T"}, {"en": 5}, ["A title"], ""]
+
+
 @pytest.mark.parametrize("funding", [
     [{"award": {"number": "EX0001"}}], [{"funder": {}}], [{"funder": {"id": " "}}], ["EX0001"],
     [{"funder": FUNDER, "award": {"acronym": "A"}}], [{"funder": FUNDER, "award": "EX0001"}], {"funder": FUNDER},
+    *([{"funder": FUNDER, "award": {"number": "EX0001", "title": title}}] for title in BAD_TITLES),
+    [{"funder": FUNDER, "award": {"title": "A title"}}],
 ])
 def test_funding_that_cannot_be_sent_stops_before_any_write(files, funding):
     client = FakeClient(funding=funding)
@@ -571,17 +629,31 @@ def test_funding_that_cannot_be_sent_stops_before_any_write(files, funding):
     assert client.writes() == []
 
 
+@pytest.mark.parametrize("title", BAD_TITLES)
+def test_an_award_title_must_map_languages_to_text(title):
+    with pytest.raises(zr.ReleaseError, match="an award title of the latest version is not a mapping"):
+        zr.write_funding([{"funder": FUNDER, "award": {"number": "EX0001", "title": title}}], "the latest version")
+    # A listed award is sent by its id, so the label Zenodo fills in is not checked.
+    assert zr.write_funding([{"funder": FUNDER, "award": {"id": LISTED_AWARD_ID, "title": title}}],
+                            "the latest version") == LISTED_FUNDING_SENT
+
+
 def test_the_dry_run_prints_exactly_the_funding_it_would_write(files, capsys):
     client = funded()
     zr.run(args(files, "--dry-run"), client)
     out = capsys.readouterr().out
-    marker = "through the records API as metadata.funding (issue 7155):\n"
+    marker = "through the records API as metadata.funding (issue 7155). "
     assert marker in out
     printed = out.split(marker, 1)[1]
-    assert printed.startswith(json.dumps(FUNDING_SENT, indent=1, ensure_ascii=False) + "\n")
+    # It says that the write also sends the draft's metadata back in id form (issue 7160).
+    assert printed.startswith("That write sends the draft's whole metadata and custom fields back as it "
+                              "reads them, each vocabulary entry (licence, resource type, affiliation, ...) "
+                              "by its id alone. The funding:\n"
+                              + json.dumps(FUNDING_SENT, indent=1, ensure_ascii=False) + "\n")
+    assert "custom fields and related identifiers above are taken from the latest version" in out
     assert client.writes() == [] and client.funding_body is None
     zr.run(args(files, "--dry-run"), FakeClient())
-    assert "Funding: none; the latest version has none" in capsys.readouterr().out
+    assert "Funding: none; the latest version has none, so the records API is not written" in capsys.readouterr().out
 
 
 def test_a_dry_run_without_a_token_reads_the_funding_anonymously(files, capsys):
@@ -620,14 +692,24 @@ def test_an_answer_not_in_the_inveniordm_format_stops_before_any_write(files):
     assert client.writes() == []
 
 
+def claims_the_funding_but_saves_nothing(fake, body):
+    """An answer that shows the funding written while the draft keeps none (issue 7160)."""
+    dump = fake.rdm_draft_dump()
+    return 200, dict(dump, metadata=dict(dump["metadata"], funding=FUNDING))
+
+
 @pytest.mark.parametrize("answer, match", [
     ((403, {"error": "Permission denied."}), "writing the funding through the records API .* failed: HTTP 403"),
     ((500, {"error": "Internal error."}), "failed: HTTP 500"),
-    # A draft update saves what validates and reports the rest (issue 7155).
+    # A draft update saves what passes the schema and reports the rest (issue 7155).
     (lambda fake, body: (200, dict(fake.rdm_draft_dump(), errors=[
-        {"field": "metadata.funding.0.award", "messages": ["Invalid value."]}])), "Zenodo reported"),
+        {"field": "metadata.rights.0", "messages": ["Only an existing id or free text title/description/link "
+                                                    "is accepted, but not both cases at the same time"]}])),
+     "Zenodo reported"),
     (lambda fake, body: (200, fake.rdm_draft_dump()), "the draft holds the funding None"),
-    (lambda fake, body: (200, {"status": 200}), "holds no draft"),
+    # Only the draft read again after the write counts, not the answer (issue 7160).
+    (lambda fake, body: (200, {"status": 200}), "the draft holds the funding None"),
+    (claims_the_funding_but_saves_nothing, "the draft holds the funding None"),
 ])
 def test_a_funding_write_that_fails_stops_before_publishing(files, answer, match):
     client = funded(funding_put=answer)
@@ -646,6 +728,105 @@ def test_a_funding_write_that_changes_anything_else_stops_before_publishing(file
     with pytest.raises(zr.ReleaseError, match="also changed metadata.subjects, custom_fields"):
         zr.run(args(files), client, sleep=lambda _: None)
     assert ("POST", "/deposit/depositions/950/actions/publish") not in client.calls
+
+
+@pytest.mark.parametrize("part, change", [
+    ("metadata.subjects", lambda draft: draft["metadata"].pop("subjects")),
+    ("metadata.rights", lambda draft: draft["metadata"].update(rights=[{"id": "cc-by-4.0"}])),
+    ("custom_fields", lambda draft: draft["custom_fields"].pop("code:developmentStatus")),
+    ("access", lambda draft: draft["access"].update(record="restricted")),
+    ("pids", lambda draft: draft.update(pids={})),
+    ("parent", lambda draft: draft["parent"].update(communities={"ids": ["c1"]})),
+    ("files.enabled", lambda draft: draft["files"].update(enabled=False)),
+    ("files.default_preview", lambda draft: draft["files"].update(default_preview=ARCHIVE)),
+    ("files.order", lambda draft: draft["files"].update(order=[ARCHIVE])),
+    ("media_files.enabled", lambda draft: draft["media_files"].update(enabled=True)),
+])
+def test_the_draft_read_again_after_the_write_is_compared_with_the_draft_before_it(files, part, change):
+    # Issue 7160: the answer to the write looks right; only the draft read again shows the change.
+    def answers_then_changes(fake, body):
+        fake.funding_put = None
+        answer = fake.rdm_update(body)
+        change(fake.rdm_draft)
+        return answer
+    client = funded(funding_put=answers_then_changes)
+    with pytest.raises(zr.ReleaseError, match=rf"the write also changed {re.escape(part)}(;|$)"):
+        zr.run(args(files), client, sleep=lambda _: None)
+    assert ("POST", "/deposit/depositions/950/actions/publish") not in client.calls
+
+
+def test_labels_alone_are_not_a_change():
+    # Both reads are compared in stored form: a label Zenodo fills in or rewords does not count.
+    client = funded()
+    before = client.rdm_draft_dump()
+    before["metadata"]["funding"] = FUNDING
+    after = copy.deepcopy(before)
+    after["metadata"]["rights"][0]["title"] = {"en": "MIT"}
+    after["custom_fields"]["code:developmentStatus"]["title"] = {"en": "Active (reworded)"}
+    assert zr.funding_write_problems(before, after, FUNDING_SENT) == []
+    after["metadata"]["rights"][0]["id"] = "apache-2.0"
+    assert zr.funding_write_problems(before, after, FUNDING_SENT) == ["the write also changed metadata.rights"]
+
+
+def test_a_draft_that_cannot_be_read_after_the_write_stops_before_publishing(files):
+    class NoSecondRead(FakeClient):
+        def call(self, method, url, data=None, **kwargs):
+            if method == "GET" and url == "/records/950/draft" and ("PUT", url) in self.calls:
+                self.calls.append((method, url))
+                return 500, {"error": "Internal error."}
+            return super().call(method, url, data, **kwargs)
+    client = NoSecondRead(deposition_metadata=dict(DEPOSITION_MD, grants=DEPOSITION_GRANTS), funding=FUNDING,
+                          draft_metadata=dict(FRESH_DRAFT_MD, grants=DEPOSITION_GRANTS))
+    with pytest.raises(zr.ReleaseError, match="reading the draft after writing its funding .* failed: HTTP 500"
+                                              ".*the draft was not published"):
+        zr.run(args(files), client, sleep=lambda _: None)
+    assert ("POST", "/deposit/depositions/950/actions/publish") not in client.calls
+
+
+def test_an_award_id_not_on_the_list_is_refused_whole_and_nothing_is_saved():
+    # Issue 7160: InvenioRDM checks relations when it commits the draft, so the
+    # answer is HTTP 400 and the draft keeps what it held, unlike a schema error.
+    client = funded()
+    held = copy.deepcopy(client.rdm_draft)
+    body = zr.funding_body(client.rdm_draft_dump(), [{"funder": {"id": FUNDER_ID}, "award": {"id": "0abcd1234::GONE"}}])
+    status, answer = client.rdm_update(body)
+    assert status == 400 and "Invalid value 0abcd1234::GONE." in answer["error"]
+    assert client.rdm_draft == held
+
+
+def test_a_run_whose_award_id_zenodo_refuses_stops_before_publishing(files):
+    gone = [{"funder": FUNDER, "award": {"id": f"{FUNDER_ID}::GONE"}}]
+    client = FakeClient(deposition_metadata=dict(DEPOSITION_MD, grants=[{"id": f"{FUNDER_ID}::GONE"}]),
+                        funding=gone, draft_funding=None)
+    with pytest.raises(zr.ReleaseError, match=r"records API \(issue 7155\) failed: HTTP 400 .*Invalid value"):
+        zr.run(args(files), client, sleep=lambda _: None)
+    assert "funding" not in client.rdm_draft["metadata"]  # the metadata write cleared it; nothing was saved
+    assert ("POST", "/deposit/depositions/950/actions/publish") not in client.calls
+
+
+def test_a_partial_save_stops_and_a_rerun_publishes_the_latest_versions_licence(files, capsys):
+    # The scenario of issue 7158. A schema error is saved around (InvenioRDM's
+    # update_draft, raise_errors=False): here a licence sent with its label.
+    def sends_the_licence_labelled(fake, body):
+        fake.funding_put = None
+        labelled = [{"id": "mit", **LABELS["rights"]["mit"]}]
+        return fake.rdm_update(dict(body, metadata=dict(body["metadata"], rights=labelled)))
+    client = funded(funding_put=sends_the_licence_labelled)
+    with pytest.raises(zr.ReleaseError, match="Zenodo reported .*metadata.rights.0.*also changed metadata.rights"):
+        zr.run(args(files), client, sleep=lambda _: None)
+    assert "rights" not in client.rdm_draft["metadata"]
+    assert client.rdm_draft["metadata"]["funding"] == FUNDING_SENT
+    # The rerun reuses that draft, whose legacy form has lost its licence, and
+    # writes the latest version's licence, not the draft's none.
+    lost = {k: v for k, v in this_runs_metadata().items() if k != "license"}
+    rerun = funded(newversion_status=400, drafts=[LEFTOVER], draft_files=(ARCHIVE,), draft_metadata=lost,
+                   draft_funding=FUNDING, verify=[published_version_record()])
+    capsys.readouterr()
+    zr.run(args(files), rerun, sleep=lambda _: None)
+    assert rerun.metadata["license"] == DEPOSITION_MD["license"]
+    assert rerun.rdm_draft["metadata"]["rights"] == [{"id": "mit"}]
+    assert "The draft does not hold the latest version's license; the latest version's are written" in \
+        capsys.readouterr().out
 
 
 def test_no_funding_on_the_latest_version_writes_none(files):
@@ -710,9 +891,15 @@ def test_funding_comes_from_the_latest_version_not_the_draft(files, draft_fundin
 def test_a_draft_whose_funding_someone_changed_is_left_alone(files, draft_funding):
     # Issue 7151: writing the latest version's funding would overwrite it.
     client = funded(draft_funding=draft_funding)
-    with pytest.raises(zr.ReleaseError, match="funding was changed"):
+    with pytest.raises(zr.ReleaseError, match="cannot be reused .*its funding is not the latest version's"):
         zr.run(args(files), client, sleep=lambda _: None)
     assert [m for m, _ in client.writes()] == ["POST"]  # only newversion
+
+
+# Issue 7160: the draft's funding may differ because an earlier run stopped part way, so
+# the refusal does not say that someone changed it.
+FUNDING_DIFFERS = ("its funding is not the latest version's (an earlier run that stopped while writing "
+                   "the funding may have left it so)")
 
 
 def test_draft_problems_reads_funding_as_the_records_api_returns_it():
@@ -722,9 +909,9 @@ def test_draft_problems_reads_funding_as_the_records_api_returns_it():
     for held in (None, [], two, list(reversed(two)), sent):
         assert zr.draft_problems(draft, DEPOSITION_MD, target, allowed, held, sent) == []
     for held in (FUNDING, [{"funder": {}}], "EX0001", two + LISTED_FUNDING):
-        assert zr.draft_problems(draft, DEPOSITION_MD, target, allowed, held, sent) == ["its funding was changed"]
+        assert zr.draft_problems(draft, DEPOSITION_MD, target, allowed, held, sent) == [FUNDING_DIFFERS]
     # With no funding on the latest version, a draft holding any is refused.
-    assert zr.draft_problems(draft, DEPOSITION_MD, target, allowed, FUNDING, []) == ["its funding was changed"]
+    assert zr.draft_problems(draft, DEPOSITION_MD, target, allowed, FUNDING, []) == [FUNDING_DIFFERS]
 
 
 @pytest.mark.parametrize("newversion_status", [201, 400])
@@ -852,11 +1039,52 @@ def test_a_draft_left_by_a_failed_run_is_reused(files, draft_files):
     assert ("POST", "/deposit/depositions/950/actions/publish") in client.calls
 
 
-def test_a_draft_left_after_its_metadata_was_written_is_reused(files):
+def test_a_draft_left_after_its_metadata_was_written_is_reused(files, capsys):
     client = FakeClient(newversion_status=400, drafts=[LEFTOVER], draft_files=(ARCHIVE,),
                         draft_metadata=this_runs_metadata(), verify=[published_version_record()])
     zr.run(args(files), client, sleep=lambda _: None)
     assert ("POST", "/deposit/depositions/950/actions/publish") in client.calls
+    assert "does not hold the latest version's" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("lost", [
+    ("license",), ("custom",), ("access_right",), ("related_identifiers",),
+    ("license", "custom", "access_right", "related_identifiers"),
+])
+def test_a_reused_draft_that_lost_fields_is_published_with_the_latest_versions(files, capsys, lost):
+    # Issue 7158: the licence, access, custom fields and related identifiers are
+    # the latest version's, read before any write, never a reused draft's.
+    damaged = {k: v for k, v in this_runs_metadata().items() if k not in lost}
+    client = FakeClient(newversion_status=400, drafts=[LEFTOVER], draft_files=(ARCHIVE,),
+                        draft_metadata=damaged, verify=[published_version_record()])
+    zr.run(args(files), client, sleep=lambda _: None)
+    assert client.metadata == this_runs_metadata()
+    assert client.metadata["license"] == "mit-license" and client.metadata["access_right"] == "open"
+    assert client.metadata["custom"] == CUSTOM
+    assert client.metadata["related_identifiers"][0] == RELATED[0]
+    out = capsys.readouterr().out
+    assert f"The draft does not hold the latest version's {', '.join(sorted(lost))}; the latest" in out
+
+
+@pytest.mark.parametrize("changed", [{"license": "cc-by-4.0"}, {"access_right": "closed"}, {"custom": {}}])
+def test_a_reused_draft_whose_fields_differ_gets_the_latest_versions(files, capsys, changed):
+    client = FakeClient(newversion_status=201, draft_files=(ARCHIVE,),
+                        draft_metadata=dict(this_runs_metadata(), **changed), verify=[published_version_record()])
+    zr.run(args(files), client, sleep=lambda _: None)
+    assert client.metadata == this_runs_metadata()
+    assert f"The draft does not hold the latest version's {next(iter(changed))};" in capsys.readouterr().out
+
+
+def test_a_first_run_writes_the_metadata_it_previewed(files, capsys):
+    # The draft newversion opens holds the latest version's values, so a first run
+    # writes what it would have written from the draft, and says nothing of it.
+    client = funded(verify=[published_version_record()])
+    zr.run(args(files), client, sleep=lambda _: None)
+    out = capsys.readouterr().out
+    assert json.dumps(client.metadata, indent=1, ensure_ascii=False) in out
+    assert client.metadata == zr.build_metadata(dict(FRESH_DRAFT_MD, grants=DEPOSITION_GRANTS), CITATION,
+                                                "2.0.0", "2026-12-18", REPO, "2.0.0")
+    assert "does not hold the latest version's" not in out
 
 
 def test_the_listing_never_yields_the_published_version(files):
@@ -874,7 +1102,7 @@ def test_the_listing_never_yields_the_published_version(files):
     ({"draft_metadata": dict(FRESH_DRAFT_MD, creators=[{"name": "Someone, Else"}])}, "creators were changed"),
     ({"draft_metadata": dict(FRESH_DRAFT_MD, version="2.1.0-dev")}, "version was set"),
     # Funding the latest version does not have (issue 7151), as the records API returns it (issue 7155).
-    ({"draft_funding": FUNDING}, "funding was changed"),
+    ({"draft_funding": FUNDING}, "funding is not the latest version's"),
 ])
 def test_a_draft_someone_changed_is_left_alone(files, newversion_status, change, problem):
     # newversion 201 hands back an existing draft (issue 7104); 400 falls back to the listing.
