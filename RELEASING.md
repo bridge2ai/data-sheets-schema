@@ -45,14 +45,42 @@ deployments**, tick `zenodo` and **Approve and deploy**.
 ## Rehearse on the Zenodo sandbox
 
 1. On [sandbox.zenodo.org](https://sandbox.zenodo.org/uploads/new), publish a
-   stand-in record by hand (any small file, resource type Software). Its
-   "all versions" DOI (`10.5072/zenodo.N`) plays the part of the real concept DOI.
+   stand-in record by hand: any small file, resource type Software, and what the
+   real record carries that the run writes back
+   ([issue 7159](https://github.com/bridge2ai/data-sheets-schema/issues/7159)):
+   - its licence (MIT License);
+   - its software fields: the repository URL and the development status
+     (Active), stored as `code:codeRepository` and `code:developmentStatus`;
+   - its funding, entered as the real record enters it (on 2026-12-19, a funder
+     and an award number typed in, not an award chosen from Zenodo's list).
+
+   Or recreate the stand-in from the real record's metadata. The stand-in used
+   on 2026-12-19 has the funding but another licence and no software fields, so
+   edit it to match, or make a new one, before the next rehearsal. The
+   stand-in's "all versions" DOI (`10.5072/zenodo.N`) plays the part of the
+   real concept DOI.
 2. In [Actions → Archive release on Zenodo → Run workflow](https://github.com/bridge2ai/data-sheets-schema/actions/workflows/zenodo-release.yaml),
    set `ref` to `main`, untick `dry_run`, tick `sandbox`, and put the stand-in's
    DOI in `concept_doi`.
 3. The run should end with "archived on Zenodo", and the stand-in record should
-   show the new version with the source archive and the metadata from
-   `CITATION.cff`.
+   show the new version with the source archive, the metadata from
+   `CITATION.cff`, and the stand-in's licence, software fields and funding.
+
+The run writes the funding through Zenodo's records API after the rest of the
+metadata, because the deposit API refuses an award typed in by hand
+([issue 7155](https://github.com/bridge2ai/data-sheets-schema/issues/7155)).
+That write sends the draft's whole metadata and custom fields back, each licence,
+development status and other entry chosen from a list by its id alone. A
+rehearsal against a bare stand-in (another licence, no software fields) does not
+show that Zenodo takes the real record's licence and development status back in
+that form, or that they come through the write unchanged: the first production
+release would be the first run to try it. If Zenodo refused them there, the run
+would stop before publishing and leave a draft (see "If the run failed" below).
+Before publishing, every run, with funding to write or without, reads the draft
+back and compares it with the published latest version: its licence, access and
+custom fields must be the latest version's and its funding the latest version's
+(or none). On any difference it stops and leaves the draft
+([issues 7161 and 7162](https://github.com/bridge2ai/data-sheets-schema/issues/7161)).
 
 A run with `dry_run` ticked (the default) checks the token and the versions and
 prints the metadata without creating anything, on either Zenodo. If the token is
@@ -60,7 +88,10 @@ missing, the dry run fails rather than skipping the check. When `ref` is a
 version tag (digits and dots, such as `3.3.0`), the tag is compared with the
 versions as a release would compare it; any other ref is not. A dry run shows
 that the token can read the record, but not that it has the `deposit:actions`
-scope, which only opening a draft would show.
+scope, which only opening a draft would show. It prints the funding a real run
+would write, but only a real run shows that Zenodo accepts it. Like a real run,
+it stops if an edit of the latest version is open on Zenodo (see "If the run
+failed"); a local dry run without a token cannot see one, and says so.
 
 ## Make the release
 
@@ -107,11 +138,66 @@ Do not delete the release or the tag. The log names the step that stopped.
   then run the workflow by hand from `main` with `ref` set to the tag and
   `dry_run` unticked. A draft the failed run left on Zenodo is reused if it
   holds only the previous version's files or this archive and nobody changed
-  its title, creators or version; a version Zenodo already holds is skipped. If
-  the run stops because the draft was changed, someone else has a draft of a new
-  version open on Zenodo (or an older failed run left one): look at it there,
-  then finish or discard it before running again. If the run published but stopped because the concept DOI did
-  not yet open the new version, wait an hour and check
+  its title, creators, version or funding; a version Zenodo already holds is
+  skipped.
+
+  What a reused draft gets overwritten with
+  ([issue 7162](https://github.com/bridge2ai/data-sheets-schema/issues/7162)):
+  its licence, access, custom fields (such as the repository URL and the
+  development status) and related identifiers are replaced by the latest
+  version's, with this release's source tree link in place of the earlier one,
+  whatever the draft holds; the log names each of these fields that the draft
+  held differently ("The draft does not hold the latest version's ..."). An
+  earlier run that stopped part way can leave a draft with less than the latest
+  version ([issue 7158](https://github.com/bridge2ai/data-sheets-schema/issues/7158)),
+  and these fields go out in the deposit API's metadata write, which replaces
+  the draft's metadata as a whole on every run, so taking them from the draft
+  would publish whatever it lost. Funding is treated differently
+  ([issue 7151](https://github.com/bridge2ai/data-sheets-schema/issues/7151)):
+  it is written in a separate step, through the records API, and a draft that
+  holds funding other than the latest version's or none was changed on Zenodo
+  or by a funding write that Zenodo saved only in part, so the run leaves that
+  draft alone for someone to look at rather than overwrite it.
+
+  If the run stopped at "reading the draft before writing its funding",
+  "writing the funding through the records API" or "reading the draft after
+  writing its funding" (each names issue 7155), at "reading the draft before
+  publishing it" (issue 7161), or because the draft "does not carry what the
+  latest version carries" (issues 7161 and 7162), nothing was published, and
+  the draft holds this release's archive and metadata, perhaps without its
+  funding. Run it again once: the rerun uploads the archive and
+  writes the metadata again, with the licence, access, custom fields and related
+  identifiers taken from the latest version and not from the draft, and then the
+  funding. If it stops at the same step again, do not run it again: discard the
+  draft on Zenodo and report it. If the message says that a rerun would not set
+  some part of the draft again (the funding write also changed its pids, parent,
+  file order, or media files setting or order), discard the draft on Zenodo
+  before running again; a change to the parent record is shared by every
+  version, so report that too.
+
+  For some latest versions a rerun cannot help, because every run stops at the
+  same step: one that the deposit API's legacy format, in which the metadata is
+  written, cannot carry back whole (no licence, or a licence with no legacy id,
+  several licences, custom fields under `journal:`, `imprint:`, `meeting:`,
+  `thesis:`, `legacy:` or `part_of:`, a restricted record) stops because the
+  draft "does not carry what the latest version carries", and an embargoed one
+  stops at "writing the metadata", which sends its access right without the
+  embargo date. Such a record needs this script changed before it can be
+  released: discard the draft the run left on Zenodo and report it.
+
+  If the run stops because an edit of the latest version is open on Zenodo
+  ([issue 7161](https://github.com/bridge2ai/data-sheets-schema/issues/7161)),
+  someone has an edit of the published latest version open (its Edit button was
+  used, and the edit was neither published nor discarded), whether or not they
+  changed anything in it: publish or discard that edit on Zenodo, then run
+  again. While such an edit is open, the deposit API answers with its values in
+  place of the published ones, so the new version could carry values that were
+  never published. If the run stops because the draft cannot be reused, someone
+  else has a draft of a new version open on Zenodo, or an earlier run left one
+  this run cannot take over (for example one whose funding Zenodo saved only in
+  part): look at it there, then finish or
+  discard it before running again. If the run published but stopped because
+  the concept DOI did not yet open the new version, wait an hour and check
   [doi.org](https://doi.org/10.5281/zenodo.13964135) before re-running; Zenodo
   may only have been slow to update.
 - **Something inside the tagged files** (the versions disagree, `CITATION.cff`
