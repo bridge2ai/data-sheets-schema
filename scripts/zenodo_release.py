@@ -28,28 +28,48 @@ What it does, in order:
    it is asked, so every draft is checked before it is changed: it must hold
    only the latest version's files or this archive, and keep the latest
    version's title, creators and version or this run's (issues 7091, 7104),
-   and the latest version's funding or none (issue 7151).
+   and the latest version's funding or none (issue 7151), read through the
+   records API (issue 7155).
    Then it removes the inherited files, uploads the source archive, writes the
-   metadata and publishes.
+   metadata, writes the funding and publishes.
 6. Checks that the concept DOI now resolves to the new version.
 
 The metadata sent is an allowlist (issue 7087): the licence, access and custom
 fields are taken from the draft, which inherited them from the latest version;
-the funding (grants, issue 7145) from the latest version itself, never from a
-draft (issue 7150), sent as each grant's identifier alone, the form the deposit
-API returns and takes back; title, description (the
-abstract, as HTML paragraphs), creators and keywords from CITATION.cff; version
-and publication date from the release; and the draft's related identifiers with
-every earlier link to this repository's source tree replaced by the one for this
-ref (issue 7088). Everything else the draft carries is left out: Zenodo's legacy
-format returns some fields, such as a date without its value, that it refuses to
-take back. Fields left out that had a value are listed in the log (issue 7106).
-Zenodo's legacy format cannot express funding that names no award, so a
-funder-only entry on the record is not carried; an award typed in by hand rather
-than chosen from Zenodo's award list has not been tried yet (issue 7145).
+title, description (the abstract, as HTML paragraphs), creators and keywords
+from CITATION.cff; version and publication date from the release; and the
+draft's related identifiers with every earlier link to this repository's source
+tree replaced by the one for this ref (issue 7088). Everything else the draft
+carries is left out: Zenodo's legacy format returns some fields, such as a date
+without its value, that it refuses to take back. Fields left out that had a
+value are listed in the log (issue 7106).
+
+The funding (issue 7145) is the latest version's, never a draft's (issue 7150),
+and it is not sent through the deposit API (issue 7155). That API turns each
+grant into an award id that must be on Zenodo's award list, and so refuses an
+award typed in by hand (a funder and an award number), which is how this record
+carries its award. After the metadata, the funding is written through Zenodo's
+InvenioRDM records API (/api/records/{id}/draft), on the same draft: the draft
+is read in the InvenioRDM format, its metadata.funding is replaced, and the rest
+is written back as read, except that each entry chosen from a vocabulary is
+given by its id alone, the form the API keeps (it refuses a licence given by
+both id and title). The run stops before publishing unless Zenodo reports no
+error, the draft then holds exactly that funding, and nothing else in it changed.
+
+The funding written is the latest version's as the records API returns it: each
+funder by its id (or its name, if it has no id), and each award by its id if it
+was chosen from Zenodo's award list, or else by the number, title, identifiers,
+acronym and program the record holds. The script adds no award title of its
+own: the title, if any, is the record's. The award on this record has none;
+Zenodo's award schema has needed only one of a number and a title since 2024.
+Funding that names no award is carried too (issue 7147). The grants the deposit
+API lists for the latest version serve only as a check: the funding read through
+the records API must hold each of their awards.
 
 Environment: ZENODO_TOKEN, a personal token with the deposit:write and
-deposit:actions scopes. Only the Python standard library and PyYAML are needed.
+deposit:actions scopes. The records API calls use the same token; Zenodo's code
+asks for no particular scope on them (issue 7155). Only the Python standard
+library and PyYAML are needed.
 """
 from __future__ import annotations
 
@@ -72,11 +92,17 @@ SANDBOX_API = "https://sandbox.zenodo.org/api"
 DOI_PREFIX = {ZENODO_API: "10.5281", SANDBOX_API: "10.5072"}
 CONCEPT_DOI_RE = re.compile(r"^(10\.\d+)/zenodo\.(\d+)$")
 # Inherited fields kept as they are; the release's own fields are set below.
-# Funding (grants) is inherited too, but normalised first: see carried_grants.
+# Funding is carried too, but through the records API: see write_funding.
 INHERITED_FIELDS = ("license", "access_right", "custom")
 # Fields of the previous version that are system-assigned or replaced, so not
-# reported as dropped: identifiers, version links and type labels.
-NOT_CARRIED_OVER = {"doi", "prereserve_doi", "relations", "resource_type", "conceptdoi", "conceptrecid"}
+# reported as dropped: identifiers, version links and type labels; and the
+# grants, which are carried as funding through the records API (issue 7155).
+NOT_CARRIED_OVER = {"doi", "prereserve_doi", "relations", "resource_type", "conceptdoi", "conceptrecid",
+                    "grants"}
+# The records API answers in Zenodo's legacy format unless asked for this one (issue 7155).
+RDM_JSON = "application/vnd.inveniordm.v1+json"
+# An award not chosen from Zenodo's award list is kept by these fields (issue 7155).
+AWARD_FIELDS = ("number", "title", "identifiers", "acronym", "program")
 
 
 class ReleaseError(Exception):
@@ -93,7 +119,7 @@ class Client:
 
     def call(self, method: str, url: str, data: Any = None, *,
              content_type: str = "application/json", auth: bool = True,
-             length: int | None = None) -> tuple[int, Any]:
+             length: int | None = None, accept: str | None = None) -> tuple[int, Any]:
         if not url.startswith("http"):
             url = self.api + url
         if isinstance(data, (dict, list)):
@@ -107,6 +133,8 @@ class Client:
             request.add_header("Content-Type", content_type)
         if length is not None:
             request.add_header("Content-Length", str(length))
+        if accept is not None:
+            request.add_header("Accept", accept)
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 body = response.read()
@@ -209,42 +237,98 @@ def description_html(abstract: str) -> str:
     return "".join(f"<p>{html.escape(p, quote=False)}</p>" for p in paragraphs if p)
 
 
-def carried_grants(inherited: dict) -> list[dict]:
-    """The previous version's funding, in the form the deposit API takes back (issue 7145).
+def listed_grant_ids(inherited: dict) -> list[str]:
+    """Identifiers of the grants the legacy formats list for a version (issue 7145).
 
-    The deposit API returns each grant as {"id": "<funder>::<award number>"} and
-    its deserializer reads only that id. The public records API returns the award
-    in full, with the same identifier as "internal_id" and no "id". A grant with
-    neither stops the run rather than being dropped without a word.
+    The deposit API returns each grant as {"id": "<funder>::<award number>"}; the
+    public records API returns the award in full, with the same identifier as
+    "internal_id" and no "id". They are no longer sent (issue 7155), only checked
+    against the funding read through the records API, so a grant with neither
+    stops the run rather than going unchecked.
     """
-    result: list[dict] = []
+    result: list[str] = []
     for grant in inherited.get("grants") or []:
         grant_id = None
         if isinstance(grant, dict):
             grant_id = grant.get("id") if isinstance(grant.get("id"), str) else grant.get("internal_id")
         if not isinstance(grant_id, str) or not grant_id.strip():
-            raise ReleaseError(f"a grant of the previous version has no identifier to carry over: {grant!r}")
-        if {"id": grant_id} not in result:
-            result.append({"id": grant_id})
+            raise ReleaseError(f"a grant of the latest version has no identifier to check: {grant!r}")
+        if grant_id not in result:
+            result.append(grant_id)
     return result
 
 
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def write_funding(entries: Any, whose: str) -> list[dict]:
+    """Funding as the records API returns it, in the form it takes back (issue 7155).
+
+    The API returns each funder and each award chosen from Zenodo's lists with
+    their names and titles filled in; it keeps and takes back only their ids. An
+    award typed in by hand has no id and is kept by its own fields, as the record
+    holds them: nothing is added, so its title is the record's or none. An entry
+    that names no funder, or an award with neither id, number nor title, stops
+    the run rather than being dropped without a word.
+    """
+    if entries is None or entries == []:
+        return []
+    if not isinstance(entries, list):
+        raise ReleaseError(f"the funding of {whose} is not a list: {entries!r}")
+    result: list[dict] = []
+    for entry in entries:
+        funder = entry.get("funder") if isinstance(entry, dict) else None
+        if isinstance(funder, dict) and _text(funder.get("id")):
+            item: dict = {"funder": {"id": funder["id"]}}
+        elif isinstance(funder, dict) and _text(funder.get("name")):
+            item = {"funder": {"name": funder["name"]}}
+        else:
+            raise ReleaseError(f"a funding entry of {whose} names no funder: {entry!r}")
+        award = entry.get("award")
+        if isinstance(award, dict) and _text(award.get("id")):
+            item["award"] = {"id": award["id"]}
+        elif isinstance(award, dict) and (_text(award.get("number")) or award.get("title")):
+            item["award"] = {key: award[key] for key in AWARD_FIELDS if award.get(key)}
+        elif award not in (None, {}):
+            raise ReleaseError(f"an award of {whose} has no id, number or title: {entry!r}")
+        if item not in result:
+            result.append(item)
+    return result
+
+
+def funding_key(funding: list[dict]) -> list[str]:
+    """The same funding in any order compares equal."""
+    return sorted(json.dumps(entry, sort_keys=True) for entry in funding)
+
+
+def check_funding_read(inherited: dict, funding: Any) -> None:
+    """Stop if the records API's funding lacks an award the legacy formats list (issue 7155).
+
+    Both describe the same version, so a difference means the records API was not
+    read as expected, and carrying what it returned would drop an award.
+    """
+    held = set()
+    for entry in funding or []:
+        award = entry.get("award") if isinstance(entry, dict) else None
+        if isinstance(award, dict):
+            held.add(str(award.get("number") or str(award.get("id") or "").rsplit("::", 1)[-1]))
+    missing = [g for g in listed_grant_ids(inherited) if g.rsplit("::", 1)[-1] not in held]
+    if missing:
+        raise ReleaseError(f"the latest version's funding read through the records API lacks the "
+                           f"grants {missing} that the deposit API lists (issue 7155)")
+
+
 def build_metadata(inherited: dict, citation: dict, version: str, date: str,
-                   repository: str, ref: str, grants: list[dict] | None = None) -> dict:
+                   repository: str, ref: str) -> dict:
     """The metadata to send: an allowlist, never the draft's metadata as a whole.
 
-    grants, when given, replaces the funding carried from inherited: the run
-    passes the latest version's, so a draft's own funding is never what is sent
-    (issue 7150).
+    It carries no grants: the funding is written through the records API (issue 7155).
     """
     abstract = citation.get("abstract")
     if not isinstance(abstract, str) or not abstract.strip():
         raise ReleaseError("CITATION.cff has no abstract; Zenodo needs a description")
     metadata = {key: inherited[key] for key in INHERITED_FIELDS if inherited.get(key)}
-    if grants is None:
-        grants = carried_grants(inherited)
-    if grants:
-        metadata["grants"] = grants
     metadata.update({
         "upload_type": "software",
         "title": citation["title"],
@@ -300,12 +384,15 @@ def creator_names(metadata: dict) -> list[str]:
     return [str(c.get("name", "")).strip() for c in metadata.get("creators") or []]
 
 
-def draft_problems(draft: dict, inherited: dict, target: dict, allowed_files: set[str]) -> list[str]:
+def draft_problems(draft: dict, inherited: dict, target: dict, allowed_files: set[str],
+                   draft_funding: Any, funding: list[dict]) -> list[str]:
     """Why a draft is not one this script opened or left (issues 7091, 7104); empty if it is.
 
     A draft opened for a new version holds the previous version's files and
     metadata; one left by a failed run of this release may also hold this archive
     or this run's metadata. Anything else was changed by someone, and is left alone.
+    draft_funding is the draft's metadata.funding as the records API returns it,
+    and funding the latest version's in the form write_funding gives (issue 7155).
     """
     metadata = draft.get("metadata") or {}
     problems = []
@@ -320,16 +407,95 @@ def draft_problems(draft: dict, inherited: dict, target: dict, allowed_files: se
         problems.append("its creators were changed")
     if metadata.get("version") not in (None, "", inherited.get("version"), target["version"]):
         problems.append(f"its version was set to {metadata.get('version')!r}")
-    # The latest version's funding is what is sent (issue 7150), so a draft may
-    # hold that funding or none (left by an earlier run); other funding was added
-    # or changed by someone and would be overwritten (issue 7151).
+    # The latest version's funding is what is written (issue 7150), so a draft may
+    # hold that funding or none (left by an earlier run after its metadata was
+    # written); other funding was added or changed by someone and would be
+    # overwritten (issue 7151).
     try:
-        held = sorted(g["id"] for g in carried_grants(metadata))
+        held = funding_key(write_funding(draft_funding, "the draft"))
     except ReleaseError:
         held = None
-    if held != [] and held != sorted(g["id"] for g in target.get("grants") or []):
+    if held != [] and held != funding_key(funding):
         problems.append("its funding was changed")
     return problems
+
+
+def rdm_read(client: Client, path: str, what: str, auth: bool = True) -> dict:
+    """A record or draft read through the records API in the InvenioRDM format (issue 7155)."""
+    status, body = client.call("GET", path, auth=auth, accept=RDM_JSON)
+    need(status, body, (200,), what)
+    if not (isinstance(body, dict) and isinstance(body.get("metadata"), dict)
+            and isinstance(body.get("access"), dict) and "grants" not in body["metadata"]):
+        raise ReleaseError(f"{what} failed: the answer is not in the InvenioRDM format")
+    return body
+
+
+def stored_form(value: Any) -> Any:
+    """A records API value as the API keeps it: each vocabulary entry by its id alone (issue 7155).
+
+    The API fills in the title and other labels of an entry chosen from a
+    vocabulary (a licence, an affiliation, a resource type) when it returns it,
+    and some fields refuse it back that way: a licence must be given by its id or
+    by text, not both.
+    """
+    if isinstance(value, dict):
+        if _text(value.get("id")):
+            return {"id": value["id"]}
+        return {key: stored_form(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [stored_form(item) for item in value]
+    return value
+
+
+def funding_body(draft: dict, funding: list[dict]) -> dict:
+    """The draft as read, with its funding replaced, in the form the records API takes back.
+
+    The API replaces the metadata and custom fields as a whole, so both are sent
+    in full; the files options are sent as read, so the default preview is kept;
+    access and identifiers are left out, which leaves them as they are.
+    """
+    metadata = {key: stored_form(value) for key, value in draft["metadata"].items() if key != "funding"}
+    if funding:
+        metadata["funding"] = funding
+    body = {"metadata": metadata, "custom_fields": stored_form(draft.get("custom_fields") or {})}
+    for key in ("files", "media_files"):
+        options = draft.get(key)
+        if isinstance(options, dict):
+            body[key] = {k: options[k] for k in ("enabled", "default_preview", "order") if k in options}
+    return body
+
+
+def funding_write_problems(before: dict, after: Any, funding: list[dict]) -> list[str]:
+    """Why the draft after the funding write is not the draft before it plus that funding."""
+    if not isinstance(after, dict) or not isinstance(after.get("metadata"), dict):
+        return ["Zenodo's answer holds no draft"]
+    problems = []
+    if after.get("errors"):
+        problems.append("Zenodo reported " + json.dumps(after["errors"], ensure_ascii=False)[:600])
+    try:
+        held = funding_key(write_funding(after["metadata"].get("funding"), "the draft"))
+    except ReleaseError:
+        held = None
+    if held != funding_key(funding):
+        problems.append(f"the draft holds the funding {after['metadata'].get('funding')!r}")
+    changed = [f"metadata.{key}" for key in sorted(set(before["metadata"]) | set(after["metadata"]))
+               if key != "funding" and before["metadata"].get(key) != after["metadata"].get(key)]
+    changed += [key for key in ("custom_fields", "access", "pids") if before.get(key) != after.get(key)]
+    if changed:
+        problems.append("the write also changed " + ", ".join(changed))
+    return problems
+
+
+def write_draft_funding(client: Client, path: str, funding: list[dict]) -> None:
+    """Write the funding on the draft through the records API, changing nothing else (issue 7155)."""
+    before = rdm_read(client, path, "reading the draft before writing its funding (issue 7155)")
+    status, after = client.call("PUT", path, funding_body(before, funding), accept=RDM_JSON)
+    need(status, after, (200,), "writing the funding through the records API (issue 7155)")
+    problems = funding_write_problems(before, after, funding)
+    if problems:
+        raise ReleaseError("writing the funding through the records API (issue 7155) did not hold: "
+                           + "; ".join(problems) + "; the draft was not published: check it on Zenodo "
+                           "and discard it if anything but its funding is missing, then run this again")
 
 
 def open_draft(client: Client, latest: str, concept: str) -> tuple[str, bool]:
@@ -389,10 +555,21 @@ def run(args: argparse.Namespace, client: Client,
         return message
     check_order(version, archived, args.allow_older)
 
+    # The funding is the latest version's (issue 7150), read in the InvenioRDM
+    # format, the only one that keeps an award typed in by hand (issue 7155).
+    latest_rdm = rdm_read(client, f"/records/{latest}",
+                          "reading the latest version's funding through the records API (issue 7155)", auth=False)
+    check_funding_read(inherited, latest_rdm["metadata"].get("funding"))
+    funding = write_funding(latest_rdm["metadata"].get("funding"), "the latest version")
     preview = build_metadata(inherited, citation, version, args.date, args.repository, args.ref)
     size = args.archive.stat().st_size
     print(f"Archive: {args.archive.name} ({size} bytes)")
     print(json.dumps(preview, indent=1, ensure_ascii=False))
+    if funding:
+        print("Funding, written after the metadata through the records API as metadata.funding (issue 7155):")
+        print(json.dumps(funding, indent=1, ensure_ascii=False))
+    else:
+        print("Funding: none; the latest version has none, so none is written (issue 7155).")
     dropped = dropped_fields(inherited, preview)
     if dropped:
         print("Not carried over from the previous version: " + ", ".join(dropped))
@@ -404,7 +581,10 @@ def run(args: argparse.Namespace, client: Client,
     draft_url, listed = open_draft(client, latest, concept)
     status, draft = client.call("GET", draft_url)
     need(status, draft, (200,), "reading the draft")
-    problems = draft_problems(draft, inherited, preview, latest_files | {args.archive.name})
+    records_draft = f"/records/{draft['id']}/draft"
+    draft_rdm = rdm_read(client, records_draft, "reading the draft's funding through the records API (issue 7155)")
+    problems = draft_problems(draft, inherited, preview, latest_files | {args.archive.name},
+                              draft_rdm["metadata"].get("funding"), funding)
     if problems:
         raise ReleaseError(f"the draft {draft_url} on Zenodo was changed by someone ("
                            + "; ".join(problems) + "), so it was left alone; finish or "
@@ -418,12 +598,15 @@ def run(args: argparse.Namespace, client: Client,
         status, body = client.call("PUT", f"{draft['links']['bucket']}/{args.archive.name}",
                                    handle, content_type="application/octet-stream", length=size)
     need(status, body, (200, 201), "uploading " + args.archive.name)
-    # Funding comes from the latest version, as previewed and checked before any
-    # write, not from the draft, which an earlier run may have left without it (issue 7150).
     metadata = build_metadata(draft.get("metadata", {}), citation, version, args.date,
-                              args.repository, args.ref, grants=preview.get("grants", []))
+                              args.repository, args.ref)
     status, body = client.call("PUT", draft_url, {"metadata": metadata})
     need(status, body, (200,), "writing the metadata")
+    # The metadata write replaces the draft's funding with none, so the funding is
+    # written after it: the latest version's, as previewed and checked before any
+    # write, never the draft's (issues 7150, 7155).
+    if funding:
+        write_draft_funding(client, records_draft, funding)
     status, published = client.call("POST", f"{draft_url}/actions/publish")
     need(status, published, (202,), "publishing")
     new_id, new_doi = str(published["id"]), published.get("doi")

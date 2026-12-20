@@ -51,8 +51,12 @@ deployments**, tick `zenodo` and **Approve and deploy**.
    set `ref` to `main`, untick `dry_run`, tick `sandbox`, and put the stand-in's
    DOI in `concept_doi`.
 3. The run should end with "archived on Zenodo", and the stand-in record should
-   show the new version with the source archive and the metadata from
-   `CITATION.cff`.
+   show the new version with the source archive, the metadata from
+   `CITATION.cff` and the stand-in's funding. The run writes the funding
+   through Zenodo's records API after the rest of the metadata, because the
+   deposit API refuses an award typed in by hand
+   ([issue 7155](https://github.com/bridge2ai/data-sheets-schema/issues/7155)),
+   so give the stand-in the same funding as the real record.
 
 A run with `dry_run` ticked (the default) checks the token and the versions and
 prints the metadata without creating anything, on either Zenodo. If the token is
@@ -60,7 +64,8 @@ missing, the dry run fails rather than skipping the check. When `ref` is a
 version tag (digits and dots, such as `3.3.0`), the tag is compared with the
 versions as a release would compare it; any other ref is not. A dry run shows
 that the token can read the record, but not that it has the `deposit:actions`
-scope, which only opening a draft would show.
+scope, which only opening a draft would show. It prints the funding a real run
+would write, but only a real run shows that Zenodo accepts it.
 
 ## Make the release
 
@@ -107,7 +112,11 @@ Do not delete the release or the tag. The log names the step that stopped.
   then run the workflow by hand from `main` with `ref` set to the tag and
   `dry_run` unticked. A draft the failed run left on Zenodo is reused if it
   holds only the previous version's files or this archive and nobody changed
-  its title, creators or version; a version Zenodo already holds is skipped. If
+  its title, creators, version or funding; a version Zenodo already holds is
+  skipped. If the run stopped at "writing the funding through the records API",
+  the draft holds this release's metadata, perhaps without its funding: look at
+  it on Zenodo, and discard it if anything but the funding is missing, before
+  running again. If
   the run stops because the draft was changed, someone else has a draft of a new
   version open on Zenodo (or an older failed run left one): look at it there,
   then finish or discard it before running again. If the run published but stopped because the concept DOI did
