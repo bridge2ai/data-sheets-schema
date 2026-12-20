@@ -1,0 +1,79 @@
+SOURCE METADATA
+Project: CHORUS
+Source ID: dataset_page_2026_12
+Source type: documentation
+Source URL: https://chorus4ai.org/dataset/
+Raw file: data/release_2026-12_chorus/raw/CHORUS/chorus4ai_org_dataset_2026-12-17.html
+--------------------------------------------------------------------------------
+Dataset – CHoRUS
+Skip to content
+CHoRUS
+Homepage
+Team
+Project Overview
+Tools
+Data Acquisition
+Standards
+Community Engagement
+Ethics
+Dataset
+Learning Resources & Opportunities
+Dataset
+Dataset is accessible on MGB Azure. The dataset is under controlled access so registration is required before gaining access. Details on the dataset can be found on the dataset documentation.
+Register to access dataset
+Public Dataset Enclave
+Dataset Version 1.0 Documentation
+Dataset Snapshot
+Anticipated Dataset
+100,000
+Patient admissions
+9
+Different data modalities
+14
+Data contributing hospitals
+60+
+CHoRUS consortium members across 20 different institutions
+Current Released Dataset
+26,000
+Patient admissions from ICU, PICU, and NICU
+1.6 Billion
+Rows of EHR OMOP data
+7,642
+Admissions with Radiology Data
+23 Tb
+Waveform data
+Dataset breakdown
+Our dataset focuses on clinical care, not a specific condition. Below is a breakdown of only some of the conditions that will be portrayed with the dataset.
+Frequently Asked Questions
+What types of data is within the dataset?
+The CHoRUS dataset provides multi-modal data from intensive care units. These types of data include:
+Electronic health records standardized in OMOP Standards
+Radiology Images (Limited)
+Telemetry standardized in WFDB format
+Tokenized clinical notes
+Future data releases will include:
+Non-medical human factors
+Waveform EEG
+Radiology Images
+Can I use a personal email for registration?
+No personal emails can be used for data access. Emails have to come from institutions or companies that you are affiliated with.
+How was the data obtained and processed?
+The CHoRUS dataset is a retrospective study with the population being selected after a visit into the intensive care unit. Each data contributing institution standardize and link all datasets to each patient and the limited dataset is then uploaded centrally where the data is processed and time shifted before being made public
+Find more information on the processing within our Standards and Tooling pages.
+Can I download all or part of the data?
+No, the dataset cannot be downloaded. All work with the data has to be completed within the cloud workspaces.
+This project is funded by the NIH under award number OT2OD032701. The content on this website is solely the responsibility of the authors and does not necessarily represent the official views of the NIH.
+Pages
+Homepage
+Team
+Project Overview
+Tools
+Data Acquisition
+Standards
+Community Engagement
+Ethics
+Dataset
+Learning Resources & Opportunities
+Contact Us
+Ciera McCrary, MGH, Program Manager
+cmccrary@mgh.havard.edu

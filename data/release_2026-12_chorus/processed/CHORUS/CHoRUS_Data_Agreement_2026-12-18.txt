@@ -1,0 +1,158 @@
+SOURCE METADATA
+Project: CHORUS
+Source ID: data_agreement
+Source type: DUA
+Source URL: https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf
+Raw file: data/release_2026-12_chorus/raw/CHORUS/CHoRUS_Data_Agreement_2026-12-18.pdf
+--------------------------------------------------------------------------------
+CHoRUS Data Access Agreement
+
+Version 1.0.0
+
+2024 CHoRUS Platform
+
+The General Hospital Corporation d/b/a Massachusetts General Hospital (“MGH”)
+maintains the CHoRUS Platform  containing the CHoRUS dataset consisting of intensive
+care unit data from 14 US institutions (“Restricted Data”). The individual signing below on
+behalf of themselves and their institution (“Data Requestor”), desire to access the certain
+data from the CHoRUS dataset and MGH wishes to make such data available to Data
+Requestor for the AIM-Ahead/Clinical Care for AI Project (the “Project”) in accordance with
+the terms and conditions stated in this CHoRUS Data Access Agreement (“Agreement”).
+
+Now, therefore, in consideration of the mutual promises and covenants set forth below,
+the parties hereby agree as follows:
+
+1.  Data Requestor will access Restricted Data in read-only mode on Azure using Active
+Directory and shall not download, transfer, save, copy, print screen or otherwise
+remove Restricted Data from the CHoRUS platform.
+
+2.  Data Requestor will use appropriate safeguards to prevent use or disclosure of
+
+Restricted Data other than as permitted by this Agreement.
+
+3.  Data Requestor will not attempt to identify, or to contact or attempt to contact, any
+
+individual or institution referenced in CHoRUS Platform Restricted Data.
+
+4.  Data Requestor will exercise all reasonable and prudent care to avoid disclosure of
+
+the identity of any individual or institution referenced in CHoRUS Platform
+Restricted Data in any publication or other communication.
+
+5.  Data Requestor will not allow others to access or view CHoRUS Platform Restricted
+
+Data.
+
+7.
+
+6.  Data Requestor will exercise all reasonable and prudent care to maintain the
+physical and electronic security of CHoRUS Platform Restricted Data, in
+accordance with their institution’s security policies, standards, and procedures.
+If Data Requestor ﬁnds information within CHoRUS Platform Restricted Data that he
+or she believes might permit identiﬁcation of any individual or institution, the Data
+Requestor will report the location of this information promptly by email to
+ciso@mgb.org, citing the location of the speciﬁc information in question. If the Data
+Requestor becomes aware of any unauthorized access, use, or disclosure of
+Restricted Data, the Data Requestor must report this information by email to
+ciso@mgb.org as soon as possible and no later than ﬁve (5) days from discovery.
+8.  Data Requestor will use the Restricted Data solely for the Project and for no other
+
+purpose.
+
+9.  Data Requestor will use the Restricted Data in compliance with all applicable laws
+
+and regulations, including, without limitation, the human subjects research
+
+2087043v2
+
+
+
+regulations and the Health Insurance Portability and Accountability Act of 1996 and
+its implementing regulations (“HIPAA”).
+
+10.  Data Requestor agrees to contribute code associated with publications arising from
+
+this Restricted Data to a repository that is open to the research community.
+
+11. Data Requestor acknowledges that any use or disclosure of Restricted Data that is
+inconsistent with the terms of this Agreement may cause irreparable injury to MGH
+and agrees MGH will be entitled to seek injunctive relieve with respect to such use
+and/or disclosure, in addition to seeking any other remedy available at law or in
+equity.
+
+12.  This agreement may be terminated by MGH at any time, but the Data Requestor's
+obligations with respect to CHoRUS Platform Restricted Data shall continue after
+termination.
+
+13. THE RESTRICTED DATA ARE PROVIDED "AS IS". MGH MAKES NO REPRESENTATIONS
+
+OR  WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE,NONINFRINGEMENT, AND THE ABSENCE OF LATENT OR OTHER
+DEFECTS, WHETHER OR NOT DISCOVERABLE, AND HEREBY DISCLAIMS THE SAME.
+
+IN NO EVENT SHALL MGH, ITS AFFILIATES, OR ANY OF MGH’S OR ITS AFFILIATES’
+RESPECTIVE TRUSTEES, DIRECTORS, OFFICERS, MEDICAL OR PROFESSIONAL
+STAFF, EMPLOYEES AND AGENTS BE LIABLE TO THE DATA REQUESTOR FOR DIRECT,
+INDIRECT, SPECIAL, INCIDENTAL, PUNITIVE OR CONSEQUENTIAL DAMAGES OF
+ANY KIND ARISING IN ANY WAY OUT OF THIS AGREEMENT OR RIGHTS GRANTED
+HEREIN, HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, INCLUDING
+WITHOUT LIMITATION, ECONOMIC DAMAGES OR INJURY TO PROPERTY OR LOST
+PROFITS, REGARDLESS OF WHETHER MGH SHALL BE ADVISED, SHALL HAVE
+OTHER REASON TO KNOW, OR IN FACT SHALL KNOW OF THE POSSIBILITY OF THE
+FOREGOING.
+
+14.  Upon termination of the Project, Data Requestor shall cease using the Restricted
+
+Data.
+
+15.  Data Requestor agrees not to use the name or logo of MGH or any of its affiliates or
+any of their respective trustees, directors, officers, staff members, employees,
+students or agents for any purpose without MGH’s prior written approval; provided,
+however, that Data Requestor will acknowledge Bridge2AI Clinical Care for AI as the
+source of the Restricted Data in any publication or presentation arising from the
+Purpose.
+
+16.  This Agreement may be modiﬁed or amended only in a writing signed by duly
+
+authorized representatives of both the Data Requestor (where Data Requestor is an
+organization) and MGH.  This Agreement shall be governed by and construed in
+accordance with the laws of the Commonwealth of Massachusetts.  Any claim or
+action brought under this Agreement shall be brought in the federal or state courts
+of Massachusetts.
+
+2087043v2
+
+
+
+
+
+
+Agreed to by:
+
+THE GENERAL HOSPITAL CORPORATION D/B/A MASSACHUSETTS GENERAL HOSPITAL
+
+________________________________________
+By (print name):
+Title: ___________________________________
+Address: ________________________________
+Date: ___________________________________
+
+Notice Contact:
+
+DATA REQUESTOR
+
+________________________________________
+Signature of Data User (of Data User’s Duly Authorized Representative, if an organization)
+
+By (print name):
+Title:
+Name of Institution:__________________________
+Address: _______________________________
+Date:
+
+___
+
+2087043v2
+
+Chief Academic OfficerSVP for Research and Education 55 Fruit Street, Boston, MA 0211401/10/2025Robert E. Kingston, PhD

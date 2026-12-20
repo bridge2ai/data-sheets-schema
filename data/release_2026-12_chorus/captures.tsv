@@ -1,0 +1,4 @@
+project	source	file	requested_url	final_url	http_status	fetched_at_utc	page_last_modified	bytes	sha256
+CHORUS	dataset_page_2026_12	raw/CHORUS/chorus4ai_org_dataset_2026-12-17.html	https://chorus4ai.org/dataset/	https://chorus4ai.org/dataset/	200	2026-12-17T05:48:06Z		90473	fd6d6f802ed31ef00256162b8f93fd0018655be1a5d00ca1212bb0028bc8debf
+CHORUS	dataset_documentation_v1	raw/CHORUS/chorus4ai_org_version-1-dataset_2026-12-17.html	https://chorus4ai.org/version-1-dataset/	https://chorus4ai.org/version-1-dataset/	200	2026-12-17T07:05:51Z		85748	8aaea398025e6dc773646043facf15a53081407a323b3056db767ff49f17c207
+CHORUS	data_agreement	raw/CHORUS/CHoRUS_Data_Agreement_2026-12-18.pdf	https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf	https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf	200	2026-12-18T03:00:51Z	Wed, 18 Mar 2026 13:37:48 GMT	107705	ecc15e3fd5e4be5c741eaae29799f2ec08629fe806ad585d3427f714912bd057
