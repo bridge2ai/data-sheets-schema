@@ -930,11 +930,14 @@ EDITED = dict(DEPOSITION_MD, license="cc-by-4.0", access_right="restricted",
     # An owner part-way through changing the funding (issue 7156) used to meet the grants cross-check.
     lambda: FakeClient(latest_state="inprogress", funding=FUNDING,
                        deposition_metadata=dict(EDITED, grants=[{"id": f"{FUNDER_ID}::OTHER"}])),
-], ids=["edited-fields", "edited-funding"])
+    # An edit that changed nothing is still open, and Zenodo marks it the same way (issue 7163).
+    lambda: FakeClient(latest_state="inprogress"),
+], ids=["edited-fields", "edited-funding", "edit-with-no-change"])
 def test_a_latest_version_with_unpublished_edits_stops_before_any_write(files, extra, make):
     client = make()
-    with pytest.raises(zr.ReleaseError, match=r"the latest version has unpublished edits on Zenodo .*issue 7161\); "
-                                              r"publish or discard them, then run this again$") as stopped:
+    with pytest.raises(zr.ReleaseError, match=r"^an edit of the latest version is open on Zenodo \(its Edit button "
+                                              r"was used and the edit was neither published nor discarded\), .*issue "
+                                              r"7161\); publish or discard the edit, then run this again$") as stopped:
         zr.run(args(files, *extra), client, sleep=lambda _: None)
     assert "lacks the grants" not in str(stopped.value)
     assert client.writes() == []
@@ -945,9 +948,10 @@ def test_a_dry_run_without_a_token_cannot_see_unpublished_edits_and_says_so(file
     client = FakeClient(token=None, latest_state="inprogress")
     assert zr.run(args(files, "--dry-run", "--allow-no-token"), client).startswith("Dry run")
     out = capsys.readouterr().out
-    assert ("Dry run without a token: the token was not checked, and whether the latest version has unpublished "
-            "edits on Zenodo cannot be seen without it (issue 7161).") in out
-    assert out.count("unpublished edits") == 1  # it says nothing else about them
+    assert ("Dry run without a token: the token was not checked, and whether an edit of the latest version is "
+            "open on Zenodo cannot be seen without it (issue 7161).") in out
+    assert out.count("is open on Zenodo") == 1  # it says nothing else about an edit
+    assert "unpublished" not in out
     assert ("GET", f"/deposit/depositions/{LATEST}") not in client.calls
 
 
@@ -1104,6 +1108,27 @@ def test_the_stop_after_the_funding_write_says_whether_to_rerun_once_or_discard_
                 in message)
         assert "Run this again once" not in message
         assert ("The parent record is shared by every version" in message) == (kept == "parent")
+
+
+@pytest.mark.parametrize("status", [404, 500])
+def test_a_draft_that_cannot_be_read_before_its_funding_write_says_to_rerun_once_then_discard(files, status):
+    # Issue 7163: the read before the funding write stops with the same advice as the write.
+    class NoReadBeforeTheFunding(FakeClient):
+        def call(self, method, url, data=None, **kwargs):
+            if (method == "GET" and url == "/records/950/draft" and ("PUT", DRAFT[len(API):]) in self.calls
+                    and ("PUT", url) not in self.calls):
+                self.calls.append((method, url))
+                return status, {"error": "Internal error."}
+            return super().call(method, url, data, **kwargs)
+    client = NoReadBeforeTheFunding(deposition_metadata=dict(DEPOSITION_MD, grants=DEPOSITION_GRANTS),
+                                    funding=FUNDING, draft_metadata=dict(FRESH_DRAFT_MD, grants=DEPOSITION_GRANTS))
+    with pytest.raises(zr.ReleaseError, match=rf"reading the draft before writing its funding \(issue 7155\) failed: "
+                                              rf"HTTP {status} Internal error\.; the draft was not published\. Run "
+                                              r"this again once") as stopped:
+        zr.run(args(files), client, sleep=lambda _: None)
+    assert str(stopped.value).endswith(zr.RERUN_ONCE)
+    assert ("PUT", "/records/950/draft") not in client.calls  # the funding was not written
+    assert ("POST", "/deposit/depositions/950/actions/publish") not in client.calls
 
 
 @pytest.mark.parametrize("answer", [(400, {"error": "Invalid value."}), (500, {"error": "Internal error."})])

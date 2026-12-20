@@ -22,12 +22,13 @@ What it does, in order:
 4. Stops with success if a version with this version string is already there,
    so running it twice is harmless, and refuses a version lower than one already
    there unless --allow-older is given (the concept DOI resolves to the version
-   published last, issue 7095). Then stops if the latest version has an edit
-   open on Zenodo with unpublished changes (its deposition, read with the token,
-   has the state "inprogress"): the deposit API answers that read with the open
-   edit, not the published version, so its values would reach the new version
-   (issue 7161). A dry run with a token stops on it too; a dry run without a
-   token cannot see it.
+   published last, issue 7095). Then stops if an edit of the latest version is
+   open on Zenodo (its Edit button was used and the edit was neither published
+   nor discarded), whether or not the edit changed anything: the latest
+   version's deposition, read with the token, then has the state "inprogress",
+   and the deposit API answers that read with the open edit, not the published
+   version, so the edit's values would reach the new version (issue 7161). A dry
+   run with a token stops on it too; a dry run without a token cannot see it.
 5. Unless --dry-run: opens a new-version draft, or reuses the one draft a failed
    run left for this concept. Zenodo hands back an existing draft whichever way
    it is asked, so every draft is checked before it is changed: it must hold
@@ -79,6 +80,12 @@ custom fields and access, in stored form, must be the latest version's, and its
 funding the funding written, or none if the latest version has none. Any
 difference stops the run before publishing. Related identifiers are not
 compared: this ref's source tree link replaces the earlier one by design.
+A latest version that the deposit API's legacy format cannot carry back whole
+(no licence, or a licence with no legacy id, several licences, journal:,
+imprint:, meeting:, thesis:, legacy: or part_of: custom fields, a restricted
+record) therefore stops at this check on every run, and an embargoed one at the
+metadata write, which sends its access right without the embargo date; such a
+record needs this script changed before it can be released.
 
 The funding written is the latest version's as the records API returns it: each
 funder by its id (or its name, if it has no id), and each award by its id if it
@@ -759,8 +766,8 @@ def run(args: argparse.Namespace, client: Client,
     if not client.token:
         if not (args.dry_run and args.allow_no_token):
             raise ReleaseError("ZENODO_TOKEN is not set, so the token cannot be checked")
-        print("Dry run without a token: the token was not checked, and whether the latest version has "
-              "unpublished edits on Zenodo cannot be seen without it (issue 7161).")
+        print("Dry run without a token: the token was not checked, and whether an edit of the latest version "
+              "is open on Zenodo cannot be seen without it (issue 7161).")
     else:
         status, deposition = client.call("GET", f"/deposit/depositions/{latest}")
         need(status, deposition, (200,), "reading the latest version with the token")
@@ -778,9 +785,10 @@ def run(args: argparse.Namespace, client: Client,
         return message
     check_order(version, archived, args.allow_older)
     if edit_open:
-        raise ReleaseError("the latest version has unpublished edits on Zenodo (an edit of it is open, whose "
-                           "values the deposit API returns in place of the published ones, issue 7161); "
-                           "publish or discard them, then run this again")
+        raise ReleaseError("an edit of the latest version is open on Zenodo (its Edit button was used and the "
+                           "edit was neither published nor discarded), and the deposit API returns the edit's "
+                           "values in place of the published ones (issue 7161); publish or discard the edit, "
+                           "then run this again")
 
     # The funding is the latest version's (issue 7150), read in the InvenioRDM
     # format, the only one that keeps an award typed in by hand (issue 7155).

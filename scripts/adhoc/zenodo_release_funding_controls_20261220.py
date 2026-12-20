@@ -19,6 +19,9 @@ published latest version before publishing, with or without funding, and not
 falsely on what Zenodo derives) and 7162 (award titles as Zenodo's schema takes
 them; the advice after a failed funding write); anchors the round moved were
 updated.
+Round 4 (2026-12-20, review of PR 7157 round 3, issue 7163): a control for the
+rerun advice when the draft read before the funding write fails (N2); the
+tokenless dry run's anchor moved with its wording (N1).
 """
 from __future__ import annotations
 
@@ -117,8 +120,8 @@ CONTROLS = {
         "    if edit_open:\n", "    if False:\n")],
         "test_a_latest_version_with_unpublished_edits_stops_before_any_write"),
     "tokenless dry run silent on edits (7161)": ([(
-        "the token was not checked, and whether the latest version has \"\n"
-        "              \"unpublished edits on Zenodo cannot be seen without it (issue 7161).\")",
+        "the token was not checked, and whether an edit of the latest version \"\n"
+        "              \"is open on Zenodo cannot be seen without it (issue 7161).\")",
         "the token was not checked.\")")],
         "test_a_dry_run_without_a_token_cannot_see_unpublished_edits_and_says_so"),
     "no end-state check (7161)": ([(
@@ -162,6 +165,13 @@ CONTROLS = {
         "{RERUN_ONCE}\") from None\n    problems: list[str] = []",
         "    except ReleaseError:\n        raise\n    problems: list[str] = []")],
         "test_a_refused_funding_write_says_to_rerun_once_then_discard"),
+    # Round 4, issue 7163 N2: only the read before the funding write loses the advice.
+    "no rerun advice on a failed read before the funding write (7163)": ([(
+        "    try:\n        before = rdm_read(client, path, \"reading the draft before writing its funding "
+        "(issue 7155)\")\n",
+        "    before = rdm_read(client, path, \"reading the draft before writing its funding (issue 7155)\")\n"
+        "    try:\n")],
+        "test_a_draft_that_cannot_be_read_before_its_funding_write_says_to_rerun_once_then_discard"),
     "funding read back not checked": ([(
         "    if held != funding_key(funding):\n        problems.append(f\"the draft holds",
         "    if False:\n        problems.append(f\"the draft holds")],

@@ -90,8 +90,8 @@ versions as a release would compare it; any other ref is not. A dry run shows
 that the token can read the record, but not that it has the `deposit:actions`
 scope, which only opening a draft would show. It prints the funding a real run
 would write, but only a real run shows that Zenodo accepts it. Like a real run,
-it stops if the latest version has unpublished edits on Zenodo (see "If the run
-failed"); a local dry run without a token cannot see them, and says so.
+it stops if an edit of the latest version is open on Zenodo (see "If the run
+failed"); a local dry run without a token cannot see one, and says so.
 
 ## Make the release
 
@@ -161,10 +161,11 @@ Do not delete the release or the tag. The log names the step that stopped.
 
   If the run stopped at "reading the draft before writing its funding",
   "writing the funding through the records API" or "reading the draft after
-  writing its funding" (each names issue 7155), or because the draft "does not
-  carry what the latest version carries" (issues 7161 and 7162), nothing was
-  published, and the draft holds this release's archive and metadata, perhaps
-  without its funding. Run it again once: the rerun uploads the archive and
+  writing its funding" (each names issue 7155), at "reading the draft before
+  publishing it" (issue 7161), or because the draft "does not carry what the
+  latest version carries" (issues 7161 and 7162), nothing was published, and
+  the draft holds this release's archive and metadata, perhaps without its
+  funding. Run it again once: the rerun uploads the archive and
   writes the metadata again, with the licence, access, custom fields and related
   identifiers taken from the latest version and not from the draft, and then the
   funding. If it stops at the same step again, do not run it again: discard the
@@ -174,16 +175,27 @@ Do not delete the release or the tag. The log names the step that stopped.
   before running again; a change to the parent record is shared by every
   version, so report that too.
 
-  If the run stops because the latest version has unpublished edits on Zenodo
+  For some latest versions a rerun cannot help, because every run stops at the
+  same step: one that the deposit API's legacy format, in which the metadata is
+  written, cannot carry back whole (no licence, or a licence with no legacy id,
+  several licences, custom fields under `journal:`, `imprint:`, `meeting:`,
+  `thesis:`, `legacy:` or `part_of:`, a restricted record) stops because the
+  draft "does not carry what the latest version carries", and an embargoed one
+  stops at "writing the metadata", which sends its access right without the
+  embargo date. Such a record needs this script changed before it can be
+  released: discard the draft the run left on Zenodo and report it.
+
+  If the run stops because an edit of the latest version is open on Zenodo
   ([issue 7161](https://github.com/bridge2ai/data-sheets-schema/issues/7161)),
   someone has an edit of the published latest version open (its Edit button was
-  used, and the edit was neither published nor discarded): publish or discard
-  those edits on Zenodo, then run again. While such an edit is open, the deposit
-  API answers with its values in place of the published ones, so the new version
-  would carry values that were never published. If the run stops because the
-  draft cannot be reused, someone else has a draft of a new version open on
-  Zenodo, or an earlier run left one this run cannot take over (for example one
-  whose funding Zenodo saved only in part): look at it there, then finish or
+  used, and the edit was neither published nor discarded), whether or not they
+  changed anything in it: publish or discard that edit on Zenodo, then run
+  again. While such an edit is open, the deposit API answers with its values in
+  place of the published ones, so the new version could carry values that were
+  never published. If the run stops because the draft cannot be reused, someone
+  else has a draft of a new version open on Zenodo, or an earlier run left one
+  this run cannot take over (for example one whose funding Zenodo saved only in
+  part): look at it there, then finish or
   discard it before running again. If the run published but stopped because
   the concept DOI did not yet open the new version, wait an hour and check
   [doi.org](https://doi.org/10.5281/zenodo.13964135) before re-running; Zenodo
