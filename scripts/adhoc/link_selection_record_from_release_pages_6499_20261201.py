@@ -17,6 +17,15 @@ exactly one label for the readers that need one.
 Limit: any d4d render generate-all --publish of method claudecode_release that includes a
 project rewrites that project's flat page and removes the note, and nothing checks for it;
 rerun this script afterwards (it refuses a page without the expected header).
+Changed on 2026-12-20: on 2026-12-17 (PR 7012) the canonical VOICE_PEDIATRIC release record
+moved to rep1 of the series 2026-12-16q, which has that dataset alone, three replicates, and
+its own selection record, notes/release_series_2026-12-16q/CANONICAL_SELECTION.md. Its page
+was rendered again from that record, and its note now links to that record on main, in words
+true of a one-dataset series of three replicates; the earlier words, which name the scores of
+all 15 replicates of the series (three per dataset), are true only of the 2026-11-25 record.
+RECORD_URLS and WORDING give each project's address and words, and note() and
+expected_bytes() take the project. The notes of the other four pages are byte for byte as
+before, and RECORD_URL is still the address of the 2026-11-25 record.
 Serves: issue 6499. Date: 2026-12-01.
 """
 import argparse
@@ -28,28 +37,37 @@ PROJECTS = ('AI_READI', 'CHORUS', 'CM4AI', 'VOICE', 'VOICE_PEDIATRIC')
 TARGETS = tuple(f'{RELEASE}/{project}_d4d.html' for project in PROJECTS)
 RECORD_URL = ('https://github.com/bridge2ai/data-sheets-schema/blob/main/'
               'notes/release_series_2026-11-25/CANONICAL_SELECTION.md')
+RECORD_URLS = {project: RECORD_URL for project in PROJECTS}
+RECORD_URLS['VOICE_PEDIATRIC'] = ('https://github.com/bridge2ai/data-sheets-schema/blob/main/'
+                                  'notes/release_series_2026-12-16q/CANONICAL_SELECTION.md')
+WORDING = {project: ('How this datasheet was selected from three generated replicates. The record also '
+                     'gives the scores of all 15 replicates in the series (three per dataset), the content '
+                     'reviews and caveats') for project in PROJECTS}
+WORDING['VOICE_PEDIATRIC'] = ('How this datasheet was selected from three generated replicates, in a series '
+                              'made for this dataset alone. The record also gives the scores of the three '
+                              'replicates, their content reviews and the dispositions of the review findings')
 START = b'<!-- selection-record-link-6499 -->'
 END = b'<!-- end-selection-record-link-6499 -->'
 ANCHOR = b'<p class="subtitle">Datasheet for Dataset - Human Readable Format</p>\n    </div>'
 
 
-def note():
+def note(project):
     box = ('background: #eef4fb; color: #1d2733; border: 1px solid #8fb0d3; border-radius: 6px; '
            'padding: 12px 18px; margin: 16px 0 24px; font: 15px/1.5 system-ui, sans-serif;')
     link_style = 'color: #174c77; text-decoration: underline;'
     return (f'''\n{START.decode()}
 <aside role="note" style="{box}">
-  <p style="margin: 0;"><strong>Selection record.</strong> How this datasheet was selected from three generated replicates. The record also gives the scores of all 15 replicates in the series (three per dataset), the content reviews and caveats: <a href="{RECORD_URL}" style="{link_style}">CANONICAL_SELECTION.md</a>. The link opens the current version.</p>
+  <p style="margin: 0;"><strong>Selection record.</strong> {WORDING[project]}: <a href="{RECORD_URLS[project]}" style="{link_style}">CANONICAL_SELECTION.md</a>. The link opens the current version.</p>
 </aside>
 {END.decode()}
 ''').encode('utf-8')
 
 
-def expected_bytes(data):
+def expected_bytes(data, project):
     if data.count(ANCHOR) != 1:
         raise ValueError('expected exactly one page header')
     position = data.index(ANCHOR) + len(ANCHOR)
-    block = note()
+    block = note(project)
     if START in data or END in data:
         if data.count(START) != 1 or data.count(END) != 1 or data[position:position + len(block)] != block:
             raise ValueError('existing selection-record note is malformed or differs from the expected one')
@@ -67,8 +85,9 @@ def main():
     for relative in selected:
         path = ROOT / relative
         original = path.read_bytes()
+        project = path.name[:-len('_d4d.html')]
         try:
-            expected = expected_bytes(original)
+            expected = expected_bytes(original, project)
         except ValueError as error:
             parser.exit(2, f'{relative}: {error}\n')
         plans.append((path, original, expected))
