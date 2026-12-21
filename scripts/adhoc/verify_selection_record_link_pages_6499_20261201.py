@@ -55,8 +55,8 @@ copies, the 2026-11-25c rep2 page kept as history and the new one: its page with
 is compared with the copy under the label its record names, while each of the other four must
 still have exactly one copy. The repository's copy of the watcher pattern, WATCHER, was
 widened on 2026-12-20 to match December labels (2026-12-DD), which the November pattern
-cannot see. The lead's site watcher, kept outside the repository, uses a pattern of the same
-form since that date; that cannot be checked from the repository.
+cannot see.
+Changed on 2026-12-21: wording corrected per issue 7168 (no behaviour change).
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
 claudecode_release/; notes/release_series_2026-11-25/CANONICAL_SELECTION.md and
 notes/release_series_2026-12-16q/CANONICAL_SELECTION.md; --base, a

@@ -13,8 +13,9 @@
 # Changed on 2026-12-20 (PR 7165, issue 7167): exit 2 only when fewer than ten files are found.
 # PR 7165 adds a per-label copy of the VOICE_PEDIATRIC page (2026-12-16q rep1) beside the kept
 # 2026-11-25c rep2 copy, so at a ref after it the glob finds 11 files, and the exact count of ten
-# made such a ref exit 2. The ten it was written for must all be present; more are searched like
-# them. A count of at least ten stands in for the ten; their names are not checked.
+# made such a ref exit 2. At least ten files must be found; every file found is searched. Their
+# names are not checked.
+# Changed on 2026-12-21: wording corrected per issue 7168 (no behaviour change).
 set -u
 ref="$1"
 release=data/d4d_html/concatenated/claudecode_release
