@@ -372,15 +372,15 @@
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluation Date</div>
-                    <div class="metadata-value">2026-11-25T00:00:00-08:00</div>
+                    <div class="metadata-value">2026-12-16T00:00:00Z</div>
                 </div>
-                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">Not exposed by this runtime; no deterministic-score guarantee.</div></div>
+                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">Runtime temperature was not exposed; no deterministic-score guarantee.</div></div>
             </div>
         </div>
 
         <div class="score-card">
-            <div class="score-large">Fixed: 65/88 (73.9%)</div>
-            <div class="score-subtitle">N/A-adjusted: 65/88 (73.9%)</div>
+            <div class="score-large">Fixed: 69/88 (78.4%)</div>
+            <div class="score-subtitle">N/A-adjusted: 69/88 (78.4%)</div>
             <p>Compare excluded items as well as denominators. Neither percentage alone establishes a quality difference.</p>
         </div>
 
@@ -390,8 +390,8 @@
             <div class="category-card">
                 <div class="category-header">Category</div>
                 <div class="category-title">Structural Completeness</div>
-                <div class="category-score">Fixed: 15/21 (71.4%)</div>
-                <div class="category-percentage">N/A-adjusted: 15/21 (71.4%)</div>
+                <div class="category-score">Fixed: 17/21 (81.0%)</div>
+                <div class="category-percentage">N/A-adjusted: 17/21 (81.0%)</div>
             </div>
 
             <div class="category-card">
@@ -411,8 +411,8 @@
             <div class="category-card">
                 <div class="category-header">Category</div>
                 <div class="category-title">FAIRness &amp; Accessibility</div>
-                <div class="category-score">Fixed: 12/21 (57.1%)</div>
-                <div class="category-percentage">N/A-adjusted: 12/21 (57.1%)</div>
+                <div class="category-score">Fixed: 14/21 (66.7%)</div>
+                <div class="category-percentage">N/A-adjusted: 14/21 (66.7%)</div>
             </div>
 
         </div>
@@ -434,17 +434,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Completeness is 85.71%, below the explicit 90% threshold for 5. The applicable lower nonzero band is 3.</div>
+                        <div class="detail-content">Coverage is 85.7%, below the explicit 90% threshold for 5. The middle band applies without inventing a hierarchical relationship.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Twelve of the fourteen listed fields are populated. Root resources and parent_datasets are absent; resources nested within file_collections do not populate the root resources field.</div>
+                        <div class="detail-content">Twelve specified root fields are meaningfully populated. Root resources and parent_datasets are absent; resources nested under file_collections do not populate root resources.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The root describes one dataset. Its nested file resources retain their actual locations and are not substituted for root fields.</div>
+                        <div class="detail-content">File-collection contents are retained at their actual locations and are not promoted into root metadata.</div>
                     </div>
 
                     <div class="detail">
@@ -472,17 +472,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Average narrative length exceeds 200 characters, with dataset-specific information rather than empty elaboration.</div>
+                        <div class="detail-content">The description and substantive purpose responses each exceed 200 characters, so their average exceeds the maximum-band threshold.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The description explains release contents, recording and participant counts, age range, privacy-related exclusions and associated phenotypic information. Two substantive purpose responses explain biomarker research and pediatric clinical motivation.</div>
+                        <div class="detail-content">The description details release size, ages, collection scope, released features and phenotype information. Both purpose responses describe the research motivation at substantial length.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The narratives distinguish released derived features from original recordings and connect pediatric data collection to the stated research aims.</div>
+                        <div class="detail-content">The narratives distinguish the pediatric release from broader project aims and explain what the release contains.</div>
                     </div>
 
                     <div class="detail">
@@ -510,17 +510,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Five keywords meet the 3–7 keyword band. No additional controlled topic vocabulary establishes the eight-keyword threshold.</div>
+                        <div class="detail-content">Five explicit keywords fall in the 3–7 band. Allowing the two named pediatric conditions as supplementary topic evidence still does not reach eight. Opaque topic codes do not establish additional distinct interpreted topics.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Five distinct keywords are supplied: health, pediatric, biomarkers, bridge2ai and voice.</div>
+                        <div class="detail-content">The keywords are health, pediatric, biomarkers, bridge2ai and voice. The funded-purpose narrative additionally names autism and speech delay.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The keywords accurately identify the population, modality, research topic and project context.</div>
+                        <div class="detail-content">No disease count or topic vocabulary was inferred from the project identity.</div>
                     </div>
 
                     <div class="detail">
@@ -543,22 +543,22 @@
                         File Enumeration and Type Variety
                         <span class="badge badge-success">numeric</span>
                     </div>
-                    <div class="question-score score-good">3/5</div>
+                    <div class="question-score score-perfect">5/5</div>
                 </div>
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Three distinct formats satisfy the 2–3 type band. Different acoustic features stored in Parquet do not constitute additional formats.</div>
+                        <div class="detail-content">Four documented formats exceed the greater-than-three threshold.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The documented formats are Parquet, TSV and JSON. Feature files, phenotype information and recording metadata are organized into three file collections.</div>
+                        <div class="detail-content">distribution_formats documents Parquet, tab-separated values, JSON and HTML. file_collections enumerates feature files, phenotype tables and dictionaries, and the HTML explorer.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Format variety is counted separately from the number of feature algorithms, tensors or folders.</div>
+                        <div class="detail-content">JSON dictionaries and HTML documentation count as file types; format variety is not treated as proof of model readiness or independent measurement modalities.</div>
                     </div>
 
                     <div class="detail">
@@ -586,17 +586,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Numeric instance counts satisfy the pass condition even though byte sizes are not supplied.</div>
+                        <div class="detail-content">Explicit numeric instance counts satisfy the criterion. They describe dataset scale but do not supply exact storage sizes.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The record reports 23,533 recordings and 300 participants. Feature descriptions additionally provide tensor dimensions and per-feature recording counts.</div>
+                        <div class="detail-content">instances records 41,831 recordings and 656 participants. Feature descriptions additionally specify tensor dimensions and per-file recording counts.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Recording counts and participant counts describe different units and are not conflated with file sizes.</div>
+                        <div class="detail-content">Recording and participant counts are separate units and are not combined into a misleading total.</div>
                     </div>
 
                     <div class="detail">
@@ -629,17 +629,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Persistent identification and hosting-platform information are both meaningful and present.</div>
+                        <div class="detail-content">The release has a persistent identifier and an explicitly identified repository.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The dataset DOI is 10.13026/h995-bt35, the root identifier uses that DOI, and the versioned landing page identifies PhysioNet as the repository.</div>
+                        <div class="detail-content">doi is 10.13026/3ymv-t964, id uses the corresponding DOI URI, page identifies the versioned PhysioNet landing page, and publisher is https://physionet.org/.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The DOI, root identifier and formal dataset citation agree. The PhysioNet RRID in the citation identifies the platform rather than a separate dataset identifier.</div>
+                        <div class="detail-content">The DOI has plausible syntax and the recognized PhysioNet prefix. The release DOI is distinguished from the latest-version DOI.</div>
                     </div>
 
                     <div class="detail">
@@ -667,17 +667,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The funder-with-grant and creators-with-affiliations anchor is met.</div>
+                        <div class="detail-content">The record meets the funder-with-grants and creators-with-affiliations anchor. Some additional creators are listed by name only.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">NIH funding is linked to project number 3OT2OD032720-01S1. Numerous creators have institutional affiliations, including University of South Florida and Weill Cornell Medicine.</div>
+                        <div class="detail-content">The NIH Common Fund Bridge2AI Program is identified with grants 3OT2OD032720-01S1 and 3OT2OD032720-01S3. Named creators have affiliations including USF Health, Weill Cornell Medicine, Vanderbilt and SickKids.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The NIH identifier has a plausible full project-number structure. Source caveats distinguish the cited S1 award from the related S3 award and distinguish project roles from pediatric-release roles.</div>
+                        <div class="detail-content">The NIH identifiers follow plausible award-number structure. Source caveats preserve the distinct supplement identifiers, and the stated voice-biomarker purpose aligns with the documented funding.</div>
                     </div>
 
                     <div class="detail">
@@ -705,17 +705,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Meaningful oversight and safeguards support 3. Comprehensive coverage is missing: residual reidentification risk, data-protection impacts, compensation status, and age-appropriate assent or withdrawal procedures are not explained.</div>
+                        <div class="detail-content">Documentation exceeds basic oversight but does not establish comprehensive release-specific protection impacts, residual privacy-risk assessment or compensation status. Detailed assent and withdrawal provisions are explicitly attributed to the USF protocol rather than confirmed SickKids practice.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">SickKids Research Ethics Board approval, parental or participant consent, pediatric vulnerability, manual checks for PII and unconsented speakers, and removal of sensitive features are documented.</div>
+                        <div class="detail-content">SickKids REB approval, consent, pediatric protections, removal of dates and free text, pseudonyms, recording review and speaker-identification mitigation are documented. participant_privacy, participant_compensation and data_protection_impacts are absent.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Canadian REB approval is appropriate oversight evidence; absence of a HIPAA assertion is not treated as a defect. Calling derived features low risk does not establish that reidentification risk has been assessed.</div>
+                        <div class="detail-content">The record appropriately preserves jurisdictional and protocol scope. Missing compensation evidence is not interpreted as no compensation, and low-risk derived features are not interpreted as anonymous data.</div>
                     </div>
 
                     <div class="detail">
@@ -725,7 +725,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">human_subjects: not declared by the caller; unknown and retained in the denominator.</div>
+                        <div class="detail-content">human_subjects was not declared by the caller; unknown remains applicable and in the denominator.</div>
                     </div>
 
                 </div>
@@ -743,17 +743,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The registered semantic definition&#x27;s license-plus-restrictions-plus-confidentiality anchor is met, with additional governance contact and review information.</div>
+                        <div class="detail-content">The record meets the registered agent&#x27;s maximum anchor for license, restrictions and confidentiality classification, with additional governance and access-review details.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The Bridge2AI Voice Registered Access License is named. Feature access requires credentialing and a signed DUA; confidentiality is classified as restricted. Raw-audio access has a separate DACO review and institutional-signature process.</div>
+                        <div class="detail-content">The named non-commercial license requires credentialing and a signed DUA. Intellectual-property and onward-sharing restrictions are specified, confidentiality_level is restricted, NIH GDS obligations are stated, and DACO@b2ai-voice.org is provided.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Registered feature access is distinguished from controlled raw-audio access. Neither is represented as unrestricted public reuse.</div>
+                        <div class="detail-content">Registered feature access and committee-reviewed raw-audio access are distinguished. The contractual NIH GDS obligation is not treated as proof of HIPAA or other unclaimed regulatory certification.</div>
                     </div>
 
                     <div class="detail">
@@ -763,7 +763,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">This item applies to every dataset.</div>
+                        <div class="detail-content">This item applies to every dataset; regulated_access supplies no additional gate.</div>
                     </div>
 
                 </div>
@@ -781,17 +781,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Standard formats support 3. The record does not clearly establish schema conformance of the released feature distributions or provide a cross-dataset integration procedure.</div>
+                        <div class="detail-content">The record supplies substantial integration guidance, but the maximum band additionally requires supported schema or ontology compliance. A BIDS-like layout and descriptive JSON dictionaries do not establish that conformance.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Parquet, TSV and JSON are documented, with column dictionaries and a typed references relationship to the adult dataset. BIDS v1.9.0 conversion is described for raw audio and questionnaire inputs.</div>
+                        <div class="detail-content">Parquet, TSV and JSON are documented, alongside shared identifiers and an adult-dataset references relationship. conforms_to states BIDS-like organization; source_caveats explicitly avoids asserting a registered standard for this release.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">An intermediate BIDS-conversion statement is not automatically a conformance declaration for the released Parquet and TSV files. Shared participant/session identifiers aid internal linkage, while the adult-dataset reference does not establish harmonization capability.</div>
+                        <div class="detail-content">The related adult dataset is not treated as a parent or as evidence that pediatric files conform to an unstated schema.</div>
                     </div>
 
                     <div class="detail">
@@ -801,7 +801,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">shared_dataset: not declared by the caller; unknown and retained in the denominator.</div>
+                        <div class="detail-content">shared_dataset was not declared by the caller; unknown remains applicable and in the denominator.</div>
                     </div>
 
                 </div>
@@ -824,17 +824,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Substantive processing and cleaning descriptions, named tools, a versioned processing library and its URL meet the registered semantic anchor.</div>
+                        <div class="detail-content">Processing inputs, outputs, cleaning decisions and relevant software versions are sufficiently detailed to meet the registered maximum anchor.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Four preprocessing strategies cover export, audio-feature extraction, phenotype merging, static features and BIDS conversion. b2aiprep is identified with version 3.0.0 and a repository URL. Sensitive-feature removal and unsuccessful feature generation are also described.</div>
+                        <div class="detail-content">b2aiprep 4.0.0 and senselab 1.4.0-alpha.0 have repository URLs and described roles. The record documents REDCap conversion, feature extraction, temporal down-sampling, manual recording review, Whisper large-v3-turbo transcription and missing-feature causes.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The workflow connects raw waveforms to Parquet features and source records to phenotype files. Missing generated features are distinguished from deliberate privacy-related removal.</div>
+                        <div class="detail-content">Automatic transcripts are identified as machine-generated, alpha software status is preserved, and missingness documentation does not imply undocumented imputation or validated transcription accuracy.</div>
                     </div>
 
                     <div class="detail">
@@ -844,7 +844,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">data_processing: not declared by the caller; unknown and retained in the denominator.</div>
+                        <div class="detail-content">data_processing was not declared by the caller; unknown remains applicable and in the denominator.</div>
                     </div>
 
                 </div>
@@ -862,17 +862,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Methods are detailed, but responsible collection personnel and collection dates or periods are absent. The full-protocol anchor is therefore not met.</div>
+                        <div class="detail-content">Methods and collectors are comprehensive, but the explicit maximum anchor also requires collection timeframes. A one-session encounter description does not identify the study&#x27;s collection period.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Collection uses reproschema-ui on tablets, usually with a headset and otherwise a built-in microphone. Acoustic tasks, questionnaires, proxy survey completion and one-session collection are described. Raw-audio access is documented under raw_sources.</div>
+                        <div class="detail-content">The record identifies SickKids recruitment, tablet-based reproschema-ui, microphone alternatives, age-specific tasks, participant or guardian reporting, single-session encounters and raw data sources. collection_timeframes is absent.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Release dates do not establish collection timeframes, and creator or investigator roles do not automatically identify the personnel who collected the recordings.</div>
+                        <div class="detail-content">Publication dates and the grant period are not substituted for collection dates.</div>
                     </div>
 
                     <div class="detail">
@@ -882,7 +882,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">data_collection: not declared by the caller; unknown and retained in the denominator.</div>
+                        <div class="detail-content">data_collection was not declared by the caller; unknown remains applicable and in the denominator.</div>
                     </div>
 
                 </div>
@@ -900,17 +900,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Version history and persistent access meet 3. Dataset-specific maintainers, update plans and long-term preservation commitments are not documented.</div>
+                        <div class="detail-content">Versioning and durable identification are strong, but no explicit long-term preservation commitment or named release-maintenance responsibility is supplied.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Version 1.1.0, dated releases for 1.0.0 and 1.1.0, a substantive change summary, a latest-version DOI and the release DOI are documented.</div>
+                        <div class="detail-content">Version 2.0.0, three available versions, a latest-version DOI, detailed changes, stable identifier mappings, PhysioNet hosting and planned future app-derived participants are documented. maintainers is absent.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The source caveat correctly separates PhysioNet platform maintenance from dataset maintenance. An access-review committee does not by itself establish dataset stewardship or preservation commitments.</div>
+                        <div class="detail-content">Access governance, investigator contacts and repository hosting do not alone establish a maintenance schedule or institutional preservation commitment.</div>
                     </div>
 
                     <div class="detail">
@@ -920,7 +920,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">shared_dataset: not declared by the caller; unknown and retained in the denominator.</div>
+                        <div class="detail-content">shared_dataset was not declared by the caller; unknown remains applicable and in the denominator.</div>
                     </div>
 
                 </div>
@@ -938,17 +938,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">A formal dataset citation and at least two distinct references satisfy the explicit 5-point condition.</div>
+                        <div class="detail-content">The formal dataset citation and multiple distinct references satisfy the explicit maximum condition.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">A formal dataset citation includes authors, title, version, PhysioNet and DOI. Additional resources include the project website and a formal PhysioNet publication citation with its DOI.</div>
+                        <div class="detail-content">citation supplies authors, dataset title, version, year, PhysioNet and the dataset DOI. Six external-resource entries include the PhysioNet publication, project site, documentation, training, REDCap repository and protocol publication.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Repeated appearances of the dataset DOI count as one reference. The project website and PhysioNet publication are distinct additional resources.</div>
+                        <div class="detail-content">Documentation and repository links legitimately count as references. RRID:SCR_007345 identifies PhysioNet rather than a separate identifier assigned to this pediatric dataset.</div>
                     </div>
 
                     <div class="detail">
@@ -976,17 +976,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Age-based population and subgroup descriptions, recruitment setting, language eligibility and explicit exclusions meet the stated characterization anchor.</div>
+                        <div class="detail-content">Participant counts, observed age range, language and control composition, pediatric subgroup definitions and explicit inclusion/exclusion criteria meet the detailed population-characterization anchor.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The cohort comprises 300 participants aged 2–18, with four age-based protocol groups. Recruitment includes SickKids patients and healthy volunteers, with English-proficiency eligibility and explicit exclusion of non-verbal individuals and those over 18.</div>
+                        <div class="detail-content">The release contains 656 participants aged 2–17 from one site. All participants have English recorded and none is a control. Pediatric age bands, recruitment routes, English proficiency, age eligibility and exclusion of non-verbal individuals are documented.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Subgroup entries identify protocol-based age groupings; subgroup sizes and broader demographic distributions are not supplied and are not inferred.</div>
+                        <div class="detail-content">The observed 2–17 age range is distinguished from eligibility through age 18. Protocol age bands are not represented as measured subgroup frequencies, and no population representativeness is asserted.</div>
                     </div>
 
                     <div class="detail">
@@ -996,7 +996,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">human_subjects: not declared by the caller; unknown and retained in the denominator.</div>
+                        <div class="detail-content">human_subjects was not declared by the caller; unknown remains applicable and in the denominator.</div>
                     </div>
 
                 </div>
@@ -1019,17 +1019,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Persistent identifiers and plausible external links satisfy the documented-link criterion. Live resolution was not tested.</div>
+                        <div class="detail-content">Persistent identification and a plausible repository landing URL satisfy the presence criterion. Live reachability was not tested.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">A DOI, DOI-based root identifier and versioned PhysioNet landing-page URL are supplied.</div>
+                        <div class="detail-content">The dataset has DOI 10.13026/3ymv-t964 and the versioned landing page https://physionet.org/content/b2ai-voice-pediatric/2.0.0/, plus project and documentation links.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The landing page and DOI are consistent with the named repository and release.</div>
+                        <div class="detail-content">Findability is assessed separately from authorization to retrieve restricted files.</div>
                     </div>
 
                     <div class="detail">
@@ -1057,17 +1057,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Platform, formats and authorization requirements are sufficiently explicit to identify how access is obtained.</div>
+                        <div class="detail-content">The landing page, file formats, access policy and actual authorization steps form an actionable access path despite the absence of an unrestricted direct-download URL.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Feature distributions link to PhysioNet. Users register, confirm identity, obtain credential approval and sign the Registered Access Agreement; no training is required. Raw audio has a separate Synapse and DACO application route.</div>
+                        <div class="detail-content">Access to release files requires PhysioNet credentialing and a signed project DUA; no training is required. Credentialing review and its usual timeframe are explained. Raw audio has a separate Synapse route requiring DACO review and institutional sign-off.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The record distinguishes registered feature access from the more restrictive raw-audio process, including institutional sign-off.</div>
+                        <div class="detail-content">The released feature dataset is not described as anonymously downloadable. Raw-audio approval requirements are not incorrectly imposed on the feature-only release.</div>
                     </div>
 
                     <div class="detail">
@@ -1077,7 +1077,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">shared_dataset: not declared by the caller; unknown and retained in the denominator.</div>
+                        <div class="detail-content">shared_dataset was not declared by the caller; unknown remains applicable and in the denominator.</div>
                     </div>
 
                 </div>
@@ -1095,17 +1095,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">License plus basic use guidance earns 3. Prohibited or discouraged uses and social-impact analysis with mitigation strategies are absent.</div>
+                        <div class="detail-content">License and use guidance are clear, but a prohibition on harm does not supply an analysis of foreseeable social effects, affected groups and corresponding mitigations.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The license and access agreement are named. Intended uses include developmental norms, AI-driven early screening and clinical insight.</div>
+                        <div class="detail-content">The record specifies non-commercial research, practical loading guidance and prohibitions on re-identification, contact, harmful or stigmatizing use, and unauthorized sharing. discouraged_uses and future_use_impacts are absent.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Positive research objectives and access controls do not themselves explain downstream risks or appropriate limits on clinical and screening uses.</div>
+                        <div class="detail-content">Contractual safeguards receive credit without being recast as a comprehensive responsible-AI impact assessment.</div>
                     </div>
 
                     <div class="detail">
@@ -1128,22 +1128,22 @@
                         Data Integrity, Provenance Graph, and Quality
                         <span class="badge badge-success">numeric</span>
                     </div>
-                    <div class="question-score score-good">3/5</div>
+                    <div class="question-score score-perfect">5/5</div>
                 </div>
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record provides useful partial lineage and version history, but not a complete textual or graph representation connecting source entities, processing activities, responsible agents and released outputs.</div>
+                        <div class="detail-content">The narrative connects source and output entities, collection and transformation activities, the collecting institution and named software agents. These derivation paths go beyond version history and satisfy the rubric&#x27;s accepted textual representation of provenance.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Version history, missing-feature explanations, raw-audio access and broad transformations from waveforms to features and source data to phenotype files are described.</div>
+                        <div class="detail-content">SickKids is identified as collector of recordings and participant or guardian reports. The record traces reproschema-ui collection, questionnaire import and REDCap export, b2aiprep conversion/deidentification/bundling, senselab feature derivation and Whisper transcription. Filtering, missing outputs and cross-version identifier mappings are documented.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Named creators, a software library and broad processing descriptions supply provenance components without fully linking them into traceable derivation paths. A formal PROV-O serialization is not required for the higher band.</div>
+                        <div class="detail-content">Credit does not depend on a dedicated was_derived_from field or PROV-O serialization. The record links waveforms to derived features and survey sources to phenotype tables, and explains release exclusions and recomputation.</div>
                     </div>
 
                     <div class="detail">
@@ -1171,17 +1171,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record does not explicitly identify dataset bias or connect representation and measurement limitations to intended applications.</div>
+                        <div class="detail-content">Population restrictions alone do not constitute documented bias identification. No bias taxonomy, fairness analysis or explanation of consequences for predictive use is supplied.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Neither known_biases nor future_use_impacts is populated. Recruitment restrictions, device differences and feature-generation omissions are described, but their potential bias effects are not analyzed.</div>
+                        <div class="detail-content">known_biases and future_use_impacts are absent. known_limitations discusses sparse enrollment-table information and version compatibility. Single-site recruitment, English-only participation and no controls are described as population facts without analysis of bias or effects on intended uses.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The statement that adult evidence does not generalize to children motivates pediatric collection; it is not an assessment of bias within this pediatric release. Source caveats concern documentation provenance rather than fairness analysis.</div>
+                        <div class="detail-content">The assessment does not invent a fairness result or infer that the dataset is unbiased. The omission remains scored because this item is always applicable.</div>
                     </div>
 
                     <div class="detail">
@@ -1191,7 +1191,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">This item applies to every dataset; absent bias documentation cannot justify exclusion.</div>
+                        <div class="detail-content">This item applies to every dataset; missing bias documentation cannot justify exclusion.</div>
                     </div>
 
                 </div>
@@ -1211,11 +1211,11 @@
                 </div>
 
                 <div class="semantic-item">
-                    <strong>Passed:</strong> 8
+                    <strong>Passed:</strong> 10
                 </div>
 
                 <div class="semantic-item">
-                    <strong>Warnings:</strong> 2
+                    <strong>Warnings:</strong> 3
                 </div>
 
             </div>
@@ -1227,11 +1227,21 @@
         <div class="issue-item">
             <div class="issue-type">
                 completeness
-                <span class="issue-severity severity-medium">MEDIUM</span>
+                <span class="issue-severity severity-low">LOW</span>
             </div>
-            <div><strong>Fields:</strong> ethical_reviews, informed_consent, participant_privacy, at_risk_populations, participant_compensation, data_protection_impacts</div>
-            <div><strong>Description:</strong> Ethics review, consent and privacy screening are documented, but residual reidentification risk, data-protection impacts, compensation status and pediatric assent or withdrawal procedures are not explained.</div>
-            <div><strong>Recommendation:</strong> Document the safeguards and procedures actually applicable to this pediatric release, including residual risk and consent-related protections; explicitly state when compensation or particular procedures do not apply.</div>
+            <div><strong>Fields:</strong> resources, parent_datasets, file_collections</div>
+            <div><strong>Description:</strong> Two of the 14 specified root fields, resources and parent_datasets, are absent, leaving 85.7% coverage. Nested file resources do not populate the root resources field.</div>
+            <div><strong>Recommendation:</strong> Document root dataset relationships in the appropriate fields when supported. Do not invent a parent or duplicate file entries solely to increase coverage.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                completeness
+                <span class="issue-severity severity-low">LOW</span>
+            </div>
+            <div><strong>Fields:</strong> keywords, purposes, instances</div>
+            <div><strong>Description:</strong> The five explicit keywords, even supplemented by the two named pediatric conditions, do not meet the eight-topic maximum threshold.</div>
+            <div><strong>Recommendation:</strong> Add distinct, supported discovery terms for the documented data and research scope, using controlled terms where appropriate.</div>
         </div>
 
         <div class="issue-item">
@@ -1239,9 +1249,9 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> distribution_formats, conforms_to, conforms_to_schema, related_datasets, preprocessing_strategies, variables</div>
-            <div><strong>Description:</strong> Standard formats and dictionaries are supplied, but BIDS conversion of inputs does not clearly establish schema conformance of released features or an integration procedure.</div>
-            <div><strong>Recommendation:</strong> Identify the schemas governing released files and describe supported joins or harmonization procedures, including identifier scope and relevant mappings.</div>
+            <div><strong>Fields:</strong> ethical_reviews, human_subject_research, is_deidentified, participant_privacy, participant_compensation, data_protection_impacts, at_risk_populations, informed_consent, consent_revocations, source_caveats</div>
+            <div><strong>Description:</strong> Strong safeguards are documented, but release-specific protection impacts, a consolidated residual privacy-risk assessment and compensation status remain undocumented. Some detailed child-protection and withdrawal provisions are explicitly from a different institution&#x27;s protocol.</div>
+            <div><strong>Recommendation:</strong> Provide documented SickKids-specific assent and withdrawal procedures, compensation status, and a release-specific account of residual privacy risks and protection impacts, retaining explicit uncertainty where evidence is unavailable.</div>
         </div>
 
         <div class="issue-item">
@@ -1249,9 +1259,9 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> collection_mechanisms, acquisition_methods, data_collectors, collection_timeframes</div>
-            <div><strong>Description:</strong> The collection protocol describes hardware, tasks and questionnaires but omits collection personnel and collection dates or periods.</div>
-            <div><strong>Recommendation:</strong> Add the responsible collection teams or roles and the collection period, keeping collection dates distinct from release dates.</div>
+            <div><strong>Fields:</strong> distribution_formats, conforms_to, conforms_to_schema, external_resources, related_datasets, source_caveats</div>
+            <div><strong>Description:</strong> Standard formats and integration guidance are substantial, but BIDS-like organization and descriptive dictionaries do not establish schema or ontology compliance.</div>
+            <div><strong>Recommendation:</strong> Identify a supported, versioned schema or conformance specification and explain how the released files comply; preserve the BIDS-like qualification unless stronger evidence exists.</div>
         </div>
 
         <div class="issue-item">
@@ -1259,9 +1269,19 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> version, version_access, maintainers, updates, source_caveats</div>
-            <div><strong>Description:</strong> Version history and persistent access are documented without dataset-specific maintenance responsibilities, update plans or preservation commitments.</div>
-            <div><strong>Recommendation:</strong> Identify dataset stewards and document correction, update and preservation arrangements, distinguishing them from repository-platform maintenance.</div>
+            <div><strong>Fields:</strong> acquisition_methods, collection_mechanisms, data_collectors, collection_timeframes, raw_data_sources</div>
+            <div><strong>Description:</strong> Collection methods and collectors are detailed, but the calendar period during which this release&#x27;s data were collected is missing.</div>
+            <div><strong>Recommendation:</strong> Document a supported collection date range or suitably coarse collection period, distinguishing it from grant and publication dates.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                completeness
+                <span class="issue-severity severity-medium">MEDIUM</span>
+            </div>
+            <div><strong>Fields:</strong> version, version_access, updates, maintainers, doi, publisher, data_governance</div>
+            <div><strong>Description:</strong> Detailed release history and repository access are present, but named maintenance responsibility and an explicit long-term preservation commitment are not established.</div>
+            <div><strong>Recommendation:</strong> Identify the responsible maintainer or team and document correction handling, expected maintenance and the repository or institution&#x27;s preservation commitment.</div>
         </div>
 
         <div class="issue-item">
@@ -1270,18 +1290,8 @@
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
             <div><strong>Fields:</strong> license_and_use_terms, intended_uses, prohibited_uses, discouraged_uses, future_use_impacts</div>
-            <div><strong>Description:</strong> Intended applications and licensing are stated, but prohibited or discouraged applications and social risks with mitigation guidance are not documented.</div>
-            <div><strong>Recommendation:</strong> Specify supported use boundaries and analyze foreseeable harms associated with pediatric screening and clinical uses, with appropriate mitigation guidance.</div>
-        </div>
-
-        <div class="issue-item">
-            <div class="issue-type">
-                completeness
-                <span class="issue-severity severity-medium">MEDIUM</span>
-            </div>
-            <div><strong>Fields:</strong> version_access, was_derived_from, raw_sources, preprocessing_strategies, creators, file_collections</div>
-            <div><strong>Description:</strong> Provenance components are described separately, but complete relationships linking source entities, processing activities, responsible agents and released artifacts are not established.</div>
-            <div><strong>Recommendation:</strong> Provide a textual or structured lineage representation connecting identified inputs, transformations, software or responsible agents, and resulting release artifacts.</div>
+            <div><strong>Description:</strong> Detailed use restrictions do not include a substantive analysis of foreseeable social impacts, affected groups and mitigation strategies; discouraged-use guidance is also absent.</div>
+            <div><strong>Recommendation:</strong> Document foreseeable consequences of pediatric voice-biomarker uses, affected populations, discouraged applications and concrete mitigations beyond contractual prohibitions.</div>
         </div>
 
         <div class="issue-item">
@@ -1289,9 +1299,9 @@
                 completeness
                 <span class="issue-severity severity-high">HIGH</span>
             </div>
-            <div><strong>Fields:</strong> known_biases, future_use_impacts, sampling_strategies, collection_mechanisms, missing_data_documentation</div>
-            <div><strong>Description:</strong> The record does not analyze how single-site recruitment, English-proficiency eligibility, non-verbal exclusion, recording-device differences or missing features could affect representation and intended uses.</div>
-            <div><strong>Recommendation:</strong> Document supported bias and limitation findings, relate them to intended applications, and provide a standard categorization with fairness analysis where evidence permits.</div>
+            <div><strong>Fields:</strong> known_biases, future_use_impacts, known_limitations, subpopulations, sampling_strategies, collection_mechanisms</div>
+            <div><strong>Description:</strong> No explicit bias identification or fairness analysis connects the documented population and acquisition scope to possible effects on intended or foreseeable uses.</div>
+            <div><strong>Recommendation:</strong> Assess and document potential sampling, language, age, clinical-composition and recording-condition biases, their implications for predictive use, and appropriate mitigation or evaluation procedures.</div>
         </div>
 
         <div class="timestamp">
