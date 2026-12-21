@@ -7,9 +7,14 @@
 # Outputs: for each file its four digests and the tracked files at that ref that contain
 # any of them (git grep, so ignored files are not searched; the pages are tracked, and a
 # pin that matters to CI would be tracked too). Whole digests are searched, in lower case.
-# Exit status: 0 when the ten files were searched and no pin was found, 1 when a pin was
-# found, 2 when the ref is not a commit or the ten files were not all found there. Reads only.
+# Exit status: 0 when the ten files (or more) were searched and no pin was found, 1 when a pin
+# was found, 2 when the ref is not a commit or fewer than ten files were found there. Reads only.
 # Date: 2026-12-01.
+# Changed on 2026-12-20 (PR 7165, issue 7167): exit 2 only when fewer than ten files are found.
+# PR 7165 adds a per-label copy of the VOICE_PEDIATRIC page (2026-12-16q rep1) beside the kept
+# 2026-11-25c rep2 copy, so at a ref after it the glob finds 11 files, and the exact count of ten
+# made such a ref exit 2. The ten it was written for must all be present; more are searched like
+# them. A count of at least ten stands in for the ten; their names are not checked.
 set -u
 ref="$1"
 release=data/d4d_html/concatenated/claudecode_release
@@ -27,5 +32,5 @@ for path in $(git ls-tree -r --name-only "$ref" -- "$release" | grep -E '(^|/)(A
   if [ "$hits" != "0" ]; then found=1; git grep -l -I -e "$blob" -e "$sha256" -e "$sha1" -e "$md5" "$ref" -- . | head -n 5; fi
 done
 echo "files searched: $searched; any pin found: $found"
-if [ "$searched" != "10" ]; then exit 2; fi
+if [ "$searched" -lt 10 ]; then exit 2; fi
 exit "$found"

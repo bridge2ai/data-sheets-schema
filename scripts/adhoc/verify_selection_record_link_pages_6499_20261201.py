@@ -8,9 +8,10 @@ note holds one link, to the selection record on main, and is well formed; that t
 record's path exists at --base, at HEAD and in the working tree; and that the page still
 shows exactly one run label, both to page_label() of
 scripts/adhoc/render_release_evaluation_pages_20261130.py and to a plain-text grep for a
-release label (WATCHER, the pattern the lead's site watcher, kept outside the repository,
-uses). Placement is checked with the link script's own expected bytes: the note must sit
-directly after the page header.
+release label (WATCHER, the repository's copy of the pattern of the lead's site watcher; that
+watcher is kept outside the repository, see the paragraph of 2026-12-20). Placement is
+checked with the link script's own expected bytes: the note must sit directly after the page
+header.
 Added after reviews 2 and 3 of PR 6501 (issue 6503):
 - The whole page is parsed with and without the note. The note may change neither what
   fails to balance nor the elements left open, and the page's one link to the record must
@@ -30,8 +31,35 @@ Added with the pages' re-render for issue 6502: once the pages are rendered agai
 holds them without their notes. --rendered-after-base then leaves out the comparison of a
 page without its note with the base page (the value is null in the output); the page
 without its note must still equal its per-label copy.
+Changed on 2026-12-20, when the VOICE_PEDIATRIC page was rendered again from the record that
+PR 7012 made canonical, rep1 of the one-dataset series 2026-12-16q: that page is checked
+against notes/release_series_2026-12-16q/CANONICAL_SELECTION.md (RECORD_PATH_16Q, named for
+it in RECORD_FOR), the other four against the 2026-11-25 record as before. Each check that
+read the record or the note reads each project's own: the record's path at --base, at HEAD
+and in the working tree (the record_exists_* values cover both records), the link script's
+address for the project (its RECORD_URLS), the note's one link, and the git status and HEAD
+comparison (both records). The 2026-12-16q record has no project table, so its label rule is
+its own and narrow (selected_label_one_dataset): its title names the project once
+("# Canonical selection, <PROJECT>, "), its text says once that the canonical datasheet
+"is rep<N> of the series `<label>`", and every table row that begins with a replicate in bold
+names that same replicate. After review 1 of PR 7165 (issue 7167) the series that sentence
+names must also be the record's own series, the one the record's directory names
+(release_series_2026-12-16q gives labels that begin 2026-12-16q_; record_series), as the
+table rule ties each row to the 2026-11-25 record's series. Before that, a record edited to
+name rep2 of the 2026-11-25c series, with the flat page republished from that series' kept
+per-label copy and this page's note, passed. A label read from the 2026-12-16q record counts
+for VOICE_PEDIATRIC only, and one read from the 2026-11-25 table for the other four only.
+Since PR 7012 that table's VOICE_PEDIATRIC row has a form the table rule does not read, so
+before this change the check failed on that page. VOICE_PEDIATRIC now has two per-label
+copies, the 2026-11-25c rep2 page kept as history and the new one: its page without the note
+is compared with the copy under the label its record names, while each of the other four must
+still have exactly one copy. The repository's copy of the watcher pattern, WATCHER, was
+widened on 2026-12-20 to match December labels (2026-12-DD), which the November pattern
+cannot see. The lead's site watcher, kept outside the repository, uses a pattern of the same
+form since that date; that cannot be checked from the repository.
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
-claudecode_release/; notes/release_series_2026-11-25/CANONICAL_SELECTION.md; --base, a
+claudecode_release/; notes/release_series_2026-11-25/CANONICAL_SELECTION.md and
+notes/release_series_2026-12-16q/CANONICAL_SELECTION.md; --base, a
 git ref holding the pages before the notes (required); --project for one page;
 --allow-uncommitted for a run before committing; --rendered-after-base as above. Run from
 the repository root.
@@ -52,13 +80,28 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
 RECORD_PATH = 'notes/release_series_2026-11-25/CANONICAL_SELECTION.md'
 RECORD_URL = f'https://github.com/bridge2ai/data-sheets-schema/blob/main/{RECORD_PATH}'
+RECORD_PATH_16Q = 'notes/release_series_2026-12-16q/CANONICAL_SELECTION.md'
+RECORD_FOR = {'VOICE_PEDIATRIC': RECORD_PATH_16Q}
 LINK_SCRIPT = 'scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py'
 RENDER_SCRIPT = 'scripts/adhoc/render_release_evaluation_pages_20261130.py'
-WATCHER = re.compile(r'2026-11-2[0-9][a-z]*_[A-Za-z0-9.-]*_rep[0-9]')
+# The repository's copy of the site watcher's pattern, widened on 2026-12-20 to December labels.
+# The watcher itself is kept outside the repository; that it uses the same form cannot be checked here.
+WATCHER = re.compile(r'2026-1(?:1-2[0-9]|2-[0-3][0-9])[a-z]*_[A-Za-z0-9.-]*_rep[0-9]')
 SERIES = re.compile(r'series\s+`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
 TABLE_ROW = re.compile(r'^\| ([A-Z][A-Z0-9_]*) \| `(20\d\d-\d\d-\d\d[a-z]?)_…_rep(\d)` \|', re.M)
 REPLICATE_ROW = re.compile(r'^\|[ \t*]*([A-Z][A-Z0-9_]*)[ \t*]*\|[^|\n]*rep\d', re.M)
+TITLE = re.compile(r'^# Canonical selection, ([A-Z][A-Z0-9_]*), ', re.M)
+PICK = re.compile(r'\bis\s+rep(\d)\s+of\s+the\s+series\s+`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
+BOLD_ROW = re.compile(r'^\|[ \t]*\*\*rep(\d)\*\*[ \t]*\|', re.M)
 VOID = {'br', 'hr', 'img', 'meta', 'link', 'input'}
+
+
+def record_path(project):
+    return RECORD_FOR.get(project, RECORD_PATH)
+
+
+def record_url(project):
+    return f'https://github.com/bridge2ai/data-sheets-schema/blob/main/{record_path(project)}'
 
 
 def load(relative, name):
@@ -114,6 +157,43 @@ def selected_labels(record_text):
             and series.group(1).startswith(prefix + '_')}
 
 
+def record_series(path):
+    """The series a selection record belongs to, from its directory: release_series_<S>/ gives <S>."""
+    directory = Path(path).parent.name
+    return directory[len('release_series_'):] if directory.startswith('release_series_') else None
+
+
+def selected_label_one_dataset(record_text, own_series):
+    """Project -> full run label in the record of a one-dataset series (the 2026-12-16q form).
+
+    The title names the project once, the text says once that the canonical datasheet "is
+    rep<N> of the series `<label>`", every table row that begins with a replicate in bold
+    names that same replicate (there must be one), and the series is the record's own: its
+    label begins with own_series and an underscore (issue 7167). Anything else gives no label."""
+    titles = TITLE.findall(record_text)
+    picks = PICK.findall(record_text)
+    bold = BOLD_ROW.findall(record_text)
+    if len(titles) != 1 or len(picks) != 1 or not bold or set(bold) != {picks[0][0]}:
+        return {}
+    replicate, series = picks[0]
+    if not own_series or not series.startswith(own_series + '_'):
+        return {}
+    return {titles[0]: f'{series}_rep{replicate}'}
+
+
+def selected_by_record(projects):
+    """Project -> the run label its own record names, each record read by its own rule."""
+    rules = {RECORD_PATH: selected_labels,
+             RECORD_PATH_16Q: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_16Q))}
+    selected = {}
+    for path in sorted({record_path(project) for project in projects}):
+        if (ROOT / path).is_file():
+            found = rules[path]((ROOT / path).read_text(encoding='utf-8'))
+            selected.update({project: label for project, label in found.items()
+                             if project in projects and record_path(project) == path})
+    return selected
+
+
 def git(*args):
     return subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, check=False)
 
@@ -135,14 +215,14 @@ def main():
     projects = [args.project] if args.project else list(mark.PROJECTS)
     if not set(projects) <= set(mark.PROJECTS):
         parser.error(f'unknown project {args.project}')
-    block = mark.note()
-    checker = parse(block)
-    record_file = ROOT / RECORD_PATH
-    selected = selected_labels(record_file.read_text(encoding='utf-8')) if record_file.is_file() else {}
+    notes = {project: mark.note(project) for project in mark.PROJECTS}
+    checkers = {project: parse(notes[project]) for project in mark.PROJECTS}
+    records = sorted({record_path(project) for project in mark.PROJECTS})
+    selected = selected_by_record(mark.PROJECTS)
     scripts = [str(Path(__file__).resolve().relative_to(ROOT)), LINK_SCRIPT, RENDER_SCRIPT]
-    status = git('status', '--porcelain', '--', mark.RELEASE, RECORD_PATH, *scripts)
+    status = git('status', '--porcelain', '--', mark.RELEASE, *records, *scripts)
     differing = status.stdout.decode().splitlines() if status.returncode == 0 else ['git status failed']
-    read_here = [RECORD_PATH, *scripts]
+    read_here = [*records, *scripts]
     for project in projects:
         read_here.append(f'{mark.RELEASE}/{project}_d4d.html')
         read_here.extend(str(path.relative_to(ROOT))
@@ -158,17 +238,22 @@ def main():
         'checked_files_unchanged_from_head': not differing,
         'checked_files_differing_from_head': differing,
         'options': {'allow_uncommitted': args.allow_uncommitted, 'rendered_after_base': args.rendered_after_base},
-        'link_script_address_is_the_record_on_main': mark.RECORD_URL == RECORD_URL,
-        'note_hrefs': checker.hrefs,
-        'note_well_formed': not checker.errors and not checker.stack,
-        'note_has_no_label': not render.LABEL.search(block.decode()) and not WATCHER.search(block.decode()),
-        'record_exists_at_base': git('cat-file', '-e', f'{args.base}:{RECORD_PATH}').returncode == 0,
-        'record_exists_at_head': git('cat-file', '-e', f'HEAD:{RECORD_PATH}').returncode == 0,
-        'record_exists_in_working_tree': record_file.is_file(),
+        'records': {project: record_path(project) for project in mark.PROJECTS},
+        'link_script_address_is_the_record_on_main': (mark.RECORD_URL == RECORD_URL and all(
+            mark.RECORD_URLS[project] == record_url(project) for project in mark.PROJECTS)),
+        'note_hrefs': {project: checker.hrefs for project, checker in checkers.items()},
+        'note_well_formed': all(not checker.errors and not checker.stack for checker in checkers.values()),
+        'note_has_no_label': all(not render.LABEL.search(block.decode()) and not WATCHER.search(block.decode())
+                                 for block in notes.values()),
+        'record_exists_at_base': all(git('cat-file', '-e', f'{args.base}:{path}').returncode == 0
+                                     for path in records),
+        'record_exists_at_head': all(git('cat-file', '-e', f'HEAD:{path}').returncode == 0 for path in records),
+        'record_exists_in_working_tree': all((ROOT / path).is_file() for path in records),
         'selection_table_names_every_project_once': set(mark.PROJECTS) <= set(selected),
         'pages': {},
     }
-    ok = (results['link_script_address_is_the_record_on_main'] and results['note_hrefs'] == [RECORD_URL]
+    ok = (results['link_script_address_is_the_record_on_main']
+          and all(results['note_hrefs'][project] == [record_url(project)] for project in mark.PROJECTS)
           and results['note_well_formed'] and results['note_has_no_label'] and results['record_exists_at_base']
           and results['record_exists_at_head'] and results['record_exists_in_working_tree']
           and results['selection_table_names_every_project_once']
@@ -178,6 +263,12 @@ def main():
         relative = f'{mark.RELEASE}/{project}_d4d.html'
         page = (ROOT / relative).read_bytes()
         copies = sorted(release.glob(f'*_rep[0-9]/{project}_d4d.html'))
+        block, address = notes[project], record_url(project)
+        if record_path(project) == RECORD_PATH:
+            compared = copies[0] if len(copies) == 1 else None
+        else:
+            wanted = release / str(selected.get(project)) / f'{project}_d4d.html'
+            compared = wanted if project in selected and wanted in copies else None
         without = page.replace(block, b'', 1)
         base = git('show', f'{args.base}:{relative}').stdout
         try:
@@ -186,20 +277,23 @@ def main():
             label, label_error = None, str(error)
         watcher = sorted(set(WATCHER.findall(page.decode('utf-8'))))
         try:
-            placed = mark.START in page and mark.expected_bytes(page) == page
+            placed = mark.START in page and mark.expected_bytes(page, project) == page
         except ValueError:
             placed = False
-        whole, bare = parse(page, RECORD_URL), parse(without, RECORD_URL)
+        whole, bare = parse(page, address), parse(without, address)
         ancestors = whole.link_ancestors[0] if len(whole.link_ancestors) == 1 else []
         row = {
+            'record': record_path(project),
             'one_note_after_header': placed and page.count(block) == 1,
             'per_label_copies': [str(path.relative_to(ROOT)) for path in copies],
-            'without_note_equals_per_label_copy': len(copies) == 1 and without == copies[0].read_bytes(),
+            'per_label_copy_compared': str(compared.relative_to(ROOT)) if compared else None,
+            'without_note_equals_per_label_copy': compared is not None and without == compared.read_bytes(),
             'without_note_equals_base': None if args.rendered_after_base else bool(base) and without == base,
             'page_label': label,
             'page_label_error': label_error,
             'page_shows_one_run_label': label is not None and watcher == [label],
-            'page_label_matches_copy_directory': label is not None and len(copies) == 1 and copies[0].parent.name == label,
+            'page_label_matches_copy_directory': (label is not None and compared is not None
+                                                  and compared.parent.name == label),
             'selection_table_label': selected.get(project),
             'page_label_matches_selection_table': label is not None and selected.get(project) == label,
             'watcher_labels': watcher,

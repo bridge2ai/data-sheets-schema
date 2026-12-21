@@ -29,13 +29,54 @@ That is how the command keeps one canonical record per project and runtime. The 
 canonical (`2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2`) is kept, as the command's
 output says.
 
-## The site is not changed
+## The site's page (2026-12-20)
 
-This change renders no HTML. The site's VOICE_PEDIATRIC page comes from the committed
-`data/d4d_html/concatenated/claudecode_release/VOICE_PEDIATRIC_d4d.html`, which is still the
-2026-11-25c rep2 page. Until the page is rendered again from the new record, which needs its own
-decision, the repository's canonical VOICE_PEDIATRIC release record and the site's page are
-different records.
+The change that recorded the mark rendered no HTML, and the site's VOICE_PEDIATRIC page was still
+the 2026-11-25c rep2 page. On 2026-12-20 UTC a later change rendered the page again from rep1 of
+this series, so the site's page and the canonical record are now the same record:
+
+- `data/d4d_html/concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.html`
+  is the page as rendered, and the flat `VOICE_PEDIATRIC_d4d.html` beside it in
+  `claudecode_release/` is the page `make gendoc` copies to the site. The 2026-11-25c rep2
+  per-label copy is kept as it was.
+- The flat page's selection-record note links to this record on main, in words written for a
+  one-dataset series of three replicates. The notes of the other four pages, which link to
+  `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`, are unchanged.
+- `VOICE_PEDIATRIC_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html`
+  show scoring 1 of rep1, the root-scope v6 evaluations in `data/evaluation_llm/`.
+
+Commands, from the repository root:
+
+```
+d4d render generate-all --method claudecode_release \
+    --label 2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1 \
+    --project VOICE_PEDIATRIC --publish            # listed first, then run with --execute
+python scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py
+python scripts/adhoc/render_release_evaluation_pages_20261130.py --project VOICE_PEDIATRIC
+```
+
+The link script, its verifier and the verifier's negative cases were changed in place for this
+page, each with a dated paragraph in its docstring: the page is checked against this record, the
+other four against the 2026-11-25 record. `find_pins_of_release_pages_6502_20261201.sh` now
+exits 2 only when it finds fewer than the ten files it was written for, since the per-label copy
+added here is an eleventh (a dated comment says so).
+
+Checks, on all five pages, with `--base origin/main` (`3d1f8e6ca`) where a base is needed:
+
+| Check | Result |
+|---|---|
+| `find_pins_of_release_pages_6502_20261201.sh origin/main`, before any change | 10 files searched, 0 pins |
+| `find_pins_of_release_pages_6502_20261201.sh HEAD`, with this change | 11 files searched, 0 pins |
+| the three earlier VOICE_PEDIATRIC evaluation pages: their digests searched at origin/main | 0 pins |
+| `link_selection_record_from_release_pages_6499_20261201.py --check` | 5 pages, 0 notes missing; a second run inserts 0 |
+| `verify_selection_record_link_pages_6499_20261201.py --rendered-after-base` | 5 of 5 pages pass |
+| `negative_cases_verify_selection_record_link_pages_6503_20261201.py --rendered-after-base` | both unbroken pages pass; 21 of 21 cases fail as expected (9 VOICE, 12 VOICE_PEDIATRIC) |
+| `audit_release_page_value_coverage_6502_20261201.py --compare-with-render` | 0 of 2,708 record values absent, 0 table problems; per-label copy equals a render made now on 3 of 5 pages |
+| `verify_release_evaluation_pages_6484_20261130.py` | 15 of 15 pages pass, 6,378 checks (VOICE_PEDIATRIC: 3 pages, 1,250 checks) |
+
+The two pages whose per-label copy differs from a render made now are CM4AI and VOICE, which this
+change does not touch: the page renderer changed after their render of 2026-12-01 (issues 6520,
+6542 and 6543).
 
 ## Rubric scores
 
@@ -141,7 +182,7 @@ any of them would need another recorded route; that is the owner's call.
 
 ## Not in this change
 
-- HTML pages (see above).
+- HTML pages: rendered by a later change (see above).
 - The launch and gate evidence itself (transcripts, gate files, launch records, driver logs).
   `README.md` here summarizes it, with each gate's exit lines and an evidence-boundary
   statement for rep2 and rep3. The files carry machine-local paths and stay outside the
