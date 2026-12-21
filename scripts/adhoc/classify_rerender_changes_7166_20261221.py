@@ -6,9 +6,13 @@ renderer. This counts, per page, what changed between a base ref and the working
 without printing any page text. Each page is split into tokens (a tag, or the text between
 two tags) and the two token lists are compared; each contiguous run of differing tokens is
 one change. Each change falls in the first class that applies:
-  (d) generated_on: the line holding it carries "Generated on" on both sides;
-  (a) escaping_only: old and new differ only by HTML character references
-      (html.unescape makes them equal);
+  (d) generated_on: on each side the change is one text token holding "Generated on", and the
+      two are equal once every date or date and time (YYYY-MM-DD, optionally followed by
+      HH:MM or HH:MM:SS) is masked, so they differ in the date and time alone;
+  (a) escaping_only: both sides have the same tag structure, the same sequence of tag and
+      text tokens, and each pair is equal after html.unescape decodes its character
+      references (in a tag too, so an href whose ampersand is escaped counts); raw markup on
+      one side and the same markup as escaped text on the other is not escaping only;
   (b) link_markup: the <a> start tags of the change differ (an <a> added or removed, or an
       href changed);
   (c) distribution_table: the change lies inside a demographic distribution table, a table
@@ -18,13 +22,17 @@ one change. Each change falls in the first class that applies:
 The line hunks git would show (no context) are counted too, each with the set of classes of
 the changes on it. For (e) only the tag names involved are reported: those inside the change,
 else the innermost open element around it. Tokenising with <[^>]*> assumes no ">" inside an
-attribute value, which holds for both sides alike.
+attribute value, which holds for both sides alike; a raw "<" in text is read as the start of a
+tag token, so a change that escapes it is never counted as (a).
+Changed on 2026-12-21 after review 1 of PR 7169 (issue 7170): rule (d) no longer takes a
+whole line that carries "Generated on", and rule (a) no longer compares the joined text of a
+change with its tags, which counted markup against the same markup escaped; see (d) and (a).
 Inputs: repository root (cwd); --base REF (default origin/main); page paths (default the
 CM4AI and VOICE flat pages and their copies under the 2026-11-25c rep2 label).
 Outputs: JSON on stdout (counts, line numbers, tag names); --output FILE writes it too.
 Writes nothing else. Reads the pages only. --self-test classifies synthetic pages, one or
-more per class, and reads no repository file.
-Serves: issue 7166. Date: 2026-12-21.
+more per class and the cases of issue 7170, and reads no repository file.
+Serves: issues 7166 and 7170. Date: 2026-12-21.
 """
 import argparse
 from collections import Counter
@@ -45,6 +53,7 @@ HREF = re.compile(r'''href\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)''', re.I)
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param',
         'source', 'track', 'wbr'}
 GENERATED = 'Generated on'
+DATE_TIME = re.compile(r'\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?')
 CLASSES = ('escaping_only', 'link_markup', 'distribution_table', 'generated_on', 'other')
 
 
@@ -122,9 +131,19 @@ def first_differing_line(lines, start, segment, other):
     return lines[start] + mine[:prefix].count('\n')
 
 
-def line_text(text, number):
-    lines = text.split('\n')
-    return lines[number - 1] if 0 < number <= len(lines) else ''
+def is_generated_on(old_seg, new_seg):
+    """One text token holding "Generated on" on each side, differing in the date and time alone."""
+    if len(old_seg) != 1 or len(new_seg) != 1:
+        return False
+    old, new = old_seg[0], new_seg[0]
+    if old.startswith('<') or new.startswith('<') or GENERATED not in old or GENERATED not in new:
+        return False
+    return DATE_TIME.sub('<date>', old) == DATE_TIME.sub('<date>', new)
+
+
+def decoded_structure(segment):
+    """Each token as (is a tag token, its text with character references decoded)."""
+    return [(token.startswith('<'), html.unescape(token)) for token in segment]
 
 
 def classify_page(old, new):
@@ -142,9 +161,9 @@ def classify_page(old, new):
                   or (new_dist[j1] if j1 < len(new_dist) else False)
                   or adds_or_removes_distribution_table(old_seg, new_seg, old_tokens,
                                                         new_tokens, i1, j1))
-        if GENERATED in line_text(old, old_line) and GENERATED in line_text(new, new_line):
+        if is_generated_on(old_seg, new_seg):
             kind = 'generated_on'
-        elif html.unescape(''.join(old_seg)) == html.unescape(''.join(new_seg)):
+        elif decoded_structure(old_seg) == decoded_structure(new_seg):
             kind = 'escaping_only'
         elif anchors(old_seg) != anchors(new_seg):
             kind = 'link_markup'
@@ -197,7 +216,8 @@ def summarise(path, old, new):
 
 
 def self_test():
-    """Synthetic pages, one per class; no repository file is read."""
+    """Synthetic pages, one or more per class and the cases of issue 7170; no repository file is
+    read. An expected class alone means every change has it; a tuple, the classes in order."""
     table = ('<table class="data-table"><thead><tr><th>{}</th><th>A</th></tr></thead>'
              '<tbody><tr><td>{}</td></tr></tbody></table>')
     cases = [
@@ -211,10 +231,34 @@ def self_test():
          '<p>x</p>\n<p>Generated on 2026-12-21</p>'),
         ('other', '<p>x</p>', '<p>y</p>'),
         ('other', table.format('Name', '1'), table.format('Name', '2')),
+        # Issue 7170, S1: markup against the same markup as escaped text is not escaping only.
+        ('other', '<div>lorem <em>ipsum</em> dolor</div>',
+         '<div>lorem &lt;em&gt;ipsum&lt;/em&gt; dolor</div>'),
+        ('other', '<div>lorem &lt;b&gt;ipsum&lt;/b&gt;</div>', '<div>lorem <b>ipsum</b></div>'),
+        ('other', '<p>aa</p><p>bb</p>', '<p>aa&lt;/p&gt;&lt;p&gt;bb</p>'),
+        ('link_markup', '<p><a href="u">t</a></p>', '<p>&lt;a href="u"&gt;t&lt;/a&gt;</p>'),
+        ('escaping_only', '<p><a href="/x?a=1&b=2">x</a></p>',
+         '<p><a href="/x?a=1&amp;b=2">x</a></p>'),
+        # Issue 7170, S2: generated_on only for the one token's date and time.
+        ('other', '<div>Generated on 2026-01-01</div>',
+         '<div>Generated on 2026-01-02 plus new words</div>'),
+        ('link_markup', '<div>Generated on 2026-01-01</div>',
+         '<div>Generated on 2026-01-02<a href="u">u</a></div>'),
+        (('generated_on', 'other'), '<p>Generated on 2026-01-01</p><p>lorem</p>',
+         '<p>Generated on 2026-01-02</p><p>ipsum</p>'),
+        (('other', 'generated_on'), '<p>lorem</p><p>a</p><p>b</p><p>Generated on 2026-01-01</p>',
+         '<p>ipsum</p><p>a</p><p>b</p><p>Generated on 2026-01-02</p>'),
+        ('other', '<p>Generated on 2026-12-01 from 3 files</p>',
+         '<p>Generated on 2026-12-21 from 4 files</p>'),
+        ('generated_on', '<div class="t">\n  Generated on 2026-12-01 09:15:00 using x\n</div>',
+         '<div class="t">\n  Generated on 2026-12-21 18:40:07 using x\n</div>'),
     ]
     for expected, old, new in cases:
         found = [c['class'] for c in classify_page(old, new)]
-        assert found and set(found) == {expected}, (expected, found)
+        if isinstance(expected, tuple):
+            assert tuple(found) == expected, (expected, found)
+        else:
+            assert found and set(found) == {expected}, (expected, found)
     assert classify_page('<p>x</p>', '<p>y</p>')[0]['tags'] == ['(text in p)']
     return len(cases)
 
@@ -226,7 +270,7 @@ def main():
     parser.add_argument('--base', default='origin/main')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--self-test', action='store_true',
-                        help='classify synthetic pages, one per class, and exit')
+                        help='classify synthetic pages and exit')
     args = parser.parse_args()
     if args.self_test:
         print(json.dumps({'self_test_cases_passed': self_test()}))

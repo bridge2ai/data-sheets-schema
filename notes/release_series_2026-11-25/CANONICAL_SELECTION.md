@@ -194,9 +194,9 @@ These scores are not comparable with the semantic rubric scores above.
   and the flat `data/d4d_html/concatenated/claudecode_release/<PROJECT>_d4d.html`
   (`d4d render generate-all --method claudecode_release --label L --project P --publish --execute`).
 - Since issue 6499 each flat `<PROJECT>_d4d.html` also carries a marked note after its header
-  that links to this record on main (not VOICE_PEDIATRIC since 2026-12-20: see the bullet of that date)
-  (`scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py`), so the per-label
-  copy is the page as rendered. Any `--publish` of this method that includes a project
+  that links to this record on main (not VOICE_PEDIATRIC since 2026-12-20: see the bullet of that
+  date) (`scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py`), so the
+  per-label copy is the page as rendered. Any `--publish` of this method that includes a project
   rewrites that project's flat page and removes its note. Rerunning the script restores the
   note as long as the rendered page still has the header the script looks for; if a renderer
   change alters that header, the script exits 2 and writes nothing. No test checks that the
@@ -242,9 +242,9 @@ These scores are not comparable with the semantic rubric scores above.
   `2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2`, with the current renderer (issue
   7166), which had changed after the render of 2026-12-02 (issues 6520 and 6543). On each of the
   two flat pages and their two per-label copies, two items change: one by its HTML character
-  references alone, and the line "Generated on" (now 2026-12-21); no link and no distribution
-  table changes (`scripts/adhoc/classify_rerender_changes_7166_20261221.py`). The link script
-  put the two notes back, byte for byte as they were. No record changed, and the evaluation
+  references alone, and the line "Generated on" (now 2026-12-21); no link changes, and these pages
+  hold no distribution table (`scripts/adhoc/classify_rerender_changes_7166_20261221.py`). The link
+  script put the two notes back, byte for byte as they were. No record changed, and the evaluation
   pages were not rendered again. Checks on all five pages: 0 of 2,708 record values absent, 0
   table problems, and each per-label copy equal to a render made now apart from its line
   "Generated on" (5 of 5); the notes' verifier passes on 5 of 5 pages and 21 of 21 negative
