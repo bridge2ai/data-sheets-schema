@@ -194,7 +194,7 @@ These scores are not comparable with the semantic rubric scores above.
   and the flat `data/d4d_html/concatenated/claudecode_release/<PROJECT>_d4d.html`
   (`d4d render generate-all --method claudecode_release --label L --project P --publish --execute`).
 - Since issue 6499 each flat `<PROJECT>_d4d.html` also carries a marked note after its header
-  that links to this record on main (VOICE_PEDIATRIC since 2026-12-20: see the last bullet)
+  that links to this record on main (not VOICE_PEDIATRIC since 2026-12-20: see the bullet of that date)
   (`scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py`), so the per-label
   copy is the page as rendered. Any `--publish` of this method that includes a project
   rewrites that project's flat page and removes its note. Rerunning the script restores the
@@ -211,7 +211,7 @@ These scores are not comparable with the semantic rubric scores above.
   the pages as rendered at the commit their README names, with the earlier tables.
 - The documentation build (`make gendoc`) now copies the flat release pages after the flat
   agentic pages, so the site's `html_output/<PROJECT>_d4d.html` is this series' page
-  (VOICE_PEDIATRIC since 2026-12-20: see the last bullet) and no
+  (not VOICE_PEDIATRIC since 2026-12-20: see the bullet of that date) and no
   longer the 2026-11-22b agentic page (the owner's decision of 2026-11-26). The agentic pages
   stay in `data/d4d_html/concatenated/claudecode_agent/`. The site's home page links the
   `curated` pages and is unchanged.
@@ -226,7 +226,7 @@ These scores are not comparable with the semantic rubric scores above.
 - Since PR 6483 (merged 2026-12-01) the site's `<PROJECT>_evaluation.html`,
   `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show the root-scope v6 rubric
   evaluations of these five canonical records
-  (VOICE_PEDIATRIC since 2026-12-20: see the last bullet)
+  (not VOICE_PEDIATRIC since 2026-12-20: see the bullet of that date)
   (`scripts/adhoc/render_release_evaluation_pages_20261130.py`, which reads the label on each
   `<PROJECT>_d4d.html`). PR 6486 marked the older `_d4d_interleaved` pages and the v5
   evaluation pages as historical. The four older `_d4d_human_readable` pages are still served
@@ -238,6 +238,18 @@ These scores are not comparable with the semantic rubric scores above.
   to `notes/release_series_2026-12-16q/CANONICAL_SELECTION.md`, which records that selection and
   the commands and checks of the render. The 2026-11-25c rep2 per-label copy is kept as it was
   rendered; the other four pages and their notes are unchanged.
+- On 2026-12-21 UTC the CM4AI and VOICE pages were rendered again from the same label,
+  `2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2`, with the current renderer (issue
+  7166), which had changed after the render of 2026-12-02 (issues 6520 and 6543). On each of the
+  two flat pages and their two per-label copies, two items change: one by its HTML character
+  references alone, and the line "Generated on" (now 2026-12-21); no link and no distribution
+  table changes (`scripts/adhoc/classify_rerender_changes_7166_20261221.py`). The link script
+  put the two notes back, byte for byte as they were. No record changed, and the evaluation
+  pages were not rendered again. Checks on all five pages: 0 of 2,708 record values absent, 0
+  table problems, and each per-label copy equal to a render made now apart from its line
+  "Generated on" (5 of 5); the notes' verifier passes on 5 of 5 pages and 21 of 21 negative
+  cases fail as expected; the evaluation pages pass (15 of 15, 6,378 checks); no tracked file
+  names a digest of the pages as they were.
 
 ## Questions of 2026-12-01
 
