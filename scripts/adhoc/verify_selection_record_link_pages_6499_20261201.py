@@ -8,10 +8,10 @@ note holds one link, to the selection record on main, and is well formed; that t
 record's path exists at --base, at HEAD and in the working tree; and that the page still
 shows exactly one run label, both to page_label() of
 scripts/adhoc/render_release_evaluation_pages_20261130.py and to a plain-text grep for a
-release label (WATCHER, the repository's copy of the pattern of the lead's site watcher; that
-watcher is kept outside the repository, see the paragraph of 2026-12-20). Placement is
-checked with the link script's own expected bytes: the note must sit directly after the page
-header.
+release label (WATCHER, the repository's narrower pattern for the 2026-11-2x and 2026-12 release
+labels, distinct from page_label()'s broader label pattern; the paragraph of 2026-12-20 says how
+it was widened to December labels). Placement is checked with the link script's own expected
+bytes: the note must sit directly after the page header.
 Added after reviews 2 and 3 of PR 6501 (issue 6503):
 - The whole page is parsed with and without the note. The note may change neither what
   fails to balance nor the elements left open, and the page's one link to the record must
@@ -53,10 +53,10 @@ Since PR 7012 that table's VOICE_PEDIATRIC row has a form the table rule does no
 before this change the check failed on that page. VOICE_PEDIATRIC now has two per-label
 copies, the 2026-11-25c rep2 page kept as history and the new one: its page without the note
 is compared with the copy under the label its record names, while each of the other four must
-still have exactly one copy. The repository's copy of the watcher pattern, WATCHER, was
-widened on 2026-12-20 to match December labels (2026-12-DD), which the November pattern
-cannot see. The lead's site watcher, kept outside the repository, uses a pattern of the same
-form since that date; that cannot be checked from the repository.
+still have exactly one copy. WATCHER, the repository's narrower pattern for the 2026-11-2x and
+2026-12 release labels (distinct from page_label()'s broader label pattern), was widened on
+2026-12-20 to match December labels (2026-12-DD), which the November pattern cannot see.
+Changed on 2026-12-21: wording corrected per issues 7168, 7170 and 7171 (no behaviour change).
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
 claudecode_release/; notes/release_series_2026-11-25/CANONICAL_SELECTION.md and
 notes/release_series_2026-12-16q/CANONICAL_SELECTION.md; --base, a
@@ -84,8 +84,9 @@ RECORD_PATH_16Q = 'notes/release_series_2026-12-16q/CANONICAL_SELECTION.md'
 RECORD_FOR = {'VOICE_PEDIATRIC': RECORD_PATH_16Q}
 LINK_SCRIPT = 'scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py'
 RENDER_SCRIPT = 'scripts/adhoc/render_release_evaluation_pages_20261130.py'
-# The repository's copy of the site watcher's pattern, widened on 2026-12-20 to December labels.
-# The watcher itself is kept outside the repository; that it uses the same form cannot be checked here.
+# The repository's narrower pattern for the 2026-11-2x and 2026-12 release labels, distinct from
+# page_label()'s broader label pattern (LABEL in RENDER_SCRIPT): 2026-11-2D or 2026-12-DD,
+# optional lower-case letters, then _<name>_rep<N>. Widened on 2026-12-20 to December labels.
 WATCHER = re.compile(r'2026-1(?:1-2[0-9]|2-[0-3][0-9])[a-z]*_[A-Za-z0-9.-]*_rep[0-9]')
 SERIES = re.compile(r'series\s+`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
 TABLE_ROW = re.compile(r'^\| ([A-Z][A-Z0-9_]*) \| `(20\d\d-\d\d-\d\d[a-z]?)_…_rep(\d)` \|', re.M)

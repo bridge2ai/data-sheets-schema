@@ -34,9 +34,11 @@ consistent in itself: the record's selection sentence and bold rows name rep2 of
 2026-11-25c, and the flat page is the kept 2026-11-25c rep2 per-label copy with this page's
 note inserted, as if republished from it. The verify script must refuse it because that
 series is not the record's own (the record's directory names 2026-12-16q); before that review
-it passed. Each project is verified unbroken first. The VOICE_PEDIATRIC page was rendered after any base that holds its note, so pass
+it passed. Each project is verified unbroken first. The VOICE_PEDIATRIC page was rendered
+after any base that holds its note, so pass
 --rendered-after-base whenever its cases run against such a base. The link script now
 takes the project in note(); the output gives each project's results under by_project.
+Changed on 2026-12-21: a docstring line wrapped per issue 7168 (no behaviour change).
 Serves: issue 6503 (finding P3-4 of review 2; findings 6 and 7 of review 3). Date: 2026-12-01.
 """
 import argparse
