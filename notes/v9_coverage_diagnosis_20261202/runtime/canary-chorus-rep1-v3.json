@@ -1,0 +1,1405 @@
+{
+  "cohort_summary": {
+    "v8_api": {
+      "explicit_compaction_records": [],
+      "instruction_hash_mismatches": [],
+      "missing_transcripts": [],
+      "native_terminal_results": {},
+      "playbook_file_pins": [
+        {
+          "bytes": 46172,
+          "exists": true,
+          "path": ".claude/commands/d4d-full-core.md",
+          "sha256": "9552cd7e5fca3576d647e467820849aa3b35f73664e2e065c2970db43f9d8313"
+        },
+        {
+          "bytes": 12138,
+          "exists": true,
+          "path": ".claude/commands/d4d-agent.md",
+          "sha256": "a9a56cd791a6a4876e4dd756011460d6c7a24f634c928af8b0e2fc3057d6bc0d"
+        },
+        {
+          "bytes": 6910,
+          "exists": true,
+          "path": ".claude/agents/d4d-provenance-guard.md",
+          "sha256": "2b8889f4f698847294eb1c017f4bf095da3f0d919dc5903b984270df8f1c8278"
+        },
+        {
+          "bytes": 10475,
+          "exists": true,
+          "path": ".claude/commands/d4d-uniform-rules.md",
+          "sha256": "82c83778894f2ae5541e33096c69ffdf160fc14daa1b9de8c7f09ae843cd3d84"
+        }
+      ],
+      "prompt_file_pins": [
+        {
+          "bytes": 16611,
+          "exists": true,
+          "path": "src/download/prompts/d4d_generic_arm_prompt_v8.md",
+          "sha256": "506af01bc9ab37ad8ba54cbb5d866bd4c0dc6c6a8aed6441117581a9406043fe"
+        }
+      ],
+      "read_coverage_gaps": [],
+      "records": 1,
+      "schema_pins": [
+        {
+          "core_declared_version": null,
+          "core_sha256": "3fb531767e6556cdb492145f0a2232b5b1894df1529ef578687bca7019ffa27d",
+          "declared_version": "2.0.0",
+          "digest_md5": "ffe03dd469feb388e0a4149e4f5ccb6f",
+          "full_sha256": "b9b31acad29e71a309af331741d42642c2750bcfc9900add6efec7d38813afdc"
+        }
+      ],
+      "source_audit_not_attested": []
+    },
+    "v9_agentic": {
+      "explicit_compaction_records": [],
+      "instruction_hash_mismatches": [],
+      "missing_transcripts": [],
+      "native_terminal_results": {
+        "success/False/end_turn": 1
+      },
+      "playbook_file_pins": [
+        {
+          "bytes": 57830,
+          "exists": true,
+          "path": ".claude/commands/d4d-full-core.md",
+          "sha256": "669d3f53725a62ecca20f1a95518b4878280ac278d91e626b762d1cb1bfe7cc1"
+        },
+        {
+          "bytes": 12553,
+          "exists": true,
+          "path": ".claude/commands/d4d-agent.md",
+          "sha256": "acfbda817247ace3b2b5c2cc947a0dec678cdd53422dc0f234ed55352500dbb4"
+        },
+        {
+          "bytes": 6909,
+          "exists": true,
+          "path": ".claude/agents/d4d-provenance-guard.md",
+          "sha256": "a5b4940b4acd4d4d359ff243aaa6f55209f71285993b49d398616e196a9092f2"
+        },
+        {
+          "bytes": 24252,
+          "exists": true,
+          "path": ".claude/commands/d4d-uniform-rules.md",
+          "sha256": "851c0911da08bf0747c55a5f84e4578b192bd87616677773f6b58a4771b37b73"
+        }
+      ],
+      "prompt_file_pins": [
+        {
+          "bytes": 30060,
+          "exists": true,
+          "path": "src/download/prompts/d4d_generic_arm_prompt_v9.md",
+          "sha256": "a14c871598880ad490130be9ada71d67190488d3323b39d829441cbe7a67d051"
+        }
+      ],
+      "read_coverage_gaps": [],
+      "records": 1,
+      "schema_pins": [
+        {
+          "core_declared_version": "3.2.1",
+          "core_sha256": "e174a7a6ec1b5eccef5ee4a8b9f8f773f48243c2d6012ff8a1b846b45a40d088",
+          "declared_version": "3.2.1",
+          "digest_md5": "c807b62f37e927c5d49addf273957a34",
+          "full_sha256": "bc560a3cd5d04c49e95fcbf33fa8ac349171df1a877e7e0882827bd526a95214"
+        }
+      ],
+      "source_audit_not_attested": []
+    },
+    "v9_release": {
+      "explicit_compaction_records": [],
+      "instruction_hash_mismatches": [],
+      "missing_transcripts": [],
+      "native_terminal_results": {
+        "success/False/end_turn": 1
+      },
+      "playbook_file_pins": [
+        {
+          "bytes": 57830,
+          "exists": true,
+          "path": ".claude/commands/d4d-full-core.md",
+          "sha256": "669d3f53725a62ecca20f1a95518b4878280ac278d91e626b762d1cb1bfe7cc1"
+        },
+        {
+          "bytes": 12553,
+          "exists": true,
+          "path": ".claude/commands/d4d-agent.md",
+          "sha256": "acfbda817247ace3b2b5c2cc947a0dec678cdd53422dc0f234ed55352500dbb4"
+        },
+        {
+          "bytes": 6909,
+          "exists": true,
+          "path": ".claude/agents/d4d-provenance-guard.md",
+          "sha256": "a5b4940b4acd4d4d359ff243aaa6f55209f71285993b49d398616e196a9092f2"
+        },
+        {
+          "bytes": 24252,
+          "exists": true,
+          "path": ".claude/commands/d4d-uniform-rules.md",
+          "sha256": "851c0911da08bf0747c55a5f84e4578b192bd87616677773f6b58a4771b37b73"
+        }
+      ],
+      "prompt_file_pins": [
+        {
+          "bytes": 30060,
+          "exists": true,
+          "path": "src/download/prompts/d4d_generic_arm_prompt_v9.md",
+          "sha256": "a14c871598880ad490130be9ada71d67190488d3323b39d829441cbe7a67d051"
+        }
+      ],
+      "read_coverage_gaps": [],
+      "records": 1,
+      "schema_pins": [
+        {
+          "core_declared_version": "3.2.1",
+          "core_sha256": "e174a7a6ec1b5eccef5ee4a8b9f8f773f48243c2d6012ff8a1b846b45a40d088",
+          "declared_version": "3.2.1",
+          "digest_md5": "c807b62f37e927c5d49addf273957a34",
+          "full_sha256": "bc560a3cd5d04c49e95fcbf33fa8ac349171df1a877e7e0882827bd526a95214"
+        }
+      ],
+      "source_audit_not_attested": []
+    }
+  },
+  "input_capture": {
+    "basis": "Parsed values and hashes share captured bytes; every input, including the helper and each streaming transcript, is rehashed immediately before publication; missing inputs and provenance rosters must remain unchanged.",
+    "files": [
+      {
+        "bytes": 14413,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/scripts/adhoc/diagnose_v9_runtime_20261202.py",
+        "sha256": "b63bb1e4e51f93259cf49928014713b65b6b285f570e8bf98aa4eca3fb12d3ff"
+      },
+      {
+        "bytes": 37013,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/AI_READI_provenance.yaml",
+        "sha256": "e7cc750f15430bdbb5926fc309dfa401eb6dc775d79a6200bb099ccd82c89fe7"
+      },
+      {
+        "bytes": 32745,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/CHORUS_provenance.yaml",
+        "sha256": "49e29d0b9882e27a11d0cf3a7d16990b6405df585eb2659f6ed635ae3fabc85d"
+      },
+      {
+        "bytes": 36734,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/VOICE_provenance.yaml",
+        "sha256": "c8536ee18cdbef989165c7b1dcc62616358d5717fe8b19a4f1aa5514ce58b924"
+      },
+      {
+        "bytes": 31355,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep2/CHORUS_provenance.yaml",
+        "sha256": "fde00d1d09ce32b874e6de4bffebde97b2077a725da670ee3474df0df1cc7eba"
+      },
+      {
+        "bytes": 33070,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep2/VOICE_provenance.yaml",
+        "sha256": "ff69edd52fb5448cd58872a5200fbf35632f50578ba20b81ab88354b2270ce5d"
+      },
+      {
+        "bytes": 31290,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep3/CHORUS_provenance.yaml",
+        "sha256": "fbafb60adb190e40f5ff305ade0bb1dc572b2a43499473eb112c1a4e7f853356"
+      },
+      {
+        "bytes": 33627,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep3/VOICE_provenance.yaml",
+        "sha256": "fb6cf4554e84b6a75e50001d845c3077f20377d639b644179ddb7033aea1c499"
+      },
+      {
+        "bytes": 37633,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep1/AI_READI_provenance.yaml",
+        "sha256": "25b431b81c48245d6766ef5c48abbca8a4979661f067e23b8f1ae95372ff5ac7"
+      },
+      {
+        "bytes": 35418,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep1/CM4AI_provenance.yaml",
+        "sha256": "ac9f6dedd874e6ff0fdcef663efd004c52f063298acd5e480ba97258270fc2eb"
+      },
+      {
+        "bytes": 40989,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep2/AI_READI_provenance.yaml",
+        "sha256": "9debb857c95777dea107954bf2d51e77e7b829cf2084b495b43d5628b0773a61"
+      },
+      {
+        "bytes": 37102,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep2/CM4AI_provenance.yaml",
+        "sha256": "1d4a520f503ab4810f2e5977ed5ae122ed219337b23ca13ce1fe5c67619895f6"
+      },
+      {
+        "bytes": 37740,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep3/AI_READI_provenance.yaml",
+        "sha256": "a3b311e5f7cd59f370a1b30a0e098f323b85336e2d81f48511768d8337c5962a"
+      },
+      {
+        "bytes": 42079,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep3/CM4AI_provenance.yaml",
+        "sha256": "63a8d3adf1bf650c33ebe3addd69f82700bd7eca07199158ef21e418e45030b1"
+      },
+      {
+        "bytes": 27385,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/AI_READI_provenance.yaml",
+        "sha256": "ba180a6d084014b73fa061579cffa4bd28a24ebd5d1c1bac3f2dd9b69b67e78d"
+      },
+      {
+        "bytes": 25106,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS_provenance.yaml",
+        "sha256": "04c85a2f057b0ef8713c51be58cf01ddbaf52ca908ba7ec42b5e4775ce2e34c9"
+      },
+      {
+        "bytes": 1364,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/final_agentic_2026-11-22/launch/CHORUS_2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1.launch.txt",
+        "sha256": "024fa7857db08373d12151045460c1e1459529506c288712d4c0b9c33ae88c27"
+      },
+      {
+        "bytes": 35547,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/final_agentic_2026-11-22/launch/CHORUS_2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1.md",
+        "sha256": "be567769950b655a020a395b1797ecb33fb6fe7b0af88d164de7968edec7b5a0"
+      },
+      {
+        "bytes": 2542,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/final_agentic_2026-11-22/gates/CHORUS_2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1.txt",
+        "sha256": "0ded5dc97a69920e60d2aaa69e459f21295f60db4d1b2fac9ee98fc5ee94fda0"
+      },
+      {
+        "bytes": 1526889,
+        "exists": true,
+        "path": "/Users/marcin/Documents/VIMSS/ontology/bridge2ai/d4d-executions/fast-d4d-20261121/.temp/launch/transcripts/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS.stream.jsonl",
+        "sha256": "bcf24660326141ef785d6df8c4506da45e1a61b1c7e27672cd14b423a47f5e80"
+      },
+      {
+        "bytes": 27582,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CM4AI_provenance.yaml",
+        "sha256": "9e820db2ab4a4aabd4cfc3e95bca1fda6640310a901842a3afd4a5c18a874063"
+      },
+      {
+        "bytes": 25589,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_provenance.yaml",
+        "sha256": "878e4299a95c095c92781c14f1e93016f45d5be7875ebae181e2e44afc82ecc3"
+      },
+      {
+        "bytes": 25916,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_provenance.yaml",
+        "sha256": "c8fdc5984b93dd4ef2a51401c597710e9ed14f97691e3285863062ce1eac65a8"
+      },
+      {
+        "bytes": 28787,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/AI_READI_provenance.yaml",
+        "sha256": "4349045709a302a998598022d0ff94595e858c804538426ee65e9fdf0d756f24"
+      },
+      {
+        "bytes": 26850,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CHORUS_provenance.yaml",
+        "sha256": "a3ff4a72fc4eaefa2c0f5bd5c0ee3807763937f911e632d3ed062d65db113fa6"
+      },
+      {
+        "bytes": 26037,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CM4AI_provenance.yaml",
+        "sha256": "0b740d3f2c808e39fba7987b2ddc904273629d8e580de486376e23835f35404c"
+      },
+      {
+        "bytes": 27846,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_provenance.yaml",
+        "sha256": "51fdda1359325cb16c90872691d500de67c2a70a4248135772e1ad570ce7ac60"
+      },
+      {
+        "bytes": 25184,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_provenance.yaml",
+        "sha256": "349e301afd7255e104c3abdf1d3bc5a1f7fd7e039518ea89ce9e75dec88b4b0a"
+      },
+      {
+        "bytes": 27509,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/AI_READI_provenance.yaml",
+        "sha256": "e2a5cebdd5e6e3ace93fc29a6ffbb72c86738f1dc381f0d128009e54367c20c2"
+      },
+      {
+        "bytes": 25263,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CHORUS_provenance.yaml",
+        "sha256": "05d5da21bb3b470dfcb4707a6d043ef4a0461a69ab364b0e287beba01082667e"
+      },
+      {
+        "bytes": 27017,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CM4AI_provenance.yaml",
+        "sha256": "382548b492af8d0bf9359733cab82a245a82140e6993a9df1aac822f1e6c7b70"
+      },
+      {
+        "bytes": 25671,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_provenance.yaml",
+        "sha256": "7348a20d6963063385676b42e67b1ac75f2b2a8bad0c436c2fc97b7d698dca2e"
+      },
+      {
+        "bytes": 26614,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_provenance.yaml",
+        "sha256": "76c9701ad9294fb345ce32d6bbdeb7876d383224b77d9b591acfa1a3ae5b8677"
+      },
+      {
+        "bytes": 34144,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/AI_READI_provenance.yaml",
+        "sha256": "4d0d1068875529266f47f56384b69792eeb02075f0fc96f2e2cdb60ddc873b42"
+      },
+      {
+        "bytes": 29394,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_provenance.yaml",
+        "sha256": "5d2ae3fd7a1924ebfffccac7eeb05054ad0c6493bbac04de8c45a0735e532739"
+      },
+      {
+        "bytes": 2262,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/release_series_2026-11-25/launch/CHORUS_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1.launch.txt",
+        "sha256": "6d69af02acff109c320d3112112d4db71fd9a3088a6bf4a2651b77402ea96a23"
+      },
+      {
+        "bytes": 35635,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/release_series_2026-11-25/launch/CHORUS_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1.md",
+        "sha256": "157b8b8a4e295715cb9fee7cf451906bbf342a49a7009c0e97eb4419f6a231b5"
+      },
+      {
+        "bytes": 3394,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/release_series_2026-11-25/gates/CHORUS_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1.txt",
+        "sha256": "17d624cfe4cb6af73d998ee99ed39079a1313025e5623939ae73a845cfd3c86d"
+      },
+      {
+        "bytes": 1533476,
+        "exists": true,
+        "path": "/Users/marcin/Documents/VIMSS/ontology/bridge2ai/d4d-executions/release-series-20261125-rep2/.temp/launch/transcripts/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS.stream.jsonl",
+        "sha256": "23e98d6431c0e2149b986fcfa7f133861fab5173abd698207d9e4a40e6419ad7"
+      },
+      {
+        "bytes": 29441,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CM4AI_provenance.yaml",
+        "sha256": "d7f9efb4114bcaf2282576c5ef9ae97dbfb2fd1be4bd3d4e2bafdb607878ecfa"
+      },
+      {
+        "bytes": 30859,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_provenance.yaml",
+        "sha256": "35d38c06b7c9dab5d9f51255e5613a21a15fb87e63c6d1ae6f2df10fd7abea35"
+      },
+      {
+        "bytes": 30694,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_provenance.yaml",
+        "sha256": "62cebf91d9d2d0e7c487c45b683b535a2921405e2b00c6fec9759ddb14d5afd6"
+      },
+      {
+        "bytes": 31494,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_provenance.yaml",
+        "sha256": "923741dc92576d75ced35d92446837620378ad39b0d24bbd2bdb7d9abd9f1d88"
+      },
+      {
+        "bytes": 30680,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_provenance.yaml",
+        "sha256": "f51cfe204ced0cd6f5e10160e413c4c4e651ab12575c13c16ff4266faea90e53"
+      },
+      {
+        "bytes": 30717,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_provenance.yaml",
+        "sha256": "dfd4ea5e156185eed686c6c5c29029a54788b81c602709a281c2e0a04f0d4979"
+      },
+      {
+        "bytes": 31187,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_provenance.yaml",
+        "sha256": "10d5769270860c02896267467b091988e558fe838c1436da2e81f90b22343093"
+      },
+      {
+        "bytes": 33158,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_provenance.yaml",
+        "sha256": "254337877be22f6afd1b10cc2178958f05545c1f24b38b05f531d8f201ff68b0"
+      },
+      {
+        "bytes": 31132,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/AI_READI_provenance.yaml",
+        "sha256": "eb7b64393783d4857908065991b7c41867aadd02be46cd587f060cb1b53b31e7"
+      },
+      {
+        "bytes": 30355,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CHORUS_provenance.yaml",
+        "sha256": "36cf855c7aa5c593deade126148633118389df3629a132870bd0047576f4fb9d"
+      },
+      {
+        "bytes": 29438,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CM4AI_provenance.yaml",
+        "sha256": "e4d0bb9e310dc53a77111505aef1d6b5120a111f29f421bc48e0450be5bcb322"
+      },
+      {
+        "bytes": 31002,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_provenance.yaml",
+        "sha256": "28cbc3fac9d62e6ac76ba9f8c7f2aef224d9e675799925ffe4985eabd88e6d51"
+      },
+      {
+        "bytes": 31471,
+        "exists": true,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_provenance.yaml",
+        "sha256": "3dbc8b91b9d8a376bbe7e61762637bbbe7885e4c857e7620e81a61a015e88102"
+      }
+    ],
+    "final_identity_recheck_passed": true,
+    "provenance_rosters": [
+      {
+        "files": [
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/CHORUS_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/VOICE_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep2/CHORUS_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep2/VOICE_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep3/CHORUS_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep3/VOICE_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep1/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep1/CM4AI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep2/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep2/CM4AI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep3/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04g_claude-opus-5-api-generic-v8_rep3/CM4AI_provenance.yaml"
+        ],
+        "pattern": "2026-09-04*_claude-opus-5-api-generic-v8_rep*/*_provenance.yaml",
+        "root": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core"
+      },
+      {
+        "files": [
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CM4AI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/VOICE_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CHORUS_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/CM4AI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep2/VOICE_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CHORUS_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/CM4AI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep3/VOICE_provenance.yaml"
+        ],
+        "pattern": "2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep*/*_provenance.yaml",
+        "root": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core"
+      },
+      {
+        "files": [
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CM4AI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_PEDIATRIC_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/VOICE_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/AI_READI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CHORUS_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/CM4AI_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_PEDIATRIC_provenance.yaml",
+          "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_provenance.yaml"
+        ],
+        "pattern": "2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep*/*_provenance.yaml",
+        "root": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core"
+      }
+    ]
+  },
+  "kind": "v9_coverage_runtime_inventory",
+  "limitations": [
+    "Phase logs are attestations; their presence does not independently establish semantic audit quality.",
+    "Explicit compaction markers and stop reasons are reported only where retained transcript metadata exposes them.",
+    "Zero explicit compaction events does not exclude compaction: complete capture of those events is not established.",
+    "A missing stop reason is unknown, not evidence that output was untruncated.",
+    "Per-message output-token snapshots are lower bounds that can remain partial; their maximum is neither a cap nor proof of small turns.",
+    "Native shared_config.max_tokens is not the headless-session token limit.",
+    "Aggregate native token observations cannot be compared directly with a single API phase.",
+    "Read coverage attests successful file-reading windows, not semantic use of every supported fact."
+  ],
+  "records": [
+    {
+      "api_usage": [
+        {
+          "attempt": 1,
+          "cache_read": 0,
+          "cache_write": 31592,
+          "input_tokens": 6361,
+          "max_tokens": 128000,
+          "output_tokens": 52066,
+          "phase": "full",
+          "seconds": 590.876,
+          "started_at": "2026-09-07T00:22:52+00:00",
+          "stop_reason": "end_turn",
+          "thinking_tokens": 34907
+        },
+        {
+          "attempt": 1,
+          "cache_read": 0,
+          "cache_write": 31592,
+          "input_tokens": 19177,
+          "max_tokens": 24000,
+          "output_tokens": 8622,
+          "phase": "audit",
+          "seconds": 111.083,
+          "started_at": "2026-09-07T00:32:46+00:00",
+          "stop_reason": "end_turn",
+          "thinking_tokens": 5973
+        },
+        {
+          "attempt": 1,
+          "cache_read": 31592,
+          "cache_write": 0,
+          "input_tokens": 21715,
+          "max_tokens": 96000,
+          "output_tokens": 14483,
+          "phase": "reconcile_full",
+          "seconds": 133.74,
+          "started_at": "2026-09-07T00:34:38+00:00",
+          "stop_reason": "end_turn",
+          "thinking_tokens": 2114
+        },
+        {
+          "attempt": 1,
+          "cache_read": 31592,
+          "cache_write": 0,
+          "input_tokens": 58655,
+          "max_tokens": 24000,
+          "output_tokens": 5230,
+          "phase": "report",
+          "seconds": 63.196,
+          "started_at": "2026-09-07T00:36:52+00:00",
+          "stop_reason": "end_turn",
+          "thinking_tokens": 0
+        },
+        {
+          "attempt": 1,
+          "cache_read": 0,
+          "cache_write": 17419,
+          "input_tokens": 12850,
+          "max_tokens": 96000,
+          "output_tokens": 12620,
+          "phase": "repair_full",
+          "seconds": 112.067,
+          "started_at": "2026-09-07T00:38:02+00:00",
+          "stop_reason": "end_turn",
+          "thinking_tokens": 236
+        },
+        {
+          "attempt": 1,
+          "cache_read": 31592,
+          "cache_write": 0,
+          "input_tokens": 58662,
+          "max_tokens": 24000,
+          "output_tokens": 5371,
+          "phase": "report_after_repair",
+          "seconds": 62.8,
+          "started_at": "2026-09-07T00:40:03+00:00",
+          "stop_reason": "end_turn",
+          "thinking_tokens": 0
+        },
+        {
+          "attempt": 1,
+          "cache_read": 31592,
+          "cache_write": 0,
+          "input_tokens": 64392,
+          "max_tokens": 24000,
+          "output_tokens": 5470,
+          "phase": "report_regate",
+          "seconds": 53.946,
+          "started_at": "2026-09-07T00:41:06+00:00",
+          "stop_reason": "end_turn",
+          "thinking_tokens": 0
+        }
+      ],
+      "assembly": {
+        "layout": "schema digest, input bundle, source ranking, declared naming, arm prompt, carried artifacts, phase instruction; core derived from the full record, not generated (#694); audit and reconcile_full address the full record only, the core being its projection (#705); under a receipt condition the bundle carries [cNNN] chunk markers and the full phase instruction asks for the coverage receipt after the record (#710); a receipt entry whose slot is not a path in the record just written gets one follow-up turn \u2014 the full-phase exchange replayed as an assistant turn, then the unresolved entries with their chunk and ordinal and the re-addressing instruction \u2014 whose answer moves the entry only to a resolving path or drops it (#952); the report phase ends with a dispositions table, checked against the records before the run completes, and a report whose claims contradict them is regenerated once with the contradictions named (#929)",
+        "sha256": "f7006dc1432c8c4d278c561b84174f0d8cc4f83b5d597f08283777d53cc5067c"
+      },
+      "cohort": "v8_api",
+      "declared_phase_log": {},
+      "input_identity": {
+        "bundle_bytes": 35920,
+        "bundle_md5": "9b2ef4b65d67957f79362266cab0bc7a",
+        "chunks": {
+          "chunk_count": 8,
+          "path": "data/preprocessed/chunks/CHORUS_chunks.yaml",
+          "rule": {
+            "boundary": "FILE: line followed by PATH: or ROLE:",
+            "max_bytes": 48000,
+            "max_lines": 400,
+            "preamble": "own-chunk",
+            "split": "line-window",
+            "unit": "source-document",
+            "version": 2
+          },
+          "sha256": "ec9d81c54758d9db78ccc98a0a1de01643d224255f11f183cfebc2cfd793108a"
+        },
+        "source_manifest": {
+          "md5": "41408d33c174b55434ac2fc14e6ab411",
+          "path": "data/preprocessed/source_manifest.yaml"
+        }
+      },
+      "model": {
+        "agent_runtime": "Claude API (direct)",
+        "base_url": "https://api.cborg.lbl.gov",
+        "context": {
+          "limit_basis": "not stated by the route and not returned by the provider; headroom cannot be computed from this record",
+          "limit_tokens": null,
+          "peak_basis": "observed: input + cache_read + cache_write of the largest request",
+          "peak_phase": "report_regate",
+          "peak_request_tokens": 95984
+        },
+        "generation_method": "schema-grounded API, four model phases with the core derived from the full record (#694)",
+        "max_tokens_by_phase": {
+          "audit": 24000,
+          "full": 128000,
+          "full_readdress": 8000,
+          "reconcile_full": 96000,
+          "repair_full": 96000,
+          "report": 24000,
+          "report_regate": 24000
+        },
+        "model": "claude-opus-5",
+        "provider": "LBL CBORG (proxy to Anthropic)",
+        "temperature": null,
+        "temperature_basis": "not applicable to this model"
+      },
+      "output_metadata": {
+        "core": {
+          "bytes": 33909,
+          "path": "data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/CHORUS_d4d_core.yaml",
+          "slots": 49
+        },
+        "full": {
+          "bytes": 35617,
+          "path": "data/d4d_concatenated/claudecode_api/2026-09-04f_claude-opus-5-api-generic-v8_rep1/CHORUS_d4d.yaml",
+          "slots": 52
+        },
+        "report": {
+          "bytes": 16303,
+          "path": "data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/CHORUS_reconciliation.md",
+          "slots": null
+        }
+      },
+      "playbooks": {
+        "consumed": false,
+        "consumed_basis": "this runtime renders a condition prompt and sends nothing else, so these were not read; they are hashed so an unchanged hash shows that (#545)",
+        "files": [
+          {
+            "bytes": 46172,
+            "exists": true,
+            "path": ".claude/commands/d4d-full-core.md",
+            "sha256": "9552cd7e5fca3576d647e467820849aa3b35f73664e2e065c2970db43f9d8313"
+          },
+          {
+            "bytes": 12138,
+            "exists": true,
+            "path": ".claude/commands/d4d-agent.md",
+            "sha256": "a9a56cd791a6a4876e4dd756011460d6c7a24f634c928af8b0e2fc3057d6bc0d"
+          },
+          {
+            "bytes": 6910,
+            "exists": true,
+            "path": ".claude/agents/d4d-provenance-guard.md",
+            "sha256": "2b8889f4f698847294eb1c017f4bf095da3f0d919dc5903b984270df8f1c8278"
+          },
+          {
+            "bytes": 10475,
+            "exists": true,
+            "path": ".claude/commands/d4d-uniform-rules.md",
+            "sha256": "82c83778894f2ae5541e33096c69ffdf160fc14daa1b9de8c7f09ae843cd3d84"
+          }
+        ],
+        "hash_algorithm": "sha256"
+      },
+      "prompt_files": [
+        {
+          "bytes": 16611,
+          "exists": true,
+          "path": "src/download/prompts/d4d_generic_arm_prompt_v8.md",
+          "sha256": "506af01bc9ab37ad8ba54cbb5d866bd4c0dc6c6a8aed6441117581a9406043fe"
+        }
+      ],
+      "provenance_file": {
+        "bytes": 32745,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_api_core/2026-09-04f_claude-opus-5-api-generic-v8_rep1/CHORUS_provenance.yaml",
+        "sha256": "49e29d0b9882e27a11d0cf3a7d16990b6405df585eb2659f6ed635ae3fabc85d"
+      },
+      "render_spec": {
+        "arm": "BASELINE (input documents only)",
+        "bundle": "data/preprocessed/concatenated/CHORUS_preprocessed.txt",
+        "condition": "generic_v8",
+        "manifest_line": "# Source manifest: data/preprocessed/source_manifest.yaml",
+        "provider": "LBL CBORG (proxy to Anthropic)",
+        "run_date": "2026-09-07",
+        "runtime": "Claude API (direct)"
+      },
+      "rendered_request": {
+        "bytes": 15998,
+        "sha256": "5b073a028aa8aaacfd1d2860362d912680c3c98cda3f5f0f0e54b5b7224f4112"
+      },
+      "repo": {
+        "commit": "26f7e4cd0b6063b102202ed31d557cfd050e7827",
+        "resource_root": null
+      },
+      "run": {
+        "arm": "baseline",
+        "label": "2026-09-04f_claude-opus-5-api-generic-v8_rep1",
+        "method": "claudecode_api",
+        "project": "CHORUS",
+        "replicate": 1
+      },
+      "schema": {
+        "core_path": "src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml",
+        "core_sha256": "3fb531767e6556cdb492145f0a2232b5b1894df1529ef578687bca7019ffa27d",
+        "declared_in": "src/data_sheets_schema/schema/data_sheets_schema.yaml",
+        "declared_version": "2.0.0",
+        "digest_md5": "ffe03dd469feb388e0a4149e4f5ccb6f",
+        "full_path": "src/data_sheets_schema/schema/data_sheets_schema_all.yaml",
+        "full_sha256": "b9b31acad29e71a309af331741d42642c2750bcfc9900add6efec7d38813afdc",
+        "merged_schema_carries_version": true
+      }
+    },
+    {
+      "api_usage": null,
+      "assembly": null,
+      "cohort": "v9_agentic",
+      "declared_phase_log": {
+        "phases": [
+          {
+            "artifacts": [
+              "CHORUS_d4d.yaml",
+              "CHORUS_coverage_receipt.yaml"
+            ],
+            "completed": true,
+            "ordinal": 1,
+            "phase": "generate_full"
+          },
+          {
+            "artifacts": [
+              "CHORUS_d4d_core.yaml"
+            ],
+            "completed": true,
+            "ordinal": 2,
+            "phase": "derive_core"
+          },
+          {
+            "completed": true,
+            "ordinal": 3,
+            "phase": "source_audit"
+          },
+          {
+            "completed": true,
+            "iterations": 1,
+            "ordinal": 4,
+            "phase": "reconcile"
+          },
+          {
+            "artifacts": [
+              "CHORUS_reconciliation.md"
+            ],
+            "completed": true,
+            "ordinal": 5,
+            "phase": "report"
+          }
+        ],
+        "recorded_by": "the run itself, as the playbook directs",
+        "run_observed": {
+          "assistant_turns": 59,
+          "bundle_lines_read": 1698,
+          "bundle_lines_total": 1698,
+          "duration_ms": 756312,
+          "output_tokens": 73804,
+          "reasoning_tokens_estimate": 51688,
+          "receipt_chunks_total": 8,
+          "receipt_chunks_unopened": 0,
+          "thinking_blocks": 41,
+          "thinking_from_terminal_results": 1,
+          "thinking_text_chars": 399,
+          "thinking_tokens": 33131,
+          "tool_input_chars": 82891,
+          "tool_uses": 74,
+          "total_tokens": 9566977,
+          "usage_from_terminal_result": 1,
+          "visible_text_chars": 5574
+        },
+        "run_observed_basis": "aggregate totals for the whole run, observed by the orchestrator from the subagent runner's transcript. One number per run, not per phase: four-phase project-agent mode runs every phase in one context, so the run is the only observable boundary. No input/output split, not billing-grade; deliberately not shaped like api_usage (#681/#682). Accounted per invocation, one transcript each: where a transcript ends in the runtime's own terminal result carrying complete usage, inside the observed interval, and no measurement event before that result falls outside it, its messages take the finalized total_tokens and output_tokens, with the estimate the subtraction pooled over them (usage_from_terminal_result counts such invocations; terminal_results_excluded_by_cut those with a result the cut set aside while their messages rest on snapshots, #1931/#1937/#1945/#1962); every other message counts once at its largest snapshot (a response spans several transcript lines) with a per-message estimate; evidence two transcripts share is refused, not reconciled (#1972). duration_ms sums each invocation's own span, so a resumed run excludes the gap. bundle_lines_read is the union of the run's successful file-reading windows over the declared bundle (#700): lines the run never opened, or opened only in a read that errored, may have been reached by search, but nothing attests that. Of the transcript's reasoning measure (#1000/#1011) the observation carries assistant_turns, output_tokens, thinking_blocks, thinking_text_chars, visible_text_chars, tool_input_chars, reasoning_tokens_estimate; comparable in kind with the API path's reasoning log, never to be averaged with it. reasoning_tokens_estimate is output tokens minus a 4-chars-per-token estimate of the text and tool-call payloads: a subtraction, an upper bound, not a measurement. thinking_tokens is the runtime's own count: the session total from the terminal result of each invocation thinking_from_terminal_results counts, plus whatever per-turn counts the other invocations carry, which may be none; thinking no invocation reported stays unmeasured, and no turn coverage is claimed (#1978/#1982/#1994/#1997). usage_from_terminal_result counts the sessions in which a transcript's own terminal result finalizes the total_tokens and output_tokens of the messages that transcript recorded, with the estimate for those messages the subtraction pooled over them; a message no result covers keeps per-message accounting (#1931/#1957/#1962).",
+        "unavailable": [
+          "seconds",
+          "input_tokens",
+          "output_tokens",
+          "stop_reason"
+        ],
+        "unavailable_basis": "this runtime has no access to its own token accounting or per-call timing (#400); these are named rather than omitted so the gap reads as a limit and not an oversight"
+      },
+      "gate_file": {
+        "bytes": 2542,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/final_agentic_2026-11-22/gates/CHORUS_2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1.txt",
+        "sha256": "0ded5dc97a69920e60d2aaa69e459f21295f60db4d1b2fac9ee98fc5ee94fda0"
+      },
+      "gate_metadata": [
+        "Gates for CHORUS 2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1   session exit 0   2026-11-22T05:30:50Z -> 2026-11-22T05:43:36Z",
+        "transcript result: success | is_error False | turns 75 | minutes 12.7 | models used ['claude-opus-5-5']",
+        "validate_full_exit 0",
+        "validate_core_exit 0",
+        "observed: {'assistant_turns': 59, 'output_tokens': 73804, 'thinking_tokens': 33131, 'receipt_chunks_unopened': 0, 'receipt_chunks_total': 8, 'bundle_lines_read': 1698, 'bundle_lines_total': 1698}",
+        "runs_check_exit 0",
+        "GATES: PASS"
+      ],
+      "input_identity": {
+        "bundle_bytes": 35920,
+        "bundle_md5": "9b2ef4b65d67957f79362266cab0bc7a",
+        "chunks": {
+          "bundle_name": "CHORUS_preprocessed.txt",
+          "chunk_count": 8,
+          "path": "data/preprocessed/chunks/CHORUS_chunks.yaml",
+          "rule": {
+            "boundary": "FILE: line followed by PATH: or ROLE:",
+            "max_bytes": 48000,
+            "max_lines": 400,
+            "preamble": "own-chunk",
+            "split": "line-window",
+            "unit": "source-document",
+            "version": 2
+          },
+          "sha256": "ec9d81c54758d9db78ccc98a0a1de01643d224255f11f183cfebc2cfd793108a"
+        },
+        "source_manifest": {
+          "md5": "bd7b385ce90c54c8959fdec3c31581f7",
+          "path": "data/preprocessed/source_manifest.yaml"
+        }
+      },
+      "instruction_file": {
+        "bytes": 35547,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/final_agentic_2026-11-22/launch/CHORUS_2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1.md",
+        "sha256": "be567769950b655a020a395b1797ecb33fb6fe7b0af88d164de7968edec7b5a0"
+      },
+      "instruction_matches_provenance": true,
+      "launch_file": {
+        "bytes": 1364,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/final_agentic_2026-11-22/launch/CHORUS_2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1.launch.txt",
+        "sha256": "024fa7857db08373d12151045460c1e1459529506c288712d4c0b9c33ae88c27"
+      },
+      "model": {
+        "agent_runtime": "Claude Code",
+        "generation_method": "schema-grounded agentic, phase 1",
+        "mode": "four-phase project agent, generic-v9 prompt",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "reasoning_effort": "high",
+        "reasoning_effort_basis": "asserted by the launcher (the Claude Code command line was given --effort high, as the committed launch file states), not observed; added after the run because the recorder call omitted --reasoning-effort",
+        "shared_config": {
+          "max_tokens": 16000,
+          "name": "claude-opus-5-5",
+          "path": ".github/workflows/d4d_assistant_deterministic.config",
+          "temperature": 0.0
+        },
+        "temperature": null,
+        "temperature_basis": "not observed from the agent runtime"
+      },
+      "output_metadata": {
+        "core": {
+          "bytes": 12264,
+          "path": "data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS_d4d_core.yaml",
+          "slots": 24
+        },
+        "full": {
+          "bytes": 13009,
+          "path": "data/d4d_concatenated/claudecode_agent/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS_d4d.yaml",
+          "slots": 23
+        },
+        "report": {
+          "bytes": 15461,
+          "path": "data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS_reconciliation.md",
+          "slots": null
+        }
+      },
+      "playbooks": {
+        "files": [
+          {
+            "bytes": 57830,
+            "exists": true,
+            "path": ".claude/commands/d4d-full-core.md",
+            "sha256": "669d3f53725a62ecca20f1a95518b4878280ac278d91e626b762d1cb1bfe7cc1"
+          },
+          {
+            "bytes": 12553,
+            "exists": true,
+            "path": ".claude/commands/d4d-agent.md",
+            "sha256": "acfbda817247ace3b2b5c2cc947a0dec678cdd53422dc0f234ed55352500dbb4"
+          },
+          {
+            "bytes": 6909,
+            "exists": true,
+            "path": ".claude/agents/d4d-provenance-guard.md",
+            "sha256": "a5b4940b4acd4d4d359ff243aaa6f55209f71285993b49d398616e196a9092f2"
+          },
+          {
+            "bytes": 24252,
+            "exists": true,
+            "path": ".claude/commands/d4d-uniform-rules.md",
+            "sha256": "851c0911da08bf0747c55a5f84e4578b192bd87616677773f6b58a4771b37b73"
+          }
+        ],
+        "hash_algorithm": "sha256"
+      },
+      "prompt_files": [
+        {
+          "bytes": 30060,
+          "exists": true,
+          "path": "src/download/prompts/d4d_generic_arm_prompt_v9.md",
+          "sha256": "a14c871598880ad490130be9ada71d67190488d3323b39d829441cbe7a67d051"
+        }
+      ],
+      "provenance_file": {
+        "bytes": 25106,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_agent_core/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS_provenance.yaml",
+        "sha256": "04c85a2f057b0ef8713c51be58cf01ddbaf52ca908ba7ec42b5e4775ce2e34c9"
+      },
+      "render_spec": null,
+      "rendered_request": {
+        "bytes": 35547,
+        "sha256": "be567769950b655a020a395b1797ecb33fb6fe7b0af88d164de7968edec7b5a0"
+      },
+      "repo": {
+        "commit": "a93fa7ca296db67a9650225186f4701c317bfc48",
+        "resource_root": "/Users/marcin/Documents/VIMSS/ontology/bridge2ai/d4d-executions/fast-d4d-20261121"
+      },
+      "run": {
+        "arm": "baseline",
+        "condition": "generic_v9",
+        "condition_basis": "read from the prompt file the record hashes; no runner stated it",
+        "label": "2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1",
+        "method": "claudecode_agent",
+        "project": "CHORUS",
+        "replicate": 1
+      },
+      "schema": {
+        "core_declared_in": "src/data_sheets_schema/schema/data_sheets_schema_core.yaml",
+        "core_declared_version": "3.2.1",
+        "core_path": "src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml",
+        "core_sha256": "e174a7a6ec1b5eccef5ee4a8b9f8f773f48243c2d6012ff8a1b846b45a40d088",
+        "declared_in": "src/data_sheets_schema/schema/data_sheets_schema.yaml",
+        "declared_version": "3.2.1",
+        "digest_md5": "c807b62f37e927c5d49addf273957a34",
+        "full_path": "src/data_sheets_schema/schema/data_sheets_schema_all.yaml",
+        "full_sha256": "bc560a3cd5d04c49e95fcbf33fa8ac349171df1a877e7e0882827bd526a95214",
+        "merged_schema_carries_version": true,
+        "profile": "bridge2ai",
+        "profile_basis": "rendered instruction"
+      },
+      "transcript": {
+        "bytes": 1526889,
+        "event_subtypes": {
+          "hook_response": 3,
+          "hook_started": 3,
+          "init": 1,
+          "success": 1,
+          "task_notification": 9,
+          "task_started": 9,
+          "thinking_tokens": 305
+        },
+        "event_types": {
+          "assistant": 132,
+          "rate_limit_event": 1,
+          "result": 1,
+          "system": 330,
+          "user": 74
+        },
+        "exists": true,
+        "explicit_compaction_events": [],
+        "largest_observed_message_snapshot_output_tokens_lower_bound": 73,
+        "malformed_lines": 0,
+        "path": "/Users/marcin/Documents/VIMSS/ontology/bridge2ai/d4d-executions/fast-d4d-20261121/.temp/launch/transcripts/2026-11-22b_claude-opus-5-5-claudecode-generic-v9_rep1/CHORUS.stream.jsonl",
+        "sha256": "bcf24660326141ef785d6df8c4506da45e1a61b1c7e27672cd14b423a47f5e80",
+        "stream_delta_stop_reasons": {},
+        "terminal_results": [
+          {
+            "duration_ms": 764050,
+            "is_error": false,
+            "line": 538,
+            "num_turns": 75,
+            "stop_reason": "end_turn",
+            "subtype": "success"
+          }
+        ],
+        "unique_message_count": 59,
+        "unique_message_stop_reasons": {
+          "None": 59
+        }
+      }
+    },
+    {
+      "api_usage": null,
+      "assembly": null,
+      "cohort": "v9_release",
+      "declared_phase_log": {
+        "phases": [
+          {
+            "artifacts": [
+              "CHORUS_d4d.yaml",
+              "CHORUS_coverage_receipt.yaml"
+            ],
+            "completed": true,
+            "ordinal": 1,
+            "phase": "generate_full"
+          },
+          {
+            "artifacts": [
+              "CHORUS_d4d_core.yaml"
+            ],
+            "completed": true,
+            "ordinal": 2,
+            "phase": "derive_core"
+          },
+          {
+            "completed": true,
+            "ordinal": 3,
+            "phase": "source_audit"
+          },
+          {
+            "completed": true,
+            "iterations": 1,
+            "ordinal": 4,
+            "phase": "reconcile"
+          },
+          {
+            "artifacts": [
+              "CHORUS_reconciliation.md"
+            ],
+            "completed": true,
+            "ordinal": 5,
+            "phase": "report"
+          }
+        ],
+        "recorded_by": "the run itself, as the playbook directs",
+        "run_observed": {
+          "assistant_turns": 49,
+          "bundle_lines_read": 1698,
+          "bundle_lines_total": 1698,
+          "duration_ms": 968617,
+          "output_tokens": 86657,
+          "reasoning_tokens_estimate": 61040,
+          "receipt_chunks_total": 8,
+          "receipt_chunks_unopened": 0,
+          "thinking_blocks": 39,
+          "thinking_from_terminal_results": 1,
+          "thinking_text_chars": 132,
+          "thinking_tokens": 41540,
+          "tool_input_chars": 97842,
+          "tool_uses": 75,
+          "total_tokens": 7807483,
+          "usage_from_terminal_result": 1,
+          "visible_text_chars": 4627
+        },
+        "run_observed_basis": "aggregate totals for the whole run, observed by the orchestrator from the subagent runner's transcript. One number per run, not per phase: four-phase project-agent mode runs every phase in one context, so the run is the only observable boundary. No input/output split, not billing-grade; deliberately not shaped like api_usage (#681/#682). Accounted per invocation, one transcript each: where a transcript ends in the runtime's own terminal result carrying complete usage, inside the observed interval, and no measurement event before that result falls outside it, its messages take the finalized total_tokens and output_tokens, with the estimate the subtraction pooled over them (usage_from_terminal_result counts such invocations; terminal_results_excluded_by_cut those with a result the cut set aside while their messages rest on snapshots, #1931/#1937/#1945/#1962); every other message counts once at its largest snapshot (a response spans several transcript lines) with a per-message estimate; evidence two transcripts share is refused, not reconciled (#1972). duration_ms sums each invocation's own span, so a resumed run excludes the gap. bundle_lines_read is the union of the run's successful file-reading windows over the declared bundle (#700): lines the run never opened, or opened only in a read that errored, may have been reached by search, but nothing attests that. Of the transcript's reasoning measure (#1000/#1011) the observation carries assistant_turns, output_tokens, thinking_blocks, thinking_text_chars, visible_text_chars, tool_input_chars, reasoning_tokens_estimate; comparable in kind with the API path's reasoning log, never to be averaged with it. reasoning_tokens_estimate is output tokens minus a 4-chars-per-token estimate of the text and tool-call payloads: a subtraction, an upper bound, not a measurement. thinking_tokens is the runtime's own count: the session total from the terminal result of each invocation thinking_from_terminal_results counts, plus whatever per-turn counts the other invocations carry, which may be none; thinking no invocation reported stays unmeasured, and no turn coverage is claimed (#1978/#1982/#1994/#1997). usage_from_terminal_result counts the sessions in which a transcript's own terminal result finalizes the total_tokens and output_tokens of the messages that transcript recorded, with the estimate for those messages the subtraction pooled over them; a message no result covers keeps per-message accounting (#1931/#1957/#1962).",
+        "unavailable": [
+          "seconds",
+          "input_tokens",
+          "output_tokens",
+          "stop_reason"
+        ],
+        "unavailable_basis": "this runtime has no access to its own token accounting or per-call timing (#400); these are named rather than omitted so the gap reads as a limit and not an oversight"
+      },
+      "gate_file": {
+        "bytes": 3394,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/release_series_2026-11-25/gates/CHORUS_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1.txt",
+        "sha256": "17d624cfe4cb6af73d998ee99ed39079a1313025e5623939ae73a845cfd3c86d"
+      },
+      "gate_metadata": [
+        "Gates for CHORUS 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1   session exit 0   2026-11-25T05:24:59Z -> 2026-11-25T05:41:10Z",
+        "transcript result: success | is_error False | turns 76 | minutes 16.2 | models used ['claude-fable-5-2']",
+        "validate_full_exit 0",
+        "validate_core_exit 0",
+        "observed: {'assistant_turns': 49, 'output_tokens': 86657, 'thinking_tokens': 41540, 'receipt_chunks_unopened': 0, 'receipt_chunks_total': 8, 'bundle_lines_read': 1698, 'bundle_lines_total': 1698}",
+        "runs_check_exit 0",
+        "GATES: PASS"
+      ],
+      "input_identity": {
+        "bundle_bytes": 35920,
+        "bundle_md5": "9b2ef4b65d67957f79362266cab0bc7a",
+        "chunks": {
+          "bundle_name": "CHORUS_preprocessed.txt",
+          "chunk_count": 8,
+          "path": "data/preprocessed/chunks/CHORUS_chunks.yaml",
+          "rule": {
+            "boundary": "FILE: line followed by PATH: or ROLE:",
+            "max_bytes": 48000,
+            "max_lines": 400,
+            "preamble": "own-chunk",
+            "split": "line-window",
+            "unit": "source-document",
+            "version": 2
+          },
+          "sha256": "ec9d81c54758d9db78ccc98a0a1de01643d224255f11f183cfebc2cfd793108a"
+        },
+        "source_manifest": {
+          "md5": "bd7b385ce90c54c8959fdec3c31581f7",
+          "path": "data/preprocessed/source_manifest.yaml"
+        }
+      },
+      "instruction_file": {
+        "bytes": 35635,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/release_series_2026-11-25/launch/CHORUS_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1.md",
+        "sha256": "157b8b8a4e295715cb9fee7cf451906bbf342a49a7009c0e97eb4419f6a231b5"
+      },
+      "instruction_matches_provenance": true,
+      "launch_file": {
+        "bytes": 2262,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/notes/release_series_2026-11-25/launch/CHORUS_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1.launch.txt",
+        "sha256": "6d69af02acff109c320d3112112d4db71fd9a3088a6bf4a2651b77402ea96a23"
+      },
+      "model": {
+        "agent_runtime": "Claude Code (release)",
+        "generation_method": "schema-grounded agentic, phase 1",
+        "mode": "four-phase project agent, generic-v9 prompt",
+        "model": "claude-fable-5-2",
+        "provider": "Anthropic",
+        "reasoning_effort": "high",
+        "reasoning_effort_basis": "asserted by the launcher via --reasoning-effort, not observed",
+        "shared_config": {
+          "max_tokens": 16000,
+          "name": "claude-opus-5",
+          "path": ".github/workflows/d4d_assistant_deterministic.config",
+          "temperature": 0.0
+        },
+        "temperature": null,
+        "temperature_basis": "not observed from the agent runtime"
+      },
+      "output_metadata": {
+        "core": {
+          "bytes": 16089,
+          "path": "data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_d4d_core.yaml",
+          "slots": 30
+        },
+        "full": {
+          "bytes": 16771,
+          "path": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_d4d.yaml",
+          "slots": 30
+        },
+        "report": {
+          "bytes": 16376,
+          "path": "data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_reconciliation.md",
+          "slots": null
+        }
+      },
+      "playbooks": {
+        "consumed": true,
+        "consumed_basis": "the runtime opens these files itself, as the launch instruction directs",
+        "files": [
+          {
+            "bytes": 57830,
+            "exists": true,
+            "path": ".claude/commands/d4d-full-core.md",
+            "sha256": "669d3f53725a62ecca20f1a95518b4878280ac278d91e626b762d1cb1bfe7cc1"
+          },
+          {
+            "bytes": 12553,
+            "exists": true,
+            "path": ".claude/commands/d4d-agent.md",
+            "sha256": "acfbda817247ace3b2b5c2cc947a0dec678cdd53422dc0f234ed55352500dbb4"
+          },
+          {
+            "bytes": 6909,
+            "exists": true,
+            "path": ".claude/agents/d4d-provenance-guard.md",
+            "sha256": "a5b4940b4acd4d4d359ff243aaa6f55209f71285993b49d398616e196a9092f2"
+          },
+          {
+            "bytes": 24252,
+            "exists": true,
+            "path": ".claude/commands/d4d-uniform-rules.md",
+            "sha256": "851c0911da08bf0747c55a5f84e4578b192bd87616677773f6b58a4771b37b73"
+          }
+        ],
+        "hash_algorithm": "sha256"
+      },
+      "prompt_files": [
+        {
+          "bytes": 30060,
+          "exists": true,
+          "path": "src/download/prompts/d4d_generic_arm_prompt_v9.md",
+          "sha256": "a14c871598880ad490130be9ada71d67190488d3323b39d829441cbe7a67d051"
+        }
+      ],
+      "provenance_file": {
+        "bytes": 29394,
+        "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_provenance.yaml",
+        "sha256": "5d2ae3fd7a1924ebfffccac7eeb05054ad0c6493bbac04de8c45a0735e532739"
+      },
+      "render_spec": {
+        "agentic_artifact_paths": {
+          "core": "data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_d4d_core.yaml",
+          "full": "data/d4d_concatenated/claudecode_release/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_d4d.yaml",
+          "receipt": "data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_coverage_receipt.yaml",
+          "report": "data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS_reconciliation.md"
+        },
+        "agentic_toolchain": {
+          "python": ".venv/bin/python",
+          "resources": {
+            ".claude/agents/d4d-description-reviewer.md": ".claude/agents/d4d-description-reviewer.md",
+            ".claude/agents/d4d-mapper.md": ".claude/agents/d4d-mapper.md",
+            ".claude/agents/d4d-provenance-guard.md": ".claude/agents/d4d-provenance-guard.md",
+            ".claude/agents/d4d-review-record.md": ".claude/agents/d4d-review-record.md",
+            ".claude/agents/d4d-rocrate.md": ".claude/agents/d4d-rocrate.md",
+            ".claude/agents/d4d-rubric10-semantic-v5.md": ".claude/agents/d4d-rubric10-semantic-v5.md",
+            ".claude/agents/d4d-rubric10-semantic.md": ".claude/agents/d4d-rubric10-semantic.md",
+            ".claude/agents/d4d-rubric10.md": ".claude/agents/d4d-rubric10.md",
+            ".claude/agents/d4d-rubric20-semantic-v4.md": ".claude/agents/d4d-rubric20-semantic-v4.md",
+            ".claude/agents/d4d-rubric20-semantic-v5.md": ".claude/agents/d4d-rubric20-semantic-v5.md",
+            ".claude/agents/d4d-rubric20-semantic.md": ".claude/agents/d4d-rubric20-semantic.md",
+            ".claude/agents/d4d-rubric20.md": ".claude/agents/d4d-rubric20.md",
+            ".claude/agents/d4d-schema-expert.md": ".claude/agents/d4d-schema-expert.md",
+            ".claude/agents/d4d-validator.md": ".claude/agents/d4d-validator.md",
+            ".claude/agents/schema-stats.md": ".claude/agents/schema-stats.md",
+            ".claude/commands/README.md": ".claude/commands/README.md",
+            ".claude/commands/d4d-add-mapping.md": ".claude/commands/d4d-add-mapping.md",
+            ".claude/commands/d4d-agent.md": ".claude/commands/d4d-agent.md",
+            ".claude/commands/d4d-assistant.md": ".claude/commands/d4d-assistant.md",
+            ".claude/commands/d4d-full-core.md": ".claude/commands/d4d-full-core.md",
+            ".claude/commands/d4d-input-deep-research.md": ".claude/commands/d4d-input-deep-research.md",
+            ".claude/commands/d4d-uniform-rules.md": ".claude/commands/d4d-uniform-rules.md",
+            ".claude/commands/d4d-webfetch.md": ".claude/commands/d4d-webfetch.md",
+            "src/data_sheets_schema/schema/data_sheets_schema_all.yaml": "src/data_sheets_schema/schema/data_sheets_schema_all.yaml",
+            "src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml": "src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml"
+          }
+        },
+        "arm": "BASELINE (input documents only)",
+        "bundle": "data/preprocessed/concatenated/CHORUS_preprocessed.txt",
+        "chunk_check_uses_manifest": true,
+        "chunk_manifest": "data/preprocessed/chunks/CHORUS_chunks.yaml",
+        "complete_recorder_line": true,
+        "condition": "generic_v9",
+        "launcher_model": "claude-fable-5-2",
+        "manifest": "data/preprocessed/source_manifest.yaml",
+        "manifest_line": "# Source manifest: data/preprocessed/source_manifest.yaml",
+        "profile": "bridge2ai",
+        "profile_basis": "manifest:data/preprocessed/source_manifest.yaml@b28c300596cc",
+        "prompt_text_env": true,
+        "provider": "Anthropic",
+        "reasoning_effort": "high",
+        "relative_toolchain": true,
+        "render_version": 7,
+        "run_date": "2026-11-25",
+        "runtime": "Claude Code (release)"
+      },
+      "rendered_request": {
+        "bytes": 35635,
+        "sha256": "157b8b8a4e295715cb9fee7cf451906bbf342a49a7009c0e97eb4419f6a231b5"
+      },
+      "repo": {
+        "commit": "edd279fd27e1d4add4b0d536888638f55254a022",
+        "resource_root": "/Users/marcin/Documents/VIMSS/ontology/bridge2ai/d4d-executions/release-series-20261125-rep2"
+      },
+      "run": {
+        "arm": "baseline",
+        "condition": "generic_v9",
+        "condition_basis": "stated by the runner",
+        "label": "2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1",
+        "method": "claudecode_release",
+        "project": "CHORUS",
+        "replicate": 1
+      },
+      "schema": {
+        "core_declared_in": "src/data_sheets_schema/schema/data_sheets_schema_core.yaml",
+        "core_declared_version": "3.2.1",
+        "core_path": "src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml",
+        "core_sha256": "e174a7a6ec1b5eccef5ee4a8b9f8f773f48243c2d6012ff8a1b846b45a40d088",
+        "declared_in": "src/data_sheets_schema/schema/data_sheets_schema.yaml",
+        "declared_version": "3.2.1",
+        "digest_md5": "c807b62f37e927c5d49addf273957a34",
+        "full_path": "src/data_sheets_schema/schema/data_sheets_schema_all.yaml",
+        "full_sha256": "bc560a3cd5d04c49e95fcbf33fa8ac349171df1a877e7e0882827bd526a95214",
+        "merged_schema_carries_version": true,
+        "profile": "bridge2ai",
+        "profile_basis": "rendered instruction"
+      },
+      "transcript": {
+        "bytes": 1533476,
+        "event_subtypes": {
+          "init": 1,
+          "permission_check_status": 4,
+          "success": 1,
+          "task_notification": 15,
+          "task_started": 15,
+          "thinking_tokens": 351
+        },
+        "event_types": {
+          "assistant": 125,
+          "rate_limit_event": 4,
+          "result": 1,
+          "system": 386,
+          "user": 75
+        },
+        "exists": true,
+        "explicit_compaction_events": [],
+        "largest_observed_message_snapshot_output_tokens_lower_bound": 889,
+        "malformed_lines": 0,
+        "path": "/Users/marcin/Documents/VIMSS/ontology/bridge2ai/d4d-executions/release-series-20261125-rep2/.temp/launch/transcripts/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1/CHORUS.stream.jsonl",
+        "sha256": "23e98d6431c0e2149b986fcfa7f133861fab5173abd698207d9e4a40e6419ad7",
+        "stream_delta_stop_reasons": {},
+        "terminal_results": [
+          {
+            "duration_ms": 970126,
+            "is_error": false,
+            "line": 591,
+            "num_turns": 76,
+            "stop_reason": "end_turn",
+            "subtype": "success"
+          }
+        ],
+        "unique_message_count": 49,
+        "unique_message_stop_reasons": {
+          "None": 49
+        }
+      }
+    }
+  ],
+  "research_checkout": {
+    "head": "936158f3925b4da5cb896f9d27e2c667e21f093a",
+    "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202"
+  },
+  "script": {
+    "bytes": 14413,
+    "path": "/Users/marcin/agent-work/data-sheets-schema/codex196-v9-coverage-diagnosis-20261202/scripts/adhoc/diagnose_v9_runtime_20261202.py",
+    "sha256": "b63bb1e4e51f93259cf49928014713b65b6b285f570e8bf98aa4eca3fb12d3ff"
+  },
+  "version": 3
+}
