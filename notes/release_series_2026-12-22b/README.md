@@ -71,7 +71,7 @@ report and recorded again. The record on disk is the second, from 13:59:18Z. The
 
 **Two earlier labels are not part of the series.** `2026-12-20a` and `2026-12-22a` (AI_READI rep1
 only, same checkout) ended within 13 seconds and 5 seconds of launch, before the model answered:
-the first on an account usage limit (HTTP 429), the second on an expired login. Each has one
+the first on an HTTP 429 refusal, the second on an expired login. Each has one
 turn, no tool call, zero reported cost and no output file, and its gate file ends `GATES: FAIL`.
 The driver does not run again into a label whose transcript has no passing gate, so the series
 took a new label. Neither is committed.
