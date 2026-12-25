@@ -1,0 +1,5 @@
+{
+  "input_sha256": "389efeebfcf24c1151d9fd3f6265ef9af73eac193bff05cd04f1812d2004d8e6",
+  "policy": "root_dataset_v1",
+  "reason": "The owner selected the complete submitted datasheet as the common comparison unit for every record of series 2026-12-22b. Component entries remain part of that unmodified record; this declaration does not assert identical underlying release coverage or infer applicability predicates."
+}

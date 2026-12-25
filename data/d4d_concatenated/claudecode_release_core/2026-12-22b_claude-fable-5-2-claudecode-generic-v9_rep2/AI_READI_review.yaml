@@ -1,0 +1,184 @@
+reviewer: d4d-review-record
+model: claude-opus-5-6
+reviewed_at: "2026-12-24T08:28:03Z"
+pack_sha256: cb7495ff8434151e82d4101897842b560217f68885f8d3ad3d5cd93b4704233e
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: "Bundle lines 1-24 are the concatenation preamble and the list of source file names; no statement about the dataset is made there."
+- id: chunk-c017
+  verdict: confirmed
+  evidence: "Bundle lines 4561-4639 are references 14-30 of the protocol paper. The only reference to this dataset (reference 16) cites version 1.0.0 and adds nothing the record lacks about version 4.0.0."
+- id: chunk-c019
+  verdict: missed_content
+  evidence: "Form/completeness. Lines 5079-5083 are the affiliation footnotes that resolve the superscripts in the author list. At line 5012 the superscripts are attached to two names the record carries: \"Jeffrey C. Edberg7\" and \"Kadija Ferryman2\" (the latter also at line 5000), i.e. University of Alabama at Birmingham and Johns Hopkins University; the protocol paper gives the same affiliation for Edberg independently (lines 2982, 3019-3021). creators[19].affiliations and creators[20].affiliations are empty and their caveats say the list does not map reliably. For Hiroshi Ishikawa and Camille Nebeker (5007-5008) the mapping really is lost, so the reason given holds for those two only."
+- id: slot-004
+  verdict: supported
+  evidence: "Lines 2225-2243 state this official: name, ORCID, affiliation University of Alabama at Birmingham (2231) with its ROR, and role \"Study Principal Investigator\" (2243)."
+- id: slot-005
+  verdict: supported
+  evidence: "Line 1291 lists \"metadataFileName\": \"healthsheet.md\" among the root metadata files."
+- id: slot-006
+  verdict: supported
+  evidence: "Line 1955 names the facility as written in the slot, with its ROR at 1958; line 1369 names it as one of the three recording sites."
+- id: slot-007
+  verdict: supported
+  evidence: "The changelog heads [2.0.0] at 2880 and gives https://doi.org/10.60775/fairhub.3 at 2884; the versions list (2521-2525) and the dataset page (2603-2604) give 10.60775/fairhub.2. The caveat states both and which was preferred."
+- id: slot-008
+  verdict: supported
+  evidence: "Lines 2204-2222 state this official: name, ORCID, affiliation Oregon Health & Science University with ROR 009avj582 (2207), role \"Study Principal Investigator\" (2222)."
+- id: slot-009
+  verdict: supported
+  evidence: "The name stands directly under the heading \"Principal Investigators\" (5004-5007), and it is absent from the officials list at 1992-2328, as the caveat says. The superscript for this name is detached in the extracted text, so the absent affiliation is right here."
+- id: slot-010
+  verdict: supported
+  evidence: "Lines 85-87 give 2026-11-28 as \"Date dataset made available on FAIRhub\"; 2597-2599 give Nov 30, 2026 for version 4.0.0; line 1549 says the final fourth version was distributed in November, 2026."
+- id: slot-011
+  verdict: supported
+  evidence: "Line 1303 lists \"metadataFileName\": \"LICENSE.txt\" among the root metadata files."
+- id: slot-012
+  verdict: supported
+  evidence: "Line 1532 (healthsheet device list) names the NIDEK LM-600P Auto Lensometer among the lensometers used at the acquisition sites."
+- id: slot-013
+  verdict: supported
+  evidence: "Line 364, \"numberOfFiles\": 7, in the directory entry this collection describes."
+- id: slot-014
+  verdict: supported
+  evidence: "Lines 1096-1101: under directoryName wearable_activity_monitor, the metadata file manifest.tsv with the CDS description. The snippet repeats elsewhere in the chunk, but this occurrence is the right one."
+- id: slot-015
+  verdict: supported
+  evidence: "Line 1637: \"The AI-READI team will be supporting and maintaining the dataset.\""
+- id: slot-016
+  verdict: supported
+  evidence: "License section 4.A, lines 5284-5289: licensee shall not make clinical treatment decisions based on the Data, \"as it is intended solely as a research resource\"; both fields follow the text."
+- id: slot-017
+  verdict: supported
+  evidence: "Each statement is in the bundle: access steps (56), type 2 diabetes restriction (72), DUA for other uses (README, 1814), acknowledgement (5314-5317), citation requirement (2738), the controlled-access contents and conditions (2658, 4133-4138, 4328-4330, 5985-5987). The passages are read correctly. That the closing sentences are about another dataset is charged under rule-17 and rule-21, not here."
+- id: slot-018
+  verdict: supported
+  evidence: "Lines 2388-2390 give NCT06002048 as the ClinicalTrials.gov registration, with the URL used in the slot."
+- id: slot-019
+  verdict: supported
+  evidence: "Line 1576 states the internal review and its purpose in nearly the same words."
+- id: slot-020
+  verdict: supported
+  evidence: "Line 1096: \"directoryName\": \"wearable_activity_monitor\"."
+- id: slot-021
+  verdict: supported
+  evidence: "Line 76: \"we checked that no identifiable data per US HIPAA were present in the data\", which answers this boolean with false."
+- id: slot-022
+  verdict: weak
+  evidence: "Form/completeness of the receipt; the value is right. The only receipt (c015, lines 4112-4121) describes FAIRhub as the data management platform where data are uploaded, stored and shared, and gives its URL; it does not say FAIRhub is the publisher. The passage that does, \"publisherName\": \"FAIRhub\" (136-138), is not receipted for this slot."
+- id: slot-023
+  verdict: supported
+  evidence: "Lines 2003-2011: overallOfficialIdentifierValue https://orcid.org/0000-0002-7452-1648 belongs to Aaron Lee, the person this entry names."
+- id: slot-024
+  verdict: supported
+  evidence: "Lines 2845 and 2868-2869: the correction is listed under Cardiac ECG in the 3.0.0 section dated 2025-11-17."
+- id: slot-025
+  verdict: supported
+  evidence: "Line 148 gives https://aireadi.org/ as a related identifier; the README (1814) names it the project website."
+- id: slot-026
+  verdict: supported
+  evidence: "License section 4.B(iii), lines 5304 and 5309-5310, states this prohibition."
+- id: slot-027
+  verdict: supported
+  evidence: "The README (1814) states this objective for the project; the wording is the same. Line 2333 agrees in substance."
+- id: slot-028
+  verdict: supported
+  evidence: "Line 1711: editing was only done under the guidance and approval of the site PI."
+- id: rule-01
+  verdict: followed
+  evidence: "Values checked against the bundle carry support, e.g. sampling_strategies[0].is_sample (1458), sampling_strategies[0].is_random (2374), acquisition_methods[0] (1386). The top-level source_caveats lists healthsheet absences left out of slots, and the reconciliation report lists slots left empty for lack of evidence."
+- id: rule-02
+  verdict: followed
+  evidence: "Disagreements are represented and not merged in source_caveats (release date, grant number, acronym expansion), related_datasets[1].source_caveats, collection_timeframes[0].source_caveats, acquisition_methods[0].source_caveats and distribution_dates[0]. Disagreements that carry no caveat are charged once, under rule-13."
+- id: rule-03
+  verdict: followed
+  evidence: "The report states the referent choice in its \"Referent\" section; id and doi are the version 4.0.0 DOI (10.60775/fairhub.5) in both records, and the declared scope names the same referent. Earlier versions appear in related_datasets."
+- id: rule-04
+  verdict: followed
+  evidence: "No sign of filling to a target; the report gives slot counts as observations."
+- id: rule-05
+  verdict: followed
+  evidence: "One object per entity: 21 creators, 24 collection_mechanisms, separate funders, data_collectors and prohibited_uses entries. prohibited_uses[4] keeps together one clause the license states as one item (5310-5312)."
+- id: rule-06
+  verdict: followed
+  evidence: "Slots hold the information asked for. informed_consent[0].consent_documentation and maintainer contact URLs are what those fields ask for. The absence statement in subpopulations[0] is charged under rule-28 and rule-29."
+- id: rule-07
+  verdict: followed
+  evidence: "Placement follows the slot descriptions: devices in collection_mechanisms, access steps in license_and_use_terms, and device loans and cloud support (4940-4949) under funders, whose grantor field covers resource support."
+- id: rule-08
+  verdict: violated
+  evidence: "Form. at_risk_populations.description carries the IRB protocol's \"No\" answers on minors (6034-6039), cognitively impaired adults (6287-6289) and prisoners (2.4, 5566-5568), plus the pregnancy exclusion (1593), while the declared boolean at_risk_groups_included, which those answers fill, is empty. The object holds only prose. Other objects in the same record fill such booleans (sensitive_elements[0], confidential_elements[0])."
+- id: rule-09
+  verdict: followed
+  evidence: "Slots with range uriorcurie hold CURIEs (id doi:10.60775/fairhub.5, ORCID:, ROR:, related_datasets). Resolver URLs occur only in string or uri slots (external_resources[].external_resources, license_terms prose) or where no prefix is declared (publisher, the NIH RePORTER grant id)."
+- id: rule-10
+  verdict: followed
+  evidence: "External identifiers are the ones the bundle states: RORs and ORCIDs at 116, 1933-2328 and 2401-2488, the RePORTER grant id at 111 and 2383, version DOIs at 2521-2604. None found that the bundle lacks."
+- id: rule-11
+  verdict: followed
+  evidence: "Parts of the dataset and persons without a stated ORCID are labeled by fragments on the record's own DOI, e.g. file_collections[7].resources[0].id and creators[17].principal_investigator.id."
+- id: rule-12
+  verdict: followed
+  evidence: "Prose is in American English; e.g. \"license\" in license_and_use_terms and \"standardized\" in raw_sources[0]. The form check recorded in the provenance also reports none."
+- id: rule-13
+  verdict: violated
+  evidence: "Completeness: four source disagreements carry no caveat. (1) direct_collection[0].collection_details takes the healthsheet EHR look-back of 2 years (1411) while sampling_strategies[0].source_data gives the protocol paper's study base of encounters between 2020 and 2025 (3220-3222); neither entry notes the other. (2) is_deidentified.deidentification_details repeats that no identifiers were collected (76), while the IRB protocol says identifiers will be obtained and linked to the study data (5868-5870, 5881), which participant_privacy[0].data_linkage itself reports; the is_deidentified caveat names only the Nature Metabolism paper. (3) creators[2].affiliations follows the metadata (2015-2021) without noting that the protocol paper places the same person at the University of Washington (2983, 3025-3027), although creators[1] has such a caveat. (4) external_resources[5].description uses the title printed on the paper (4652-4654) without noting the different title on the dataset documentation's citation page (2739-2740). In each case the stated value itself has a source."
+- id: rule-14
+  verdict: not_applicable
+  evidence: "Every minted fragment is on an id the schema forces: 4 Person ids (creators[17] to creators[20]), 10 FileCollection ids and 18 File ids. There is no unforced mint and no constructed id on another base, so the restriction reaches nothing here."
+- id: rule-15
+  verdict: followed
+  evidence: "The receipt has one entry for each of the 25 chunks, with snippets or a reason. The report discloses one deviation in reading order (c019 and c020). The wrong reason given for c019 is charged at chunk-c019, and the indirect receipt for publisher at slot-022."
+- id: rule-16
+  verdict: followed
+  evidence: "Inlined classes are written as objects (creators[].principal_investigator, affiliations, funders[].grants) and reference slots as identifiers."
+- id: rule-17
+  verdict: violated
+  evidence: "Placement; same defect as rule-21. Facts about the controlled-access companion dataset stand in the referent's own slots: the closing sentences of license_and_use_terms.description (contents and access conditions of the controlled set, and the planned second database, 5985-5987), the last sentence of sensitive_elements[0].sensitivity_details (what the controlled set will contain, 1508), and the last sentence of raw_sources[0].raw_data_details (possible future controlled-access releases, 1716). The record says each time that these are about another release, and plans are stated as plans, so nothing false is asserted; the rule still sends such facts to related_datasets or omits them."
+- id: rule-18
+  verdict: followed
+  evidence: "Derived figures are named as the record's own computation with their inputs: directory size and file-count sums in source_caveats, and file_collections[9].file_count. I recomputed them and they hold; the README table states its own totals (1814)."
+- id: rule-19
+  verdict: followed
+  evidence: "A script over the coverage receipt finds a separate receipt for every entry of creators, funders, collection_mechanisms, data_collectors, file_collections and their resources, external_resources, related_datasets, errata and prohibited_uses."
+- id: rule-20
+  verdict: followed
+  evidence: "creators[17] to creators[20] carry ids minted on the record's DOI because the bundle gives only names for them (2982, 4454, 5000-5012); all others use the ORCID stated. No e-mail address is used as an id."
+- id: rule-21
+  verdict: violated
+  evidence: "Placement; same defect as rule-17, counted once in substance. license_and_use_terms.description, sensitive_elements[0].sensitivity_details and raw_sources[0].raw_data_details each include statements whose supporting passages (2658, 4133-4138, 5985-5987; 1508; 1716) have the controlled-access dataset as their subject, not the public version 4.0.0 dataset. The declared scope lists no related dataset, but the rule says that gives no license for this; the reconciliation report acknowledges the placement."
+- id: rule-22
+  verdict: followed
+  evidence: "No entry merges several entities. collection_mechanisms[22] covers blood and urine together because the source states them as one collection step (3055, 4107-4108)."
+- id: rule-23
+  verdict: followed
+  evidence: "All ids on File, FileCollection and Person objects are present, as the schema forces them; e.g. file_collections[7].id and file_collections[7].resources[0].id."
+- id: rule-24
+  verdict: followed
+  evidence: "Enumerated values rest on stated categories: known_biases[2].bias_type on \"selection bias known as volunteer bias\" (3269-3270), data_use_permission disease_specific_research on line 72, file_type metadata_file on the metadataFileList entries (e.g. 1100-1101)."
+- id: rule-25
+  verdict: followed
+  evidence: "raw_data_sources[].raw_data_format is filled only from the protocol paper's export formats (4103-4108) and is empty where no format is mapped to a source."
+- id: rule-26
+  verdict: followed
+  evidence: "principal_investigator is set only for the persons with the role \"Study Principal Investigator\" in the officials list (1992-2328) and those under the heading \"Principal Investigators\" (5004-5017)."
+- id: rule-27
+  verdict: followed
+  evidence: "Values keep the reach of the source; consequences are not added. known_limitations and known_biases restate 1369 and 3269-3270; keywords come from the subject and keyword lists (168-219, 1867-1925, 2584-2591)."
+- id: rule-28
+  verdict: violated
+  evidence: "Placement; same defect as rule-29. subpopulations[0] (\"Demographic sub-populations\", subpopulation_elements_present: false) is not a subpopulation: it records the healthsheet's \"No\" (1514-1515), a statement about the list as a whole, and stands as a member beside three real entries (race/ethnicity, sex, diabetes status) that do give subpopulations. It belongs in a caveat on those entries."
+- id: rule-29
+  verdict: violated
+  evidence: "Placement; same defect as rule-28, counted once in substance. subpopulations[0] turns a statement of absence (healthsheet \"No\", 1514-1515) into a list entry, in a list that is otherwise filled, so the list says both that no subpopulations are identified and what they are. The top-level source_caveats already collects the other healthsheet absences and is where this one belongs. The single-entry presence booleans set to false in content_warnings, confidential_elements and sensitive_elements answer a question the schema asks and are not charged."
+- id: rule-30
+  verdict: followed
+  evidence: "Scalar slots hold scalars: publisher is a URL, license a name, created_by a name, conforms_to a string; no object is placed in a scalar slot."
+- id: pair-01
+  verdict: consistent
+  evidence: "Compared $.file_collections[*] and $.file_collections[*].resources[*] in the full record with $.distributions[*] in the core by script and by reading: 28 of 28 matched (10 collections, 18 files), no value differs, none unmatched. The core restates total_bytes as bytes and has no field for file_count, collection_type, file_type or the nesting; that loss comes from the core class. The one trace left is that the caveat on the root metadata entry mentions a file count the core does not carry."
+notes: "Eight adverse answers, all on form, placement or completeness; every value checked has a source in the bundle. They come from six distinct defects: rule-17 and rule-21 charge one (statements about the controlled-access companion dataset in the referent's own slots), and rule-28 and rule-29 charge one (an absence written as subpopulations[0]). The most useful corrections for a reader would be the missing caveats under rule-13, above all the one on identifiers, where two parts of the record rest on sources that disagree without saying so. slot-022 shows a limit of the receipt check: the snippet is verbatim and the value is right, but the passage does not name the publisher. rule-14 is not_applicable because every minted id is forced by the schema. Snippet, coverage, grounding and validation results quoted from the provenance record were not recomputed for this review."

@@ -1574,9 +1574,16 @@ JOINED_BEFORE_3043 = [
 #: receipt has four (informed_consent[0].consent_documentation,
 #: data_collectors[2], known_biases[0], collection_mechanisms[5]; chunks
 #: c002/c003), all verified. A registry of the committed corpus, kept apart
-#: from the five above, which each hold exactly one.
+#: from the five above, which each hold exactly one. The counts are per form
+#: since 2026-12-25: two AI_READI receipts of the release series 2026-12-22b
+#: also hold two snippets each that skip a page-artifact line, all verified.
 JOINED_AFTER_3043 = {
-    ("claudecode_agent", "2026-11-22_claude-opus-5-5-claudecode-generic-v9_rep1", "AI_READI"): 4,
+    ("claudecode_agent", "2026-11-22_claude-opus-5-5-claudecode-generic-v9_rep1", "AI_READI"):
+        {"linewrap-joined": 4, "artifact-line-elided": 0, "joined-elided": 0},
+    ("claudecode_release", "2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep1", "AI_READI"):
+        {"linewrap-joined": 14, "artifact-line-elided": 2, "joined-elided": 0},
+    ("claudecode_release", "2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3", "AI_READI"):
+        {"linewrap-joined": 1, "artifact-line-elided": 2, "joined-elided": 0},
 }
 
 
@@ -2177,9 +2184,10 @@ def test_the_committed_corpus_locates_every_snippet_and_names_the_five_joined_on
     t = out["totals"]
     assert t["checked"] == t["receipts"], [u for p in out["projects"].values() for u in p["unchecked"]]
     assert (t["unlocated"], t["indeterminate"]) == (0, 0)
-    # 5 before #3043 and 4 in the 2026-11-22 AI_READI canary's receipt.
+    # 5 before #3043, 4 in the 2026-11-22 AI_READI canary's receipt and 15
+    # (with 4 artifact-line-elided) in two AI_READI receipts of 2026-12-22b.
     assert {f: n for f, n in t["located_by_form"].items() if f != "plain"} == {
-        "linewrap-joined": 9, "artifact-line-elided": 0, "joined-elided": 0}
+        "linewrap-joined": 24, "artifact-line-elided": 4, "joined-elided": 0}
     assert sum(t["located_by_form"].values()) == t["located"]
     # #3822: every snippet is accounted for, per project and in the totals;
     # the 472 not located were skipped before their context was read, and
@@ -2195,18 +2203,21 @@ def test_the_committed_corpus_locates_every_snippet_and_names_the_five_joined_on
     # The 3 release-runtime VOICE_PEDIATRIC receipts of series 2026-12-16q
     # (2026-12-17) add 1,570 more (514 + 430 + 626), every one located and
     # verified (20596 -> 22166, 20124 -> 21694).
+    # The 6 release-runtime AI_READI and VOICE receipts of series 2026-12-22b
+    # (2026-12-25) add 4,034 more (AI_READI 567 + 652 + 572, VOICE 834 + 717 +
+    # 692), every one located and verified (22166 -> 26200, 21694 -> 25728).
     assert (t["snippets"], t["located"], t["not_verified"], t["value_unresolved"], t["malformed_entries"]) == (
-        22166, 21694, 466, 6, 0)
+        26200, 25728, 466, 6, 0)
     joined = sorted((u["receipt"].split("/")[0][:-len("_core")], u["receipt"].split("/")[1],
                      u["receipt"].split("/")[2][:-len("_coverage_receipt.yaml")])
                     for p in out["projects"].values() for u in p["form_located_snippets"])
     assert joined == sorted(JOINED_BEFORE_3043 + [key for key, n in JOINED_AFTER_3043.items()
-                                                  for _ in range(n)])
+                                                  for _ in range(sum(n.values()))])
     _assert_the_snippets_unlocated_before_3043_report_the_joined_form(walk["runs"])
     for (method, label, project), n in JOINED_AFTER_3043.items():
         got = walk["runs"][f"{method}_core/{label}/{project}_coverage_receipt.yaml"]
         assert got["checked"] and got["counts"]["unlocated"] == 0, label
-        assert {f: k for f, k in got["counts"]["located_by_form"].items() if f != "plain"} == {
-            "linewrap-joined": n, "artifact-line-elided": 0, "joined-elided": 0}, label
-        assert f"({n} only through a joined or elided form: linewrap-joined {n})" in got["summary"], label
+        assert {f: k for f, k in got["counts"]["located_by_form"].items() if f != "plain"} == n, label
+        forms = ", ".join(f"{f} {k}" for f, k in n.items() if k)
+        assert f"({sum(n.values())} only through a joined or elided form: {forms})" in got["summary"], label
     _assert_a_memo_hit_reads_what_a_fresh_view_reads(walk)

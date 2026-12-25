@@ -1,0 +1,2815 @@
+bundle_md5: 61452f9a97b7bc0fe1d17c643382609e
+slots:
+  acquisition_methods[0].acquisition_details:
+    receipts:
+    - chunk: c005
+      snippet: some data were directly observable (such as labs, vitals, and retinal
+        imaging), whereas other data were reported by subjects (e.g. survey responses)
+    core_path: acquisition_methods[0].acquisition_details
+  acquisition_methods[0].description:
+    receipts:
+    - chunk: c013
+      snippet: The protocol is performed as a single visit lasting between
+    - chunk: c013
+      snippet: research personnel at the three data sites who recruited,
+    - chunk: c014
+      snippet: dilated conditions, except for the Optomed (see table 4).
+    - chunk: c015
+      snippet: masked to the results from the Dexcom CGM during the
+    - chunk: c018
+      snippet: protocol, which includes pre-visit questionnaires, on-site data collection...and
+        post-visit data collection for 10 days using a Dexcom G6 for continuous
+    - chunk: c022
+      snippet: Cross-sectional and longitudinal observational study with data and
+        sample collections.
+    core_path: acquisition_methods[0].description
+  acquisition_methods[0].source_caveats:
+    receipts:
+    - chunk: c023
+      snippet: The study visit will take approximately 3-4 hours.
+    core_path: acquisition_methods[0].source_caveats
+  acquisition_methods[0].was_directly_observed:
+    receipts:
+    - chunk: c005
+      snippet: some data were directly observable (such as labs, vitals, and retinal
+        imaging)
+    core_path: acquisition_methods[0].was_directly_observed
+  acquisition_methods[0].was_reported_by_subjects:
+    receipts:
+    - chunk: c005
+      snippet: other data were reported by subjects (e.g. survey responses)
+    core_path: acquisition_methods[0].was_reported_by_subjects
+  acquisition_methods[0].was_validated_verified:
+    receipts:
+    - chunk: c005
+      snippet: Verification of data entry was performed when possible
+    core_path: acquisition_methods[0].was_validated_verified
+  addressing_gaps[0].description:
+    receipts:
+    - chunk: c018
+      snippet: However, a major barrier has been the lack of diverse datasets that
+        are...AI ready1 for training AI models, which the AI-READI project is designed
+    core_path: addressing_gaps[0].description
+  addressing_gaps[0].response:
+    receipts:
+    - chunk: c005
+      snippet: to enable downstream AI/ML analyses that may not be feasible with existing
+        data sources such as claims or electronic health records data
+    - chunk: c006
+      snippet: Given the complexity of T2DM, AI-based approaches may help with improving
+        our understanding but a key issue is the lack of data ready for training AI
+        models. The AI-READI dataset is intended to fill this gap.
+    core_path: addressing_gaps[0].response
+  alternative_names:
+    receipts:
+    - chunk: c005
+      snippet: The Artificial Intelligence Ready and Exploratory Atlas for Diabetes
+        Insights (AI-READI) is a dataset
+    - chunk: c005
+      snippet: Diabetes Insights (AI-READI)
+    - chunk: c007
+      snippet: '"officialTitle": "AI Ready and Exploratory Atlas for Diabetes Insights"'
+    - chunk: c007
+      snippet: '"acronym": "AI-READI"'
+    - chunk: c008
+      snippet: '"study_title": "AI Ready and Exploratory Atlas for Diabetes Insights",'
+    - chunk: c013
+      snippet: Artificial Intelligence Ready and...Equitable Atlas for Diabetes...Insights
+        (AI- READI)
+    - chunk: c020
+      snippet: The Artificial Intelligence Ready and Exploratory Atlas for Diabetes
+        Insights (AI-READI) project is one of the data generation projects in the
+        NIH Common Fund
+    core_path: alternative_names
+  anomalies[0].anomaly_details:
+    receipts:
+    - chunk: c005
+      snippet: In cases of survey data, skipped questions or incomplete responses
+        are expected.
+    core_path: anomalies[0].anomaly_details
+  anomalies[1].anomaly_details:
+    receipts:
+    - chunk: c005
+      snippet: In cases of using wearables, improper use, technical failure such as
+        battery failure or system malfunction are expected.
+    core_path: anomalies[1].anomaly_details
+  anomalies[2].anomaly_details:
+    receipts:
+    - chunk: c005
+      snippet: In cases of imaging data, patient uncooperation, noise that may obscure
+        the images and technical failure such as system malfunction, and data transfer
+        failures are expected.
+    core_path: anomalies[2].anomaly_details
+  at_risk_populations.description:
+    receipts:
+    - chunk: c005
+      snippet: Must not be pregnant
+    - chunk: c022
+      snippet: 2.4. [DETERMINATION]  Will the proposed research recruit or obtain
+        data from individuals that are known to be prisoners?
+    - chunk: c022
+      snippet: 2.5. [DETERMINATION]  Protected populations. IRB approval is required
+        for the use of the subject populations listed here.
+    - chunk: c023
+      snippet: 6.1. [DETERMINATION]  Involvement of minors. Does the research include
+        minors (children)?
+    - chunk: c024
+      snippet: 8.7. [DETERMINATION] Cognitively impaired adults, and other adults
+        unable to consent. Will such individuals be included in the research?
+    - chunk: c024
+      snippet: ☒ No → Go to question 8.8.
+    core_path: at_risk_populations.description
+  citation:
+    receipts:
+    - chunk: c011
+      snippet: AI-READI Consortium. (2026). Flagship Dataset of Type 2 Diabetes from
+        the...AI-READI Project (4.0.0) [Dataset]. FAIRhub....https://doi.org/10.60775/fairhub.5
+    core_path: citation
+  cleaning_strategies[0].cleaning_details:
+    receipts:
+    - chunk: c006
+      snippet: There were several quality control measures used at the time of data
+        entry/acquisition. For example, clinical data outside of expected min/max
+        ranges were flagged in REDCap
+    core_path: cleaning_strategies[0].cleaning_details
+  cleaning_strategies[0].description:
+    receipts:
+    - chunk: c006
+      snippet: Editing was only done under the guidance and approval of the site PI.
+    core_path: cleaning_strategies[0].description
+  cleaning_strategies[1].cleaning_details:
+    receipts:
+    - chunk: c012
+      snippet: Several blank and duplicate images from various imaging modalities
+        were removed
+    core_path: cleaning_strategies[1].cleaning_details
+  cleaning_strategies[2].cleaning_details:
+    receipts:
+    - chunk: c015
+      snippet: site is responsible for the quality control of all data before
+    core_path: cleaning_strategies[2].cleaning_details
+  collection_consents[0].consent_details:
+    receipts:
+    - chunk: c005
+      snippet: Informed consent to participate was required before participation in
+        any part of the protocol (including questionnaires).
+    - chunk: c024
+      snippet: Participants will be directed to our study interface (REDCap) where
+        they will have the opportunity to read the consent documentation and give
+        e-consent, request a phone call or video conference via a CRC to ask questions,
+        or wait to sign the consent when they come to their in-person visit.
+    core_path: collection_consents[0].consent_details
+  collection_consents[0].description:
+    receipts:
+    - chunk: c013
+      snippet: A  Community  Advisory  Board  of  11  persons  from  the
+    - chunk: c024
+      snippet: There will also be a community advisory board that evaluates the consent
+        forms and research protocols
+    core_path: collection_consents[0].description
+  collection_mechanisms[0]:
+    receipts:
+    - chunk: c005
+      snippet: an environmental sensor (a custom-designed sensor unit called the LeeLab
+        Anura), which they will use for 10 continuous days
+    - chunk: c015
+      snippet: how to use these monitoring devices continuously for 10
+    - chunk: c016
+      snippet: Custom designed, Karalis Johnson Retina Center,...University of Washington
+        (Seattle, Washington)30
+    - chunk: c018
+      snippet: (temperature, humidity, light spectrometry, PM1.0,...PM2.5, PM4.0,
+        PM10.0, NOx, volatile organic
+    core_path: collection_mechanisms[0]
+  collection_mechanisms[10]:
+    receipts:
+    - chunk: c005
+      snippet: NIDEK LM-600P Auto Lensometer
+    core_path: collection_mechanisms[10]
+  collection_mechanisms[11]:
+    receipts:
+    - chunk: c005
+      snippet: Topcon-CL-200 computerized Lensometer
+    core_path: collection_mechanisms[11]
+  collection_mechanisms[12]:
+    receipts:
+    - chunk: c005
+      snippet: Topcon-CL-300 computerized Lensometer
+    core_path: collection_mechanisms[12]
+  collection_mechanisms[13]:
+    receipts:
+    - chunk: c005
+      snippet: The Optomed Aurora IQ is a handheld fundus camera that can take non-mydriatic
+        images of the ocular fundus.
+    core_path: collection_mechanisms[13]
+  collection_mechanisms[14]:
+    receipts:
+    - chunk: c005
+      snippet: The iCare EIDON is a widefield TrueColor confocal fundus imaging system
+        that can capture images up to 200
+    core_path: collection_mechanisms[14]
+  collection_mechanisms[15]:
+    receipts:
+    - chunk: c005
+      snippet: The Heidelberg Spectralis HRA+OCT is an ophthalmic imaging system that
+        combines optical coherence tomography (OCT) with retinal angiography.
+    core_path: collection_mechanisms[15]
+  collection_mechanisms[16]:
+    receipts:
+    - chunk: c005
+      snippet: The DRI OCT Triton is a device from Topcon Healthcare that combines
+        swept-source OCT technology with multimodal fundus imaging.
+    core_path: collection_mechanisms[16]
+  collection_mechanisms[17]:
+    receipts:
+    - chunk: c005
+      snippet: The Maestro2 is a robotic OCT and color fundus camera system from Topcon
+        Healthcare.
+    core_path: collection_mechanisms[17]
+  collection_mechanisms[18]:
+    receipts:
+    - chunk: c005
+      snippet: Fluorescence Lifetime Imaging Ophthalmoscopy (FLIO) is an advanced
+        imaging technique used in ophthalmology.
+    core_path: collection_mechanisms[18]
+  collection_mechanisms[19]:
+    receipts:
+    - chunk: c005
+      snippet: The Zeiss Cirrus 5000 Angioplex is a high-definition optical coherence
+        tomography (OCT) system that offers non-invasive imaging of retinal microvasculature.
+    core_path: collection_mechanisms[19]
+  collection_mechanisms[1]:
+    receipts:
+    - chunk: c005
+      snippet: The Dexcom G6 is a real-time, integrated continuous glucose monitoring
+        system (iCGM) that directly monitors blood glucose levels without requiring
+        finger sticks.
+    - chunk: c016
+      snippet: Blood glucose measurements (mg/dL)...every 5 min
+    - chunk: c016
+      snippet: Dexcom, Inc. (San Diego, California)
+    - chunk: c023
+      snippet: We will use Dexcom CGM devices that collect glucose data over a 10-day
+        period.
+    core_path: collection_mechanisms[1]
+  collection_mechanisms[20]:
+    receipts:
+    - chunk: c005
+      snippet: It is done using a standard 10g monofilament applying pressure to different
+        points on the plantar surface of the feet.
+    - chunk: c014
+      snippet: monofilament test11 assessing touch perception on both
+    core_path: collection_mechanisms[20]
+  collection_mechanisms[21]:
+    receipts:
+    - chunk: c005
+      snippet: AI READI research staff perform this test on an iPad using a pre-installed
+        software (MoCA Duo app downloaded from the app store)
+    - chunk: c014
+      snippet: Assessment12 (MoCA), administered electronically on an...iPad using
+        the MoCA Duo Application (MoCA Cognition,
+    core_path: collection_mechanisms[21]
+  collection_mechanisms[22]:
+    receipts:
+    - chunk: c007
+      snippet: Participants who consent are asked to provide both blood and urine
+        for research use.
+    - chunk: c014
+      snippet: testing on fresh whole blood samples; all other lab tests...are performed
+        by the University of Washington Nutrition
+    - chunk: c016
+      snippet: EDTA vacutainer is dedicated for delivery to a local clin-
+    - chunk: c023
+      snippet: We will collect approximately 50-60 ml of blood (about 3-4 spoonfuls).
+    core_path: collection_mechanisms[22]
+  collection_mechanisms[23]:
+    receipts:
+    - chunk: c002
+      snippet: This directory contains clinical data collected through REDCap, including
+        blood/urine lab values and survey data.
+    - chunk: c013
+      snippet: are presented with questionnaires for online completion.
+    - chunk: c015
+      snippet: REDCap is used for collecting patient- reported data from
+    core_path: collection_mechanisms[23]
+  collection_mechanisms[2]:
+    receipts:
+    - chunk: c005
+      snippet: The Garmin Vivosmart 5 Fitness Activity tracker will be used to measure
+        data related to physical activity.
+    - chunk: c016
+      snippet: Garmin Ltd (Schaffhausen, Switzerland)
+    - chunk: c018
+      snippet: (heart rate, respiration rate, activity type, SpO2,...stress level,
+        sleep phases)
+    core_path: collection_mechanisms[2]
+  collection_mechanisms[3]:
+    receipts:
+    - chunk: c005
+      snippet: OMRON HEM 907XL Blood Pressure Monitor
+    core_path: collection_mechanisms[3]
+  collection_mechanisms[4]:
+    receipts:
+    - chunk: c005
+      snippet: Medline MDS4001 Automatic Digital Blood Pressure Monitor
+    core_path: collection_mechanisms[4]
+  collection_mechanisms[5]:
+    receipts:
+    - chunk: c005
+      snippet: Welch Allyn 6000 series Vital signs monitor with Welch Allyn FlexiPort
+        Reusable Blood Pressure Cuff
+    core_path: collection_mechanisms[5]
+  collection_mechanisms[6]:
+    receipts:
+    - chunk: c005
+      snippet: M&S Technologies EVA device to test visual acuity.
+    - chunk: c014
+      snippet: Electronic Visual Acuity tester13 (M&S Technology, Niles,
+    core_path: collection_mechanisms[6]
+  collection_mechanisms[7]:
+    receipts:
+    - chunk: c005
+      snippet: The MARS Letter Contrast Sensitivity test (Perceptrix) was conducted
+        monocularly under both Photopic conditions (with a general occluder) and Mesopic
+        conditions
+    - chunk: c014
+      snippet: paqua, New York)15 using the routine procedure. Mesopic
+    core_path: collection_mechanisms[7]
+  collection_mechanisms[8]:
+    receipts:
+    - chunk: c005
+      snippet: KR 800 Auto Keratometer/Refractor.
+    - chunk: c014
+      snippet: (Topcon  KR  800,  Topcon  Healthcare,  Oakland,  New
+    core_path: collection_mechanisms[8]
+  collection_mechanisms[9]:
+    receipts:
+    - chunk: c005
+      snippet: Philips (manufacturer of Pagewriter TC30 Cardiograph)
+    - chunk: c014
+      snippet: participant sits in a reclining chair or lies supine; the posi-
+    core_path: collection_mechanisms[9]
+  collection_notifications[0].notification_details:
+    receipts:
+    - chunk: c005
+      snippet: each individual was aware of the data collection, as this was not passive
+        data collection or secondary use of existing data, but rather active data
+        collection directly from participants
+    core_path: collection_notifications[0].notification_details
+  collection_timeframes[0].description:
+    receipts:
+    - chunk: c005
+      snippet: The timeline for the overall project spans four years, encompassing
+        one year dedicated to protocol development and training, and years 2-4 allocated
+        for subject recruitment and data collection.
+    - chunk: c013
+      snippet: occurred between 18 July 2023 and 30 November 2023 in
+    - chunk: c013
+      snippet: The formal data collection process began on 1 December
+    core_path: collection_timeframes[0].description
+  collection_timeframes[0].end_date:
+    receipts:
+    - chunk: c002
+      snippet: '"dateValue": "2023-07-19/2026-06-18"'
+    core_path: collection_timeframes[0].end_date
+  collection_timeframes[0].source_caveats:
+    receipts:
+    - chunk: c013
+      snippet: Enrolment began on 18 July 2023 and will continue until
+    core_path: collection_timeframes[0].source_caveats
+  collection_timeframes[0].start_date:
+    receipts:
+    - chunk: c002
+      snippet: '"dateValue": "2023-07-19/2026-06-18"'
+    - chunk: c008
+      snippet: '"startDate": "2023-07-19",'
+    core_path: collection_timeframes[0].start_date
+  collection_timeframes[0].timeframe_details:
+    receipts:
+    - chunk: c002
+      snippet: '"dateInformation": "Period when the data was collected"'
+    - chunk: c005
+      snippet: For this version of the dataset, the timeframe for data collection
+        was July 19, 2023 to June 18th, 2026.
+    core_path: collection_timeframes[0].timeframe_details
+  confidential_elements[0].confidential_elements_present:
+    receipts:
+    - chunk: c005
+      snippet: No, the dataset does not contain data that might be considered confidential.
+    core_path: confidential_elements[0].confidential_elements_present
+  confidential_elements[0].confidentiality_details:
+    receipts:
+    - chunk: c005
+      snippet: No personally identifiable information is included in the dataset.
+    core_path: confidential_elements[0].confidentiality_details
+  conforms_to:
+    receipts:
+    - chunk: c006
+      snippet: This dataset is organized following the [Clinical Dataset Structure
+        (CDS) v0.1.1](https://cds-specification.readthedocs.io/en/v0.1.1/).
+    - chunk: c018
+      snippet: standards, such as the Clinical Dataset Structure (CDS), a simple and
+    core_path: conforms_to
+  conforms_to_standard:
+    receipts:
+    - chunk: c006
+      snippet: This dataset is organized following the [Clinical Dataset Structure
+        (CDS) v0.1.1]
+    core_path: conforms_to_standard
+  consent_revocations[0].revocation_details:
+    receipts:
+    - chunk: c005
+      snippet: However, any data that had been shared or used up to that point would
+        stay in the dataset. This is clearly communicated in the consent document.
+    - chunk: c023
+      snippet: 5.11.f. Withdrawal. Will subjects be able to withdraw their data/specimens
+        from secondary use, banking or sharing?
+    core_path: consent_revocations[0].revocation_details
+  content_warnings[0].content_warnings_present:
+    receipts:
+    - chunk: c005
+      snippet: might be offensive, insulting, threatening, or might otherwise pose
+        any safety risk (such as psychological safety and anxiety)? If so, please
+        describe why.
+    core_path: content_warnings[0].content_warnings_present
+  created_by:
+    receipts:
+    - chunk: c006
+      snippet: This dataset was created by members of the AI-READI project, hereby
+        referred to as the AI-READI Consortium.
+    core_path: created_by
+  creators[0].description:
+    receipts:
+    - chunk: c006
+      snippet: This dataset was created by members of the AI-READI project, hereby
+        referred to as the AI-READI Consortium.
+    - chunk: c020
+      snippet: Six cross-disciplinary project modules involving teams located across
+        eight institutions will work together to develop this flagship dataset.
+    core_path: creators[0].description
+  creators[0].name:
+    receipts:
+    - chunk: c002
+      snippet: '"creatorName": "AI-READI Consortium"'
+    - chunk: c009
+      snippet: AI-READI Consortium
+    core_path: creators[0].name
+  creators[10]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Gerald",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "McGwin",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0001-9592-1133"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "University of Alabama at Birmingham"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/008s83205"'
+    core_path: creators[10]
+  creators[11]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Shannon",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "McWeeney",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0001-8333-6607"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "Oregon Health & Science University"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/009avj582"'
+    core_path: creators[11]
+  creators[11].principal_investigator.email:
+    receipts:
+    - chunk: c023
+      snippet: mcweeney@ohsu.edu
+    core_path: creators[11].principal_investigator.email
+  creators[12]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Cynthia",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Owsley",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0003-3424-011X"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "University of Alabama at Birmingham"'
+    core_path: creators[12]
+  creators[12].principal_investigator.email:
+    receipts:
+    - chunk: c023
+      snippet: cynthiaowsley@uabmc.edu
+    core_path: creators[12].principal_investigator.email
+  creators[13]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Bhavesh",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Patel",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0002-0307-262X"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "California Medical Innovations
+        Institute"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/0156zyn36"'
+    core_path: creators[13]
+  creators[13].principal_investigator.email:
+    receipts:
+    - chunk: c023
+      snippet: bpatel@calmi2.org
+    core_path: creators[13].principal_investigator.email
+  creators[14]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Michael",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Snyder",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0003-0784-7987"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "Stanford University"'
+    core_path: creators[14]
+  creators[14].principal_investigator.email:
+    receipts:
+    - chunk: c023
+      snippet: mpsnyder@stanford.edu
+    core_path: creators[14].principal_investigator.email
+  creators[15]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Sara J.",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Singer",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "http://orcid.org/0000-0002-3374-1177"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "Stanford University"'
+    core_path: creators[15]
+  creators[16]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Linda M.",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Zangwill",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0002-1143-5224"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "University of California, San Diego"'
+    core_path: creators[16]
+  creators[16].principal_investigator.email:
+    receipts:
+    - chunk: c023
+      snippet: lzangwill@health.ucsd.edu
+    core_path: creators[16].principal_investigator.email
+  creators[17]:
+    receipts:
+    - chunk: c018
+      snippet: Principal Investigators
+    - chunk: c018
+      snippet: Hiroshi Ishikawa
+    core_path: creators[17]
+  creators[18]:
+    receipts:
+    - chunk: c018
+      snippet: Principal Investigators
+    - chunk: c018
+      snippet: Camille Nebeker
+    core_path: creators[18]
+  creators[19]:
+    receipts:
+    - chunk: c018
+      snippet: Principal Investigators
+    - chunk: c018
+      snippet: 2, Jeffrey C. Edberg7, Kadija Ferryman2, Samantha Hurst
+    core_path: creators[19]
+  creators[1].affiliations[0].id:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/01yc7t268"'
+    core_path: creators[1].affiliations[0].id
+  creators[1].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialAffiliationName": "Washington University in St. Louis"'
+    core_path: creators[1].affiliations[0].name
+  creators[1].description:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialRole": "Study Principal Investigator"'
+    - chunk: c008
+      snippet: '"responsiblePartyType": "Principal Investigator"'
+    - chunk: c020
+      snippet: 'Principal investigator: LEE, AARON'
+    core_path: creators[1].description
+  creators[1].id:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0002-7452-1648"'
+    core_path: creators[1].id
+  creators[1].name:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialLastName": "Lee",'
+    core_path: creators[1].name
+  creators[1].principal_investigator.affiliation[0].id:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/01yc7t268"'
+    core_path: creators[1].principal_investigator.affiliation[0].id
+  creators[1].principal_investigator.affiliation[0].name:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialAffiliationName": "Washington University in St. Louis"'
+    core_path: creators[1].principal_investigator.affiliation[0].name
+  creators[1].principal_investigator.email:
+    receipts:
+    - chunk: c006
+      snippet: '"centralContactEMail": "contact@aireadi.org"'
+    core_path: creators[1].principal_investigator.email
+  creators[1].principal_investigator.id:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0002-7452-1648"'
+    core_path: creators[1].principal_investigator.id
+  creators[1].principal_investigator.name:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialFirstName": "Aaron",'
+    core_path: creators[1].principal_investigator.name
+  creators[1].principal_investigator.orcid:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0002-7452-1648"'
+    core_path: creators[1].principal_investigator.orcid
+  creators[1].source_caveats:
+    receipts:
+    - chunk: c020
+      snippet: 'Organization: UNIVERSITY OF WASHINGTON'
+    core_path: creators[1].source_caveats
+  creators[20]:
+    receipts:
+    - chunk: c018
+      snippet: Principal Investigators
+    - chunk: c018
+      snippet: 2, Jeffrey C. Edberg7, Kadija Ferryman2, Samantha Hurst
+    core_path: creators[20]
+  creators[2]:
+    receipts:
+    - chunk: c006
+      snippet: '"overallOfficialFirstName": "Cecilia",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0003-1994-7213"'
+    core_path: creators[2]
+  creators[3]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Bahmani",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0003-4533-9334"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "Stanford University"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/00f54p054"'
+    core_path: creators[3]
+  creators[4]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Sally L.",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Baxter",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0002-5271-7690"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "University of California, San Diego"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/0168r3w48"'
+    core_path: creators[4]
+  creators[4].principal_investigator.email:
+    receipts:
+    - chunk: c023
+      snippet: s1baxter@health.ucsd.edu
+    core_path: creators[4].principal_investigator.email
+  creators[5]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Christopher G.",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Chute",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0001-5437-2545"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "Johns Hopkins University"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/00za53h95"'
+    core_path: creators[5]
+  creators[6]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Jorge",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Contreras",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0002-7899-3060"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "University of Utah"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/03r0ha626"'
+    core_path: creators[6]
+  creators[7]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Nicholas",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Evans",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0002-3330-0224"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "University of Massachusetts Lowell"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationIdentifierValue": "https://ror.org/03hamhx47"'
+    core_path: creators[7]
+  creators[8]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "Samantha",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Hurst",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0001-9843-2845"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "University of California, San Diego"'
+    core_path: creators[8]
+  creators[9]:
+    receipts:
+    - chunk: c007
+      snippet: '"overallOfficialFirstName": "T. Y. Alvin",'
+    - chunk: c007
+      snippet: '"overallOfficialLastName": "Liu",'
+    - chunk: c007
+      snippet: '"overallOfficialIdentifierValue": "https://orcid.org/0000-0003-2957-0755"'
+    - chunk: c007
+      snippet: '"overallOfficialAffiliationName": "Johns Hopkins University"'
+    core_path: creators[9]
+  creators[9].principal_investigator.email:
+    receipts:
+    - chunk: c023
+      snippet: tliu25@jhmi.edu
+    core_path: creators[9].principal_investigator.email
+  data_collectors[0].collector_details:
+    receipts:
+    - chunk: c006
+      snippet: '"locationCity": "Birmingham"'
+    - chunk: c013
+      snippet: 'health. There are three study sites: Birmingham, Alabama;'
+    - chunk: c022
+      snippet: the University of Alabama at Birmingham site will prioritize Black>Hispanic>Asian
+        participants
+    core_path: data_collectors[0].collector_details
+  data_collectors[0].id:
+    receipts:
+    - chunk: c006
+      snippet: '"locationIdentifierValue": "https://ror.org/008s83205"'
+    core_path: data_collectors[0].id
+  data_collectors[0].name:
+    receipts:
+    - chunk: c005
+      snippet: the University of Alabama at Birmingham (UAB)
+    - chunk: c006
+      snippet: '"locationFacility": "University of Alabama at Birmingham"'
+    core_path: data_collectors[0].name
+  data_collectors[0].role:
+    receipts:
+    - chunk: c005
+      snippet: Three recording sites were strategically selected to achieve broad
+        recruitment
+    core_path: data_collectors[0].role
+  data_collectors[1].collector_details:
+    receipts:
+    - chunk: c006
+      snippet: '"locationCity": "San Diego"'
+    - chunk: c022
+      snippet: the University of California at San Diego site will prioritize Hispanic>Asian>Black
+        participants
+    core_path: data_collectors[1].collector_details
+  data_collectors[1].id:
+    receipts:
+    - chunk: c006
+      snippet: '"locationIdentifierValue": "https://ror.org/0168r3w48"'
+    core_path: data_collectors[1].id
+  data_collectors[1].name:
+    receipts:
+    - chunk: c005
+      snippet: the University of California San Diego (UCSD)
+    - chunk: c006
+      snippet: '"locationFacility": "University of California, San Diego"'
+    core_path: data_collectors[1].name
+  data_collectors[1].role:
+    receipts:
+    - chunk: c005
+      snippet: Three recording sites were strategically selected to achieve broad
+        recruitment
+    core_path: data_collectors[1].role
+  data_collectors[2].collector_details:
+    receipts:
+    - chunk: c006
+      snippet: '"locationCity": "Seattle"'
+    - chunk: c022
+      snippet: UW will concentrate in recruiting Asian>Hispanic>Black participants
+    core_path: data_collectors[2].collector_details
+  data_collectors[2].id:
+    receipts:
+    - chunk: c006
+      snippet: '"locationIdentifierValue": "https://ror.org/00cvxb145"'
+    core_path: data_collectors[2].id
+  data_collectors[2].name:
+    receipts:
+    - chunk: c005
+      snippet: the University of Washington (UW)
+    - chunk: c006
+      snippet: '"locationFacility": "University of Washington"'
+    core_path: data_collectors[2].name
+  data_collectors[2].role:
+    receipts:
+    - chunk: c005
+      snippet: Three recording sites were strategically selected to achieve broad
+        recruitment
+    core_path: data_collectors[2].role
+  data_governance.access_review_process:
+    receipts:
+    - chunk: c002
+      snippet: '"accessType": "PublicDownloadSelfAttestationRequired",'
+    - chunk: c021
+      snippet: If, in Your Data Request Workflow, You indicated that you are entering
+        into this Agreement
+    core_path: data_governance.access_review_process
+  description:
+    receipts:
+    - chunk: c002
+      snippet: This dataset contains data from 4048 participants that was collected
+        between July 19, 2023 and June 18, 2026. Data from multiple modalities are
+        included.
+    - chunk: c005
+      snippet: harmonized across 3 data collection sites
+    - chunk: c006
+      snippet: Within each datatype folder, there is one folder per modality. Within
+        each modality folder, there is one folder per device used to collect that
+        modality. Within each device folder, there is one folder per participant.
+    - chunk: c006
+      snippet: '| Mean age (years ± sd)   | 62.1 ± 11.5 |           |       |         |               |
+        60.3 ± 11.2 |           |       |         |               | 60.6 ± 11.4 |           |       |         |               |
+        61.6 ± 11.5 |'
+    - chunk: c007
+      snippet: The study collected a cross-sectional dataset of 4048 people across
+        the US from diverse racial/ethnic groups who are either 1) healthy, or 2)
+        belong in one of the three stages of diabetes severity
+    - chunk: c010
+      snippet: The public dataset will include survey data, blood and urine lab results,
+        fitness activity levels, clinical measurements (e.g. monofilament and cognitive
+        function testing), retinal images, ECG, blood sugar levels, and environmental
+        variables such as home air quality.
+    - chunk: c013
+      snippet: multivariable protocol containing over 10 domains, including
+    core_path: description
+  direct_collection[0].collection_details:
+    receipts:
+    - chunk: c005
+      snippet: Recruitment pools were identified by screening Electronic Health Records
+        (EHR) for diabetes and prediabetes ICD-10 codes for all patients who have
+        had an encounter with the sites' health systems within the past 2 years.
+    - chunk: c022
+      snippet: We will first screen for eligible participants using medical records
+        data search from each institution including ICD diagnosis codes, race, and
+        age.
+    - chunk: c023
+      snippet: Data will be obtained from subjects, devices they will be asked to
+        use, and their specimens, as well as medical records.
+    core_path: direct_collection[0].collection_details
+  direct_collection[0].is_direct:
+    receipts:
+    - chunk: c005
+      snippet: The data was collected directly from participants across the three
+        recruiting sites.
+    core_path: direct_collection[0].is_direct
+  distribution_dates[0].description:
+    receipts:
+    - chunk: c002
+      snippet: Date dataset made available on FAIRhub
+    - chunk: c005
+      snippet: the final fourth version of the dataset was distributed in November,
+        2026
+    core_path: distribution_dates[0].description
+  distribution_dates[0].name:
+    receipts:
+    - chunk: c009
+      snippet: Version 4.0.0
+    core_path: distribution_dates[0].name
+  distribution_dates[0].release_dates:
+    receipts:
+    - chunk: c002
+      snippet: '"dateValue": "2026-11-28"'
+    - chunk: c009
+      snippet: Nov 30, 2026
+    core_path: distribution_dates[0].release_dates
+  distribution_dates[1]:
+    receipts:
+    - chunk: c005
+      snippet: The first version of the dataset was distributed in May 2024
+    core_path: distribution_dates[1]
+  distribution_dates[1].release_dates:
+    receipts:
+    - chunk: c009
+      snippet: May 3, 2024
+    core_path: distribution_dates[1].release_dates
+  distribution_dates[2]:
+    receipts:
+    - chunk: c005
+      snippet: the second version of the dataset was distributed in November 2024
+    core_path: distribution_dates[2]
+  distribution_dates[2].release_dates:
+    receipts:
+    - chunk: c009
+      snippet: Nov 8, 2024
+    core_path: distribution_dates[2].release_dates
+  distribution_dates[3]:
+    receipts:
+    - chunk: c005
+      snippet: the third version of the dataset was distributed in November 2025
+    core_path: distribution_dates[3]
+  distribution_dates[3].release_dates:
+    receipts:
+    - chunk: c009
+      snippet: Nov 17, 2025
+    core_path: distribution_dates[3].release_dates
+  distribution_formats[0].media_type:
+    receipts:
+    - chunk: c002
+      snippet: '"application/dicom",'
+    core_path: distribution_formats[0].media_type
+  distribution_formats[1].media_type:
+    receipts:
+    - chunk: c002
+      snippet: '"text/markdown",'
+    core_path: distribution_formats[1].media_type
+  distribution_formats[2].media_type:
+    receipts:
+    - chunk: c002
+      snippet: '"text/csv",'
+    core_path: distribution_formats[2].media_type
+  distribution_formats[3].media_type:
+    receipts:
+    - chunk: c002
+      snippet: '"application/json"'
+    core_path: distribution_formats[3].media_type
+  doi:
+    receipts:
+    - chunk: c002
+      snippet: '"identifierValue": "10.60775/fairhub.5"'
+    core_path: doi
+  errata[0].erratum_details:
+    receipts:
+    - chunk: c012
+      snippet: Data previously assigned based on an error (e.g. a typo in the participant
+        ID) has been re-assigned to the correct participant.
+    - chunk: c012
+      snippet: '[3.0.0] - 2025-11-17'
+    core_path: errata[0].erratum_details
+  errata[1].erratum_details:
+    receipts:
+    - chunk: c012
+      snippet: Data without recognizable signals and with an error message that all
+        12 leads are missing has been removed. Where available, an alternate ECG from
+        the same participant is included.
+    core_path: errata[1].erratum_details
+  errata[2].erratum_details:
+    receipts:
+    - chunk: c012
+      snippet: Data previously released with poorly formatted numeric fields has been
+        revised to omit the row containing the invalid data.
+    core_path: errata[2].erratum_details
+  errata[3].erratum_details:
+    receipts:
+    - chunk: c012
+      snippet: Data headers have been corrected to indicate that the units for the
+        particle counts are in micrograms per cubic meter ug/m3.
+    core_path: errata[3].erratum_details
+  ethical_reviews[0].description:
+    receipts:
+    - chunk: c022
+      snippet: The UW IRB is being asked to review on behalf of one or more non-UW
+        institutions in a multi-site or collaborative study.
+    core_path: ethical_reviews[0].description
+  ethical_reviews[0].review_details:
+    receipts:
+    - chunk: c005
+      snippet: An annual renewal application to the IRB about the status and progress
+        of the study is required and due within 90 days of expiration.
+    - chunk: c005
+      snippet: The initial IRB approval at the University of Washington was received
+        on December 20, 2022.
+    - chunk: c013
+      snippet: AI- READI was approved by the Institutional Review Board...(IRB) of
+        the University of Washington (approval number
+    - chunk: c013
+      snippet: approval number STUDY00016228). Data are collected in a
+    core_path: ethical_reviews[0].review_details
+  ethical_reviews[0].reviewing_organization:
+    receipts:
+    - chunk: c005
+      snippet: The initial IRB approval at the University of Washington
+    core_path: ethical_reviews[0].reviewing_organization
+  external_resources[0].description:
+    receipts:
+    - chunk: c005
+      snippet: The dataset is self-contained but does rely on the dataset documentation
+        for users requiring additional information about the provenance of the dataset.
+    - chunk: c010
+      snippet: It is intended to complement the information provided on the dataset
+        landing page on the FAIRhub data portal.
+    core_path: external_resources[0].description
+  external_resources[0].external_resources:
+    receipts:
+    - chunk: c002
+      snippet: '"relatedIdentifierValue": "https://docs.aireadi.org/"'
+    - chunk: c006
+      snippet: 'Documentation of the dataset: [docs.aireadi.org](https://docs.aireadi.org/)
+        (see ''Dataset v4.0.0'' for this version of the dataset)'
+    core_path: external_resources[0].external_resources
+  external_resources[0].restrictions:
+    receipts:
+    - chunk: c005
+      snippet: The documentation is shared under the CC-BY 4.0 license, so there are
+        no restrictions associated with its use.
+    core_path: external_resources[0].restrictions
+  external_resources[1].description:
+    receipts:
+    - chunk: c006
+      snippet: 'AI-READI project website: [aireadi.org](https://aireadi.org/)'
+    core_path: external_resources[1].description
+  external_resources[1].external_resources:
+    receipts:
+    - chunk: c002
+      snippet: '"relatedIdentifierValue": "https://aireadi.org/"'
+    - chunk: c006
+      snippet: 'AI-READI project website: [aireadi.org](https://aireadi.org/)'
+    core_path: external_resources[1].external_resources
+  external_resources[2].description:
+    receipts:
+    - chunk: c006
+      snippet: 'Zenodo community of the AI-READI project: [zenodo.org/communities/aireadi](https://zenodo.org/communities/aireadi)'
+    core_path: external_resources[2].description
+  external_resources[2].external_resources:
+    receipts:
+    - chunk: c006
+      snippet: 'Zenodo community of the AI-READI project: [zenodo.org/communities/aireadi](https://zenodo.org/communities/aireadi)'
+    core_path: external_resources[2].external_resources
+  external_resources[3].description:
+    receipts:
+    - chunk: c006
+      snippet: 'GitHub organization of the AI-READI project: [github.com/AI-READI](https://github.com/AI-READI)'
+    core_path: external_resources[3].description
+  external_resources[3].external_resources:
+    receipts:
+    - chunk: c006
+      snippet: 'GitHub organization of the AI-READI project: [github.com/AI-READI](https://github.com/AI-READI)'
+    core_path: external_resources[3].external_resources
+  external_resources[4].description:
+    receipts:
+    - chunk: c007
+      snippet: '"secondaryIdType": "ClinicalTrials.gov"'
+    core_path: external_resources[4].description
+  external_resources[4].external_resources:
+    receipts:
+    - chunk: c007
+      snippet: '"secondaryIdLink": "https://clinicaltrials.gov/study/NCT06002048"'
+    core_path: external_resources[4].external_resources
+  external_resources[5].description:
+    receipts:
+    - chunk: c011
+      snippet: 'AI-READI Consortium. (2024). "AI-READI: rethinking data collection,
+        preparation and'
+    - chunk: c018
+      snippet: 'AI-READI: rethinking AI data collection,...preparation and sharing
+        in diabetes research'
+    core_path: external_resources[5].description
+  external_resources[5].external_resources:
+    receipts:
+    - chunk: c011
+      snippet: Nature metabolism. https://doi.org/10.1038/s42255-024-01165-x
+    - chunk: c018
+      snippet: https://doi.org/10.1038/s42255-024-01165-x
+    core_path: external_resources[5].external_resources
+  external_resources[6].description:
+    receipts:
+    - chunk: c012
+      snippet: 'Concept Map Release version 1.8.8:'
+    core_path: external_resources[6].description
+  external_resources[6].external_resources:
+    receipts:
+    - chunk: c012
+      snippet: https://zenodo.org/records/24042231
+    core_path: external_resources[6].external_resources
+  external_resources[7].description:
+    receipts:
+    - chunk: c012
+      snippet: 'All of the changes to 4.0.0 release are logged here:'
+    core_path: external_resources[7].description
+  external_resources[7].external_resources:
+    receipts:
+    - chunk: c012
+      snippet: https://github.com/AI-READI/DataElementMaps/blob/main/CHANGELOG.md
+    core_path: external_resources[7].external_resources
+  external_resources[8].description:
+    receipts:
+    - chunk: c013
+      snippet: Cross- sectional design and protocol for
+    core_path: external_resources[8].description
+  external_resources[8].external_resources:
+    receipts:
+    - chunk: c013
+      snippet: 2025;15:e097449. doi:10.1136/...bmjopen-2024-097449
+    - chunk: c016
+      snippet: Owsley C, et al. BMJ Open 2025;15:e097449. doi:10.1136/bmjopen-2024-097449
+    core_path: external_resources[8].external_resources
+  file_collections[0].conforms_to:
+    receipts:
+    - chunk: c002
+      snippet: '"standardName": "WaveForm DataBase (WFDB)"'
+    core_path: distributions[0].conforms_to
+  file_collections[0].conforms_to_standard:
+    receipts:
+    - chunk: c002
+      snippet: All the data files within this directory follow the format specified
+        in this standard.
+    core_path: distributions[0].conforms_to_standard
+  file_collections[0].description:
+    receipts:
+    - chunk: c002
+      snippet: This directory contains electrocardiogram data collected by a 12 lead
+        protocol (the current standard), Holter monitor, or smartwatch.
+    - chunk: c002
+      snippet: This directory and its sub-directories are named and organized following
+        the specification from this standard.
+    core_path: distributions[0].description
+  file_collections[0].file_count:
+    receipts:
+    - chunk: c002
+      snippet: '"numberOfFiles": 8087'
+    core_path: distributions[0].file_count
+  file_collections[0].name:
+    receipts:
+    - chunk: c002
+      snippet: '"directoryName": "cardiac_ecg"'
+    core_path: distributions[0].name
+  file_collections[0].path:
+    receipts:
+    - chunk: c002
+      snippet: '"directoryName": "cardiac_ecg"'
+    core_path: distributions[0].path
+  file_collections[0].resources[0]:
+    receipts:
+    - chunk: c002
+      snippet: '"metadataFileDescription": "This is a metadata file based on the Clinical
+        Dataset Structure (CDS) v0.1.1"'
+    core_path: distributions[1]
+  file_collections[0].resources[0].name:
+    receipts:
+    - chunk: c002
+      snippet: '"metadataFileName": "manifest.tsv"'
+    core_path: distributions[1].name
+  file_collections[0].total_bytes:
+    receipts:
+    - chunk: c002
+      snippet: '"size": 542633949'
+    core_path: distributions[0].total_bytes
+  file_collections[1].conforms_to:
+    receipts:
+    - chunk: c002
+      snippet: '"standardName": "The Observational Medical Outcomes Partnership (OMOP)
+        Common Data Model (CDM)"'
+    core_path: distributions[2].conforms_to
+  file_collections[1].conforms_to_standard:
+    receipts:
+    - chunk: c002
+      snippet: All the data files within this directory follow this standard.
+    core_path: distributions[2].conforms_to_standard
+  file_collections[1].description:
+    receipts:
+    - chunk: c002
+      snippet: This directory contains clinical data collected through REDCap, including
+        blood/urine lab values and survey data. Each CSV file in this directory is
+        a one-to-one mapping to the OMOP CDM tables.
+    - chunk: c002
+      snippet: This directory is named following the specification of this standard.
+    core_path: distributions[2].description
+  file_collections[1].file_count:
+    receipts:
+    - chunk: c002
+      snippet: '"numberOfFiles": 7,'
+    core_path: distributions[2].file_count
+  file_collections[1].name:
+    receipts:
+    - chunk: c002
+      snippet: '"directoryName": "clinical_data"'
+    core_path: distributions[2].name
+  file_collections[1].path:
+    receipts:
+    - chunk: c002
+      snippet: '"directoryName": "clinical_data"'
+    core_path: distributions[2].path
+  file_collections[1].resources[0]:
+    receipts:
+    - chunk: c002
+      snippet: The dqd_omop.json file supports OMOP CDM data quality analysis using
+        the OMOP CDM Data Quality Dashboard (DQD).
+    core_path: distributions[3]
+  file_collections[1].resources[0].name:
+    receipts:
+    - chunk: c002
+      snippet: '"metadataFileName": "dqd_omop.json"'
+    core_path: distributions[3].name
+  file_collections[1].total_bytes:
+    receipts:
+    - chunk: c002
+      snippet: '"size": 345899113'
+    core_path: distributions[2].total_bytes
+  file_collections[2].conforms_to:
+    receipts:
+    - chunk: c003
+      snippet: '"standardName": "ASCII File Format Guidelines for Earth Science Data"'
+    core_path: distributions[4].conforms_to
+  file_collections[2].conforms_to_standard:
+    receipts:
+    - chunk: c003
+      snippet: NASA recommended practices for formatting and describing ASCII encoded
+        data files
+    - chunk: c006
+      snippet: '[Earth Science Data Systems (ESDS) format](https://www.earthdata.nasa.gov/esdis/esco/standards-and-practices/ascii-file-format-guidelines-for-earth-science-data)'
+    core_path: distributions[4].conforms_to_standard
+  file_collections[2].description:
+    receipts:
+    - chunk: c003
+      snippet: '"standardName": "Clinical Data Structure (CDS) v0.1.1"'
+    - chunk: c006
+      snippet: This directory contains data collected through an environmental sensor
+        device custom built for the AI-READI project.
+    core_path: distributions[4].description
+  file_collections[2].file_count:
+    receipts:
+    - chunk: c003
+      snippet: '"numberOfFiles": 3971'
+    core_path: distributions[4].file_count
+  file_collections[2].name:
+    receipts:
+    - chunk: c003
+      snippet: '"directoryName": "environment"'
+    core_path: distributions[4].name
+  file_collections[2].path:
+    receipts:
+    - chunk: c003
+      snippet: '"directoryName": "environment"'
+    core_path: distributions[4].path
+  file_collections[2].resources[0]:
+    receipts:
+    - chunk: c003
+      snippet: '"metadataFileDescription": "This is a metadata file based on the Clinical
+        Dataset Structure (CDS)"'
+    core_path: distributions[5]
+  file_collections[2].resources[0].name:
+    receipts:
+    - chunk: c003
+      snippet: '"metadataFileName": "manifest.tsv"'
+    core_path: distributions[5].name
+  file_collections[2].total_bytes:
+    receipts:
+    - chunk: c003
+      snippet: '"size": 99152388103'
+    core_path: distributions[4].total_bytes
+  file_collections[3].conforms_to:
+    receipts:
+    - chunk: c003
+      snippet: '"standardName": "Digital Imaging and Communications in Medicine (DICOM)"'
+    core_path: distributions[6].conforms_to
+  file_collections[3].conforms_to_standard:
+    receipts:
+    - chunk: c003
+      snippet: Standard for the digital storage and transmission of medical images
+        and related information.
+    core_path: distributions[6].conforms_to_standard
+  file_collections[3].description:
+    receipts:
+    - chunk: c003
+      snippet: This directory contains data collected through fluorescence lifetime
+        imaging ophthalmoscopy (FLIO), an imaging modality for in vivo measurement
+        of lifetimes of endogenous retinal fluorophores.
+    - chunk: c003
+      snippet: '"standardName": "Clinical Data Structure (CDS) v0.1.1"'
+    core_path: distributions[6].description
+  file_collections[3].file_count:
+    receipts:
+    - chunk: c003
+      snippet: '"numberOfFiles": 13695'
+    core_path: distributions[6].file_count
+  file_collections[3].name:
+    receipts:
+    - chunk: c003
+      snippet: '"directoryName": "retinal_flio"'
+    core_path: distributions[6].name
+  file_collections[3].path:
+    receipts:
+    - chunk: c003
+      snippet: '"directoryName": "retinal_flio"'
+    core_path: distributions[6].path
+  file_collections[3].resources[0]:
+    receipts:
+    - chunk: c003
+      snippet: '"metadataFileDescription": "This is a metadata file based on the Clinical
+        Dataset Structure (CDS)"'
+    core_path: distributions[7]
+  file_collections[3].resources[0].name:
+    receipts:
+    - chunk: c003
+      snippet: '"metadataFileName": "manifest.tsv"'
+    core_path: distributions[7].name
+  file_collections[3].total_bytes:
+    receipts:
+    - chunk: c003
+      snippet: '"size": 1838011985375'
+    core_path: distributions[6].total_bytes
+  file_collections[4].conforms_to:
+    receipts:
+    - chunk: c003
+      snippet: '"standardName": "Digital Imaging and Communications in Medicine (DICOM)"'
+    core_path: distributions[8].conforms_to
+  file_collections[4].conforms_to_standard:
+    receipts:
+    - chunk: c003
+      snippet: All the data files within this directory follow the format specified
+        in this standard.
+    core_path: distributions[8].conforms_to_standard
+  file_collections[4].description:
+    receipts:
+    - chunk: c003
+      snippet: This directory contains data collected using optical coherence tomography
+        (OCT), an imaging method using lasers that is used for mapping subsurface
+        structure.
+    - chunk: c003
+      snippet: '"standardName": "Clinical Data Structure (CDS) v0.1.1"'
+    - chunk: c012
+      snippet: New Radial OCT files have been added under the Structural OCT modality
+    core_path: distributions[8].description
+  file_collections[4].file_count:
+    receipts:
+    - chunk: c003
+      snippet: '"numberOfFiles": 109402'
+    core_path: distributions[8].file_count
+  file_collections[4].name:
+    receipts:
+    - chunk: c003
+      snippet: '"directoryName": "retinal_oct"'
+    core_path: distributions[8].name
+  file_collections[4].path:
+    receipts:
+    - chunk: c003
+      snippet: '"directoryName": "retinal_oct"'
+    core_path: distributions[8].path
+  file_collections[4].resources[0]:
+    receipts:
+    - chunk: c003
+      snippet: '"metadataFileDescription": "This is a metadata file based on the Clinical
+        Dataset Structure (CDS)"'
+    core_path: distributions[9]
+  file_collections[4].resources[0].name:
+    receipts:
+    - chunk: c003
+      snippet: '"metadataFileName": "manifest.tsv"'
+    core_path: distributions[9].name
+  file_collections[4].total_bytes:
+    receipts:
+    - chunk: c003
+      snippet: '"size": 3753955451503'
+    core_path: distributions[8].total_bytes
+  file_collections[5].conforms_to:
+    receipts:
+    - chunk: c003
+      snippet: '"standardName": "Digital Imaging and Communications in Medicine (DICOM)"'
+    core_path: distributions[10].conforms_to
+  file_collections[5].conforms_to_standard:
+    receipts:
+    - chunk: c003
+      snippet: Standard for the digital storage and transmission of medical images
+        and related information.
+    core_path: distributions[10].conforms_to_standard
+  file_collections[5].description:
+    receipts:
+    - chunk: c003
+      snippet: This directory contains data collected using optical coherence tomography
+        angiography (OCTA), a non-invasive imaging technique that generates volumetric
+        angiography images.
+    - chunk: c003
+      snippet: '"standardName": "Clinical Data Structure (CDS) v0.1.1"'
+    core_path: distributions[10].description
+  file_collections[5].file_count:
+    receipts:
+    - chunk: c003
+      snippet: '"numberOfFiles": 322419'
+    core_path: distributions[10].file_count
+  file_collections[5].name:
+    receipts:
+    - chunk: c003
+      snippet: '"directoryName": "retinal_octa"'
+    core_path: distributions[10].name
+  file_collections[5].path:
+    receipts:
+    - chunk: c003
+      snippet: '"directoryName": "retinal_octa"'
+    core_path: distributions[10].path
+  file_collections[5].resources[0]:
+    receipts:
+    - chunk: c003
+      snippet: '"metadataFileDescription": "This is a metadata file based on the Clinical
+        Dataset Structure (CDS)"'
+    core_path: distributions[11]
+  file_collections[5].resources[0].name:
+    receipts:
+    - chunk: c003
+      snippet: '"metadataFileName": "manifest.tsv"'
+    core_path: distributions[11].name
+  file_collections[5].total_bytes:
+    receipts:
+    - chunk: c004
+      snippet: '"size": 2243724747980'
+    core_path: distributions[10].total_bytes
+  file_collections[6].conforms_to:
+    receipts:
+    - chunk: c004
+      snippet: '"standardName": "Digital Imaging and Communications in Medicine (DICOM)"'
+    core_path: distributions[12].conforms_to
+  file_collections[6].conforms_to_standard:
+    receipts:
+    - chunk: c004
+      snippet: Standard for the digital storage and transmission of medical images
+        and related information.
+    core_path: distributions[12].conforms_to_standard
+  file_collections[6].description:
+    receipts:
+    - chunk: c004
+      snippet: This directory contains retinal photography data, which are 2D images.
+        They are also referred to as fundus photography.
+    - chunk: c004
+      snippet: '"standardName": "Clinical Data Structure (CDS) v0.1.1"'
+    core_path: distributions[12].description
+  file_collections[6].file_count:
+    receipts:
+    - chunk: c004
+      snippet: '"numberOfFiles": 215797'
+    core_path: distributions[12].file_count
+  file_collections[6].name:
+    receipts:
+    - chunk: c004
+      snippet: '"directoryName": "retinal_photography"'
+    core_path: distributions[12].name
+  file_collections[6].path:
+    receipts:
+    - chunk: c004
+      snippet: '"directoryName": "retinal_photography"'
+    core_path: distributions[12].path
+  file_collections[6].resources[0]:
+    receipts:
+    - chunk: c004
+      snippet: '"metadataFileDescription": "This is a metadata file based on the Clinical
+        Dataset Structure (CDS)"'
+    core_path: distributions[13]
+  file_collections[6].resources[0].name:
+    receipts:
+    - chunk: c004
+      snippet: '"metadataFileName": "manifest.tsv"'
+    core_path: distributions[13].name
+  file_collections[6].total_bytes:
+    receipts:
+    - chunk: c004
+      snippet: '"size": 271802459197'
+    core_path: distributions[12].total_bytes
+  file_collections[7].conforms_to:
+    receipts:
+    - chunk: c004
+      snippet: '"standardName": "Open mHealth"'
+    core_path: distributions[14].conforms_to
+  file_collections[7].conforms_to_standard:
+    receipts:
+    - chunk: c004
+      snippet: Open Standard for Mobile Health Data (Open mHealth) is the leading
+        mobile health data interoperability standard.
+    core_path: distributions[14].conforms_to_standard
+  file_collections[7].description:
+    receipts:
+    - chunk: c004
+      snippet: This directory contains data collected through a wearable fitness tracker.
+    - chunk: c004
+      snippet: '"standardName": "Clinical Data Structure (CDS) v0.1.1"'
+    - chunk: c012
+      snippet: 'Garmin: We updated the header of all Garmin JSON files (heart*rate,
+        oxygen_saturation, physical_activity, physical_activity_calories, respiratory_rate,
+        sleep, stress) to include a new "timezone" field indicating the local time
+        zone for data collection.'
+    core_path: distributions[14].description
+  file_collections[7].file_count:
+    receipts:
+    - chunk: c004
+      snippet: '"numberOfFiles": 27455'
+    core_path: distributions[14].file_count
+  file_collections[7].name:
+    receipts:
+    - chunk: c004
+      snippet: '"directoryName": "wearable_activity_monitor"'
+    core_path: distributions[14].name
+  file_collections[7].path:
+    receipts:
+    - chunk: c004
+      snippet: '"directoryName": "wearable_activity_monitor"'
+    core_path: distributions[14].path
+  file_collections[7].resources[0]:
+    receipts:
+    - chunk: c004
+      snippet: '"metadataFileDescription": "This is a metadata file based on the Clinical
+        Dataset Structure (CDS)"'
+    core_path: distributions[15]
+  file_collections[7].resources[0].name:
+    receipts:
+    - chunk: c004
+      snippet: '"metadataFileName": "manifest.tsv"'
+    core_path: distributions[15].name
+  file_collections[7].total_bytes:
+    receipts:
+    - chunk: c004
+      snippet: '"size": 69332309088'
+    core_path: distributions[14].total_bytes
+  file_collections[8].conforms_to:
+    receipts:
+    - chunk: c005
+      snippet: '"standardName": "Open mHealth"'
+    core_path: distributions[16].conforms_to
+  file_collections[8].conforms_to_standard:
+    receipts:
+    - chunk: c005
+      snippet: All the data files within this directory follow the format specified
+        in this standard
+    core_path: distributions[16].conforms_to_standard
+  file_collections[8].description:
+    receipts:
+    - chunk: c004
+      snippet: This directory contains data collected through a continuous glucose
+        monitoring (CGM) device.
+    - chunk: c004
+      snippet: '"standardName": "Clinical Data Structure (CDS) v0.1.1"'
+    - chunk: c012
+      snippet: 'CGM: To ensure consistency in the body format across all wearable
+        data files, we have updated the structure of the JSON files as follows:'
+    - chunk: c012
+      snippet: 'The "body" field now includes a section for continuous glucose monitoring
+        (CGM) data:'
+    core_path: distributions[16].description
+  file_collections[8].file_count:
+    receipts:
+    - chunk: c004
+      snippet: '"numberOfFiles": 3980'
+    core_path: distributions[16].file_count
+  file_collections[8].name:
+    receipts:
+    - chunk: c004
+      snippet: '"directoryName": "wearable_blood_glucose"'
+    core_path: distributions[16].name
+  file_collections[8].path:
+    receipts:
+    - chunk: c004
+      snippet: '"directoryName": "wearable_blood_glucose"'
+    core_path: distributions[16].path
+  file_collections[8].resources[0]:
+    receipts:
+    - chunk: c004
+      snippet: '"metadataFileDescription": "This is a metadata file based on the Clinical
+        Dataset Structure (CDS)"'
+    core_path: distributions[17]
+  file_collections[8].resources[0].name:
+    receipts:
+    - chunk: c004
+      snippet: '"metadataFileName": "manifest.tsv"'
+    core_path: distributions[17].name
+  file_collections[8].total_bytes:
+    receipts:
+    - chunk: c005
+      snippet: '"size": 7353947890'
+    core_path: distributions[16].total_bytes
+  file_collections[9].collection_type:
+    receipts:
+    - chunk: c005
+      snippet: This is a metadata file based on the Clinical Dataset Structure (CDS)
+    core_path: distributions[18].collection_type
+  file_collections[9].conforms_to:
+    receipts:
+    - chunk: c005
+      snippet: This is a metadata file based on the Clinical Dataset Structure (CDS)
+    core_path: distributions[18].conforms_to
+  file_collections[9].conforms_to_standard:
+    receipts:
+    - chunk: c005
+      snippet: This is a metadata file based on the Clinical Dataset Structure (CDS)
+    core_path: distributions[18].conforms_to_standard
+  file_collections[9].description:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileDescription": "This is a metadata file based on the Clinical
+        Dataset Structure (CDS)"'
+    core_path: distributions[18].description
+  file_collections[9].file_count:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "study_description.json"'
+    core_path: distributions[18].file_count
+  file_collections[9].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileList": ['
+    core_path: distributions[18].name
+  file_collections[9].resources[0]:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "CHANGELOG.md"'
+    core_path: distributions[19]
+  file_collections[9].resources[0].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "CHANGELOG.md"'
+    core_path: distributions[19].name
+  file_collections[9].resources[1]:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "dataset_description.json"'
+    core_path: distributions[20]
+  file_collections[9].resources[1].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "dataset_description.json"'
+    core_path: distributions[20].name
+  file_collections[9].resources[2]:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "dataset_structure_description.json"'
+    core_path: distributions[21]
+  file_collections[9].resources[2].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "dataset_structure_description.json"'
+    core_path: distributions[21].name
+  file_collections[9].resources[3]:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "healthsheet.md"'
+    core_path: distributions[22]
+  file_collections[9].resources[3].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "healthsheet.md"'
+    core_path: distributions[22].name
+  file_collections[9].resources[4]:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "LICENSE.txt"'
+    core_path: distributions[23]
+  file_collections[9].resources[4].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "LICENSE.txt"'
+    core_path: distributions[23].name
+  file_collections[9].resources[5]:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "participants.json"'
+    core_path: distributions[24]
+  file_collections[9].resources[5].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "participants.json"'
+    core_path: distributions[24].name
+  file_collections[9].resources[6]:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "participants.tsv"'
+    core_path: distributions[25]
+  file_collections[9].resources[6].description:
+    receipts:
+    - chunk: c006
+      snippet: Note that the participants.tsv file only indicates, for each participant,
+        whether their data belong to the train, validation, or test set.
+    core_path: distributions[25].description
+  file_collections[9].resources[6].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "participants.tsv"'
+    core_path: distributions[25].name
+  file_collections[9].resources[7]:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "README.md"'
+    core_path: distributions[26]
+  file_collections[9].resources[7].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "README.md"'
+    core_path: distributions[26].name
+  file_collections[9].resources[8]:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "study_description.json"'
+    core_path: distributions[27]
+  file_collections[9].resources[8].name:
+    receipts:
+    - chunk: c005
+      snippet: '"metadataFileName": "study_description.json"'
+    core_path: distributions[27].name
+  funders[0].description:
+    receipts:
+    - chunk: c006
+      snippet: The creation of the dataset was funded by the National Institutes of
+        Health (NIH) through their Bridge2AI Program
+    - chunk: c006
+      snippet: Note that the funding institution is not creating or managing the dataset.
+    - chunk: c018
+      snippet: The AI-READI project is one of four Data Generation Projects (DGPs)...funded
+        by Bridge2AI (https://commonfund.nih.gov/bridge2ai), a
+    core_path: funders[0].description
+  funders[0].grantor:
+    receipts:
+    - chunk: c002
+      snippet: '"funderName": "National Institutes of Health"'
+    core_path: funders[0].grantor
+  funders[0].grants[0].description:
+    receipts:
+    - chunk: c020
+      snippet: 'Project number: 1OT2OD032644-01'
+    - chunk: c020
+      snippet: 'Award amount: 5026499'
+    - chunk: c020
+      snippet: 'Project start: 2022-09-01T00:00:00'
+    - chunk: c020
+      snippet: 'Project end: 2025-08-31T00:00:00'
+    core_path: funders[0].grants[0].description
+  funders[0].grants[0].grant_number:
+    receipts:
+    - chunk: c002
+      snippet: '"awardNumberValue": "OT2OD032644"'
+    - chunk: c020
+      snippet: 'Core project number: OT2OD032644'
+    core_path: funders[0].grants[0].grant_number
+  funders[0].grants[0].id:
+    receipts:
+    - chunk: c007
+      snippet: '"orgStudyIdLink": "https://reporter.nih.gov/project-details/11197893"'
+    core_path: funders[0].grants[0].id
+  funders[0].grants[0].name:
+    receipts:
+    - chunk: c002
+      snippet: '"awardTitle": "Bridge2AI: Salutogenesis Data Generation Project"'
+    - chunk: c020
+      snippet: 'Title: Bridge2AI: Salutogenesis Data Generation Project'
+    core_path: funders[0].grants[0].name
+  funders[0].grants[0].source_caveats:
+    receipts:
+    - chunk: c006
+      snippet: The AI-READI project is supported by NIH grant [1OT2OD032644]
+    core_path: funders[0].grants[0].source_caveats
+  funders[0].grants[1].grant_number:
+    receipts:
+    - chunk: c016
+      snippet: OT2OD032644, P30DK035816, and UL1TR003096 and Research to Prevent
+    - chunk: c018
+      snippet: OT2OD032644 and P30 DK035816. We thank the Microsoft AI for Good Lab
+        for supporting the
+    core_path: funders[0].grants[1].grant_number
+  funders[0].grants[2].grant_number:
+    receipts:
+    - chunk: c016
+      snippet: OT2OD032644, P30DK035816, and UL1TR003096 and Research to Prevent
+    core_path: funders[0].grants[2].grant_number
+  funders[0].id:
+    receipts:
+    - chunk: c007
+      snippet: '"collaboratorNameIdentifierValue": "https://ror.org/01cwqze88"'
+    core_path: funders[0].id
+  funders[0].source_caveats:
+    receipts:
+    - chunk: c016
+      snippet: This research is supported by National Institutes of Health grants
+    core_path: funders[0].source_caveats
+  funders[1].grantor:
+    receipts:
+    - chunk: c016
+      snippet: OT2OD032644, P30DK035816, and UL1TR003096 and Research to Prevent...Blindness.
+    core_path: funders[1].grantor
+  funders[1].source_caveats:
+    receipts:
+    - chunk: c016
+      snippet: This research is supported by National Institutes of Health grants
+    core_path: funders[1].source_caveats
+  funders[2]:
+    receipts:
+    - chunk: c018
+      snippet: OT2OD032644 and P30 DK035816. We thank the Microsoft AI for Good Lab
+        for supporting the...cloud services needed for the project.
+    core_path: funders[2]
+  funders[3]:
+    receipts:
+    - chunk: c018
+      snippet: cloud services needed for the project. We thank Topcon Corporation
+        (Tokyo, Japan),
+    - chunk: c018
+      snippet: for loaning their devices for research purposes at no cost.
+    core_path: funders[3]
+  funders[4]:
+    receipts:
+    - chunk: c018
+      snippet: Optomed (Oulu, Finland), iCare World (Raleigh, NC) and Carl Zeiss (Oberkochen,
+        Germany)...for loaning their devices for research purposes at no cost.
+    core_path: funders[4]
+  funders[5]:
+    receipts:
+    - chunk: c018
+      snippet: Optomed (Oulu, Finland), iCare World (Raleigh, NC) and Carl Zeiss (Oberkochen,
+        Germany)...for loaning their devices for research purposes at no cost.
+    core_path: funders[5]
+  funders[6]:
+    receipts:
+    - chunk: c018
+      snippet: Optomed (Oulu, Finland), iCare World (Raleigh, NC) and Carl Zeiss (Oberkochen,
+        Germany)...for loaning their devices for research purposes at no cost.
+    core_path: funders[6]
+  future_use_impacts[0].impact_details:
+    receipts:
+    - chunk: c006
+      snippet: No, to the extent of our knowledge, we do not currently anticipate
+        any uses of the dataset that could result in unfair treatment or harm. However,
+        there is a theoretical risk of future re-identification.
+    core_path: future_use_impacts[0].impact_details
+  future_use_impacts[1].impact_details:
+    receipts:
+    - chunk: c025
+      snippet: However, the data set will be publicly available with a commercial-friendly
+        open-source license and there may be products or patents that are developed
+        from it in the future.
+    core_path: future_use_impacts[1].impact_details
+  human_subject_research.description:
+    receipts:
+    - chunk: c007
+      snippet: '"humanSubjectReviewStatus": "Submitted, approved"'
+    core_path: human_subject_research.description
+  human_subject_research.ethics_review_board:
+    receipts:
+    - chunk: c005
+      snippet: The other clinical sites had IRB reliance and used the same consent
+        form
+    core_path: human_subject_research.ethics_review_board
+  human_subject_research.involves_human_subjects:
+    receipts:
+    - chunk: c005
+      snippet: Does the dataset relate to people? If not, you may skip the remaining
+        questions in this section.
+    core_path: human_subject_research.involves_human_subjects
+  human_subject_research.irb_approval:
+    receipts:
+    - chunk: c005
+      snippet: The initial IRB approval at the University of Washington was received
+        on December 20, 2022.
+    - chunk: c013
+      snippet: (IRB) of the University of Washington (approval number
+    core_path: human_subject_research.irb_approval
+  human_subject_research.regulatory_compliance:
+    receipts:
+    - chunk: c023
+      snippet: 5.7.d. For which PHI will subjects provide HIPAA authorization before
+        the PHI is accessed, obtained and/or used?
+    - chunk: c023
+      snippet: All PHI accessed or collected following enrollment.
+    core_path: human_subject_research.regulatory_compliance
+  id:
+    receipts:
+    - chunk: c002
+      snippet: '"doi": "10.60775/fairhub.5"'
+    core_path: id
+  informed_consent[0].consent_documentation:
+    receipts:
+    - chunk: c005
+      snippet: The approved consent form for the principal project site University
+        of Washington is available [here](https://docs.aireadi.org/v4/AI-READI%20Consent_Form_Standard_Mod17May2023_useforpilot.pdf).
+    - chunk: c024
+      snippet: Upon signing, the signed consent form will be automatically emailed
+        to subjects.
+    core_path: informed_consent[0].consent_documentation
+  informed_consent[0].consent_obtained:
+    receipts:
+    - chunk: c005
+      snippet: Informed consent to participate was required before participation in
+        any part of the protocol
+    core_path: informed_consent[0].consent_obtained
+  informed_consent[0].consent_scope:
+    receipts:
+    - chunk: c023
+      snippet: 5.11.e. Consent. Will consent be obtained now from subjects for the
+        secondary use, banking and/or future sharing?
+    - chunk: c023
+      snippet: Language is included in the ICF.
+    core_path: informed_consent[0].consent_scope
+  informed_consent[0].consent_type:
+    receipts:
+    - chunk: c005
+      snippet: read all consent documentation electronically (e-consent) before their
+        visit and give their consent with an electronic signature
+    - chunk: c013
+      snippet: consent is provided by all participants.
+    - chunk: c024
+      snippet: E-consent is just an additional modality to the standard paper-based
+        consent; subjects can choose which is easier and more accessible to them.
+    core_path: informed_consent[0].consent_type
+  informed_consent[0].withdrawal_mechanism:
+    receipts:
+    - chunk: c005
+      snippet: Participants were permitted to withdraw consent at any time and cease
+        study participation.
+    core_path: informed_consent[0].withdrawal_mechanism
+  instances[0].counts:
+    receipts:
+    - chunk: c002
+      snippet: This dataset contains data from 4048 participants
+    - chunk: c005
+      snippet: There are 4048 instances in this current version of the dataset (version
+        4, released fall 2026).
+    - chunk: c007
+      snippet: '"enrollmentCount": "4048",'
+    core_path: instances[0].counts
+  instances[0].description:
+    receipts:
+    - chunk: c005
+      snippet: Each instance represents an individual patient.
+    core_path: instances[0].description
+  instances[0].instance_type:
+    receipts:
+    - chunk: c002
+      snippet: data from 4048 participants
+    core_path: instances[0].instance_type
+  instances[0].label:
+    receipts:
+    - chunk: c005
+      snippet: N/A - no labels are provided
+    core_path: instances[0].label
+  instances[0].label_description:
+    receipts:
+    - chunk: c005
+      snippet: No specific labeling was performed in the dataset, as the dataset is
+        a hypothesis-agnostic dataset aimed at facilitating multiple potential downstream
+        AI/ML applications.
+    core_path: instances[0].label_description
+  intended_uses[0].description:
+    receipts:
+    - chunk: c002
+      snippet: The public version of the dataset can only be used for type 2 diabetes
+        related research.
+    core_path: intended_uses[0].description
+  intended_uses[1].description:
+    receipts:
+    - chunk: c006
+      snippet: The suggested split for training, validating, and testing AI/ML models
+        is included in the participants.tsv file that will be included in the dataset.
+    core_path: intended_uses[1].description
+  ip_restrictions.restrictions:
+    receipts:
+    - chunk: c021
+      snippet: therein, shall at all times remain solely and exclusively with Licensor
+        and its suppliers, and Licensee
+    core_path: ip_restrictions.restrictions
+  is_deidentified.deidentification_details:
+    receipts:
+    - chunk: c002
+      snippet: No identifiers were collected so no active de-identification was necessary
+        but we checked that no identifiable data per US HIPAA were present in the
+        data.
+    core_path: is_deidentified.deidentification_details
+  is_deidentified.description:
+    receipts:
+    - chunk: c005
+      snippet: the dataset has been reviewed internally by AI-READI team members for
+        quality checks and to ensure that no personally identifiable information was
+        accidentally included
+    core_path: is_deidentified.description
+  is_deidentified.identifiable_elements_present:
+    receipts:
+    - chunk: c002
+      snippet: we checked that no identifiable data per US HIPAA were present in the
+        data
+    core_path: is_deidentified.identifiable_elements_present
+  is_deidentified.source_caveats:
+    receipts:
+    - chunk: c018
+      snippet: fewer requirements for access. The public set is stripped of Protected...Health
+        Information (PHI), as defined by the HIPAA (Health Insurance
+    core_path: is_deidentified.source_caveats
+  issued:
+    receipts:
+    - chunk: c009
+      snippet: Nov 30, 2026
+    - chunk: c012
+      snippet: '[4.0.0] - 2026-11-30'
+    core_path: issued
+  keywords:
+    receipts:
+    - chunk: c002
+      snippet: '"subjectValue": "Diabetes mellitus"'
+    - chunk: c002
+      snippet: '"subjectValue": "Machine Learning"'
+    - chunk: c002
+      snippet: '"subjectValue": "Artificial Intelligence"'
+    - chunk: c002
+      snippet: '"subjectValue": "Electrocardiography"'
+    - chunk: c002
+      snippet: '"subjectValue": "Continuous Glucose Monitoring"'
+    - chunk: c002
+      snippet: '"subjectValue": "Retinal imaging"'
+    - chunk: c002
+      snippet: '"subjectValue": "Eye exam"'
+    - chunk: c006
+      snippet: '"keywordValue": "Data Sharing"'
+    - chunk: c006
+      snippet: '"keywordValue": "Exploratory Data Collection"'
+    core_path: keywords
+  known_biases[0].bias_description:
+    receipts:
+    - chunk: c005
+      snippet: the predominantly urban and hospital-based recruitment, which may not
+        fully capture all possible cultural and socioeconomic backgrounds
+    core_path: known_biases[0].bias_description
+  known_biases[1].bias_description:
+    receipts:
+    - chunk: c005
+      snippet: it does not include other races/ethnicities such as Pacific Islanders
+        and Native Americans
+    core_path: known_biases[1].bias_description
+  known_biases[2].bias_description:
+    receipts:
+    - chunk: c013
+      snippet: known  as  volunteer  bias  which  may  limit  the  generalis-
+    core_path: known_biases[2].bias_description
+  known_biases[2].bias_type:
+    receipts:
+    - chunk: c013
+      snippet: ipants  are  volunteers;  therefore,  there  is  selection  bias
+    core_path: known_biases[2].bias_type
+  known_biases[3].bias_description:
+    receipts:
+    - chunk: c016
+      snippet: stand English may have created challenges in recruiting...Hispanic
+        and/or Asian persons.
+    - chunk: c024
+      snippet: Therefore, non-English speaking participants will not be initially
+        enrolled and all patients will need to be proficient enough to understand
+        instructions of the study procedures such as using fitness tracking and CGM.
+    core_path: known_biases[3].bias_description
+  known_limitations[0].limitation_description:
+    receipts:
+    - chunk: c005
+      snippet: the dataset is not fully balanced across these parameters
+    core_path: known_limitations[0].limitation_description
+  language:
+    receipts:
+    - chunk: c002
+      snippet: '"language": "en"'
+    core_path: language
+  license:
+    receipts:
+    - chunk: c002
+      snippet: '"rightsName": "AI-READI custom license v2.0"'
+    core_path: license
+  license_and_use_terms.data_use_permission:
+    receipts:
+    - chunk: c002
+      snippet: The public version of the dataset can only be used for type 2 diabetes
+        related research.
+    core_path: license_and_use_terms.data_use_permission
+  license_and_use_terms.description:
+    receipts:
+    - chunk: c002
+      snippet: 'Accessing the dataset requires several steps, including: Login in
+        through a verified ID system, Agreeing to use the data only for type 2 diabetes
+        related research'
+    - chunk: c006
+      snippet: A DUA is also required to use the data in this dataset for any application
+        other than type 2 diabetes research.
+    - chunk: c006
+      snippet: Some data collected in the AI-READI study are not included in this
+        dataset and are available only under a Data Use Agreement (DUA).
+    - chunk: c010
+      snippet: The data held under controlled access include 5-digit zip code, sex,
+        race, ethnicity, genetic sequencing data, past health records, medications,
+        and traffic and accident reports.
+    - chunk: c011
+      snippet: ', if you use the AI-READI dataset or any subset of it, you must cite
+        the following references:'
+    - chunk: c015
+      snippet: use by scientists whose institutions have completed legal...and privacy
+        use agreements with the AI- READI research
+    - chunk: c016
+      snippet: access data sets are being currently developed by the Data...Access
+        Committee.
+    - chunk: c021
+      snippet: any funder of the Data in any Papers reporting use of the Data. The
+        current citation can be found
+    - chunk: c023
+      snippet: 'The second one has some identifiable or sensitive information: genomic
+        data and race/ethnicity, and will require data user agreement between the
+        researchers to obtain the data and approval process developed by the project
+        committee.'
+    core_path: license_and_use_terms.description
+  license_and_use_terms.license_terms:
+    receipts:
+    - chunk: c002
+      snippet: Agreeing to the license terms which set certain restrictions and obligations
+        for data usage (see 'rights' property)
+    - chunk: c005
+      snippet: These license terms were specifically tailored to enable reuse of the
+        AI-READI dataset (and other clinical datasets) for commercial or research
+        purpose while putting strong requirements around data usage, security, and
+        secondary sharing to protect study participants
+    - chunk: c006
+      snippet: More details are available in the License file included in the dataset
+        and also available at https://doi.org/10.5281/zenodo.17555036.
+    - chunk: c021
+      snippet: non-transferable license to download, reproduce and use the Data, and
+        to create derivative works
+    - chunk: c021
+      snippet: commercial and non-commercial purposes. All full and partial copies
+        of
+    - chunk: c021
+      snippet: bound by the terms of an agreement with Licensor on terms identical
+        to those contained in
+    - chunk: c021
+      snippet: except that small representative samples of Data may be reproduced
+        in up to five images
+    - chunk: c021
+      snippet: of this Agreement by Licensee or any Authorized User. Upon termination,
+        Licensee shall delete all
+    core_path: license_and_use_terms.license_terms
+  license_and_use_terms.name:
+    receipts:
+    - chunk: c021
+      snippet: AI-READI DATA LICENSE AGREEMENT (Version 2.0)
+    core_path: license_and_use_terms.name
+  license_and_use_terms.source_caveats:
+    receipts:
+    - chunk: c009
+      snippet: Health Data License
+    core_path: license_and_use_terms.source_caveats
+  maintainers[0].id:
+    receipts:
+    - chunk: c002
+      snippet: '"managingOrganizationIdentifierValue": "https://ror.org/01yc7t268"'
+    core_path: maintainers[0].id
+  maintainers[0].maintainer_details:
+    receipts:
+    - chunk: c002
+      snippet: '"managingOrganization": {'
+    - chunk: c008
+      snippet: '"leadSponsorName": "Washington University in St. Louis"'
+    - chunk: c021
+      snippet: WASHINGTON UNIVERSITY IN ST. LOUIS
+    core_path: maintainers[0].maintainer_details
+  maintainers[0].name:
+    receipts:
+    - chunk: c002
+      snippet: '"name": "Washington University in St. Louis"'
+    core_path: maintainers[0].name
+  maintainers[1].description:
+    receipts:
+    - chunk: c006
+      snippet: For any questions, suggestions, or feedback related to this dataset,
+        please go to https://aireadi.org/contact.
+    core_path: maintainers[1].description
+  maintainers[1].maintainer_details:
+    receipts:
+    - chunk: c006
+      snippet: The dataset is hosted on FAIRhub through Microsoft Azure.
+    - chunk: c015
+      snippet: called FAIRhub (https://fairhub.io/), a Microsoft Azure
+    core_path: maintainers[1].maintainer_details
+  maintainers[1].name:
+    receipts:
+    - chunk: c006
+      snippet: The AI-READI team will be supporting and maintaining the dataset.
+    core_path: maintainers[1].name
+  missing_data_documentation[0].missing_data_causes:
+    receipts:
+    - chunk: c005
+      snippet: Some participants elected not to participate in some study elements.
+        In a few cases, the data collection device did not have any stored results
+        or was returned too late to retrieve the results
+    core_path: missing_data_documentation[0].missing_data_causes
+  missing_data_documentation[0].missing_data_patterns:
+    receipts:
+    - chunk: c005
+      snippet: Yes, not all modalities are available for all participants.
+    core_path: missing_data_documentation[0].missing_data_patterns
+  missing_data_documentation[1].missing_data_causes:
+    receipts:
+    - chunk: c014
+      snippet: because it is an illegal substance
+    core_path: missing_data_documentation[1].missing_data_causes
+  missing_data_documentation[1].missing_data_patterns:
+    receipts:
+    - chunk: c014
+      snippet: '*Marijuana use not assessed for participants living in Alabama because
+        it is an illegal substance.'
+    - chunk: c023
+      snippet: Alcohol, Smoking, Marijuana and Vaping Use and History Questionnaire
+        (UW and UCSD sites) OR Alcohol, Smoking and Vaping use and History Questionnaire
+        (UAB site only)
+    core_path: missing_data_documentation[1].missing_data_patterns
+  name:
+    receipts:
+    - chunk: c002
+      snippet: '"titleValue": "AI-READI dataset"'
+    core_path: name
+  notes:
+    receipts:
+    - chunk: c009
+      snippet: This repository is under review for potential modification in compliance
+        with Administration directives.
+    core_path: notes
+  page:
+    receipts:
+    - chunk: c009
+      snippet: 'Source URL: https://fairhub.io/datasets/5'
+    core_path: page
+  participant_compensation[0].compensation_amount:
+    receipts:
+    - chunk: c005
+      snippet: Study subjects received a compensation of $200 for the study visit
+    - chunk: c022
+      snippet: There will be a $200 stipend for participation, which will be provided
+        when we receive the final data from participants and return of the study devices.
+    core_path: participant_compensation[0].compensation_amount
+  participant_compensation[0].compensation_provided:
+    receipts:
+    - chunk: c005
+      snippet: Study subjects received a compensation of $200 for the study visit
+        also through the grant funding.
+    core_path: participant_compensation[0].compensation_provided
+  participant_compensation[0].compensation_type:
+    receipts:
+    - chunk: c022
+      snippet: There will be a $200 stipend for participation
+    core_path: participant_compensation[0].compensation_type
+  participant_compensation[0].description:
+    receipts:
+    - chunk: c005
+      snippet: transportation assistance (rideshare services) was offered to study
+        participants who endorsed barriers to transporting themselves to study visits
+    - chunk: c022
+      snippet: Study will cover reasonable costs for parking, public transit, or rideshare
+        fees (e.g., Uber or Lyft)
+    - chunk: c025
+      snippet: Subjects may incur costs for transport that will not be reimbursed
+        if transportation fees exceed $25.
+    core_path: participant_compensation[0].description
+  participant_privacy[0].data_linkage:
+    receipts:
+    - chunk: c023
+      snippet: Identifiers and study data will be stored separately but a link will
+        be maintained between the identifiers and the study data (for example, through
+        the use of a code).
+    core_path: participant_privacy[0].data_linkage
+  participant_privacy[0].privacy_techniques:
+    receipts:
+    - chunk: c015
+      snippet: concern. These devices do not capture video or audio, are...not equipped
+        with GPS location monitoring and are not
+    - chunk: c018
+      snippet: cation attempts, we are implementing a robust data dissemination...system,
+        a strict licence agreement and data watermarking for both
+    - chunk: c021
+      snippet: take no action to remove, obscure, alter or mask such watermarking.
+    - chunk: c024
+      snippet: All study data and identifiable information will be kept on encrypted
+        servers, or in locked cabinets/room with restricted access (at all sites)
+    core_path: participant_privacy[0].privacy_techniques
+  participant_privacy[0].reidentification_risk:
+    receipts:
+    - chunk: c006
+      snippet: However, there is a theoretical risk of future re-identification.
+    core_path: participant_privacy[0].reidentification_risk
+  preprocessing_strategies[0].preprocessing_details:
+    receipts:
+    - chunk: c006
+      snippet: Once data were sent from each of the study sites to the central project
+        team, additional processing steps were conducted in preparation for dissemination.
+        For example, all data were mapped to standardized terminologies when possible
+    - chunk: c015
+      snippet: mapped to applicable data standard formats, such as the
+    core_path: preprocessing_strategies[0].preprocessing_details
+  preprocessing_strategies[1].preprocessing_details:
+    receipts:
+    - chunk: c015
+      snippet: All participant images are exported from imaging devices
+    - chunk: c015
+      snippet: sion to a DICOM standard format prior to upload to an
+    - chunk: c015
+      snippet: cloud- based platform developed for this project. For some
+    - chunk: c015
+      snippet: FAIRhub (tables 3 and 4). The Data Manager at each data
+    - chunk: c016
+      snippet: .fda file format;...converted to...DICOM for the...data set
+    - chunk: c016
+      snippet: .sdt file format;
+    - chunk: c016
+      snippet: .FIT file format;...to mHealth...standard for the
+    core_path: preprocessing_strategies[1].preprocessing_details
+  preprocessing_strategies[1].source_caveats:
+    receipts:
+    - chunk: c016
+      snippet: Number of images...per participant
+    core_path: preprocessing_strategies[1].source_caveats
+  prohibited_uses[0]:
+    receipts:
+    - chunk: c021
+      snippet: Make  clinical  treatment  decisions  based  on  the  Data,
+    core_path: prohibited_uses[0]
+  prohibited_uses[0].prohibition_reason:
+    receipts:
+    - chunk: c021
+      snippet: it is intended solely as a...research resource, or
+    core_path: prohibited_uses[0].prohibition_reason
+  prohibited_uses[1]:
+    receipts:
+    - chunk: c021
+      snippet: person who is the source of any Data or any clinical data or biological
+        sample from which
+    core_path: prohibited_uses[1]
+  prohibited_uses[2]:
+    receipts:
+    - chunk: c021
+      snippet: (ii) to invade or compromise the
+    core_path: prohibited_uses[2]
+  prohibited_uses[3]:
+    receipts:
+    - chunk: c021
+      snippet: any Data Subject, (iii) to attempt to identify or contact any Data
+        Subject or group of Data
+    core_path: prohibited_uses[3]
+  prohibited_uses[4]:
+    receipts:
+    - chunk: c021
+      snippet: to extract or extrapolate any identifying information about a Data
+        Subject, to
+    - chunk: c021
+      snippet: cause harm or injury to any Data Subject.
+    core_path: prohibited_uses[4]
+  prohibited_uses[5]:
+    receipts:
+    - chunk: c021
+      snippet: vendor or developer for training or development purposes, even if
+    core_path: prohibited_uses[5]
+  publisher:
+    receipts:
+    - chunk: c015
+      snippet: called FAIRhub (https://fairhub.io/), a Microsoft Azure
+    core_path: publisher
+  purposes[0].description:
+    receipts:
+    - chunk: c005
+      snippet: The goal is to better understand salutogenesis (the pathway from disease
+        to health) in T2DM.
+    - chunk: c010
+      snippet: The goal is to better understand salutogenesis (the pathway from disease
+        to health) in T2DM.
+    - chunk: c018
+      snippet: of AI-READI is to collect and publicly share a multimodal, AI-ready...dataset
+        for studying the pathogenesis and salutogenesis (that is, the
+    core_path: purposes[0].description
+  purposes[0].response:
+    receipts:
+    - chunk: c006
+      snippet: The purpose for creating the dataset was to enable future generations
+        of artificial intelligence/machine learning (AI/ML) research to provide critical
+        insights into type 2 diabetes mellitus (T2DM), including salutogenic pathways
+        to return to health.
+    core_path: purposes[0].response
+  purposes[1].description:
+    receipts:
+    - chunk: c005
+      snippet: The composition of the dataset was designed with future studies using
+        AI/Machine Learning in mind.
+    - chunk: c016
+      snippet: Bridge2AI- supported data collection effort to generate a
+    core_path: purposes[1].description
+  purposes[1].response:
+    receipts:
+    - chunk: c006
+      snippet: The long-term objective for this project is to develop a foundational
+        dataset in T2DM, agnostic to existing classification criteria or biases, which
+        can be used to reconstruct a temporal atlas of T2DM development and reversal
+        towards health (i.e., salutogenesis).
+    core_path: purposes[1].response
+  raw_data_sources[0]:
+    receipts:
+    - chunk: c015
+      snippet: 'format to local storage: ECG (.xml), MoCA Duo applica-'
+    core_path: raw_data_sources[0]
+  raw_data_sources[1]:
+    receipts:
+    - chunk: c015
+      snippet: tion (total score, section subscores, Memory Index Score...and task
+        completion times; .csv), retinal imaging (table 4)
+    core_path: raw_data_sources[1]
+  raw_data_sources[2]:
+    receipts:
+    - chunk: c015
+      snippet: by the NORC lab is provided in .csv format. All data are
+    core_path: raw_data_sources[2]
+  raw_data_sources[3]:
+    receipts:
+    - chunk: c015
+      snippet: and at- home monitoring devices (environmental sensors,
+    core_path: raw_data_sources[3]
+  raw_data_sources[4]:
+    receipts:
+    - chunk: c015
+      snippet: CGMs, fitness trackers; Table 3). Blood and urine testing
+    core_path: raw_data_sources[4]
+  raw_data_sources[5]:
+    receipts:
+    - chunk: c015
+      snippet: CGMs, fitness trackers; Table 3). Blood and urine testing
+    core_path: raw_data_sources[5]
+  raw_sources[0].raw_data_details:
+    receipts:
+    - chunk: c006
+      snippet: The raw data is saved and expected to be preserved by the AI-READI
+        project at least for the duration of the project but is not anticipated to
+        be shared outside the project team right now
+    core_path: raw_sources[0].raw_data_details
+  regulatory_restrictions.regulatory_restrictions:
+    receipts:
+    - chunk: c021
+      snippet: established by the U.S. National Institutes of Health under its Genomic
+        Data Sharing (GDS) Policy
+    - chunk: c021
+      snippet: Permitted Data Storage. Licensee may use and store the data only on
+        (i) servers
+    - chunk: c021
+      snippet: restrictions relating to the distribution and use of the Data and Models.
+    core_path: regulatory_restrictions.regulatory_restrictions
+  related_datasets[0]:
+    receipts:
+    - chunk: c008
+      snippet: '"doi": "10.60775/fairhub.3",'
+    - chunk: c008
+      snippet: '"title": "3.0.0"'
+    core_path: related_datasets[0]
+  related_datasets[1]:
+    receipts:
+    - chunk: c008
+      snippet: '"doi": "10.60775/fairhub.2",'
+    - chunk: c008
+      snippet: '"title": "2.0.0"'
+    core_path: related_datasets[1]
+  related_datasets[1].source_caveats:
+    receipts:
+    - chunk: c012
+      snippet: '[2.0.0] - 2024-11-08'
+    - chunk: c012
+      snippet: https://doi.org/10.60775/fairhub.3
+    core_path: related_datasets[1].source_caveats
+  related_datasets[2]:
+    receipts:
+    - chunk: c008
+      snippet: '"doi": "10.60775/fairhub.1",'
+    - chunk: c008
+      snippet: '"title": "1.0.0"'
+    - chunk: c012
+      snippet: https://doi.org/10.60775/fairhub.1
+    core_path: related_datasets[2]
+  relationships[0].relationship_details:
+    receipts:
+    - chunk: c005
+      snippet: all instances are part of the same prospective data generation project
+        (AI-READI). There is currently only one visit per participant.
+    core_path: relationships[0].relationship_details
+  sampling_strategies[0].description:
+    receipts:
+    - chunk: c005
+      snippet: Must not have Type 1 diabetes
+    - chunk: c006
+      snippet: No data were excluded from the dataset at the time of preprocessing.
+    - chunk: c007
+      snippet: '"Adults older than 85 years of age",'
+    - chunk: c013
+      snippet: AI- READI is a cross- sectional study whose...target enrollment is
+        4000 people aged 40 and older, triple-
+    - chunk: c022
+      snippet: Adults older than 85 years of age
+    core_path: sampling_strategies[0].description
+  sampling_strategies[0].is_random:
+    receipts:
+    - chunk: c007
+      snippet: '"samplingMethod": "Non-Probability Sample"'
+    core_path: sampling_strategies[0].is_random
+  sampling_strategies[0].is_sample:
+    receipts:
+    - chunk: c005
+      snippet: The dataset contains all possible instances. More specifically, the
+        dataset contains data from all participants who have been enrolled in the
+        AI-READI study.
+    core_path: sampling_strategies[0].is_sample
+  sampling_strategies[0].source_caveats:
+    receipts:
+    - chunk: c006
+      snippet: The AI-READI team of investigators aimed to collect a cross-sectional
+        dataset of 4,000 people and longitudinal data from 10% of the study cohort
+        across the US.
+    - chunk: c020
+      snippet: The team of investigators will aim to collect a cross-sectional dataset
+        of 4,000+ people and longitudinal data from 10% of the study cohort across
+        the US.
+    - chunk: c022
+      snippet: The study will collect a cross-sectional dataset of 4600 people across
+        the US from diverse racial/ethnic groups
+    core_path: sampling_strategies[0].source_caveats
+  sampling_strategies[0].source_data:
+    receipts:
+    - chunk: c005
+      snippet: Recruitment pools were identified by screening Electronic Health Records
+        (EHR) for diabetes and prediabetes ICD-10 codes
+    - chunk: c013
+      snippet: The study base is all patients aged ≥40 years of age who...had a medical
+        encounter within each health system site...(UAB, UCSD, UW) between 2020 and
+        2025.
+    core_path: sampling_strategies[0].source_data
+  sampling_strategies[0].strategies:
+    receipts:
+    - chunk: c005
+      snippet: recruitment sampling procedures aimed at achieving approximately equal
+        distribution of participants across sex, race, and diabetes severity
+    - chunk: c007
+      snippet: The investigators aim to recruit approximately 1000 patients into each
+        of the four groups.
+    - chunk: c013
+      snippet: triple- balanced by recruiting the following populations in
+    - chunk: c022
+      snippet: Using the combined UW, UCSD, and UAB dataset, UAB will select a stratified
+        sample of potential participants based on the sampling scheme.
+    core_path: sampling_strategies[0].strategies
+  sampling_strategies[0].why_not_representative:
+    receipts:
+    - chunk: c013
+      snippet: triple- balanced by recruiting the following populations in
+    core_path: sampling_strategies[0].why_not_representative
+  sensitive_elements[0].sensitive_elements_present:
+    receipts:
+    - chunk: c005
+      snippet: No, the public dataset will not contain data that is considered sensitive.
+    core_path: sensitive_elements[0].sensitive_elements_present
+  sensitive_elements[0].sensitivity_details:
+    receipts:
+    - chunk: c002
+      snippet: Information related to the sex and race/ethnicity of the participants
+        as well as medication used has also been removed.
+    - chunk: c005
+      snippet: However, the controlled access dataset will contain data regarding
+        racial and ethnic origins, location (5-digit zip code), as well as motor vehicle
+        accident reports.
+    core_path: sensitive_elements[0].sensitivity_details
+  source_caveats:
+    receipts:
+    - chunk: c002
+      snippet: '"dateInformation": "Date dataset made available on FAIRhub"'
+    - chunk: c005
+      snippet: No, a data protection impact analysis has not been conducted.
+    - chunk: c006
+      snippet: There are no limits on the retention of the data associated with the
+        instances.
+    - chunk: c006
+      snippet: No, currently there is no mechanism for others to extend or augment
+        the AI-READI dataset outside of those who are involved in the project.
+    - chunk: c006
+      snippet: The grant number is OT2ODO32644
+    - chunk: c006
+      snippet: '| Release date | 5/3/2024        | included in v2.0.0 | included in
+        v3.0.0 | 11/30/2026         |'
+    - chunk: c009
+      snippet: Nov 30, 2026
+    - chunk: c010
+      snippet: This documentation is associated with v4.0 of the dataset, which contains
+        data from the participants of the pilot study phase.
+    - chunk: c013
+      snippet: Artificial Intelligence Ready and...Equitable Atlas for Diabetes...Insights
+        (AI- READI)
+    core_path: source_caveats
+  splits[0].description:
+    receipts:
+    - chunk: c006
+      snippet: The suggested split for training, validating, and testing AI/ML models
+        is included in the participants.tsv file that will be included in the dataset.
+    - chunk: c006
+      snippet: Note that the participants.tsv file only indicates, for each participant,
+        whether their data belong to the train, validation, or test set.
+    core_path: splits[0].description
+  splits[0].name:
+    receipts:
+    - chunk: c006
+      snippet: '### Suggested split'
+    core_path: splits[0].name
+  splits[0].split_details:
+    receipts:
+    - chunk: c005
+      snippet: We are suggesting a split for training/validation/testing models that
+        is aimed at reducing disparities in models developed using this dataset.
+    - chunk: c006
+      snippet: the project team has prepared data splits into proportions (70%/15%/15%)
+        that can be used for subsequent training/validation/testing where the validation
+        and test sets are balanced as well as possible for sex, race/ethnicity and
+        diabetes status
+    - chunk: c006
+      snippet: '| Total                   | 2832        |           |       |         |               |
+        608         |           |       |         |               | 608         |           |       |         |               |
+        4048        |'
+    core_path: splits[0].split_details
+  subpopulations[0].identification:
+    receipts:
+    - chunk: c006
+      snippet: Per-participant sex and race/ethnicity are not included in this dataset
+        and can be requested under a Data Use Agreement
+    core_path: subpopulations[0].identification
+  subpopulations[0].name:
+    receipts:
+    - chunk: c005
+      snippet: Does the dataset identify any demographic sub-populations (e.g., by
+        age, gender, sex, ethnicity)?
+    core_path: subpopulations[0].name
+  subpopulations[0].subpopulation_elements_present:
+    receipts:
+    - chunk: c005
+      snippet: Does the dataset identify any demographic sub-populations (e.g., by
+        age, gender, sex, ethnicity)?
+    core_path: subpopulations[0].subpopulation_elements_present
+  subpopulations[1].distribution:
+    receipts:
+    - chunk: c006
+      snippet: '| Race/ethnicity (count)  | 223         | 435       | 521   | 1617    |
+        36            | 152         | 152       | 152   | 152     | 0             |
+        152         | 152       | 152   | 152     | 0             | 527         |
+        739       | 825   | 1921    | 36            |'
+    core_path: subpopulations[1].distribution
+  subpopulations[1].identification:
+    receipts:
+    - chunk: c022
+      snippet: All race and ethnicity information will be self-reported at the time
+        of screening and enrollment.
+    core_path: subpopulations[1].identification
+  subpopulations[1].name:
+    receipts:
+    - chunk: c006
+      snippet: '| Race/ethnicity (count)  | 223         | 435       | 521   | 1617    |
+        36            |'
+    core_path: subpopulations[1].name
+  subpopulations[2].distribution:
+    receipts:
+    - chunk: c006
+      snippet: '| Sex (count)             | 1135        | 1697      |       |         |               |
+        304         | 304       |       |         |               | 304         |
+        304       |       |         |               | 1743        | 2305      |'
+    core_path: subpopulations[2].distribution
+  subpopulations[2].name:
+    receipts:
+    - chunk: c006
+      snippet: '| Sex (count)             | 1135        | 1697      |'
+    core_path: subpopulations[2].name
+  subpopulations[3].description:
+    receipts:
+    - chunk: c007
+      snippet: forming a total of four groups of patients
+    core_path: subpopulations[3].description
+  subpopulations[3].distribution:
+    receipts:
+    - chunk: c006
+      snippet: '| Diabetes status (count) | 866         | 736       | 1015  | 215     |               |
+        169         | 163       | 181   | 95      |               | 156         |
+        162       | 157   | 133     |               | 1191        | 1061      | 1353  |
+        443     |'
+    core_path: subpopulations[3].distribution
+  subpopulations[3].identification:
+    receipts:
+    - chunk: c006
+      snippet: '- Lifestyle: Participants with pre-Type 2 Diabetes and those with
+        Type 2 Diabetes whose blood sugar is controlled by lifestyle adjustments'
+    core_path: subpopulations[3].identification
+  subpopulations[3].name:
+    receipts:
+    - chunk: c006
+      snippet: '| Diabetes status (count) | 866         | 736       | 1015  | 215     |'
+    core_path: subpopulations[3].name
+  tasks[0].response:
+    receipts:
+    - chunk: c005
+      snippet: The data collection process is specifically tailored to enable downstream
+        pseudotime manifold analysis
+    - chunk: c006
+      snippet: The multi-modal dataset being collected is being gathered to facilitate
+        downstream pseudotime manifolds and various applications in artificial intelligence.
+    core_path: tasks[0].response
+  third_party_sharing[0].description:
+    receipts:
+    - chunk: c005
+      snippet: The dataset will be available through the FAIRhub platform (http://fairhub.io/).
+    core_path: third_party_sharing[0].description
+  third_party_sharing[0].is_shared:
+    receipts:
+    - chunk: c005
+      snippet: The dataset will be distributed and be available for public use.
+    core_path: third_party_sharing[0].is_shared
+  title:
+    receipts:
+    - chunk: c002
+      snippet: Flagship Dataset of Type 2 Diabetes from the AI-READI Project
+    core_path: title
+  total_file_count:
+    receipts:
+    - chunk: c002
+      snippet: '"fileCount": 704822'
+    core_path: total_file_count
+  total_size_bytes:
+    receipts:
+    - chunk: c002
+      snippet: '"size": 8284222452564'
+    core_path: total_size_bytes
+  updates.description:
+    receipts:
+    - chunk: c006
+      snippet: The dataset will not be updated.
+    core_path: updates.description
+  updates.update_details:
+    receipts:
+    - chunk: c006
+      snippet: The dataset gets released as static versions. This is the fourth version
+        of the dataset and consists of data collected through the end of the study,
+        i.e. between July 19, 2023 and June 18, 2026. This will be the last release.
+    core_path: updates.update_details
+  version:
+    receipts:
+    - chunk: c002
+      snippet: '"version": "4.0.0"'
+    - chunk: c008
+      snippet: '"version_title": "4.0.0",'
+    core_path: version
+  version_access.latest_version_doi:
+    receipts:
+    - chunk: c008
+      snippet: '"doi": "10.60775/fairhub.5",'
+    core_path: version_access.latest_version_doi
+  version_access.version_details:
+    receipts:
+    - chunk: c005
+      snippet: The first version of the dataset, composed of data from the pilot data
+        collection phase, had 204 instances. The second version of the dataset, composed
+        of data from the first year of the study, had 1067 instances. The third version
+        of the dataset, composed of data from the first two years of the study, had
+        2280 instances.
+    - chunk: c006
+      snippet: the first version of the dataset contains data from 204 participants,
+        the second version contains additional data from 863 participants for a total
+        of 1067 participants, the third version contains data from 2,280 participants,
+        and the current version contains data from a total of 4048 participants
+    - chunk: c012
+      snippet: Data from 1768 additional participants has been added.
+    - chunk: c012
+      snippet: Data from 1213 additional participants has been added.
+    - chunk: c012
+      snippet: Added data from pilot study (204 participants)
+    - chunk: c018
+      snippet: oped for this project. Data are released annually, and each version
+        is...accessible through FAIRhub.
+    core_path: version_access.version_details
+  version_access.versions_available:
+    receipts:
+    - chunk: c008
+      snippet: '"doi": "10.60775/fairhub.5",'
+    - chunk: c008
+      snippet: '"doi": "10.60775/fairhub.3",'
+    - chunk: c008
+      snippet: '"doi": "10.60775/fairhub.2",'
+    - chunk: c008
+      snippet: '"doi": "10.60775/fairhub.1",'
+    - chunk: c009
+      snippet: Version 4.0.0
+    - chunk: c009
+      snippet: Version 3.0.0
+    - chunk: c009
+      snippet: Version 2.0.0
+    - chunk: c009
+      snippet: Version 1.0.0
+    core_path: version_access.versions_available

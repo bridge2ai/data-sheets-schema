@@ -1,0 +1,1372 @@
+{
+  "applicability_context": {},
+  "categories": [
+    {
+      "category_max": 21,
+      "category_score": 19,
+      "name": "Structural Completeness",
+      "questions": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Proportion of the specified identification, hierarchy, governance and composition fields populated.",
+          "evidence": "Ten of fourteen specified root fields are populated: id, title, description, keywords, license_and_use_terms, doi, page, creators, purposes and instances. Root resources, parent_datasets, variables and regulatory_restrictions.confidentiality_level are absent.",
+          "id": 1,
+          "max_score": 5,
+          "name": "Field Completeness",
+          "quality_note": "The populated proportion is 71.4%, meeting the 3-point anchor. File collections provide substantial composition information but do not populate the four missing rubric fields.",
+          "score": 3,
+          "score_label": "Good \u2014 approximately 70% populated",
+          "score_type": "numeric",
+          "semantic_analysis": "Resources nested within file_collections retain their actual locations and are not counted as root resources. Missing hierarchy fields remain in this item's fixed field denominator.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/resources"
+                },
+                {
+                  "path": "/parent_datasets"
+                },
+                {
+                  "path": "/variables"
+                },
+                {
+                  "path": "/regulatory_restrictions/confidentiality_level"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/id",
+                  "quote": "doi:10.60775/fairhub.5"
+                },
+                {
+                  "path": "/description"
+                },
+                {
+                  "path": "/license_and_use_terms"
+                }
+              ],
+              "considered": [
+                "/title",
+                "/keywords",
+                "/doi",
+                "/page",
+                "/creators",
+                "/purposes",
+                "/instances",
+                "/file_collections"
+              ],
+              "counts": [],
+              "evidence": "Ten of fourteen specified root fields contain meaningful information.",
+              "path": "#",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Whether the description and purpose narratives provide meaningful content averaging more than 200 characters.",
+          "evidence": "The description explains the release, population, modalities, collection period, scale and directory organization. Six purpose statements explain T2DM research, salutogenesis, temporal reconstruction, FAIR sharing and research capacity.",
+          "id": 2,
+          "max_score": 5,
+          "name": "Entry Length Adequacy",
+          "quality_note": "The description and purpose responses comfortably exceed the 200-character average threshold and supply substantive context.",
+          "score": 5,
+          "score_label": "Excellent \u2014 substantial narratives",
+          "score_type": "numeric",
+          "semantic_analysis": "The narratives distinguish data-generation objectives from downstream analytical tasks and align with the documented modalities and cohort.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/description"
+                },
+                {
+                  "path": "/purposes"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 6,
+                  "path": "/purposes"
+                }
+              ],
+              "evidence": "A detailed release description and six substantive purpose responses exceed the length threshold.",
+              "path": "#",
+              "score": 5
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Number of distinct, relevant keywords describing the dataset.",
+          "evidence": "Nine distinct keywords cover diabetes, machine learning, artificial intelligence, electrocardiography, continuous glucose monitoring, retinal imaging, eye examinations, data sharing and exploratory collection.",
+          "id": 3,
+          "max_score": 5,
+          "name": "Keyword Diversity",
+          "quality_note": "The nine distinct entries exceed the eight-keyword threshold.",
+          "score": 5,
+          "score_label": "Excellent \u2014 at least eight keywords",
+          "score_type": "numeric",
+          "semantic_analysis": "The keywords describe documented subject matter, modalities and research objectives; their relevance is supported by the record.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/keywords"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 9,
+                  "path": "/keywords"
+                }
+              ],
+              "evidence": "The keyword list contains nine distinct relevant entries.",
+              "path": "#",
+              "score": 5
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Number and variety of documented distribution formats and file types.",
+          "evidence": "distribution_formats lists DICOM, Markdown, CSV and JSON. File collections additionally document TSV manifests and a plain-text license. total_file_count is 704822.",
+          "id": 4,
+          "max_score": 5,
+          "name": "File Enumeration and Type Variety",
+          "quality_note": "Four distinct distribution formats already satisfy the maximum band; the file collections add file-level organization and further types.",
+          "score": 5,
+          "score_label": "Excellent \u2014 more than three file types",
+          "score_type": "numeric",
+          "semantic_analysis": "The record differentiates imaging, tabular and physiological data from supporting metadata. Nine datatype directories plus nine root metadata files explain the overall file enumeration.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/distribution_formats"
+                },
+                {
+                  "path": "/file_collections"
+                },
+                {
+                  "path": "/total_file_count"
+                }
+              ],
+              "considered": [
+                "/source_caveats"
+              ],
+              "counts": [
+                {
+                  "claimed": 4,
+                  "path": "/distribution_formats"
+                },
+                {
+                  "claimed": 10,
+                  "path": "/file_collections"
+                }
+              ],
+              "evidence": "Four distribution-format entries and ten file-collection entries document more than three file types.",
+              "path": "#",
+              "score": 5
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Presence of numeric file sizes, instance counts or split dimensions.",
+          "evidence": "total_size_bytes is 8284222452564; instances records 4048 participants; suggested training, validation and test counts are 2832, 608 and 608. Datatype collections also contain total_bytes.",
+          "id": 5,
+          "max_score": 1,
+          "name": "Data File Size Availability",
+          "quality_note": "Both byte sizes and instance dimensions are explicitly supplied.",
+          "score": 1,
+          "score_label": "Pass",
+          "score_type": "pass_fail",
+          "semantic_analysis": "The three split counts sum to 4048. The unallocated 630366-byte difference between directory sizes and the total is disclosed; it does not negate the presence of numeric size metadata.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/total_size_bytes"
+                },
+                {
+                  "path": "/instances/0/counts"
+                },
+                {
+                  "path": "/file_collections/0/total_bytes"
+                },
+                {
+                  "path": "/subsets"
+                },
+                {
+                  "path": "/splits"
+                }
+              ],
+              "considered": [
+                "/subpopulations",
+                "/source_caveats"
+              ],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "/subsets"
+                }
+              ],
+              "evidence": "Explicit byte totals and a 4048-participant count satisfy the pass condition.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category_max": 21,
+      "category_score": 17,
+      "name": "Metadata Quality & Content",
+      "questions": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Presence of a persistent identifier and identification of the hosting platform.",
+          "evidence": "doi is 10.60775/fairhub.5, id is doi:10.60775/fairhub.5, page is https://fairhub.io/datasets/5 and publisher is http://fairhub.io/.",
+          "id": 6,
+          "max_score": 1,
+          "name": "Dataset Identification Metadata",
+          "quality_note": "The persistent dataset identifier and FAIRhub hosting platform are both explicit.",
+          "score": 1,
+          "score_label": "Pass",
+          "score_type": "pass_fail",
+          "semantic_analysis": "The identifier, citation and landing-page naming are internally aligned. DOI syntax is plausible; registration and resolution were not externally checked.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/doi",
+                  "quote": "10.60775/fairhub.5"
+                },
+                {
+                  "path": "/id"
+                },
+                {
+                  "path": "/page"
+                },
+                {
+                  "path": "/publisher"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "A DOI and its FAIRhub landing page identify the dataset and repository.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Documentation of funders, grants, institutional sponsors and creator affiliations.",
+          "evidence": "NIH Bridge2AI funding includes OT2OD032644 and its award context. Supporting publication funding identifies P30DK035816, UL1TR003096 and Research to Prevent Blindness with source caveats. Named principal investigators have institutional affiliations and ORCIDs.",
+          "id": 7,
+          "max_score": 5,
+          "name": "Funding and Acknowledgements Completeness",
+          "quality_note": "The record supplies the funder, main grant, award context and affiliated creators required for the maximum band.",
+          "score": 5,
+          "score_label": "Excellent \u2014 grants and affiliations documented",
+          "score_type": "numeric",
+          "semantic_analysis": "The NIH award identifiers follow plausible activity-code, institute-code and serial-number patterns. Publication-only acknowledgements are distinguished from the dataset's principal funding, and the funding purpose aligns with the stated data-generation goals.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/funders"
+                },
+                {
+                  "path": "/funders/0/grants/0/grant_number",
+                  "quote": "OT2OD032644"
+                },
+                {
+                  "path": "/creators"
+                }
+              ],
+              "considered": [
+                "/purposes",
+                "/source_caveats"
+              ],
+              "counts": [],
+              "evidence": "NIH grants and institutionally affiliated creators are explicitly documented.",
+              "path": "#",
+              "score": 5
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects was not independently declared; its predicate is unknown and the item remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "description": "Comprehensiveness and consistency of ethical oversight, consent, privacy safeguards and protection-impact documentation.",
+          "evidence": "The record gives IRB approval STUDY00016228, informed-consent procedures, withdrawal limits, $200 compensation, encrypted storage, separate identifier storage and privacy-conscious device choices. It describes re-identification risk as theoretical and explicitly states in source_caveats that no data protection impact analysis has been conducted.",
+          "id": 8,
+          "max_score": 5,
+          "name": "Ethical and Privacy Declarations",
+          "quality_note": "Oversight and operational safeguards are substantial, but the maximum band is not met: protection impacts and residual risks are not comprehensively assessed, and the claim that no identifiers were collected is not reconciled with identified study records and potentially identifying raw data.",
+          "score": 3,
+          "score_label": "Good \u2014 extensive safeguards with assessment gaps",
+          "score_type": "numeric",
+          "semantic_analysis": "The released public dataset is distinguished from controlled-access data. However, collection-stage identification and release-stage identifier absence are conflated in is_deidentified, weakening the privacy account. The absent impact assessment is a documentation limitation, not a finding that a particular legal assessment was mandatory.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/data_protection_impacts"
+                },
+                {
+                  "path": "/at_risk_populations"
+                },
+                {
+                  "path": "/regulatory_restrictions/hipaa_compliant"
+                },
+                {
+                  "path": "/regulatory_restrictions/governance_committee_contact"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/ethical_reviews"
+                },
+                {
+                  "path": "/human_subject_research"
+                },
+                {
+                  "path": "/informed_consent"
+                },
+                {
+                  "path": "/participant_compensation"
+                },
+                {
+                  "path": "/participant_privacy"
+                },
+                {
+                  "path": "/participant_privacy/0/reidentification_risk",
+                  "quote": "The dataset documentation states that there is a theoretical risk of future re-identification."
+                },
+                {
+                  "path": "/is_deidentified"
+                },
+                {
+                  "path": "/is_deidentified/deidentification_details",
+                  "quote": "No identifiers were collected, so no active de-identification was necessary"
+                },
+                {
+                  "path": "/source_caveats",
+                  "quote": "no data protection impact analysis has been conducted"
+                }
+              ],
+              "considered": [
+                "/regulatory_restrictions/other_compliance",
+                "/collection_consents",
+                "/consent_revocations",
+                "/collection_mechanisms",
+                "/raw_sources",
+                "/license_and_use_terms",
+                "/sensitive_elements",
+                "/confidential_elements"
+              ],
+              "counts": [],
+              "evidence": "IRB, consent, compensation and safeguards are documented, but impact assessment and the collection-to-release privacy account remain incomplete.",
+              "path": "#",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Clarity of access terms, intellectual-property restrictions, regulatory obligations, confidentiality and governance responsibility.",
+          "evidence": "The custom v2.0 license identifies the licensor, permitted uses, storage conditions, redistribution limits and termination consequences. IP ownership and NIH GDS obligations are stated. data_governance identifies self-attested access and Washington University in St. Louis as accountable organization.",
+          "id": 9,
+          "max_score": 5,
+          "name": "Access Requirements and Governance Documentation",
+          "quality_note": "License and restrictions are detailed, but there is no explicit governance confidentiality-level assignment or designated governance contact. The content-level assertion that the dataset contains no confidential information does not fully specify its operational governance classification.",
+          "score": 3,
+          "score_label": "Good \u2014 detailed terms with governance gaps",
+          "score_type": "numeric",
+          "semantic_analysis": "Public availability is correctly qualified by login, self-attestation and license acceptance. A DUA is identified for uses beyond T2DM research. BAA storage conditions are documented as license requirements rather than evidence that every downstream use is compliant.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/regulatory_restrictions/confidentiality_level"
+                },
+                {
+                  "path": "/regulatory_restrictions/governance_committee_contact"
+                },
+                {
+                  "path": "/regulatory_restrictions/hipaa_compliant"
+                },
+                {
+                  "path": "/data_protection_impacts"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/license_and_use_terms"
+                },
+                {
+                  "path": "/ip_restrictions"
+                },
+                {
+                  "path": "/regulatory_restrictions"
+                },
+                {
+                  "path": "/regulatory_restrictions/other_compliance"
+                },
+                {
+                  "path": "/data_governance"
+                },
+                {
+                  "path": "/confidential_elements"
+                }
+              ],
+              "considered": [
+                "/source_caveats",
+                "/creators/1/principal_investigator/email",
+                "/intended_uses",
+                "/prohibited_uses"
+              ],
+              "counts": [],
+              "evidence": "Detailed legal and access restrictions are present; an explicit confidentiality-level assignment and governance contact are missing.",
+              "path": "#",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not independently declared; its predicate is unknown and the item remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "description": "Documentation of standard formats, schema conformance, relationships and integration capability.",
+          "evidence": "The root conforms to Clinical Dataset Structure v0.1.1. Collections document OMOP CDM, DICOM, WFDB, Open mHealth and environmental ASCII conventions. Clinical CSV files map one-to-one to OMOP tables; concept maps and data-element mapping resources are linked. Earlier releases have typed is_new_version_of relationships.",
+          "id": 10,
+          "max_score": 5,
+          "name": "Interoperability, Standardization, and Cross-Platform Integration",
+          "quality_note": "Standard distribution formats, explicit structural and semantic standards, mapping resources and harmonization descriptions satisfy the maximum band.",
+          "score": 5,
+          "score_label": "Excellent \u2014 standards and integration documented",
+          "score_type": "numeric",
+          "semantic_analysis": "Integration capability is supported by concrete mappings and modality standards. The record's AI/ML suitability is assessed in relation to its stated uses rather than inferred from its project name.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/distribution_formats"
+                },
+                {
+                  "path": "/conforms_to",
+                  "quote": "Clinical Dataset Structure (CDS) v0.1.1"
+                },
+                {
+                  "path": "/file_collections"
+                },
+                {
+                  "path": "/external_resources"
+                },
+                {
+                  "path": "/related_datasets"
+                },
+                {
+                  "path": "/preprocessing_strategies"
+                }
+              ],
+              "considered": [
+                "/description"
+              ],
+              "counts": [],
+              "evidence": "CDS, modality standards, OMOP table mappings and linked concept maps document interoperability.",
+              "path": "#",
+              "score": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category_max": 25,
+      "category_score": 21,
+      "name": "Technical Documentation",
+      "questions": [
+        {
+          "applicability_evidence": "data_processing was not independently declared; its predicate is unknown and the item remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "description": "Documentation of processing strategies, software, versions and reproducible workflow inputs and outputs.",
+          "evidence": "Cleaning describes REDCap range checks, skip-pattern checks, record correction, duplication checks and PI approval. Preprocessing maps clinical data to OMOP and images to DICOM. Version 4.0.0 removes blank and duplicate images; raw_sources describes proprietary-format conversion.",
+          "id": 11,
+          "max_score": 5,
+          "name": "Tool and Software Transparency",
+          "quality_note": "Multiple meaningful strategies are documented, meeting the 3-point anchor. Processing software versions, converter implementations, executable workflows and detailed missing-value handling are insufficient for the comprehensive band.",
+          "score": 3,
+          "score_label": "Good \u2014 strategies documented, implementation incomplete",
+          "score_type": "numeric",
+          "semantic_analysis": "CDS and concept-map version numbers describe standards or mapping artifacts, not the complete processing software environment. The stated absence of labels explains the lack of labeling procedures. The scope of the no-exclusion statement needs clarification alongside later image removals.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/software_and_tools"
+                },
+                {
+                  "path": "/imputation_protocols"
+                },
+                {
+                  "path": "/missing_data_documentation"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/preprocessing_strategies"
+                },
+                {
+                  "path": "/cleaning_strategies"
+                },
+                {
+                  "path": "/raw_sources"
+                },
+                {
+                  "path": "/instances/0/missing_information"
+                }
+              ],
+              "considered": [
+                "/external_resources",
+                "/source_caveats",
+                "/raw_data_sources",
+                "/file_collections"
+              ],
+              "counts": [],
+              "evidence": "Cleaning and standardization steps are meaningful, but reproducible software and transformation details are incomplete.",
+              "path": "#",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "data_collection was not independently declared; its predicate is unknown and the item remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "description": "Completeness of acquisition methods, collection mechanisms, collectors, timeframes and raw-source documentation.",
+          "evidence": "The record describes directly observed and participant-reported data, pre-visit questionnaires, a 2.5\u20134-hour visit and 10 days of home collection. It names devices, questionnaires, laboratories, three collection sites, coordinator responsibilities, training and collection dates.",
+          "id": 12,
+          "max_score": 5,
+          "name": "Collection Protocol Clarity",
+          "quality_note": "Methods, equipment, staff roles, collection locations, temporal coverage and raw sources are all substantively documented.",
+          "score": 5,
+          "score_label": "Excellent \u2014 full collection protocol",
+          "score_type": "numeric",
+          "semantic_analysis": "Collection mechanisms match the documented modalities. Enrollment, pilot activity and release-specific collection dates are distinguished, with source differences explicitly disclosed.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/acquisition_methods"
+                },
+                {
+                  "path": "/collection_mechanisms"
+                },
+                {
+                  "path": "/data_collectors"
+                },
+                {
+                  "path": "/collection_timeframes"
+                },
+                {
+                  "path": "/raw_data_sources"
+                }
+              ],
+              "considered": [
+                "/sampling_strategies",
+                "/source_caveats"
+              ],
+              "counts": [],
+              "evidence": "Acquisition methods, named devices, trained collectors, dates and raw-source formats provide a detailed protocol.",
+              "path": "#",
+              "score": 5
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not independently declared; its predicate is unknown and the item remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "description": "Documentation of versions, change history, stewardship, preservation commitments and durable access.",
+          "evidence": "Version 4.0.0 is identified as the final static release. version_access lists four releases and their DOIs, participant-count changes and added modalities. Maintainers identify the AI-READI team, Washington University in St. Louis and FAIRhub hosting through Microsoft Azure.",
+          "id": 13,
+          "max_score": 5,
+          "name": "Version History, Maintenance, and Sustainability",
+          "quality_note": "Versioning, repository access and responsible organizations are clear. A post-project preservation commitment, duration and continuity arrangements are not documented sufficiently for the maximum sustainability band.",
+          "score": 3,
+          "score_label": "Good \u2014 version history without full preservation commitment",
+          "score_type": "numeric",
+          "semantic_analysis": "A final static release is a coherent maintenance policy. Permission to retain data without a limit and raw-data preservation for the project's duration do not establish a durable institutional preservation commitment for the released dataset.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/errata"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/version"
+                },
+                {
+                  "path": "/version_access"
+                },
+                {
+                  "path": "/updates"
+                },
+                {
+                  "path": "/maintainers"
+                },
+                {
+                  "path": "/doi"
+                },
+                {
+                  "path": "/publisher"
+                }
+              ],
+              "considered": [
+                "/raw_sources",
+                "/source_caveats",
+                "/data_governance",
+                "/distribution_dates"
+              ],
+              "counts": [],
+              "evidence": "Four version DOIs, change descriptions and named maintainers are present; long-term preservation arrangements remain unspecified.",
+              "path": "#",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "References and a formal citation identifying the dataset and related resources.",
+          "evidence": "The formal dataset citation names the AI-READI Consortium, year, dataset title, version, FAIRhub and DOI. Nine external-resource entries include documentation, the project website, repositories, trial registration, Nature Metabolism and BMJ Open publications.",
+          "id": 14,
+          "max_score": 5,
+          "name": "Associated Publications",
+          "quality_note": "A formal dataset citation and at least two distinct references satisfy the registered 5-point condition.",
+          "score": 5,
+          "score_label": "Excellent \u2014 formal citation and multiple references",
+          "score_type": "numeric",
+          "semantic_analysis": "Dataset citation and associated publication references are distinguishable. The Nature Metabolism title discrepancy is disclosed, and its DOI still identifies the referenced work.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/citation"
+                },
+                {
+                  "path": "/doi"
+                },
+                {
+                  "path": "/external_resources"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 9,
+                  "path": "/external_resources"
+                }
+              ],
+              "evidence": "A complete dataset citation accompanies nine distinct external-resource entries.",
+              "path": "#",
+              "score": 5
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects was not independently declared; its predicate is unknown and the item remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "description": "Detail of the represented population, demographic groups, recruitment and inclusion or exclusion criteria.",
+          "evidence": "The record specifies 4048 participants and counts by race/ethnicity, sex and four diabetes-status groups. Sampling describes non-probability recruitment, balancing aims, EHR-derived recruitment pools, age and language eligibility, and pregnancy, gestational-diabetes and type-1-diabetes exclusions.",
+          "id": 15,
+          "max_score": 5,
+          "name": "Human Subject Representation",
+          "quality_note": "Detailed demographic summaries, subgroup definitions and eligibility criteria meet the maximum band. Missing modalities and site-specific omissions are explained.",
+          "score": 5,
+          "score_label": "Excellent \u2014 detailed population characterization",
+          "score_type": "numeric",
+          "semantic_analysis": "Each demographic and diabetes-status distribution sums to 4048. Aggregate demographic summaries are explicitly distinguished from unavailable participant-level demographics. The cohort's balancing objective is not misrepresented as achieved population representativeness.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/instances"
+                },
+                {
+                  "path": "/subpopulations"
+                },
+                {
+                  "path": "/sampling_strategies"
+                },
+                {
+                  "path": "/subsets"
+                }
+              ],
+              "considered": [
+                "/splits",
+                "/known_biases",
+                "/known_limitations",
+                "/source_caveats"
+              ],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "/subpopulations"
+                }
+              ],
+              "evidence": "Participant totals, demographic and disease subgroups, missingness explanations and detailed eligibility rules characterize the population.",
+              "path": "#",
+              "score": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category_max": 21,
+      "category_score": 15,
+      "name": "FAIRness & Accessibility",
+      "questions": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Presence of persistent identifiers and external access or documentation links.",
+          "evidence": "The record supplies DOI 10.60775/fairhub.5, https://fairhub.io/datasets/5 and https://docs.aireadi.org/, alongside publication and repository links.",
+          "id": 16,
+          "max_score": 1,
+          "name": "Findability (Persistent Links)",
+          "quality_note": "A persistent dataset identifier and explicit access and documentation URLs satisfy the presence-based condition.",
+          "score": 1,
+          "score_label": "Pass",
+          "score_type": "pass_fail",
+          "semantic_analysis": "The URLs have plausible structures and domains. Live reachability and DOI resolution were not tested under the invocation's restrictions.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/page"
+                },
+                {
+                  "path": "/doi"
+                },
+                {
+                  "path": "/id"
+                },
+                {
+                  "path": "/external_resources"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The DOI, FAIRhub landing page and documentation links support dataset discovery.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not independently declared; its predicate is unknown and the item remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "description": "Clarity of the platform, authorization steps, access tier, formats and applicable policy.",
+          "evidence": "The FAIRhub landing page is supplied. data_governance states public download with self-attestation, verified-ID login, agreement to T2DM-only research and license acceptance. Other research purposes require a DUA, and distribution formats are listed.",
+          "id": 17,
+          "max_score": 5,
+          "name": "Accessibility (Access Mechanism)",
+          "quality_note": "The platform, login requirement, self-attestation, use restriction and license steps define an actionable access path. A separate direct-download URL is not necessary to understand this authenticated workflow.",
+          "score": 5,
+          "score_label": "Excellent \u2014 explicit access path and authorization",
+          "score_type": "numeric",
+          "semantic_analysis": "Public download is correctly distinguished from unrestricted access. The additional controlled-access dataset discussed in source caveats is not substituted for the submitted public release.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/page"
+                },
+                {
+                  "path": "/data_governance/access_review_process"
+                },
+                {
+                  "path": "/license_and_use_terms"
+                },
+                {
+                  "path": "/distribution_formats"
+                },
+                {
+                  "path": "/intended_uses"
+                }
+              ],
+              "considered": [
+                "/third_party_sharing",
+                "/source_caveats"
+              ],
+              "counts": [],
+              "evidence": "FAIRhub access requires verified login, self-attestation and license acceptance, with a DUA for other research purposes.",
+              "path": "#",
+              "score": 5
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "License clarity, intended and restricted uses, and social-impact analysis with mitigation strategies.",
+          "evidence": "The license and intended uses address T2DM research and AI/ML development. Prohibitions cover clinical decisions, re-identification, unauthorized sharing, third-party training and watermark removal. future_use_impacts says unfair or harmful uses are not currently anticipated and identifies theoretical re-identification risk.",
+          "id": 18,
+          "max_score": 5,
+          "name": "Reusability, Use Guidance, and Social Impact",
+          "quality_note": "Use guidance and privacy-related mitigations are substantial. The social-impact account does not comprehensively analyze foreseeable unequal performance, exclusion or other harms associated with the documented population limitations, nor assess mitigation effectiveness.",
+          "score": 3,
+          "score_label": "Good \u2014 strong use terms, limited impact analysis",
+          "score_type": "numeric",
+          "semantic_analysis": "The record's security provisions and model-memorization precautions provide concrete mitigation evidence. They do not fully substantiate the broad no-anticipated-harm statement or constitute comprehensive social-impact analysis.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/discouraged_uses"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/license_and_use_terms"
+                },
+                {
+                  "path": "/intended_uses"
+                },
+                {
+                  "path": "/prohibited_uses"
+                },
+                {
+                  "path": "/future_use_impacts"
+                }
+              ],
+              "considered": [
+                "/participant_privacy",
+                "/known_biases",
+                "/known_limitations",
+                "/splits"
+              ],
+              "counts": [],
+              "evidence": "Detailed permissions and prohibitions are paired with a brief impact statement rather than a comprehensive harm-and-mitigation analysis.",
+              "path": "#",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Version and quality metadata together with complete entity\u2013activity\u2013agent lineage and derivation paths.",
+          "evidence": "version_access and updates describe release history. Raw sources, collection agents, QC activities, format conversion, missing modalities and recommended splits are documented. raw_sources explicitly withholds device-to-export-format assignments because the source table was scrambled.",
+          "id": 19,
+          "max_score": 5,
+          "name": "Data Integrity, Provenance Graph, and Quality",
+          "quality_note": "The record goes beyond version history, but it does not provide a complete mapping from source entities through specific transformations and responsible agents to released outputs. Neither structured provenance nor the supplied narrative establishes full derivation paths.",
+          "score": 3,
+          "score_label": "Good \u2014 substantial but incomplete textual lineage",
+          "score_type": "numeric",
+          "semantic_analysis": "Textual provenance is accepted. The deduction reflects incomplete relationships within that text, including ambiguous device-format mappings and unlinked transformation outputs. Typed prior-version relationships alone do not establish processing derivation.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/errata"
+                },
+                {
+                  "path": "/was_derived_from"
+                },
+                {
+                  "path": "/parent_datasets"
+                },
+                {
+                  "path": "/missing_data_documentation"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/version_access"
+                },
+                {
+                  "path": "/updates"
+                },
+                {
+                  "path": "/raw_data_sources"
+                },
+                {
+                  "path": "/raw_sources"
+                },
+                {
+                  "path": "/splits"
+                },
+                {
+                  "path": "/subsets/0/is_data_split"
+                },
+                {
+                  "path": "/subsets/1/is_data_split"
+                },
+                {
+                  "path": "/subsets/2/is_data_split"
+                },
+                {
+                  "path": "/instances/0/missing_information"
+                }
+              ],
+              "considered": [
+                "/data_collectors",
+                "/acquisition_methods",
+                "/collection_mechanisms",
+                "/preprocessing_strategies",
+                "/cleaning_strategies",
+                "/file_collections",
+                "/related_datasets",
+                "/source_caveats"
+              ],
+              "counts": [],
+              "evidence": "Versioning, origins, processing descriptions and missingness are present, but complete source-to-output derivations are unavailable.",
+              "path": "#",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "description": "Categorization of known biases and limitations, with fairness analysis relevant to intended uses.",
+          "evidence": "known_biases identifies incomplete demographic and disease balance and explicitly categorizes volunteer bias as selection_bias. known_limitations describes urban and hospital-based recruitment, omitted racial/ethnic groups and English-language eligibility. Sampling and split documentation explain balancing efforts.",
+          "id": 20,
+          "max_score": 5,
+          "name": "Bias Documentation and Responsible AI Alignment",
+          "quality_note": "The record identifies meaningful biases and includes a taxonomy label, but comprehensive categorization and fairness analysis of coverage, residual disparities and downstream effects are absent.",
+          "score": 3,
+          "score_label": "Good \u2014 identified biases, incomplete fairness analysis",
+          "score_type": "numeric",
+          "semantic_analysis": "The selection_bias label is appropriate and receives credit. Demographic counts and balancing intentions support interpretation, but do not by themselves establish a comprehensive fairness assessment or demonstrate that mitigation was effective.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/known_biases"
+                },
+                {
+                  "path": "/known_biases/1/bias_type",
+                  "quote": "selection_bias"
+                },
+                {
+                  "path": "/future_use_impacts"
+                },
+                {
+                  "path": "/known_limitations"
+                }
+              ],
+              "considered": [
+                "/subpopulations",
+                "/sampling_strategies",
+                "/splits",
+                "/instances/0/missing_information"
+              ],
+              "counts": [],
+              "evidence": "Volunteer selection bias and representation limitations are documented, with no comprehensive fairness analysis.",
+              "path": "#",
+              "score": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "d4d_file": "data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep1/AI_READI_d4d.yaml",
+  "evaluation_model": {
+    "basis": "recorded Codex session turn_context",
+    "effort": "ultra",
+    "name": "gpt-6-astra",
+    "selection_basis": "explicit override",
+    "service_tier_observed": null,
+    "service_tier_requested": "fast",
+    "session_logs": [
+      {
+        "cli_version": "0.172.0",
+        "id": "01a2a33b-c8f5-7e40-92a4-99ffb5fc82a9",
+        "owned_history_start_ordinal": 1,
+        "owned_turn_ids": [
+          "01a2a33b-cfed-7691-966a-7f59090d4d27"
+        ],
+        "parent_thread_id": null,
+        "path": "codex-home/sessions/2026/12/23/rollout-2026-12-23T06-08-54-01a2a33b-c8f5-7e40-92a4-99ffb5fc82a9.jsonl",
+        "sha256": "904364ed841fbcd82d581f7f0e79956916ffe31cfc0ee08b7c6c3ea9a51853bd"
+      }
+    ],
+    "thread_id": "01a2a33b-c8f5-7e40-92a4-99ffb5fc82a9"
+  },
+  "evaluation_scope": {
+    "collection_metadata_inherited": false,
+    "policy": "single_dataset",
+    "selection_policy": "root_dataset_v1",
+    "units": [
+      {
+        "id": "doi:10.60775/fairhub.5",
+        "path": "#"
+      }
+    ]
+  },
+  "evaluation_timestamp": "2026-12-23T00:00:00-08:00",
+  "instrument_id": "2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6",
+  "label": "2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep1",
+  "metadata": {
+    "context_sha256": "fca403729b83dda36a67c4b749455b0fd864ba992e0e40b9a0f5c65bc039bfad",
+    "evidence_authority_sha256": "0605c742c61f2cc4e13de907f8e09752bde5ebd08d173b31d837c273a4bf3872",
+    "input_sha256": "389efeebfcf24c1151d9fd3f6265ef9af73eac193bff05cd04f1812d2004d8e6",
+    "instrument_sha256": "6beda6a0a46230b9c6128f9251c9eac0b5771f022c10b47cbc752f017432de52",
+    "rubric_sha256": "c8c0d3a96878d895006a4f287af761635b64cb1fc7968b3256eb7d37db360612",
+    "scope_context_sha256": "27880fbe2daf9e61bae3f5bc7dca225e0fd5786af776de92e15056080d813019",
+    "timestamp_note": "The evaluation date comes from the supplied environment; midnight is a placeholder because the time of day was not provided.",
+    "validation_note": "Assessment used only the supplied record and rubric materials. No commands, external resources or validation tools were used; controller validation is pending."
+  },
+  "method": "claudecode_release",
+  "model": {
+    "evaluation_type": "semantic_llm_judge",
+    "identity_note": "The controller will stamp observed model identity from session logs.",
+    "name": "gpt-6-astra",
+    "temperature": null,
+    "temperature_note": "Runtime temperature is not exposed; no deterministic-score guarantee."
+  },
+  "overall_score": {
+    "adjusted_max_points": 88,
+    "excluded_item_ids": [],
+    "excluded_max_points": 0,
+    "fixed_percentage": 81.81818181818181,
+    "max_points": 88,
+    "normalized_percentage": 81.81818181818181,
+    "questions_not_applicable": 0,
+    "total_points": 72
+  },
+  "project": "AI_READI",
+  "rubric": "rubric20-semantic",
+  "scorer_instrument": {
+    "id": "2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6",
+    "prompt_sha256": "4290d5af7e6de00deb131dd87914efda46388725ade70f8530b9026234a49bcd",
+    "runner_sha256": "b2a5c0995d891d4c5179509834b460390b1d921d78b0191965fc4ea3f91c21b9"
+  },
+  "semantic_analysis": {
+    "consistency_check_details": [
+      {
+        "check": "Human-subject research is accompanied by named IRB approval and reliance agreements.",
+        "status": "passed"
+      },
+      {
+        "check": "Human-subject research is accompanied by informed consent and withdrawal documentation.",
+        "status": "passed"
+      },
+      {
+        "check": "Release-level absence of identifiers is accompanied by operational participant-privacy protections.",
+        "status": "passed"
+      },
+      {
+        "check": "Funding details and grant objectives align with the documented dataset-generation purposes.",
+        "status": "passed"
+      },
+      {
+        "check": "The DOI, dataset identifier, citation and named FAIRhub landing page are internally aligned.",
+        "status": "passed"
+      },
+      {
+        "check": "Reuse permissions, distribution formats and qualified access requirements are mutually compatible.",
+        "status": "passed"
+      },
+      {
+        "check": "IRB approval precedes collection, and the release follows the stated collection end.",
+        "status": "passed"
+      },
+      {
+        "check": "Race/ethnicity, sex, diabetes-group and split counts each reconcile to 4048 participants.",
+        "status": "passed"
+      },
+      {
+        "check": "Datatype-directory file counts plus the nine listed root metadata files reconcile to 704822 files.",
+        "status": "passed"
+      },
+      {
+        "check": "Version 3.0.0's 2280 participants plus the 1768 added participants reconcile to version 4.0.0's 4048 participants.",
+        "status": "passed"
+      },
+      {
+        "check": "The unqualified assertion that no identifiers were collected is not reconciled with identified study records and potentially identifying raw data.",
+        "status": "failed"
+      },
+      {
+        "check": "No preprocessing exclusions and version-specific image removals need explicit stage or temporal qualification.",
+        "status": "warning"
+      },
+      {
+        "check": "The 630366-byte residual cannot be allocated to root metadata files because their sizes are not supplied.",
+        "status": "warning"
+      }
+    ],
+    "consistency_checks": {
+      "failed": 1,
+      "passed": 10,
+      "warnings": 2
+    },
+    "correctness_validations": {
+      "doi_format": "Syntactically valid by inspection for the dataset and cited DOI strings. Prefix ownership, registrar association and resolution were not independently verified.",
+      "grant_number_format": "NIH grant identifiers OT2OD032644, P30DK035816 and UL1TR003096 follow plausible activity-code, institute-code and serial-number patterns. The fuller 1OT2OD032644-01 identifier is consistent with the main award.",
+      "rrid_format": "not_present",
+      "temporal_consistency": "The documented approval, collection and release sequence is coherent. Differing source dates are explicitly attributed rather than silently merged.",
+      "url_validity": "Documented HTTP and HTTPS URLs have plausible structures and domains. Network reachability and destination contents were not checked."
+    },
+    "issues_detected": [
+      {
+        "category": "variables_metadata",
+        "description": "Four of fourteen specified root fields are unpopulated: resources, parent_datasets, variables and regulatory_restrictions.confidentiality_level. Nested file-collection resources cannot be counted as root resources.",
+        "fields_involved": [
+          "resources",
+          "parent_datasets",
+          "variables",
+          "regulatory_restrictions.confidentiality_level",
+          "file_collections"
+        ],
+        "item_ids": [
+          "Q1"
+        ],
+        "recommendation": "Supply variable metadata and an explicit governance classification. Document genuine root resource or parent relationships where they exist, without inventing relationships or relocating nested evidence.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "consent_ethics",
+        "description": "The record documents extensive safeguards but reports no data protection impact analysis and provides only a brief theoretical re-identification-risk statement. It lacks a comprehensive account of residual protection impacts.",
+        "fields_involved": [
+          "data_protection_impacts",
+          "participant_privacy",
+          "informed_consent",
+          "ethical_reviews",
+          "source_caveats"
+        ],
+        "item_ids": [
+          "Q8"
+        ],
+        "recommendation": "Document the applicable risk-assessment process, residual risks and safeguard limitations, including why any protection-impact assessment was not performed. Distinguish documentation gaps from legal requirements.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "privacy_regulatory",
+        "description": "is_deidentified states that no identifiers were collected and no active de-identification was necessary, while participant_privacy describes separately stored identifiers linked to study data, collection includes date of birth, and raw_sources allows potentially identifying raw fields. Collection and release scopes are not reconciled.",
+        "fields_involved": [
+          "is_deidentified.deidentification_details",
+          "participant_privacy",
+          "collection_mechanisms",
+          "raw_sources"
+        ],
+        "item_ids": [
+          "Q8"
+        ],
+        "recommendation": "Separate identifier collection, coded study storage, public-export filtering and release checks. Explain what NoDeIdentification means for this release without implying that the study never collected identifiers.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "consistency"
+      },
+      {
+        "category": "privacy_regulatory",
+        "description": "Detailed license and access restrictions lack an explicit operational confidentiality classification and a designated governance contact. A general PI email and accountable organization do not establish the responsible access-governance contact.",
+        "fields_involved": [
+          "license_and_use_terms",
+          "regulatory_restrictions",
+          "regulatory_restrictions.confidentiality_level",
+          "regulatory_restrictions.governance_committee_contact",
+          "confidential_elements",
+          "data_governance"
+        ],
+        "item_ids": [
+          "Q9"
+        ],
+        "recommendation": "State the applicable confidentiality classification and identify the role or contact responsible for access-policy questions, exceptions and governance decisions.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "processing_provenance",
+        "description": "Processing strategies are substantive but do not identify a reproducible software environment, conversion implementations and versions, or sufficiently detailed missing-value and transformation procedures.",
+        "fields_involved": [
+          "preprocessing_strategies",
+          "cleaning_strategies",
+          "raw_sources",
+          "software_and_tools",
+          "imputation_protocols"
+        ],
+        "item_ids": [
+          "Q11"
+        ],
+        "recommendation": "Identify the processing tools and versions, link executable workflows or implementation documentation, and describe transformation inputs, outputs and missing-value handling.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "temporal_version",
+        "description": "Release history, hosting and maintainers are documented, but the final release lacks a clear post-project preservation commitment and continuity arrangements.",
+        "fields_involved": [
+          "version_access",
+          "updates",
+          "maintainers",
+          "publisher",
+          "raw_sources"
+        ],
+        "item_ids": [
+          "Q13"
+        ],
+        "recommendation": "Document the institution's preservation commitment, expected duration, responsible stewardship and arrangements for continued access after project funding ends.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "bias_quality",
+        "description": "The impact discussion is limited to an assertion that harmful uses are not anticipated and a theoretical re-identification risk. Detailed privacy restrictions do not provide comprehensive analysis of foreseeable social harms arising from the documented representation limitations.",
+        "fields_involved": [
+          "future_use_impacts",
+          "intended_uses",
+          "prohibited_uses",
+          "discouraged_uses",
+          "participant_privacy",
+          "known_limitations"
+        ],
+        "item_ids": [
+          "Q18"
+        ],
+        "recommendation": "Analyze foreseeable harmful-use scenarios, affected groups and residual risks; connect each material risk to a mitigation and its limitations, and document discouraged uses where appropriate.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "processing_provenance",
+        "description": "Origins and processing activities are described, but the record lacks complete relationships linking source entities, transformation activities, responsible agents and released outputs. Device-to-export-format mappings are explicitly unresolved.",
+        "fields_involved": [
+          "raw_sources",
+          "raw_data_sources",
+          "data_collectors",
+          "preprocessing_strategies",
+          "cleaning_strategies",
+          "file_collections",
+          "was_derived_from"
+        ],
+        "item_ids": [
+          "Q19"
+        ],
+        "recommendation": "Provide a complete textual or structured lineage map linking each released data family to its sources, transformations and responsible agents, including resolved device-format mappings.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "bias_quality",
+        "description": "Volunteer bias is categorized and other representation limitations are identified, but bias categorization is incomplete and no comprehensive fairness analysis evaluates remaining disparities or mitigation effectiveness.",
+        "fields_involved": [
+          "known_biases",
+          "known_limitations",
+          "future_use_impacts",
+          "subpopulations",
+          "sampling_strategies",
+          "splits"
+        ],
+        "item_ids": [
+          "Q20"
+        ],
+        "recommendation": "Categorize the material selection, coverage, measurement and missingness biases, and analyze their implications for intended uses and the effectiveness of recruitment and split-balancing measures.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "processing_provenance",
+        "description": "One cleaning statement says no data were excluded at preprocessing, while another reports removal of blank and duplicate images in version 4.0.0. Different stages or releases may explain this, but the distinction is not explicit.",
+        "fields_involved": [
+          "cleaning_strategies"
+        ],
+        "item_ids": [],
+        "recommendation": "Qualify the no-exclusion statement by processing stage and release, and distinguish participant exclusions from file-level cleanup.",
+        "score_effect": "noted_only",
+        "severity": "low",
+        "type": "consistency"
+      },
+      {
+        "category": "count_size",
+        "description": "The directory byte totals leave 630366 bytes relative to total_size_bytes. Nine root metadata files are listed without individual sizes, so the residual is plausible but cannot be fully reconciled from the record. The caveat is transparently disclosed.",
+        "fields_involved": [
+          "total_size_bytes",
+          "file_collections",
+          "source_caveats"
+        ],
+        "item_ids": [],
+        "recommendation": "Add sizes for the nine root metadata files or a complete size manifest to permit exact reconciliation.",
+        "score_effect": "noted_only",
+        "severity": "low",
+        "type": "completeness"
+      }
+    ],
+    "semantic_insights": [
+      "The submitted release remains the sole scoring unit. Component file collections supply evidence at their actual paths and receive no separate scores.",
+      "Collection methods, participant representation, consent procedures, licensing and format standards are unusually detailed and generally reinforce one another.",
+      "Aggregate demographic availability is carefully distinguished from participant-level demographic availability; false subpopulation flags are populated statements, not missing evidence.",
+      "The participant subgroup and split totals reconcile to 4048. The nine root metadata files explain the difference between datatype-directory file counts and the overall count.",
+      "Source caveats distinguish historical plans, publication-only funding, release-specific metadata and the separate controlled-access dataset, reducing scope drift.",
+      "The record supports standardization and interoperability through concrete standards and mappings, while processing reproducibility, full lineage, sustainability and fairness analysis remain less complete.",
+      "The scope declaration binds the submitted record, and the empty applicability context leaves every conditional item unknown and scored."
+    ]
+  },
+  "version": "6.0"
+}

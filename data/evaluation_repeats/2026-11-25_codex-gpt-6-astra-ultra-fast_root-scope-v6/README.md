@@ -63,3 +63,18 @@ Scorings 2 and 3 of the three records of `2026-12-16q_claude-fable-5-2-claudecod
   first scorings in separate checkouts and copied here, so no repeat export manifest exists
   for them.
 - See `notes/release_series_2026-12-16q/README.md` and `CANONICAL_SELECTION.md` there.
+
+## AI_READI and VOICE 2026-12-22b (added 2026-12-25)
+
+Scorings 2 and 3 of the six records of `2026-12-22b_claude-fable-5-2-claudecode-generic-v9` (AI_READI and VOICE, three
+replicates each), 12 files each in `scoring_rep2/` and `scoring_rep3/`. Scoring 1 is in `data/evaluation_llm/`, as above.
+
+- Same instrument, scorer and Codex CLI (0.172.0) as the 2026-12-16q section. 36 of 36 cells are measured.
+- One cell was published by a second attempt: AI_READI rep3, rubric10, scoring 3. The exact-file validator refused the first
+  attempt; `scorings_2026-12-22b.tsv` gives it in `refused_attempts` and `refusal_reason`.
+- `scorings_2026-12-22b.tsv` lists the 36 cells in the columns of `scorings.tsv`. It is written by
+  `scripts/adhoc/release_22b_data_pr_tables_20261225.py --receipts DIR`, with the refusals described above for the 2026-12-16q
+  helper. `notes/release_series_2026-12-22b/scoring_receipts_2026-12-22b.tsv` lists all 37 runs by hash.
+- The limits given above also hold for these files: the November scripts select the whole directory and describe their own
+  series only, and `d4d runs score-variation` cannot measure these repeat cells from the repository.
+- See `notes/release_series_2026-12-22b/CANONICAL_SELECTION.md` and the `README.md` there.
