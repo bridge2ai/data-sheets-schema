@@ -70,9 +70,9 @@ the first record it edited its full record, derived the core again, edited its r
 report and recorded again. The record on disk is the second, from 13:59:18Z. The gates ran after it.
 
 **Two earlier labels are not part of the series.** `2026-12-20a` and `2026-12-22a` (AI_READI rep1
-only, same checkout) ended within 13 seconds and 5 seconds of launch, before the model answered:
-the first on an HTTP 429 refusal, the second on an expired login. Each has one
-turn, no tool call, zero reported cost and no output file, and its gate file ends `GATES: FAIL`.
+only, same checkout) ended within 13 seconds and 5 seconds of launch, before the model answered
+and for reasons outside the run. Each has one turn, no tool call, zero reported cost and no
+output file, and its gate file ends `GATES: FAIL`.
 The driver does not run again into a label whose transcript has no passing gate, so the series
 took a new label. Neither is committed.
 
@@ -101,8 +101,8 @@ The gate knows a run's outputs by project as well as by label, so a call that re
 project's file in the shared label directory would have failed. The paths allowed by a named rule
 are names-only `ls` listings of the run's own label directories and of their parents
 (`claudecode_release` for AI_READI rep1; `.temp` for VOICE rep1, AI_READI rep2, VOICE rep2 and
-VOICE rep3; `.temp/launch` for VOICE rep1 and VOICE rep3), the checkout's Python, one of the
-runtime's own session files (AI_READI rep1), the run's own scratch under `.temp/`, and one
+VOICE rep3; `.temp/launch` for VOICE rep1 and VOICE rep3), one `mkdir` on `.temp` (AI_READI
+rep2), the checkout's Python, one of the runtime's own session files (AI_READI rep1), the run's own scratch under `.temp/`, and one
 `ls` of a single scratch file (VOICE rep3, below). The launch environment reported 25 tools, no
 MCP server, `apiKeySource none` and four plugins in every run. The gate reports plugins and does
 not judge them.
@@ -208,7 +208,9 @@ Three further checks were run on 2026-12-25 on the launch checkout.
      | VOICE rep3 | 6 | 30 | 38 |
 
      AI_READI rep2, VOICE rep2, AI_READI rep3 and VOICE rep3 also saw the names of earlier label
-     directories in `git status`.
+     directories in `git status`. The table counts this series only: the `.temp/launch` listing of
+     VOICE rep1 and of VOICE rep3 also showed six file names of each failed label (`2026-12-20a` and
+     `2026-12-22a`), and all six sessions printed one label name of July 2026.
    - *A helper script.* AI_READI rep3 wrote a script to `scripts/adhoc/` from the shell, ran it on
      its own coverage receipt and deleted it in the next call. The script's text is part of the
      searched input and names no other data file.
@@ -226,8 +228,9 @@ sessions. What they saw of other runs is file and directory names, sizes and tim
 
 - A foreign value shorter than 40 characters printed by a tool would not be counted.
 - Lines are compared with the files as they are now. The gate step added to all six provenance
-  records after the runs, and the canonical marks later changed two of them. The two tracked 2026-11-25c provenance records
-  the marks changed are compared in both forms. Earlier states of the runs' own files are not on
+  records after the runs, the content review added a `review` block to AI_READI rep2 and VOICE
+  rep3, and the canonical marks later changed the same two. The two tracked 2026-11-25c
+  provenance records the marks changed are compared in both forms. Earlier states of the runs' own files are not on
   disk, and neither are the scratch files AI_READI rep2 deleted.
 - Masking. An output line counts only if it occurs in no file the run was allowed to read, and
   those include the run's own final files. Text read from another run and then copied into the

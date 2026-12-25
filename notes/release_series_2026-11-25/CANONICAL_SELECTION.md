@@ -7,10 +7,10 @@ Claude Code; reasoning effort recorded as high, asserted by the launcher and not
 
 | Project | Canonical record | Populated slots (rep1 / rep2 / rep3) | Margin | Receipts |
 |---|---|---|---|---|
-| AI_READI | `2026-11-25c_…_rep1`, until 2026-12-25 (below) | 69 / 69 / 65 | 0, the label broke the tie with rep2 | 414 of 453 |
+| AI_READI | `2026-11-25c_…_rep1` | 69 / 69 / 65 | 0, the label broke the tie with rep2; marked until 2026-12-25 (below) | 414 of 453 |
 | CHORUS | `2026-11-25c_…_rep2` | 30 / 33 / 27 | 3 | 99 of 99 |
 | CM4AI | `2026-11-25c_…_rep2` | 39 / 43 / 32 | 4 | 342 of 342 |
-| VOICE | `2026-11-25c_…_rep2`, until 2026-12-25 (below) | 65 / 70 / 70 | 0, the label broke the tie with rep3 | 914 of 914 |
+| VOICE | `2026-11-25c_…_rep2` | 65 / 70 / 70 | 0, the label broke the tie with rep3; marked until 2026-12-25 (below) | 914 of 914 |
 | VOICE_PEDIATRIC | `2026-11-25c_…_rep2`, until 2026-12-17 (below) | 43 / 44 / 44 | 0, the label broke the tie with rep3 | 378 of 378 |
 
 **VOICE_PEDIATRIC, 2026-12-17:** the release-runtime mark moved to rep1 of

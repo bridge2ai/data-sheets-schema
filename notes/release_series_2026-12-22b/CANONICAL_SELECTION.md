@@ -54,6 +54,8 @@ rubric20 out of 88.
 
 - Instrument: `2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6`, scorer at `9452a5c49`, through Codex CLI 0.172.0, as
   for the 2026-12-16q series. All 36 cells are measured and every published file is byte-identical to the validated output.
+- The six scope files (`data/evaluation_scope/2026-12-22b/`) were written by the scoring wrapper, which is kept outside the
+  repository. `scripts/adhoc/build_root_scope_declarations_ar_voice_22b_20261225.py` reproduces them byte for byte.
 - **One cell is a replacement.** AI_READI rep3, rubric10, scoring 3: the exact-file validator refused the first attempt and
   nothing was published for it. The owner approved one second attempt, before the refused output's score was read; it was
   accepted. Both runs are in `scoring_receipts_2026-12-22b.tsv` (37 runs, 36 accepted, 1 refused).
@@ -73,10 +75,10 @@ The reviewer model is `claude-opus-5-6`, a different one from the `claude-opus-5
 series, so adverse counts are not comparable with theirs. The counts are reported only (#835) and decided nothing.
 
 The two reviewers classed similar findings differently, so a second, independent check tested findings of both reviews against
-the sources. Its verdicts are given below. No tested finding was refuted, and none shows a value that is false outright. **The
-records are unchanged and no disposition has been recorded for any finding.**
+the sources. Its verdicts are given below. No tested finding was refuted, and none shows a value that is false outright; one
+is borderline (AI_READI problem 1). **The records are unchanged and no disposition has been recorded for any finding.**
 
-### AI_READI rep2: 8 adverse verdicts, 8 problems
+### AI_READI rep2: 8 adverse verdicts; 7 of them tested, as 8 problems
 
 | # | Verdict | Slot | Independent check |
 |---|---|---|---|
@@ -87,28 +89,43 @@ records are unchanged and no disposition has been recorded for any finding.**
 | 5 | rule-17, rule-21 | `license_and_use_terms.description`, `sensitive_elements[0].sensitivity_details`, `raw_sources[0].raw_data_details` | Confirmed for the first two, partly for the third: accurate statements about the companion controlled-access release, placed here |
 | 6 | rule-28, rule-29 | `subpopulations[0]` | Confirmed: the entry answers for the whole list and is not a member of it |
 | 7 | slot-022 | `publisher` | Confirmed: weak receipt; the value itself is supported |
-| 8 | chunk-c019 | `creators[19]`, `creators[20]` | Confirmed: two affiliations the source supports are left out |
+| 8 | chunk-c019 | `creators[19]`, `creators[20]` | Confirmed: two affiliations the source supports are left out, and the reason that both entries' `source_caveats` give is not supported by the bundle |
+| | rule-08 | `at_risk_populations.at_risk_groups_included` | Not part of the independent check |
 
-(The rule-08 verdict is adverse too and was not part of the independent check.)
+The check also noted, outside the eight: `raw_sources[0].raw_data_details` drops a time qualifier that its tier-1 source has,
+and the caveat on `creators[1]` names only a tier-4 source although a tier-3 source differs too.
 
 **Problem 1, the de-identification statement.** It repeats the release's own page (tier 1) and is supported for the released
 files. Its opening clause goes further than the evidence about the study as a whole: other passages of the same page, the
-ethics protocol and the dataset documentation (tier 2) and two papers (tier 3) differ. `participant_privacy[0].data_linkage`
-partly corrects this in the full record; the core record has no such slot. The same clause is on the present AI_READI site
-page, inside a longer statement. Issue #7173 holds the decision, to be made before that page is next updated.
+ethics protocol and the dataset documentation (tier 2) and two papers (tier 3) differ. The check classed the finding as
+wording, *borderline false*: if the clause is read as a statement about the study, those sources contradict it. The slot's own
+`source_caveats` covers only one of the differing sources, and a different point. `participant_privacy[0].data_linkage` partly
+corrects the clause in the full record; the core record has no such slot, so the risk is greater there. The same clause is on
+the present AI_READI site page, inside a longer statement. Issue #7173 holds the decision, to be made before that page is next
+updated.
 
 ### VOICE rep3: 9 adverse verdicts
 
 | # | Verdict | Slot | Independent check |
 |---|---|---|---|
 | 1 | rule-02, rule-13 | `sampling_strategies[0].strategies` | Confirmed: gives the lower-ranked source's definition of a recruitment term, by name, without the higher-ranked source's stricter one |
-| 2 | rule-17, rule-21 | `raw_data_sources[0].source_description` | Confirmed, narrow: one of two retrieval routes belongs to the companion pediatric dataset |
+| 2 | rule-17, rule-21 | `raw_data_sources[0].source_description` | Confirmed, narrow: one of two retrieval routes belongs to the companion pediatric dataset; the slot also contradicts the record's own top-level `source_caveats` |
 | 3 | rule-27 | `human_subject_research.regulatory_compliance[1]` | Confirmed: no source says that this framework governs the research |
 | 4 | rule-27 | `is_deidentified.identifiers_removed` | Confirmed: a qualifying phrase of the source is missing; the list is accurate |
-| 5 | slot-003 | `data_governance.accountable_organization` | Confirmed as weak: the source names the organization in a contractual role for other data; the entry's caveat says so |
-| | rule-05, rule-08, rule-22 | see `VOICE_review.yaml` | Not part of the independent check |
+| 5 | slot-003 | `data_governance.accountable_organization` | Confirmed as weak: the source names the organization in a contractual role for other data, which the entry's caveat says; that no source names who stays accountable over time, it does not say |
+| | rule-05 | `intended_uses[0].examples`, `raw_data_sources[0]` | Not part of the independent check |
+| | rule-08 | `preprocessing_strategies[0]`, `[5]`, `[6]`, `[7]`, `[8]`, each `used_software` | Not part of the independent check |
+| | rule-22 | `intended_uses[0].examples[0]`, `subpopulations[6].identification`, `collection_mechanisms[3]` | Not part of the independent check |
 
-The check found none of the five misleading on who is in the data, its size or its terms of use.
+The check found none of the five tested problems misleading on who is in the data, its size or its terms of use.
+
+The review also noted four points without an adverse verdict of their own, and nobody has tested them:
+
+- **Two statements of the data transfer and use agreement are left out,** although the record uses that agreement's terms.
+  This one bears on the terms of use.
+- The top-level `source_caveats` and `use_repository` are inconsistent with each other.
+- `prohibited_uses` entries have no `prohibition_reason`.
+- `maintainers` is empty.
 
 ## Not in this change
 
