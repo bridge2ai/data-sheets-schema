@@ -210,7 +210,8 @@ Three further checks were run on 2026-12-25 on the launch checkout.
      AI_READI rep2, VOICE rep2, AI_READI rep3 and VOICE rep3 also saw the names of earlier label
      directories in `git status`. The table counts this series only: the `.temp/launch` listing of
      VOICE rep1 and of VOICE rep3 also showed six file names of each failed label (`2026-12-20a` and
-     `2026-12-22a`), and all six sessions printed one label name of July 2026.
+     `2026-12-22a`). All six sessions also read two label names of July 2026, which the playbook
+     gives as examples.
    - *A helper script.* AI_READI rep3 wrote a script to `scripts/adhoc/` from the shell, ran it on
      its own coverage receipt and deleted it in the next call. The script's text is part of the
      searched input and names no other data file.
