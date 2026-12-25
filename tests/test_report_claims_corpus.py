@@ -354,9 +354,12 @@ def test_all_report_measurements_reproduce_with_the_registered_aggregate():
     # 2026-12-17: the 3 release-runtime generic-v9 VOICE_PEDIATRIC records of
     # series 2026-12-16q (reps 1-3) add 3 such blocks: no findings, 15 claims,
     # no prose-retention claims (31 -> 34, 18 -> 33, 6 unchanged).
-    assert len(recorded_v8_blocks) == 34
+    # 2026-12-25: the 6 release-runtime generic-v9 records of series
+    # 2026-12-22b (AI_READI and VOICE, reps 1-3) add 6 such blocks: no
+    # findings, 23 claims, 3 prose-retention claims (34 -> 40, 33 -> 56, 6 -> 9).
+    assert len(recorded_v8_blocks) == 40
     assert Counter(f["kind"] for b in recorded_v8_blocks for f in b["findings"]) == {}
-    assert sum(b["claims_checked"] for b in recorded_v8_blocks) == 33
-    assert sum(b["prose_retention_claims"] for b in recorded_v8_blocks) == 6
+    assert sum(b["claims_checked"] for b in recorded_v8_blocks) == 56
+    assert sum(b["prose_retention_claims"] for b in recorded_v8_blocks) == 9
     assert sum(b.get("removals_unrecorded_count") or 0 for b in recorded_v8_blocks) == 0
     assert sum(b["snapshot_checked"] for b in recorded_v8_blocks) == 0

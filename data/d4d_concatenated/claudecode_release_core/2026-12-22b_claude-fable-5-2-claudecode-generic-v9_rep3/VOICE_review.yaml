@@ -1,0 +1,181 @@
+reviewer: d4d-review-record
+model: claude-opus-5-6
+reviewed_at: '2026-12-24T08:22:26Z'
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+pack_sha256: 205b01d2b4dcf44f18d8125550761f7f1067c48bfdc2fe8a44a164fa93f32c67
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: "Lines 1–24 are the concatenation preamble and table of contents (input directory, file count, ten file names); no statement about the dataset."
+- id: chunk-c016
+  verdict: confirmed
+  evidence: "Lines 4374–4443 are the end of the feasibility article page: its own data-availability statement (line 4382, about that study's raw data) and PubMed Central navigation and footer. Nothing there answers a slot of the v4.0.0 dataset; the article is recorded under external_resources."
+- id: slot-003
+  verdict: weak
+  evidence: "Lines 5348–5350 name the University of South Florida Board of Trustees as Provider Institution of the transfer agreement for controlled-access data. The slot asks which organization stays accountable for the dataset over time, including after funding ends; the passage does not say that, and the agreement covers the raw-audio data, not the PhysioNet release (the entry's own source_caveats concedes this)."
+- id: slot-004
+  verdict: supported
+  evidence: "Line 2805: \"The data is not representative because it was collected at a limited number of geographic locations.\""
+- id: slot-005
+  verdict: supported
+  evidence: "Line 299 lists Madeleine Zanin in the v4.0.0 author list."
+- id: slot-006
+  verdict: supported
+  evidence: "Line 2109 names the Data Access Compliance Office; lines 5500–5501 give it with the abbreviation DACO as the body whose review and approval the agreement needs."
+- id: slot-007
+  verdict: supported
+  evidence: "Line 4177 (consortium list of the feasibility article) places Alistair Johnson at University of Toronto; the entry's caveat gives the other source's affiliation as well."
+- id: slot-008
+  verdict: supported
+  evidence: "Line 5317 (IRB protocol annex) lists Stephanie Watts as Lead Respiratory Disorders; the value attributes it to the protocol."
+- id: slot-009
+  verdict: supported
+  evidence: "Line 712 lists harvard_sentences.json in the phenotype/task folder; lines 741–751 state that each data file has a JSON dictionary with the same stem."
+- id: slot-010
+  verdict: supported
+  evidence: "Line 2805: \"It is a sample of a larger, ongoing collection.\""
+- id: slot-011
+  verdict: supported
+  evidence: "Line 602 lists depression.tsv under phenotype/diagnosis; format and media type read from the extension."
+- id: slot-012
+  verdict: supported
+  evidence: "Line 725 lists winograd.tsv under phenotype/task; format and media type read from the extension."
+- id: slot-013
+  verdict: supported
+  evidence: "Line 2108: the credentialing review \"usually takes 1–2 weeks\". The value says it is PhysioNet credentialing, so it is not read as the DACO decision time."
+- id: slot-014
+  verdict: supported
+  evidence: "Line 443: \"From this standardized audio, we extracted the following derived data\"; the entry is about the derived features."
+- id: slot-015
+  verdict: supported
+  evidence: "Line 243 lists Claire Premi-Bortolotto in the v4.0.0 author list."
+- id: slot-016
+  verdict: supported
+  evidence: "Lines 1034–1035 cite version 1.0 on Health Data Nexus with this DOI; line 997 describes it as the first release. Written as a CURIE."
+- id: slot-017
+  verdict: supported
+  evidence: "Line 572 lists anxiety.json under phenotype/diagnosis."
+- id: slot-018
+  verdict: supported
+  evidence: "Line 416 gives the participants at five sites in the United States and Canada; line 2799 states that each instance represents a person."
+- id: slot-019
+  verdict: supported
+  evidence: "Line 187 lists Megha Kalia in the v4.0.0 author list."
+- id: slot-020
+  verdict: supported
+  evidence: "Line 2917 (documentation) and line 5183 (IRB protocol) state both parts of the value, and the protocol's part is attributed to it."
+- id: slot-021
+  verdict: supported
+  evidence: "Line 2971 states a semi-annual (twice a year) release basis; the value attributes it to the documentation, and updates.update_details says that the passage names another platform."
+- id: slot-022
+  verdict: supported
+  evidence: "Line 99 lists Micah Boyer in the v4.0.0 author list."
+- id: slot-023
+  verdict: supported
+  evidence: "Line 171 lists Jennifer Jain in the v4.0.0 author list."
+- id: slot-024
+  verdict: supported
+  evidence: "Lines 519–524 define the task extent and name task_duration_s with it."
+- id: slot-025
+  verdict: supported
+  evidence: "Line 95 lists Jordan Lerner-Ellis in the v4.0.0 author list."
+- id: slot-026
+  verdict: supported
+  evidence: "Line 5087 states the two platforms, their device limits and the https transfer to a HIPAA-compliant server; the value attributes it to the IRB protocol."
+- id: slot-027
+  verdict: supported
+  evidence: "Lines 2192–2193 give the GitHub repository, lines 2196–2197 one Zenodo DOI, lines 1008–1009 the other; all three name the Bridge2AI Voice REDCap resource."
+- id: rule-01
+  verdict: followed
+  evidence: "Every populated slot read against the bundle has a passage behind it; unsupported slots are left empty (raw_data_format, content warnings, errata, predefined splits), and the report withdrew the planned recruitment strategy (finding F2). One list entry that goes past its passage is charged under rule-27 instead."
+- id: rule-02
+  verdict: violated
+  evidence: "sampling_strategies[0].strategies gives the documentation's definition of high volume expert clinics (line 2161, more than 50 patients per month from one disease category). The IRB protocol, cited in the same slot, defines the same term as over 1000 patients per year (line 5044). Neither the slot nor any source_caveats mentions the second definition. Other disagreements are represented (top-level source_caveats). Same defect as rule-13."
+- id: rule-03
+  verdict: followed
+  evidence: "id is the project-level DOI of the adult dataset; version, doi and citation are those of v4.0.0. The choice is stated in the report (\"Referent\") and the top-level source_caveats, and both records carry the same id, doi and version."
+- id: rule-04
+  verdict: followed
+  evidence: "No total or target is used: the report calls its counts informational, and slots without evidence are left empty."
+- id: rule-05
+  verdict: violated
+  evidence: "intended_uses has one entry for several uses: examples holds the single string \"AI model pretraining, fine-tuning, benchmarking, or validation\" (line 2774), the case the rule names. raw_data_sources[0] likewise puts raw audio and questionnaire data in one source object. Shares the intended_uses defect with rule-22."
+- id: rule-06
+  verdict: followed
+  evidence: "Slots hold the content asked for, not pointers; for example data_governance.access_review_process gives the steps. The thinnest is collection_notifications[0].notification_details, which repeats the source's whole answer (line 2913)."
+- id: rule-07
+  verdict: followed
+  evidence: "Access route is in data_governance and raw_sources, formats in distribution_formats, release cadence in updates. Borderline: confidential_elements describes fields and audio held in the controlled-access release rather than in this one, but the text says so."
+- id: rule-08
+  verdict: violated
+  evidence: "preprocessing_strategies[0], [5], [6], [7] and [8] name b2aiprep, senselab, SPARC, openSMILE, Praat, Parselmouth and ppgs only in preprocessing_details, while the class's used_software field (range Software) is empty in all nine entries; the bundle gives names, versions and URLs (lines 442, 451–457, 1010–1022). used_software is not populated anywhere in the record, and the report does not explain it. b2aiprep and senselab appear under external_resources as links only."
+- id: rule-09
+  verdict: followed
+  evidence: "id, target_dataset, latest_version_doi and the minted ids are doi: CURIEs; doi is the bare string its slot asks for. publisher is a site URL with no declared prefix; the doi.org URLs under external_resources sit in a string-ranged slot."
+- id: rule-10
+  verdict: followed
+  evidence: "External identifiers are in the bundle: 10.57764/qb6h-em84 (line 1035), 10.13026/mf9s-5r03 (line 1987), 10.1001/jamaoto.2023.4807, SCR_007345. No ROR or ORCID was added; the report says none was supplied from outside."
+- id: rule-11
+  verdict: followed
+  evidence: "All 116 minted ids are fragments on the record's own id, doi:10.13026/37yb-1t42, for files, file collections and two person objects; none sits on another entity's identifier."
+- id: rule-12
+  verdict: followed
+  evidence: "A search of the full record for common British forms (-our, -ise, -re, licence, programme, labelled, paediatric) found none; \"Temerty Center\" and the misspelled grant title keep their sources' spelling (lines 2962, 1002)."
+- id: rule-13
+  verdict: violated
+  evidence: "The manifest ranks the IRB protocol (rank 2) above the project documentation (set to 3). sampling_strategies[0].strategies states the documentation's clinic-volume threshold (line 2161) and not the protocol's (line 5044), with no caveat that they differ. Same defect as rule-02. Elsewhere the rule is followed: the top-level source_caveats names each source and the preferred one, and the same-rank caveat on creators[7] is right (documentation, viewpoint and feasibility article all rank 3)."
+- id: rule-14
+  verdict: not_applicable
+  evidence: "id_slots lists 116 entries, all minted and all forced (106 File, 8 FileCollection, 2 Person); none is unforced or constructed. The files and collections are real parts listed at lines 550–725."
+- id: rule-15
+  verdict: followed
+  evidence: "VOICE_coverage_receipt.yaml has one entry for each of the 22 chunks: 19 extracted, 2 nothing_relevant, 1 redundant_with (c013, whose agreement text repeats the license in c012); 692 slot–snippet pairs over 540 slots, and the pack counts no slot without a receipt."
+- id: rule-16
+  verdict: followed
+  evidence: "creators[0] and creators[3] carry principal_investigator as an object with id, name, email and affiliation; funders[*].grants and affiliations are objects; accountable_organization is an object."
+- id: rule-17
+  verdict: violated
+  evidence: "raw_data_sources[0].source_description says questionnaire data was \"retrieved from ReproSchema-UI or exported from REDCap\" (line 2979). The bundle ties the ReproSchema-UI route to the pediatric cohort (lines 2163–2165, 2173, 2983) and says adults were recorded with the app, so a fact about the companion dataset stands in this dataset's own slot with no qualifier. Same defect as rule-21."
+- id: rule-18
+  verdict: not_applicable
+  evidence: "No figure derived by the record was found; totals, hours, percentages and version-to-version counts are printed in the sources (for example lines 416 and 438)."
+- id: rule-19
+  verdict: followed
+  evidence: "Checked by script: each of the 121 creators and each of the 106 files has its own receipt entry, and each snippet contains that person's surname or that file's name."
+- id: rule-20
+  verdict: followed
+  evidence: "creators[0] and creators[3] principal_investigator.id are person fragments on the record's own id with the address in email. No ORCID is stated for either person; the only mention of ORCID (line 2108) is about PhysioNet registration."
+- id: rule-21
+  verdict: violated
+  evidence: "raw_data_sources[0].source_description carries the ReproSchema-UI retrieval route, which the sources describe for the declared related dataset (lines 1548, 2163–2165, 2173, 2983), while adults are recorded with the Bridge2AI-Voice app (line 2173). The top-level source_caveats says pediatric facts appear only under related_datasets. Same defect as rule-17."
+- id: rule-22
+  verdict: violated
+  evidence: "intended_uses[0].examples[0] joins four uses in one string (line 2774); subpopulations[6].identification joins five demographic axes (age, gender, sex, ethnicity, socioeconomic status); collection_mechanisms[3] joins two separately named platforms, the Web app and the iOS app (line 5087). The intended_uses part is shared with rule-05."
+- id: rule-23
+  verdict: followed
+  evidence: "Schema-forced ids are present on every File, FileCollection and Person, minted on the record's own DOI CURIE; the bundle states no identifier for a file. Creators and organizations, for which the bundle states no identifier, carry a name and no id."
+- id: rule-24
+  verdict: followed
+  evidence: "file_collections[0].collection_type processed_data matches \"derived audio features\" (line 416 onward); confidentiality_level rests on the page's \"restricted-access resource\" statement (chunk c004); bias, limitation and data types and the other collection types are empty, as the report says. related_datasets[0].relationship_type is required by the schema; line 438 states the relation as a separate dataset of the same study, and the chosen value is only the nearest one, which the report says and the entry does not."
+- id: rule-25
+  verdict: followed
+  evidence: "raw_data_sources[0] has no raw_data_format; the report withdrew it because the .wav and .json names come from the converted folder listing (line 2984 onward)."
+- id: rule-26
+  verdict: followed
+  evidence: "Only Yael Bensoussan and Olivier Elemento are principal_investigator; the license names both as Principal Investigators (lines 3428–3430) and the documentation as co-principal investigators (line 2778). The other leads are recorded as roles in prose."
+- id: rule-27
+  verdict: violated
+  evidence: "human_subject_research.regulatory_compliance lists the Common Rule as a framework governing the research; the only passage that names it (line 2674) uses it to define identifiable information that was removed. is_deidentified.identifiers_removed lists every identifier type as removed and drops the source's qualifier \"While not all relevant to this dataset\" (line 462)."
+- id: rule-28
+  verdict: followed
+  evidence: "Entries of creators, funders, variables, file_collections and their resources are members of those lists; remarks about them sit in descriptions or source_caveats."
+- id: rule-29
+  verdict: followed
+  evidence: "errata, export controls and predefined splits have no entry, and the statements of absence are in the top-level source_caveats. No route is given as a format. The k-anonymity statement in participant_privacy[0].privacy_techniques is a sentence within a populated value, not an entry."
+- id: rule-30
+  verdict: followed
+  evidence: "No object sits in a scalar slot: publisher, license, target_dataset, reviewing_organization and ethics_review_board are strings, and both records pass schema validation according to the provenance record."
+- id: pair-01
+  verdict: consistent
+  evidence: "$.file_collections and $.distributions compared by script over 114 pairs (8 collections, 106 files): id, name, path, description, format and media_type are identical wherever both records carry them. The core omits file_type and collection_type and changes no meaning."
+notes: "Verdicts that share one defect: rule-02 and rule-13 (undisclosed second definition of high volume expert clinics); rule-17 and rule-21 (pediatric retrieval route in raw_data_sources[0]); rule-05 and rule-22 (intended_uses[0].examples). The eight rule violations are therefore five separate defects plus the entries named only in one of them. Observations that no item carries: (1) the transfer agreement marks its pages \"Approved for use through August 31, 2025\" (line 5397 and later) and says the data is not covered under HIPAA (line 5671); the record uses its terms in several slots and mentions neither. (2) The top-level source_caveats lists \"no repository linking to papers\" among statements that fill no slot, while use_repository is populated from the PhysioNet page. (3) prohibited_uses entries leave prohibition_reason empty although line 2776 gives reasons. (4) maintainers is empty although lines 2958–2962 describe hosting and support. Limits of this review: lines 3884–4175 of the feasibility article and parts of the pediatric page (lines 1155–2038) were not read in full. The pack lists no gaps; receipt paths are joined by index because this run has no phase-1 snapshot."

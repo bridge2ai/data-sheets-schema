@@ -1,0 +1,1381 @@
+bundle_md5: 61452f9a97b7bc0fe1d17c643382609e
+chunks:
+- id: c001
+  status: nothing_relevant
+  reason: "Concatenation preamble and table of contents listing the ten source file names; it states no fact about the dataset."
+- id: c002
+  status: extracted
+  extracted:
+  - slot: id
+    snippet: "\"doi\": \"10.60775/fairhub.5\""
+  - slot: doi
+    snippet: "\"identifierValue\": \"10.60775/fairhub.5\""
+  - slot: title
+    snippet: "Flagship Dataset of Type 2 Diabetes from the AI-READI Project"
+  - slot: name
+    snippet: "\"titleValue\": \"AI-READI dataset\""
+  - slot: description
+    snippet: "This dataset contains data from 4048 participants that was collected between July 19, 2023 and June 18, 2026. Data from multiple modalities are included."
+  - slot: version
+    snippet: "\"version\": \"4.0.0\""
+  - slot: language
+    snippet: "\"language\": \"en\""
+  - slot: distribution_dates[0].release_dates
+    snippet: "\"dateValue\": \"2026-11-28\""
+  - slot: distribution_dates[0].description
+    snippet: "Date dataset made available on FAIRhub"
+  - slot: total_file_count
+    snippet: "\"fileCount\": 704822"
+  - slot: total_size_bytes
+    snippet: "\"size\": 8284222452564"
+  - slot: license
+    snippet: "\"rightsName\": \"AI-READI custom license v2.0\""
+  - slot: keywords
+    snippet: "\"subjectValue\": \"Diabetes mellitus\""
+  - slot: keywords
+    snippet: "\"subjectValue\": \"Machine Learning\""
+  - slot: keywords
+    snippet: "\"subjectValue\": \"Artificial Intelligence\""
+  - slot: keywords
+    snippet: "\"subjectValue\": \"Electrocardiography\""
+  - slot: keywords
+    snippet: "\"subjectValue\": \"Continuous Glucose Monitoring\""
+  - slot: keywords
+    snippet: "\"subjectValue\": \"Retinal imaging\""
+  - slot: keywords
+    snippet: "\"subjectValue\": \"Eye exam\""
+  - slot: intended_uses[0].description
+    snippet: "The public version of the dataset can only be used for type 2 diabetes related research."
+  - slot: data_governance.access_review_process
+    snippet: "\"accessType\": \"PublicDownloadSelfAttestationRequired\","
+  - slot: source_caveats
+    snippet: "\"dateInformation\": \"Date dataset made available on FAIRhub\""
+  - slot: sensitive_elements[0].sensitivity_details
+    snippet: "Information related to the sex and race/ethnicity of the participants as well as medication used has also been removed."
+  - slot: collection_mechanisms[23]
+    snippet: "This directory contains clinical data collected through REDCap, including blood/urine lab values and survey data."
+  - slot: creators[0].name
+    snippet: "\"creatorName\": \"AI-READI Consortium\""
+  - slot: funders[0].grantor
+    snippet: "\"funderName\": \"National Institutes of Health\""
+  - slot: funders[0].grants[0].grant_number
+    snippet: "\"awardNumberValue\": \"OT2OD032644\""
+  - slot: funders[0].grants[0].name
+    snippet: "\"awardTitle\": \"Bridge2AI: Salutogenesis Data Generation Project\""
+  - slot: maintainers[0].name
+    snippet: "\"name\": \"Washington University in St. Louis\""
+  - slot: maintainers[0].id
+    snippet: "\"managingOrganizationIdentifierValue\": \"https://ror.org/01yc7t268\""
+  - slot: maintainers[0].maintainer_details
+    snippet: "\"managingOrganization\": {"
+  - slot: collection_timeframes[0].start_date
+    snippet: "\"dateValue\": \"2023-07-19/2026-06-18\""
+  - slot: collection_timeframes[0].end_date
+    snippet: "\"dateValue\": \"2023-07-19/2026-06-18\""
+  - slot: collection_timeframes[0].timeframe_details
+    snippet: "\"dateInformation\": \"Period when the data was collected\""
+  - slot: instances[0].counts
+    snippet: "This dataset contains data from 4048 participants"
+  - slot: instances[0].instance_type
+    snippet: "data from 4048 participants"
+  - slot: is_deidentified.deidentification_details
+    snippet: "No identifiers were collected so no active de-identification was necessary but we checked that no identifiable data per US HIPAA were present in the data."
+  - slot: is_deidentified.identifiable_elements_present
+    snippet: "we checked that no identifiable data per US HIPAA were present in the data"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Agreeing to the license terms which set certain restrictions and obligations for data usage (see 'rights' property)"
+  - slot: license_and_use_terms.data_use_permission
+    snippet: "The public version of the dataset can only be used for type 2 diabetes related research."
+  - slot: license_and_use_terms.description
+    snippet: "Accessing the dataset requires several steps, including: Login in through a verified ID system, Agreeing to use the data only for type 2 diabetes related research"
+  - slot: distribution_formats[0].media_type
+    snippet: "\"application/dicom\","
+  - slot: distribution_formats[1].media_type
+    snippet: "\"text/markdown\","
+  - slot: distribution_formats[2].media_type
+    snippet: "\"text/csv\","
+  - slot: distribution_formats[3].media_type
+    snippet: "\"application/json\""
+  - slot: external_resources[0].external_resources
+    snippet: "\"relatedIdentifierValue\": \"https://docs.aireadi.org/\""
+  - slot: external_resources[1].external_resources
+    snippet: "\"relatedIdentifierValue\": \"https://aireadi.org/\""
+  - slot: file_collections[0].name
+    snippet: "\"directoryName\": \"cardiac_ecg\""
+  - slot: file_collections[0].path
+    snippet: "\"directoryName\": \"cardiac_ecg\""
+  - slot: file_collections[0].description
+    snippet: "This directory contains electrocardiogram data collected by a 12 lead protocol (the current standard), Holter monitor, or smartwatch."
+  - slot: file_collections[0].file_count
+    snippet: "\"numberOfFiles\": 8087"
+  - slot: file_collections[0].total_bytes
+    snippet: "\"size\": 542633949"
+  - slot: file_collections[0].conforms_to
+    snippet: "\"standardName\": \"WaveForm DataBase (WFDB)\""
+  - slot: file_collections[0].conforms_to_standard
+    snippet: "All the data files within this directory follow the format specified in this standard."
+  - slot: file_collections[0].description
+    snippet: "This directory and its sub-directories are named and organized following the specification from this standard."
+  - slot: file_collections[0].resources[0]
+    snippet: "\"metadataFileDescription\": \"This is a metadata file based on the Clinical Dataset Structure (CDS) v0.1.1\""
+  - slot: file_collections[0].resources[0].name
+    snippet: "\"metadataFileName\": \"manifest.tsv\""
+  - slot: file_collections[1].name
+    snippet: "\"directoryName\": \"clinical_data\""
+  - slot: file_collections[1].path
+    snippet: "\"directoryName\": \"clinical_data\""
+  - slot: file_collections[1].description
+    snippet: "This directory contains clinical data collected through REDCap, including blood/urine lab values and survey data. Each CSV file in this directory is a one-to-one mapping to the OMOP CDM tables."
+  - slot: file_collections[1].file_count
+    snippet: "\"numberOfFiles\": 7,"
+  - slot: file_collections[1].total_bytes
+    snippet: "\"size\": 345899113"
+  - slot: file_collections[1].conforms_to
+    snippet: "\"standardName\": \"The Observational Medical Outcomes Partnership (OMOP) Common Data Model (CDM)\""
+  - slot: file_collections[1].conforms_to_standard
+    snippet: "All the data files within this directory follow this standard."
+  - slot: file_collections[1].description
+    snippet: "This directory is named following the specification of this standard."
+  - slot: file_collections[1].resources[0]
+    snippet: "The dqd_omop.json file supports OMOP CDM data quality analysis using the OMOP CDM Data Quality Dashboard (DQD)."
+  - slot: file_collections[1].resources[0].name
+    snippet: "\"metadataFileName\": \"dqd_omop.json\""
+- id: c003
+  status: extracted
+  extracted:
+  - slot: file_collections[2].name
+    snippet: "\"directoryName\": \"environment\""
+  - slot: file_collections[2].path
+    snippet: "\"directoryName\": \"environment\""
+  - slot: file_collections[2].file_count
+    snippet: "\"numberOfFiles\": 3971"
+  - slot: file_collections[2].total_bytes
+    snippet: "\"size\": 99152388103"
+  - slot: file_collections[2].conforms_to
+    snippet: "\"standardName\": \"ASCII File Format Guidelines for Earth Science Data\""
+  - slot: file_collections[2].conforms_to_standard
+    snippet: "NASA recommended practices for formatting and describing ASCII encoded data files"
+  - slot: file_collections[2].description
+    snippet: "\"standardName\": \"Clinical Data Structure (CDS) v0.1.1\""
+  - slot: file_collections[2].resources[0]
+    snippet: "\"metadataFileDescription\": \"This is a metadata file based on the Clinical Dataset Structure (CDS)\""
+  - slot: file_collections[2].resources[0].name
+    snippet: "\"metadataFileName\": \"manifest.tsv\""
+  - slot: file_collections[3].name
+    snippet: "\"directoryName\": \"retinal_flio\""
+  - slot: file_collections[3].path
+    snippet: "\"directoryName\": \"retinal_flio\""
+  - slot: file_collections[3].description
+    snippet: "This directory contains data collected through fluorescence lifetime imaging ophthalmoscopy (FLIO), an imaging modality for in vivo measurement of lifetimes of endogenous retinal fluorophores."
+  - slot: file_collections[3].file_count
+    snippet: "\"numberOfFiles\": 13695"
+  - slot: file_collections[3].total_bytes
+    snippet: "\"size\": 1838011985375"
+  - slot: file_collections[3].conforms_to
+    snippet: "\"standardName\": \"Digital Imaging and Communications in Medicine (DICOM)\""
+  - slot: file_collections[3].conforms_to_standard
+    snippet: "Standard for the digital storage and transmission of medical images and related information."
+  - slot: file_collections[3].description
+    snippet: "\"standardName\": \"Clinical Data Structure (CDS) v0.1.1\""
+  - slot: file_collections[3].resources[0]
+    snippet: "\"metadataFileDescription\": \"This is a metadata file based on the Clinical Dataset Structure (CDS)\""
+  - slot: file_collections[3].resources[0].name
+    snippet: "\"metadataFileName\": \"manifest.tsv\""
+  - slot: file_collections[4].name
+    snippet: "\"directoryName\": \"retinal_oct\""
+  - slot: file_collections[4].path
+    snippet: "\"directoryName\": \"retinal_oct\""
+  - slot: file_collections[4].description
+    snippet: "This directory contains data collected using optical coherence tomography (OCT), an imaging method using lasers that is used for mapping subsurface structure."
+  - slot: file_collections[4].file_count
+    snippet: "\"numberOfFiles\": 109402"
+  - slot: file_collections[4].total_bytes
+    snippet: "\"size\": 3753955451503"
+  - slot: file_collections[4].conforms_to
+    snippet: "\"standardName\": \"Digital Imaging and Communications in Medicine (DICOM)\""
+  - slot: file_collections[4].conforms_to_standard
+    snippet: "All the data files within this directory follow the format specified in this standard."
+  - slot: file_collections[4].description
+    snippet: "\"standardName\": \"Clinical Data Structure (CDS) v0.1.1\""
+  - slot: file_collections[4].resources[0]
+    snippet: "\"metadataFileDescription\": \"This is a metadata file based on the Clinical Dataset Structure (CDS)\""
+  - slot: file_collections[4].resources[0].name
+    snippet: "\"metadataFileName\": \"manifest.tsv\""
+  - slot: file_collections[5].name
+    snippet: "\"directoryName\": \"retinal_octa\""
+  - slot: file_collections[5].path
+    snippet: "\"directoryName\": \"retinal_octa\""
+  - slot: file_collections[5].description
+    snippet: "This directory contains data collected using optical coherence tomography angiography (OCTA), a non-invasive imaging technique that generates volumetric angiography images."
+  - slot: file_collections[5].file_count
+    snippet: "\"numberOfFiles\": 322419"
+  - slot: file_collections[5].conforms_to
+    snippet: "\"standardName\": \"Digital Imaging and Communications in Medicine (DICOM)\""
+  - slot: file_collections[5].conforms_to_standard
+    snippet: "Standard for the digital storage and transmission of medical images and related information."
+  - slot: file_collections[5].description
+    snippet: "\"standardName\": \"Clinical Data Structure (CDS) v0.1.1\""
+  - slot: file_collections[5].resources[0]
+    snippet: "\"metadataFileDescription\": \"This is a metadata file based on the Clinical Dataset Structure (CDS)\""
+  - slot: file_collections[5].resources[0].name
+    snippet: "\"metadataFileName\": \"manifest.tsv\""
+- id: c004
+  status: extracted
+  extracted:
+  - slot: file_collections[5].total_bytes
+    snippet: "\"size\": 2243724747980"
+  - slot: file_collections[6].name
+    snippet: "\"directoryName\": \"retinal_photography\""
+  - slot: file_collections[6].path
+    snippet: "\"directoryName\": \"retinal_photography\""
+  - slot: file_collections[6].description
+    snippet: "This directory contains retinal photography data, which are 2D images. They are also referred to as fundus photography."
+  - slot: file_collections[6].file_count
+    snippet: "\"numberOfFiles\": 215797"
+  - slot: file_collections[6].total_bytes
+    snippet: "\"size\": 271802459197"
+  - slot: file_collections[6].conforms_to
+    snippet: "\"standardName\": \"Digital Imaging and Communications in Medicine (DICOM)\""
+  - slot: file_collections[6].conforms_to_standard
+    snippet: "Standard for the digital storage and transmission of medical images and related information."
+  - slot: file_collections[6].description
+    snippet: "\"standardName\": \"Clinical Data Structure (CDS) v0.1.1\""
+  - slot: file_collections[6].resources[0]
+    snippet: "\"metadataFileDescription\": \"This is a metadata file based on the Clinical Dataset Structure (CDS)\""
+  - slot: file_collections[6].resources[0].name
+    snippet: "\"metadataFileName\": \"manifest.tsv\""
+  - slot: file_collections[7].name
+    snippet: "\"directoryName\": \"wearable_activity_monitor\""
+  - slot: file_collections[7].path
+    snippet: "\"directoryName\": \"wearable_activity_monitor\""
+  - slot: file_collections[7].description
+    snippet: "This directory contains data collected through a wearable fitness tracker."
+  - slot: file_collections[7].file_count
+    snippet: "\"numberOfFiles\": 27455"
+  - slot: file_collections[7].total_bytes
+    snippet: "\"size\": 69332309088"
+  - slot: file_collections[7].conforms_to
+    snippet: "\"standardName\": \"Open mHealth\""
+  - slot: file_collections[7].conforms_to_standard
+    snippet: "Open Standard for Mobile Health Data (Open mHealth) is the leading mobile health data interoperability standard."
+  - slot: file_collections[7].description
+    snippet: "\"standardName\": \"Clinical Data Structure (CDS) v0.1.1\""
+  - slot: file_collections[7].resources[0]
+    snippet: "\"metadataFileDescription\": \"This is a metadata file based on the Clinical Dataset Structure (CDS)\""
+  - slot: file_collections[7].resources[0].name
+    snippet: "\"metadataFileName\": \"manifest.tsv\""
+  - slot: file_collections[8].name
+    snippet: "\"directoryName\": \"wearable_blood_glucose\""
+  - slot: file_collections[8].path
+    snippet: "\"directoryName\": \"wearable_blood_glucose\""
+  - slot: file_collections[8].description
+    snippet: "This directory contains data collected through a continuous glucose monitoring (CGM) device."
+  - slot: file_collections[8].file_count
+    snippet: "\"numberOfFiles\": 3980"
+  - slot: file_collections[8].description
+    snippet: "\"standardName\": \"Clinical Data Structure (CDS) v0.1.1\""
+  - slot: file_collections[8].resources[0]
+    snippet: "\"metadataFileDescription\": \"This is a metadata file based on the Clinical Dataset Structure (CDS)\""
+  - slot: file_collections[8].resources[0].name
+    snippet: "\"metadataFileName\": \"manifest.tsv\""
+- id: c005
+  status: extracted
+  extracted:
+  - slot: file_collections[8].total_bytes
+    snippet: "\"size\": 7353947890"
+  - slot: file_collections[8].conforms_to
+    snippet: "\"standardName\": \"Open mHealth\""
+  - slot: file_collections[8].conforms_to_standard
+    snippet: "All the data files within this directory follow the format specified in this standard"
+  - slot: file_collections[9].collection_type
+    snippet: "This is a metadata file based on the Clinical Dataset Structure (CDS)"
+  - slot: file_collections[9].description
+    snippet: "\"metadataFileDescription\": \"This is a metadata file based on the Clinical Dataset Structure (CDS)\""
+  - slot: file_collections[9].file_count
+    snippet: "\"metadataFileName\": \"study_description.json\""
+  - slot: file_collections[9].resources[0].name
+    snippet: "\"metadataFileName\": \"CHANGELOG.md\""
+  - slot: file_collections[9].resources[1].name
+    snippet: "\"metadataFileName\": \"dataset_description.json\""
+  - slot: file_collections[9].resources[2].name
+    snippet: "\"metadataFileName\": \"dataset_structure_description.json\""
+  - slot: file_collections[9].resources[3].name
+    snippet: "\"metadataFileName\": \"healthsheet.md\""
+  - slot: file_collections[9].resources[4].name
+    snippet: "\"metadataFileName\": \"LICENSE.txt\""
+  - slot: file_collections[9].resources[5].name
+    snippet: "\"metadataFileName\": \"participants.json\""
+  - slot: file_collections[9].resources[6].name
+    snippet: "\"metadataFileName\": \"participants.tsv\""
+  - slot: file_collections[9].resources[7].name
+    snippet: "\"metadataFileName\": \"README.md\""
+  - slot: file_collections[9].resources[8].name
+    snippet: "\"metadataFileName\": \"study_description.json\""
+  - slot: file_collections[9].resources[0]
+    snippet: "\"metadataFileName\": \"CHANGELOG.md\""
+  - slot: file_collections[9].resources[1]
+    snippet: "\"metadataFileName\": \"dataset_description.json\""
+  - slot: file_collections[9].resources[2]
+    snippet: "\"metadataFileName\": \"dataset_structure_description.json\""
+  - slot: file_collections[9].resources[3]
+    snippet: "\"metadataFileName\": \"healthsheet.md\""
+  - slot: file_collections[9].resources[4]
+    snippet: "\"metadataFileName\": \"LICENSE.txt\""
+  - slot: file_collections[9].resources[5]
+    snippet: "\"metadataFileName\": \"participants.json\""
+  - slot: file_collections[9].resources[6]
+    snippet: "\"metadataFileName\": \"participants.tsv\""
+  - slot: file_collections[9].resources[7]
+    snippet: "\"metadataFileName\": \"README.md\""
+  - slot: file_collections[9].resources[8]
+    snippet: "\"metadataFileName\": \"study_description.json\""
+  - slot: file_collections[9].name
+    snippet: "\"metadataFileList\": ["
+  - slot: file_collections[9].conforms_to
+    snippet: "This is a metadata file based on the Clinical Dataset Structure (CDS)"
+  - slot: file_collections[9].conforms_to_standard
+    snippet: "This is a metadata file based on the Clinical Dataset Structure (CDS)"
+  - slot: subpopulations[0].name
+    snippet: "Does the dataset identify any demographic sub-populations (e.g., by age, gender, sex, ethnicity)?"
+  - slot: collection_timeframes[0].timeframe_details
+    snippet: "For this version of the dataset, the timeframe for data collection was July 19, 2023 to June 18th, 2026."
+  - slot: source_caveats
+    snippet: "No, a data protection impact analysis has not been conducted."
+  - slot: at_risk_populations.description
+    snippet: "Must not be pregnant"
+  - slot: ethical_reviews[0].review_details
+    snippet: "An annual renewal application to the IRB about the status and progress of the study is required and due within 90 days of expiration."
+  - slot: known_limitations[0].limitation_description
+    snippet: "the dataset is not fully balanced across these parameters"
+  - slot: known_biases[0].bias_description
+    snippet: "the predominantly urban and hospital-based recruitment, which may not fully capture all possible cultural and socioeconomic backgrounds"
+  - slot: known_biases[1].bias_description
+    snippet: "it does not include other races/ethnicities such as Pacific Islanders and Native Americans"
+  - slot: data_collectors[0].name
+    snippet: "the University of Alabama at Birmingham (UAB)"
+  - slot: data_collectors[1].name
+    snippet: "the University of California San Diego (UCSD)"
+  - slot: data_collectors[2].name
+    snippet: "the University of Washington (UW)"
+  - slot: data_collectors[0].role
+    snippet: "Three recording sites were strategically selected to achieve broad recruitment"
+  - slot: data_collectors[1].role
+    snippet: "Three recording sites were strategically selected to achieve broad recruitment"
+  - slot: data_collectors[2].role
+    snippet: "Three recording sites were strategically selected to achieve broad recruitment"
+  - slot: ethical_reviews[0].review_details
+    snippet: "The initial IRB approval at the University of Washington was received on December 20, 2022."
+  - slot: ethical_reviews[0].reviewing_organization
+    snippet: "The initial IRB approval at the University of Washington"
+  - slot: human_subject_research.involves_human_subjects
+    snippet: "Does the dataset relate to people? If not, you may skip the remaining questions in this section."
+  - slot: human_subject_research.irb_approval
+    snippet: "The initial IRB approval at the University of Washington was received on December 20, 2022."
+  - slot: human_subject_research.ethics_review_board
+    snippet: "The other clinical sites had IRB reliance and used the same consent form"
+  - slot: acquisition_methods[0].acquisition_details
+    snippet: "some data were directly observable (such as labs, vitals, and retinal imaging), whereas other data were reported by subjects (e.g. survey responses)"
+  - slot: acquisition_methods[0].was_directly_observed
+    snippet: "some data were directly observable (such as labs, vitals, and retinal imaging)"
+  - slot: acquisition_methods[0].was_reported_by_subjects
+    snippet: "other data were reported by subjects (e.g. survey responses)"
+  - slot: acquisition_methods[0].was_validated_verified
+    snippet: "Verification of data entry was performed when possible"
+  - slot: collection_mechanisms[0]
+    snippet: "an environmental sensor (a custom-designed sensor unit called the LeeLab Anura), which they will use for 10 continuous days"
+  - slot: collection_mechanisms[1]
+    snippet: "The Dexcom G6 is a real-time, integrated continuous glucose monitoring system (iCGM) that directly monitors blood glucose levels without requiring finger sticks."
+  - slot: collection_mechanisms[2]
+    snippet: "The Garmin Vivosmart 5 Fitness Activity tracker will be used to measure data related to physical activity."
+  - slot: collection_mechanisms[3]
+    snippet: "OMRON HEM 907XL Blood Pressure Monitor"
+  - slot: collection_mechanisms[4]
+    snippet: "Medline MDS4001 Automatic Digital Blood Pressure Monitor"
+  - slot: collection_mechanisms[5]
+    snippet: "Welch Allyn 6000 series Vital signs monitor with Welch Allyn FlexiPort Reusable Blood Pressure Cuff"
+  - slot: collection_mechanisms[6]
+    snippet: "M&S Technologies EVA device to test visual acuity."
+  - slot: collection_mechanisms[7]
+    snippet: "The MARS Letter Contrast Sensitivity test (Perceptrix) was conducted monocularly under both Photopic conditions (with a general occluder) and Mesopic conditions"
+  - slot: collection_mechanisms[8]
+    snippet: "KR 800 Auto Keratometer/Refractor."
+  - slot: collection_mechanisms[9]
+    snippet: "Philips (manufacturer of Pagewriter TC30 Cardiograph)"
+  - slot: collection_mechanisms[10]
+    snippet: "NIDEK LM-600P Auto Lensometer"
+  - slot: collection_mechanisms[11]
+    snippet: "Topcon-CL-200 computerized Lensometer"
+  - slot: collection_mechanisms[12]
+    snippet: "Topcon-CL-300 computerized Lensometer"
+  - slot: collection_mechanisms[13]
+    snippet: "The Optomed Aurora IQ is a handheld fundus camera that can take non-mydriatic images of the ocular fundus."
+  - slot: collection_mechanisms[14]
+    snippet: "The iCare EIDON is a widefield TrueColor confocal fundus imaging system that can capture images up to 200"
+  - slot: collection_mechanisms[15]
+    snippet: "The Heidelberg Spectralis HRA+OCT is an ophthalmic imaging system that combines optical coherence tomography (OCT) with retinal angiography."
+  - slot: collection_mechanisms[16]
+    snippet: "The DRI OCT Triton is a device from Topcon Healthcare that combines swept-source OCT technology with multimodal fundus imaging."
+  - slot: collection_mechanisms[17]
+    snippet: "The Maestro2 is a robotic OCT and color fundus camera system from Topcon Healthcare."
+  - slot: collection_mechanisms[18]
+    snippet: "Fluorescence Lifetime Imaging Ophthalmoscopy (FLIO) is an advanced imaging technique used in ophthalmology."
+  - slot: collection_mechanisms[19]
+    snippet: "The Zeiss Cirrus 5000 Angioplex is a high-definition optical coherence tomography (OCT) system that offers non-invasive imaging of retinal microvasculature."
+  - slot: collection_mechanisms[20]
+    snippet: "It is done using a standard 10g monofilament applying pressure to different points on the plantar surface of the feet."
+  - slot: collection_mechanisms[21]
+    snippet: "AI READI research staff perform this test on an iPad using a pre-installed software (MoCA Duo app downloaded from the app store)"
+  - slot: participant_compensation[0].compensation_provided
+    snippet: "Study subjects received a compensation of $200 for the study visit also through the grant funding."
+  - slot: participant_compensation[0].compensation_amount
+    snippet: "Study subjects received a compensation of $200 for the study visit"
+  - slot: participant_compensation[0].description
+    snippet: "transportation assistance (rideshare services) was offered to study participants who endorsed barriers to transporting themselves to study visits"
+  - slot: collection_timeframes[0].description
+    snippet: "The timeline for the overall project spans four years, encompassing one year dedicated to protocol development and training, and years 2-4 allocated for subject recruitment and data collection."
+  - slot: direct_collection[0].is_direct
+    snippet: "The data was collected directly from participants across the three recruiting sites."
+  - slot: direct_collection[0].collection_details
+    snippet: "Recruitment pools were identified by screening Electronic Health Records (EHR) for diabetes and prediabetes ICD-10 codes for all patients who have had an encounter with the sites' health systems within the past 2 years."
+  - slot: collection_notifications[0].notification_details
+    snippet: "each individual was aware of the data collection, as this was not passive data collection or secondary use of existing data, but rather active data collection directly from participants"
+  - slot: collection_consents[0].consent_details
+    snippet: "Informed consent to participate was required before participation in any part of the protocol (including questionnaires)."
+  - slot: informed_consent[0].consent_obtained
+    snippet: "Informed consent to participate was required before participation in any part of the protocol"
+  - slot: informed_consent[0].consent_type
+    snippet: "read all consent documentation electronically (e-consent) before their visit and give their consent with an electronic signature"
+  - slot: informed_consent[0].consent_documentation
+    snippet: "The approved consent form for the principal project site University of Washington is available [here](https://docs.aireadi.org/v4/AI-READI%20Consent_Form_Standard_Mod17May2023_useforpilot.pdf)."
+  - slot: informed_consent[0].withdrawal_mechanism
+    snippet: "Participants were permitted to withdraw consent at any time and cease study participation."
+  - slot: consent_revocations[0].revocation_details
+    snippet: "However, any data that had been shared or used up to that point would stay in the dataset. This is clearly communicated in the consent document."
+  - slot: instances[0].description
+    snippet: "Each instance represents an individual patient."
+  - slot: instances[0].counts
+    snippet: "There are 4048 instances in this current version of the dataset (version 4, released fall 2026)."
+  - slot: instances[0].label
+    snippet: "N/A - no labels are provided"
+  - slot: instances[0].label_description
+    snippet: "No specific labeling was performed in the dataset, as the dataset is a hypothesis-agnostic dataset aimed at facilitating multiple potential downstream AI/ML applications."
+  - slot: sampling_strategies[0].is_sample
+    snippet: "The dataset contains all possible instances. More specifically, the dataset contains data from all participants who have been enrolled in the AI-READI study."
+  - slot: sampling_strategies[0].strategies
+    snippet: "recruitment sampling procedures aimed at achieving approximately equal distribution of participants across sex, race, and diabetes severity"
+  - slot: sampling_strategies[0].description
+    snippet: "Must not have Type 1 diabetes"
+  - slot: sampling_strategies[0].source_data
+    snippet: "Recruitment pools were identified by screening Electronic Health Records (EHR) for diabetes and prediabetes ICD-10 codes"
+  - slot: missing_data_documentation[0].missing_data_patterns
+    snippet: "Yes, not all modalities are available for all participants."
+  - slot: missing_data_documentation[0].missing_data_causes
+    snippet: "Some participants elected not to participate in some study elements. In a few cases, the data collection device did not have any stored results or was returned too late to retrieve the results"
+  - slot: relationships[0].relationship_details
+    snippet: "all instances are part of the same prospective data generation project (AI-READI). There is currently only one visit per participant."
+  - slot: anomalies[0].anomaly_details
+    snippet: "In cases of survey data, skipped questions or incomplete responses are expected."
+  - slot: anomalies[1].anomaly_details
+    snippet: "In cases of using wearables, improper use, technical failure such as battery failure or system malfunction are expected."
+  - slot: anomalies[2].anomaly_details
+    snippet: "In cases of imaging data, patient uncooperation, noise that may obscure the images and technical failure such as system malfunction, and data transfer failures are expected."
+  - slot: external_resources[0].description
+    snippet: "The dataset is self-contained but does rely on the dataset documentation for users requiring additional information about the provenance of the dataset."
+  - slot: external_resources[0].restrictions
+    snippet: "The documentation is shared under the CC-BY 4.0 license, so there are no restrictions associated with its use."
+  - slot: confidential_elements[0].confidential_elements_present
+    snippet: "No, the dataset does not contain data that might be considered confidential."
+  - slot: confidential_elements[0].confidentiality_details
+    snippet: "No personally identifiable information is included in the dataset."
+  - slot: content_warnings[0].content_warnings_present
+    snippet: "might be offensive, insulting, threatening, or might otherwise pose any safety risk (such as psychological safety and anxiety)? If so, please describe why."
+  - slot: sensitive_elements[0].sensitive_elements_present
+    snippet: "No, the public dataset will not contain data that is considered sensitive."
+  - slot: sensitive_elements[0].sensitivity_details
+    snippet: "However, the controlled access dataset will contain data regarding racial and ethnic origins, location (5-digit zip code), as well as motor vehicle accident reports."
+  - slot: subpopulations[0].subpopulation_elements_present
+    snippet: "Does the dataset identify any demographic sub-populations (e.g., by age, gender, sex, ethnicity)?"
+  - slot: splits[0].split_details
+    snippet: "We are suggesting a split for training/validation/testing models that is aimed at reducing disparities in models developed using this dataset."
+  - slot: third_party_sharing[0].is_shared
+    snippet: "The dataset will be distributed and be available for public use."
+  - slot: third_party_sharing[0].description
+    snippet: "The dataset will be available through the FAIRhub platform (http://fairhub.io/)."
+  - slot: distribution_dates[0].description
+    snippet: "the final fourth version of the dataset was distributed in November, 2026"
+  - slot: distribution_dates[1]
+    snippet: "The first version of the dataset was distributed in May 2024"
+  - slot: distribution_dates[2]
+    snippet: "the second version of the dataset was distributed in November 2024"
+  - slot: distribution_dates[3]
+    snippet: "the third version of the dataset was distributed in November 2025"
+  - slot: license_and_use_terms.license_terms
+    snippet: "These license terms were specifically tailored to enable reuse of the AI-READI dataset (and other clinical datasets) for commercial or research purpose while putting strong requirements around data usage, security, and secondary sharing to protect study participants"
+  - slot: alternative_names
+    snippet: "The Artificial Intelligence Ready and Exploratory Atlas for Diabetes Insights (AI-READI) is a dataset"
+  - slot: alternative_names
+    snippet: "Diabetes Insights (AI-READI)"
+  - slot: description
+    snippet: "harmonized across 3 data collection sites"
+  - slot: purposes[0].description
+    snippet: "The goal is to better understand salutogenesis (the pathway from disease to health) in T2DM."
+  - slot: purposes[1].description
+    snippet: "The composition of the dataset was designed with future studies using AI/Machine Learning in mind."
+  - slot: tasks[0].response
+    snippet: "The data collection process is specifically tailored to enable downstream pseudotime manifold analysis"
+  - slot: addressing_gaps[0].response
+    snippet: "to enable downstream AI/ML analyses that may not be feasible with existing data sources such as claims or electronic health records data"
+  - slot: is_deidentified.description
+    snippet: "the dataset has been reviewed internally by AI-READI team members for quality checks and to ensure that no personally identifiable information was accidentally included"
+  - slot: version_access.version_details
+    snippet: "The first version of the dataset, composed of data from the pilot data collection phase, had 204 instances. The second version of the dataset, composed of data from the first year of the study, had 1067 instances. The third version of the dataset, composed of data from the first two years of the study, had 2280 instances."
+- id: c006
+  status: extracted
+  extracted:
+  - slot: splits[0].split_details
+    snippet: "the project team has prepared data splits into proportions (70%/15%/15%) that can be used for subsequent training/validation/testing where the validation and test sets are balanced as well as possible for sex, race/ethnicity and diabetes status"
+  - slot: splits[0].description
+    snippet: "The suggested split for training, validating, and testing AI/ML models is included in the participants.tsv file that will be included in the dataset."
+  - slot: splits[0].split_details
+    snippet: "| Total                   | 2832        |           |       |         |               | 608         |           |       |         |               | 608         |           |       |         |               | 4048        |"
+  - slot: maintainers[1].name
+    snippet: "The AI-READI team will be supporting and maintaining the dataset."
+  - slot: maintainers[1].maintainer_details
+    snippet: "The dataset is hosted on FAIRhub through Microsoft Azure."
+  - slot: maintainers[1].description
+    snippet: "For any questions, suggestions, or feedback related to this dataset, please go to https://aireadi.org/contact."
+  - slot: updates.update_details
+    snippet: "The dataset gets released as static versions. This is the fourth version of the dataset and consists of data collected through the end of the study, i.e. between July 19, 2023 and June 18, 2026. This will be the last release."
+  - slot: updates.description
+    snippet: "The dataset will not be updated."
+  - slot: source_caveats
+    snippet: "There are no limits on the retention of the data associated with the instances."
+  - slot: source_caveats
+    snippet: "No, currently there is no mechanism for others to extend or augment the AI-READI dataset outside of those who are involved in the project."
+  - slot: source_caveats
+    snippet: "The grant number is OT2ODO32644"
+  - slot: source_caveats
+    snippet: "| Release date | 5/3/2024        | included in v2.0.0 | included in v3.0.0 | 11/30/2026         |"
+  - slot: raw_sources[0].raw_data_details
+    snippet: "The raw data is saved and expected to be preserved by the AI-READI project at least for the duration of the project but is not anticipated to be shared outside the project team right now"
+  - slot: purposes[0].response
+    snippet: "The purpose for creating the dataset was to enable future generations of artificial intelligence/machine learning (AI/ML) research to provide critical insights into type 2 diabetes mellitus (T2DM), including salutogenic pathways to return to health."
+  - slot: purposes[1].response
+    snippet: "The long-term objective for this project is to develop a foundational dataset in T2DM, agnostic to existing classification criteria or biases, which can be used to reconstruct a temporal atlas of T2DM development and reversal towards health (i.e., salutogenesis)."
+  - slot: addressing_gaps[0].response
+    snippet: "Given the complexity of T2DM, AI-based approaches may help with improving our understanding but a key issue is the lack of data ready for training AI models. The AI-READI dataset is intended to fill this gap."
+  - slot: tasks[0].response
+    snippet: "The multi-modal dataset being collected is being gathered to facilitate downstream pseudotime manifolds and various applications in artificial intelligence."
+  - slot: creators[0].description
+    snippet: "This dataset was created by members of the AI-READI project, hereby referred to as the AI-READI Consortium."
+  - slot: funders[0].description
+    snippet: "The creation of the dataset was funded by the National Institutes of Health (NIH) through their Bridge2AI Program"
+  - slot: funders[0].grants[0].source_caveats
+    snippet: "The AI-READI project is supported by NIH grant [1OT2OD032644]"
+  - slot: cleaning_strategies[0].cleaning_details
+    snippet: "There were several quality control measures used at the time of data entry/acquisition. For example, clinical data outside of expected min/max ranges were flagged in REDCap"
+  - slot: cleaning_strategies[0].description
+    snippet: "Editing was only done under the guidance and approval of the site PI."
+  - slot: preprocessing_strategies[0].preprocessing_details
+    snippet: "Once data were sent from each of the study sites to the central project team, additional processing steps were conducted in preparation for dissemination. For example, all data were mapped to standardized terminologies when possible"
+  - slot: sampling_strategies[0].description
+    snippet: "No data were excluded from the dataset at the time of preprocessing."
+  - slot: future_use_impacts[0].impact_details
+    snippet: "No, to the extent of our knowledge, we do not currently anticipate any uses of the dataset that could result in unfair treatment or harm. However, there is a theoretical risk of future re-identification."
+  - slot: participant_privacy[0].reidentification_risk
+    snippet: "However, there is a theoretical risk of future re-identification."
+  - slot: version_access.version_details
+    snippet: "the first version of the dataset contains data from 204 participants, the second version contains additional data from 863 participants for a total of 1067 participants, the third version contains data from 2,280 participants, and the current version contains data from a total of 4048 participants"
+  - slot: conforms_to
+    snippet: "This dataset is organized following the [Clinical Dataset Structure (CDS) v0.1.1](https://cds-specification.readthedocs.io/en/v0.1.1/)."
+  - slot: conforms_to_standard
+    snippet: "This dataset is organized following the [Clinical Dataset Structure (CDS) v0.1.1]"
+  - slot: description
+    snippet: "Within each datatype folder, there is one folder per modality. Within each modality folder, there is one folder per device used to collect that modality. Within each device folder, there is one folder per participant."
+  - slot: file_collections[2].description
+    snippet: "This directory contains data collected through an environmental sensor device custom built for the AI-READI project."
+  - slot: file_collections[2].conforms_to_standard
+    snippet: "[Earth Science Data Systems (ESDS) format](https://www.earthdata.nasa.gov/esdis/esco/standards-and-practices/ascii-file-format-guidelines-for-earth-science-data)"
+  - slot: external_resources[2].external_resources
+    snippet: "Zenodo community of the AI-READI project: [zenodo.org/communities/aireadi](https://zenodo.org/communities/aireadi)"
+  - slot: external_resources[3].external_resources
+    snippet: "GitHub organization of the AI-READI project: [github.com/AI-READI](https://github.com/AI-READI)"
+  - slot: subpopulations[0].identification
+    snippet: "Per-participant sex and race/ethnicity are not included in this dataset and can be requested under a Data Use Agreement"
+  - slot: subpopulations[1].distribution
+    snippet: "| Race/ethnicity (count)  | 223         | 435       | 521   | 1617    | 36            | 152         | 152       | 152   | 152     | 0             | 152         | 152       | 152   | 152     | 0             | 527         | 739       | 825   | 1921    | 36            |"
+  - slot: subpopulations[2].distribution
+    snippet: "| Sex (count)             | 1135        | 1697      |       |         |               | 304         | 304       |       |         |               | 304         | 304       |       |         |               | 1743        | 2305      |"
+  - slot: subpopulations[3].distribution
+    snippet: "| Diabetes status (count) | 866         | 736       | 1015  | 215     |               | 169         | 163       | 181   | 95      |               | 156         | 162       | 157   | 133     |               | 1191        | 1061      | 1353  | 443     |"
+  - slot: subpopulations[3].identification
+    snippet: "- Lifestyle: Participants with pre-Type 2 Diabetes and those with Type 2 Diabetes whose blood sugar is controlled by lifestyle adjustments"
+  - slot: license_and_use_terms.description
+    snippet: "A DUA is also required to use the data in this dataset for any application other than type 2 diabetes research."
+  - slot: license_and_use_terms.description
+    snippet: "Some data collected in the AI-READI study are not included in this dataset and are available only under a Data Use Agreement (DUA)."
+  - slot: keywords
+    snippet: "\"keywordValue\": \"Data Sharing\""
+  - slot: keywords
+    snippet: "\"keywordValue\": \"Exploratory Data Collection\""
+  - slot: created_by
+    snippet: "This dataset was created by members of the AI-READI project, hereby referred to as the AI-READI Consortium."
+  - slot: creators[1].affiliations[0].name
+    snippet: "\"overallOfficialAffiliationName\": \"Washington University in St. Louis\""
+  - slot: creators[1].affiliations[0].id
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/01yc7t268\""
+  - slot: subpopulations[1].name
+    snippet: "| Race/ethnicity (count)  | 223         | 435       | 521   | 1617    | 36            |"
+  - slot: subpopulations[2].name
+    snippet: "| Sex (count)             | 1135        | 1697      |"
+  - slot: subpopulations[3].name
+    snippet: "| Diabetes status (count) | 866         | 736       | 1015  | 215     |"
+  - slot: splits[0].name
+    snippet: "### Suggested split"
+  - slot: splits[0].description
+    snippet: "Note that the participants.tsv file only indicates, for each participant, whether their data belong to the train, validation, or test set."
+  - slot: intended_uses[1].description
+    snippet: "The suggested split for training, validating, and testing AI/ML models is included in the participants.tsv file that will be included in the dataset."
+  - slot: description
+    snippet: "| Mean age (years ± sd)   | 62.1 ± 11.5 |           |       |         |               | 60.3 ± 11.2 |           |       |         |               | 60.6 ± 11.4 |           |       |         |               | 61.6 ± 11.5 |"
+  - slot: external_resources[1].description
+    snippet: "AI-READI project website: [aireadi.org](https://aireadi.org/)"
+  - slot: external_resources[1].external_resources
+    snippet: "AI-READI project website: [aireadi.org](https://aireadi.org/)"
+  - slot: external_resources[2].description
+    snippet: "Zenodo community of the AI-READI project: [zenodo.org/communities/aireadi](https://zenodo.org/communities/aireadi)"
+  - slot: external_resources[3].description
+    snippet: "GitHub organization of the AI-READI project: [github.com/AI-READI](https://github.com/AI-READI)"
+  - slot: external_resources[0].external_resources
+    snippet: "Documentation of the dataset: [docs.aireadi.org](https://docs.aireadi.org/) (see 'Dataset v4.0.0' for this version of the dataset)"
+  - slot: funders[0].description
+    snippet: "Note that the funding institution is not creating or managing the dataset."
+  - slot: sampling_strategies[0].source_caveats
+    snippet: "The AI-READI team of investigators aimed to collect a cross-sectional dataset of 4,000 people and longitudinal data from 10% of the study cohort across the US."
+  - slot: file_collections[9].resources[6].description
+    snippet: "Note that the participants.tsv file only indicates, for each participant, whether their data belong to the train, validation, or test set."
+  - slot: license_and_use_terms.license_terms
+    snippet: "More details are available in the License file included in the dataset and also available at https://doi.org/10.5281/zenodo.17555036."
+  - slot: creators[1].principal_investigator.name
+    snippet: "\"overallOfficialFirstName\": \"Aaron\","
+  - slot: creators[1].principal_investigator.id
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0002-7452-1648\""
+  - slot: creators[1].principal_investigator.orcid
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0002-7452-1648\""
+  - slot: creators[1].principal_investigator.email
+    snippet: "\"centralContactEMail\": \"contact@aireadi.org\""
+  - slot: creators[1].principal_investigator.affiliation[0].name
+    snippet: "\"overallOfficialAffiliationName\": \"Washington University in St. Louis\""
+  - slot: creators[1].principal_investigator.affiliation[0].id
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/01yc7t268\""
+  - slot: creators[1].name
+    snippet: "\"overallOfficialLastName\": \"Lee\","
+  - slot: creators[1].id
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0002-7452-1648\""
+  - slot: creators[1].description
+    snippet: "\"overallOfficialRole\": \"Study Principal Investigator\""
+  - slot: data_collectors[0].id
+    snippet: "\"locationIdentifierValue\": \"https://ror.org/008s83205\""
+  - slot: data_collectors[0].name
+    snippet: "\"locationFacility\": \"University of Alabama at Birmingham\""
+  - slot: data_collectors[0].collector_details
+    snippet: "\"locationCity\": \"Birmingham\""
+  - slot: data_collectors[1].id
+    snippet: "\"locationIdentifierValue\": \"https://ror.org/0168r3w48\""
+  - slot: data_collectors[1].name
+    snippet: "\"locationFacility\": \"University of California, San Diego\""
+  - slot: data_collectors[1].collector_details
+    snippet: "\"locationCity\": \"San Diego\""
+  - slot: data_collectors[2].id
+    snippet: "\"locationIdentifierValue\": \"https://ror.org/00cvxb145\""
+  - slot: data_collectors[2].name
+    snippet: "\"locationFacility\": \"University of Washington\""
+  - slot: data_collectors[2].collector_details
+    snippet: "\"locationCity\": \"Seattle\""
+  - slot: creators[2]
+    snippet: "\"overallOfficialFirstName\": \"Cecilia\","
+- id: c007
+  status: extracted
+  extracted:
+  - slot: creators[2]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0003-1994-7213\""
+  - slot: creators[3]
+    snippet: "\"overallOfficialLastName\": \"Bahmani\","
+  - slot: creators[3]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0003-4533-9334\""
+  - slot: creators[3]
+    snippet: "\"overallOfficialAffiliationName\": \"Stanford University\""
+  - slot: creators[3]
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/00f54p054\""
+  - slot: creators[4]
+    snippet: "\"overallOfficialFirstName\": \"Sally L.\","
+  - slot: creators[4]
+    snippet: "\"overallOfficialLastName\": \"Baxter\","
+  - slot: creators[4]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0002-5271-7690\""
+  - slot: creators[4]
+    snippet: "\"overallOfficialAffiliationName\": \"University of California, San Diego\""
+  - slot: creators[4]
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/0168r3w48\""
+  - slot: creators[5]
+    snippet: "\"overallOfficialFirstName\": \"Christopher G.\","
+  - slot: creators[5]
+    snippet: "\"overallOfficialLastName\": \"Chute\","
+  - slot: creators[5]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0001-5437-2545\""
+  - slot: creators[5]
+    snippet: "\"overallOfficialAffiliationName\": \"Johns Hopkins University\""
+  - slot: creators[5]
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/00za53h95\""
+  - slot: creators[6]
+    snippet: "\"overallOfficialFirstName\": \"Jorge\","
+  - slot: creators[6]
+    snippet: "\"overallOfficialLastName\": \"Contreras\","
+  - slot: creators[6]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0002-7899-3060\""
+  - slot: creators[6]
+    snippet: "\"overallOfficialAffiliationName\": \"University of Utah\""
+  - slot: creators[6]
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/03r0ha626\""
+  - slot: creators[7]
+    snippet: "\"overallOfficialFirstName\": \"Nicholas\","
+  - slot: creators[7]
+    snippet: "\"overallOfficialLastName\": \"Evans\","
+  - slot: creators[7]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0002-3330-0224\""
+  - slot: creators[7]
+    snippet: "\"overallOfficialAffiliationName\": \"University of Massachusetts Lowell\""
+  - slot: creators[7]
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/03hamhx47\""
+  - slot: creators[8]
+    snippet: "\"overallOfficialFirstName\": \"Samantha\","
+  - slot: creators[8]
+    snippet: "\"overallOfficialLastName\": \"Hurst\","
+  - slot: creators[8]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0001-9843-2845\""
+  - slot: creators[8]
+    snippet: "\"overallOfficialAffiliationName\": \"University of California, San Diego\""
+  - slot: creators[9]
+    snippet: "\"overallOfficialFirstName\": \"T. Y. Alvin\","
+  - slot: creators[9]
+    snippet: "\"overallOfficialLastName\": \"Liu\","
+  - slot: creators[9]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0003-2957-0755\""
+  - slot: creators[9]
+    snippet: "\"overallOfficialAffiliationName\": \"Johns Hopkins University\""
+  - slot: creators[10]
+    snippet: "\"overallOfficialFirstName\": \"Gerald\","
+  - slot: creators[10]
+    snippet: "\"overallOfficialLastName\": \"McGwin\","
+  - slot: creators[10]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0001-9592-1133\""
+  - slot: creators[10]
+    snippet: "\"overallOfficialAffiliationName\": \"University of Alabama at Birmingham\""
+  - slot: creators[10]
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/008s83205\""
+  - slot: creators[11]
+    snippet: "\"overallOfficialFirstName\": \"Shannon\","
+  - slot: creators[11]
+    snippet: "\"overallOfficialLastName\": \"McWeeney\","
+  - slot: creators[11]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0001-8333-6607\""
+  - slot: creators[11]
+    snippet: "\"overallOfficialAffiliationName\": \"Oregon Health & Science University\""
+  - slot: creators[11]
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/009avj582\""
+  - slot: creators[12]
+    snippet: "\"overallOfficialFirstName\": \"Cynthia\","
+  - slot: creators[12]
+    snippet: "\"overallOfficialLastName\": \"Owsley\","
+  - slot: creators[12]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0003-3424-011X\""
+  - slot: creators[12]
+    snippet: "\"overallOfficialAffiliationName\": \"University of Alabama at Birmingham\""
+  - slot: creators[13]
+    snippet: "\"overallOfficialFirstName\": \"Bhavesh\","
+  - slot: creators[13]
+    snippet: "\"overallOfficialLastName\": \"Patel\","
+  - slot: creators[13]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0002-0307-262X\""
+  - slot: creators[13]
+    snippet: "\"overallOfficialAffiliationName\": \"California Medical Innovations Institute\""
+  - slot: creators[13]
+    snippet: "\"overallOfficialAffiliationIdentifierValue\": \"https://ror.org/0156zyn36\""
+  - slot: creators[14]
+    snippet: "\"overallOfficialFirstName\": \"Michael\","
+  - slot: creators[14]
+    snippet: "\"overallOfficialLastName\": \"Snyder\","
+  - slot: creators[14]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0003-0784-7987\""
+  - slot: creators[14]
+    snippet: "\"overallOfficialAffiliationName\": \"Stanford University\""
+  - slot: creators[15]
+    snippet: "\"overallOfficialFirstName\": \"Sara J.\","
+  - slot: creators[15]
+    snippet: "\"overallOfficialLastName\": \"Singer\","
+  - slot: creators[15]
+    snippet: "\"overallOfficialIdentifierValue\": \"http://orcid.org/0000-0002-3374-1177\""
+  - slot: creators[15]
+    snippet: "\"overallOfficialAffiliationName\": \"Stanford University\""
+  - slot: creators[16]
+    snippet: "\"overallOfficialFirstName\": \"Linda M.\","
+  - slot: creators[16]
+    snippet: "\"overallOfficialLastName\": \"Zangwill\","
+  - slot: creators[16]
+    snippet: "\"overallOfficialIdentifierValue\": \"https://orcid.org/0000-0002-1143-5224\""
+  - slot: creators[16]
+    snippet: "\"overallOfficialAffiliationName\": \"University of California, San Diego\""
+  - slot: description
+    snippet: "The study collected a cross-sectional dataset of 4048 people across the US from diverse racial/ethnic groups who are either 1) healthy, or 2) belong in one of the three stages of diabetes severity"
+  - slot: collection_mechanisms[22]
+    snippet: "Participants who consent are asked to provide both blood and urine for research use."
+  - slot: sampling_strategies[0].is_random
+    snippet: "\"samplingMethod\": \"Non-Probability Sample\""
+  - slot: sampling_strategies[0].description
+    snippet: "\"Adults older than 85 years of age\","
+  - slot: sampling_strategies[0].strategies
+    snippet: "The investigators aim to recruit approximately 1000 patients into each of the four groups."
+  - slot: alternative_names
+    snippet: "\"officialTitle\": \"AI Ready and Exploratory Atlas for Diabetes Insights\""
+  - slot: alternative_names
+    snippet: "\"acronym\": \"AI-READI\""
+  - slot: external_resources[4].external_resources
+    snippet: "\"secondaryIdLink\": \"https://clinicaltrials.gov/study/NCT06002048\""
+  - slot: external_resources[4].description
+    snippet: "\"secondaryIdType\": \"ClinicalTrials.gov\""
+  - slot: funders[0].grants[0].id
+    snippet: "\"orgStudyIdLink\": \"https://reporter.nih.gov/project-details/11197893\""
+  - slot: funders[0].id
+    snippet: "\"collaboratorNameIdentifierValue\": \"https://ror.org/01cwqze88\""
+  - slot: human_subject_research.description
+    snippet: "\"humanSubjectReviewStatus\": \"Submitted, approved\""
+  - slot: instances[0].counts
+    snippet: "\"enrollmentCount\": \"4048\","
+  - slot: subpopulations[3].description
+    snippet: "forming a total of four groups of patients"
+- id: c008
+  status: extracted
+  extracted:
+  - slot: version_access.versions_available
+    snippet: "\"doi\": \"10.60775/fairhub.5\","
+  - slot: version_access.versions_available
+    snippet: "\"doi\": \"10.60775/fairhub.3\","
+  - slot: version_access.versions_available
+    snippet: "\"doi\": \"10.60775/fairhub.2\","
+  - slot: version_access.versions_available
+    snippet: "\"doi\": \"10.60775/fairhub.1\","
+  - slot: version_access.latest_version_doi
+    snippet: "\"doi\": \"10.60775/fairhub.5\","
+  - slot: related_datasets[0]
+    snippet: "\"doi\": \"10.60775/fairhub.3\","
+  - slot: related_datasets[0]
+    snippet: "\"title\": \"3.0.0\""
+  - slot: related_datasets[1]
+    snippet: "\"doi\": \"10.60775/fairhub.2\","
+  - slot: related_datasets[1]
+    snippet: "\"title\": \"2.0.0\""
+  - slot: related_datasets[2]
+    snippet: "\"doi\": \"10.60775/fairhub.1\","
+  - slot: related_datasets[2]
+    snippet: "\"title\": \"1.0.0\""
+  - slot: maintainers[0].maintainer_details
+    snippet: "\"leadSponsorName\": \"Washington University in St. Louis\""
+  - slot: creators[1].description
+    snippet: "\"responsiblePartyType\": \"Principal Investigator\""
+  - slot: collection_timeframes[0].start_date
+    snippet: "\"startDate\": \"2023-07-19\","
+  - slot: alternative_names
+    snippet: "\"study_title\": \"AI Ready and Exploratory Atlas for Diabetes Insights\","
+  - slot: version
+    snippet: "\"version_title\": \"4.0.0\","
+- id: c009
+  status: extracted
+  extracted:
+  - slot: page
+    snippet: "Source URL: https://fairhub.io/datasets/5"
+  - slot: issued
+    snippet: "Nov 30, 2026"
+  - slot: distribution_dates[0].release_dates
+    snippet: "Nov 30, 2026"
+  - slot: distribution_dates[1].release_dates
+    snippet: "May 3, 2024"
+  - slot: distribution_dates[2].release_dates
+    snippet: "Nov 8, 2024"
+  - slot: distribution_dates[3].release_dates
+    snippet: "Nov 17, 2025"
+  - slot: version_access.versions_available
+    snippet: "Version 4.0.0"
+  - slot: version_access.versions_available
+    snippet: "Version 3.0.0"
+  - slot: version_access.versions_available
+    snippet: "Version 2.0.0"
+  - slot: version_access.versions_available
+    snippet: "Version 1.0.0"
+  - slot: notes
+    snippet: "This repository is under review for potential modification in compliance with Administration directives."
+  - slot: distribution_dates[0].name
+    snippet: "Version 4.0.0"
+  - slot: source_caveats
+    snippet: "Nov 30, 2026"
+  - slot: license_and_use_terms.source_caveats
+    snippet: "Health Data License"
+  - slot: creators[0].name
+    snippet: "AI-READI Consortium"
+- id: c010
+  status: extracted
+  extracted:
+  - slot: external_resources[0].description
+    snippet: "It is intended to complement the information provided on the dataset landing page on the FAIRhub data portal."
+  - slot: description
+    snippet: "The public dataset will include survey data, blood and urine lab results, fitness activity levels, clinical measurements (e.g. monofilament and cognitive function testing), retinal images, ECG, blood sugar levels, and environmental variables such as home air quality."
+  - slot: license_and_use_terms.description
+    snippet: "The data held under controlled access include 5-digit zip code, sex, race, ethnicity, genetic sequencing data, past health records, medications, and traffic and accident reports."
+  - slot: source_caveats
+    snippet: "This documentation is associated with v4.0 of the dataset, which contains data from the participants of the pilot study phase."
+  - slot: purposes[0].description
+    snippet: "The goal is to better understand salutogenesis (the pathway from disease to health) in T2DM."
+- id: c011
+  status: extracted
+  extracted:
+  - slot: citation
+    snippet: "AI-READI Consortium. (2026). Flagship Dataset of Type 2 Diabetes from the...AI-READI Project (4.0.0) [Dataset]. FAIRhub....https://doi.org/10.60775/fairhub.5"
+  - slot: external_resources[5].external_resources
+    snippet: "Nature metabolism. https://doi.org/10.1038/s42255-024-01165-x"
+  - slot: external_resources[5].description
+    snippet: "AI-READI Consortium. (2024). \"AI-READI: rethinking data collection, preparation and"
+  - slot: license_and_use_terms.description
+    snippet: ", if you use the AI-READI dataset or any subset of it, you must cite the following references:"
+- id: c012
+  status: extracted
+  extracted:
+  - slot: issued
+    snippet: "[4.0.0] - 2026-11-30"
+  - slot: version_access.version_details
+    snippet: "Data from 1768 additional participants has been added."
+  - slot: version_access.version_details
+    snippet: "Data from 1213 additional participants has been added."
+  - slot: version_access.version_details
+    snippet: "Added data from pilot study (204 participants)"
+  - slot: cleaning_strategies[1].cleaning_details
+    snippet: "Several blank and duplicate images from various imaging modalities were removed"
+  - slot: errata[0].erratum_details
+    snippet: "Data previously assigned based on an error (e.g. a typo in the participant ID) has been re-assigned to the correct participant."
+  - slot: errata[1].erratum_details
+    snippet: "Data without recognizable signals and with an error message that all 12 leads are missing has been removed. Where available, an alternate ECG from the same participant is included."
+  - slot: errata[2].erratum_details
+    snippet: "Data previously released with poorly formatted numeric fields has been revised to omit the row containing the invalid data."
+  - slot: errata[3].erratum_details
+    snippet: "Data headers have been corrected to indicate that the units for the particle counts are in micrograms per cubic meter ug/m3."
+  - slot: errata[0].erratum_details
+    snippet: "[3.0.0] - 2025-11-17"
+  - slot: external_resources[6].external_resources
+    snippet: "https://zenodo.org/records/24042231"
+  - slot: external_resources[6].description
+    snippet: "Concept Map Release version 1.8.8:"
+  - slot: external_resources[7].external_resources
+    snippet: "https://github.com/AI-READI/DataElementMaps/blob/main/CHANGELOG.md"
+  - slot: external_resources[7].description
+    snippet: "All of the changes to 4.0.0 release are logged here:"
+  - slot: related_datasets[1].source_caveats
+    snippet: "[2.0.0] - 2024-11-08"
+  - slot: related_datasets[1].source_caveats
+    snippet: "https://doi.org/10.60775/fairhub.3"
+  - slot: related_datasets[2]
+    snippet: "https://doi.org/10.60775/fairhub.1"
+  - slot: file_collections[4].description
+    snippet: "New Radial OCT files have been added under the Structural OCT modality"
+  - slot: file_collections[7].description
+    snippet: "Garmin: We updated the header of all Garmin JSON files (heart*rate, oxygen_saturation, physical_activity, physical_activity_calories, respiratory_rate, sleep, stress) to include a new \"timezone\" field indicating the local time zone for data collection."
+  - slot: file_collections[8].description
+    snippet: "CGM: To ensure consistency in the body format across all wearable data files, we have updated the structure of the JSON files as follows:"
+  - slot: file_collections[8].description
+    snippet: "The \"body\" field now includes a section for continuous glucose monitoring (CGM) data:"
+- id: c013
+  status: extracted
+  extracted:
+  - slot: alternative_names
+    snippet: "Artificial Intelligence Ready and...Equitable Atlas for Diabetes...Insights (AI- READI)"
+  - slot: external_resources[8].external_resources
+    snippet: "2025;15:e097449. doi:10.1136/...bmjopen-2024-097449"
+  - slot: external_resources[8].description
+    snippet: "Cross- sectional design and protocol for"
+  - slot: ethical_reviews[0].review_details
+    snippet: "AI- READI was approved by the Institutional Review Board...(IRB) of the University of Washington (approval number"
+  - slot: ethical_reviews[0].review_details
+    snippet: "approval number STUDY00016228). Data are collected in a"
+  - slot: sampling_strategies[0].why_not_representative
+    snippet: "triple- balanced by recruiting the following populations in"
+  - slot: collection_consents[0].description
+    snippet: "A  Community  Advisory  Board  of  11  persons  from  the"
+  - slot: source_caveats
+    snippet: "Artificial Intelligence Ready and...Equitable Atlas for Diabetes...Insights (AI- READI)"
+  - slot: human_subject_research.irb_approval
+    snippet: "(IRB) of the University of Washington (approval number"
+  - slot: informed_consent[0].consent_type
+    snippet: "consent is provided by all participants."
+  - slot: sampling_strategies[0].source_data
+    snippet: "The study base is all patients aged ≥40 years of age who...had a medical encounter within each health system site...(UAB, UCSD, UW) between 2020 and 2025."
+  - slot: sampling_strategies[0].strategies
+    snippet: "triple- balanced by recruiting the following populations in"
+  - slot: sampling_strategies[0].description
+    snippet: "AI- READI is a cross- sectional study whose...target enrollment is 4000 people aged 40 and older, triple-"
+  - slot: known_biases[2].bias_type
+    snippet: "ipants  are  volunteers;  therefore,  there  is  selection  bias"
+  - slot: known_biases[2].bias_description
+    snippet: "known  as  volunteer  bias  which  may  limit  the  generalis-"
+  - slot: collection_timeframes[0].description
+    snippet: "occurred between 18 July 2023 and 30 November 2023 in"
+  - slot: collection_timeframes[0].description
+    snippet: "The formal data collection process began on 1 December"
+  - slot: collection_timeframes[0].source_caveats
+    snippet: "Enrolment began on 18 July 2023 and will continue until"
+  - slot: acquisition_methods[0].description
+    snippet: "The protocol is performed as a single visit lasting between"
+  - slot: acquisition_methods[0].description
+    snippet: "research personnel at the three data sites who recruited,"
+  - slot: collection_mechanisms[23]
+    snippet: "are presented with questionnaires for online completion."
+  - slot: description
+    snippet: "multivariable protocol containing over 10 domains, including"
+  - slot: data_collectors[0].collector_details
+    snippet: "health. There are three study sites: Birmingham, Alabama;"
+- id: c014
+  status: extracted
+  extracted:
+  - slot: missing_data_documentation[1].missing_data_patterns
+    snippet: "*Marijuana use not assessed for participants living in Alabama because it is an illegal substance."
+  - slot: missing_data_documentation[1].missing_data_causes
+    snippet: "because it is an illegal substance"
+  - slot: collection_mechanisms[9]
+    snippet: "participant sits in a reclining chair or lies supine; the posi-"
+  - slot: collection_mechanisms[20]
+    snippet: "monofilament test11 assessing touch perception on both"
+  - slot: collection_mechanisms[21]
+    snippet: "Assessment12 (MoCA), administered electronically on an...iPad using the MoCA Duo Application (MoCA Cognition,"
+  - slot: collection_mechanisms[6]
+    snippet: "Electronic Visual Acuity tester13 (M&S Technology, Niles,"
+  - slot: collection_mechanisms[7]
+    snippet: "paqua, New York)15 using the routine procedure. Mesopic"
+  - slot: collection_mechanisms[8]
+    snippet: "(Topcon  KR  800,  Topcon  Healthcare,  Oakland,  New"
+  - slot: collection_mechanisms[22]
+    snippet: "testing on fresh whole blood samples; all other lab tests...are performed by the University of Washington Nutrition"
+  - slot: acquisition_methods[0].description
+    snippet: "dilated conditions, except for the Optomed (see table 4)."
+- id: c015
+  status: extracted
+  extracted:
+  - slot: raw_data_sources[0]
+    snippet: "format to local storage: ECG (.xml), MoCA Duo applica-"
+  - slot: raw_data_sources[1]
+    snippet: "tion (total score, section subscores, Memory Index Score...and task completion times; .csv), retinal imaging (table 4)"
+  - slot: raw_data_sources[2]
+    snippet: "by the NORC lab is provided in .csv format. All data are"
+  - slot: raw_data_sources[3]
+    snippet: "and at- home monitoring devices (environmental sensors,"
+  - slot: raw_data_sources[4]
+    snippet: "CGMs, fitness trackers; Table 3). Blood and urine testing"
+  - slot: raw_data_sources[5]
+    snippet: "CGMs, fitness trackers; Table 3). Blood and urine testing"
+  - slot: preprocessing_strategies[0].preprocessing_details
+    snippet: "mapped to applicable data standard formats, such as the"
+  - slot: preprocessing_strategies[1].preprocessing_details
+    snippet: "All participant images are exported from imaging devices"
+  - slot: preprocessing_strategies[1].preprocessing_details
+    snippet: "sion to a DICOM standard format prior to upload to an"
+  - slot: preprocessing_strategies[1].preprocessing_details
+    snippet: "cloud- based platform developed for this project. For some"
+  - slot: preprocessing_strategies[1].preprocessing_details
+    snippet: "FAIRhub (tables 3 and 4). The Data Manager at each data"
+  - slot: cleaning_strategies[2].cleaning_details
+    snippet: "site is responsible for the quality control of all data before"
+  - slot: participant_privacy[0].privacy_techniques
+    snippet: "concern. These devices do not capture video or audio, are...not equipped with GPS location monitoring and are not"
+  - slot: collection_mechanisms[23]
+    snippet: "REDCap is used for collecting patient- reported data from"
+  - slot: collection_mechanisms[0]
+    snippet: "how to use these monitoring devices continuously for 10"
+  - slot: acquisition_methods[0].description
+    snippet: "masked to the results from the Dexcom CGM during the"
+  - slot: publisher
+    snippet: "called FAIRhub (https://fairhub.io/), a Microsoft Azure"
+  - slot: maintainers[1].maintainer_details
+    snippet: "called FAIRhub (https://fairhub.io/), a Microsoft Azure"
+  - slot: license_and_use_terms.description
+    snippet: "use by scientists whose institutions have completed legal...and privacy use agreements with the AI- READI research"
+- id: c016
+  status: extracted
+  extracted:
+  - slot: collection_mechanisms[1]
+    snippet: "Blood glucose measurements (mg/dL)...every 5 min"
+  - slot: collection_mechanisms[1]
+    snippet: "Dexcom, Inc. (San Diego, California)"
+  - slot: collection_mechanisms[2]
+    snippet: "Garmin Ltd (Schaffhausen, Switzerland)"
+  - slot: collection_mechanisms[0]
+    snippet: "Custom designed, Karalis Johnson Retina Center,...University of Washington (Seattle, Washington)30"
+  - slot: collection_mechanisms[22]
+    snippet: "EDTA vacutainer is dedicated for delivery to a local clin-"
+  - slot: preprocessing_strategies[1].preprocessing_details
+    snippet: ".fda file format;...converted to...DICOM for the...data set"
+  - slot: preprocessing_strategies[1].preprocessing_details
+    snippet: ".sdt file format;"
+  - slot: preprocessing_strategies[1].preprocessing_details
+    snippet: ".FIT file format;...to mHealth...standard for the"
+  - slot: preprocessing_strategies[1].source_caveats
+    snippet: "Number of images...per participant"
+  - slot: funders[0].grants[1].grant_number
+    snippet: "OT2OD032644, P30DK035816, and UL1TR003096 and Research to Prevent"
+  - slot: funders[0].grants[2].grant_number
+    snippet: "OT2OD032644, P30DK035816, and UL1TR003096 and Research to Prevent"
+  - slot: funders[1].grantor
+    snippet: "OT2OD032644, P30DK035816, and UL1TR003096 and Research to Prevent...Blindness."
+  - slot: funders[0].source_caveats
+    snippet: "This research is supported by National Institutes of Health grants"
+  - slot: funders[1].source_caveats
+    snippet: "This research is supported by National Institutes of Health grants"
+  - slot: known_biases[3].bias_description
+    snippet: "stand English may have created challenges in recruiting...Hispanic and/or Asian persons."
+  - slot: license_and_use_terms.description
+    snippet: "access data sets are being currently developed by the Data...Access Committee."
+  - slot: external_resources[8].external_resources
+    snippet: "Owsley C, et al. BMJ Open 2025;15:e097449. doi:10.1136/bmjopen-2024-097449"
+  - slot: purposes[1].description
+    snippet: "Bridge2AI- supported data collection effort to generate a"
+- id: c017
+  status: nothing_relevant
+  reason: "Tail of the protocol paper's reference list (references 14 to 30): bibliographic citations of other works, with no statement about the dataset beyond the paper citation already receipted from c013 and c016."
+- id: c018
+  status: extracted
+  extracted:
+  - slot: external_resources[5].description
+    snippet: "AI-READI: rethinking AI data collection,...preparation and sharing in diabetes research"
+  - slot: external_resources[5].external_resources
+    snippet: "https://doi.org/10.1038/s42255-024-01165-x"
+  - slot: purposes[0].description
+    snippet: "of AI-READI is to collect and publicly share a multimodal, AI-ready...dataset for studying the pathogenesis and salutogenesis (that is, the"
+  - slot: addressing_gaps[0].description
+    snippet: "However, a major barrier has been the lack of diverse datasets that are...AI ready1 for training AI models, which the AI-READI project is designed"
+  - slot: funders[0].description
+    snippet: "The AI-READI project is one of four Data Generation Projects (DGPs)...funded by Bridge2AI (https://commonfund.nih.gov/bridge2ai), a"
+  - slot: funders[0].grants[1].grant_number
+    snippet: "OT2OD032644 and P30 DK035816. We thank the Microsoft AI for Good Lab for supporting the"
+  - slot: funders[2]
+    snippet: "OT2OD032644 and P30 DK035816. We thank the Microsoft AI for Good Lab for supporting the...cloud services needed for the project."
+  - slot: funders[3]
+    snippet: "cloud services needed for the project. We thank Topcon Corporation (Tokyo, Japan),"
+  - slot: funders[3]
+    snippet: "for loaning their devices for research purposes at no cost."
+  - slot: funders[4]
+    snippet: "Optomed (Oulu, Finland), iCare World (Raleigh, NC) and Carl Zeiss (Oberkochen, Germany)...for loaning their devices for research purposes at no cost."
+  - slot: funders[5]
+    snippet: "Optomed (Oulu, Finland), iCare World (Raleigh, NC) and Carl Zeiss (Oberkochen, Germany)...for loaning their devices for research purposes at no cost."
+  - slot: funders[6]
+    snippet: "Optomed (Oulu, Finland), iCare World (Raleigh, NC) and Carl Zeiss (Oberkochen, Germany)...for loaning their devices for research purposes at no cost."
+  - slot: is_deidentified.source_caveats
+    snippet: "fewer requirements for access. The public set is stripped of Protected...Health Information (PHI), as defined by the HIPAA (Health Insurance"
+  - slot: participant_privacy[0].privacy_techniques
+    snippet: "cation attempts, we are implementing a robust data dissemination...system, a strict licence agreement and data watermarking for both"
+  - slot: version_access.version_details
+    snippet: "oped for this project. Data are released annually, and each version is...accessible through FAIRhub."
+  - slot: acquisition_methods[0].description
+    snippet: "protocol, which includes pre-visit questionnaires, on-site data collection...and post-visit data collection for 10 days using a Dexcom G6 for continuous"
+  - slot: creators[17]
+    snippet: "Principal Investigators"
+  - slot: creators[17]
+    snippet: "Hiroshi Ishikawa"
+  - slot: creators[18]
+    snippet: "Principal Investigators"
+  - slot: creators[18]
+    snippet: "Camille Nebeker"
+  - slot: creators[19]
+    snippet: "Principal Investigators"
+  - slot: creators[19]
+    snippet: "2, Jeffrey C. Edberg7, Kadija Ferryman2, Samantha Hurst"
+  - slot: creators[20]
+    snippet: "Principal Investigators"
+  - slot: creators[20]
+    snippet: "2, Jeffrey C. Edberg7, Kadija Ferryman2, Samantha Hurst"
+  - slot: conforms_to
+    snippet: "standards, such as the Clinical Dataset Structure (CDS), a simple and"
+  - slot: collection_mechanisms[0]
+    snippet: "(temperature, humidity, light spectrometry, PM1.0,...PM2.5, PM4.0, PM10.0, NOx, volatile organic"
+  - slot: collection_mechanisms[2]
+    snippet: "(heart rate, respiration rate, activity type, SpO2,...stress level, sleep phases)"
+- id: c019
+  status: nothing_relevant
+  reason: "Tail of the Nature Metabolism consortium author list (staff, project managers, interns, NIH program scientists), the numbered affiliation footnotes and an unattributed contact e-mail. The record carries only the principal investigators; this chunk designates none, and its superscript-to-affiliation mapping is scrambled in extraction, so no value is taken from it."
+- id: c020
+  status: extracted
+  extracted:
+  - slot: funders[0].grants[0].grant_number
+    snippet: "Core project number: OT2OD032644"
+  - slot: funders[0].grants[0].name
+    snippet: "Title: Bridge2AI: Salutogenesis Data Generation Project"
+  - slot: funders[0].grants[0].description
+    snippet: "Project number: 1OT2OD032644-01"
+  - slot: funders[0].grants[0].description
+    snippet: "Award amount: 5026499"
+  - slot: funders[0].grants[0].description
+    snippet: "Project start: 2022-09-01T00:00:00"
+  - slot: funders[0].grants[0].description
+    snippet: "Project end: 2025-08-31T00:00:00"
+  - slot: creators[1].description
+    snippet: "Principal investigator: LEE, AARON"
+  - slot: creators[1].source_caveats
+    snippet: "Organization: UNIVERSITY OF WASHINGTON"
+  - slot: alternative_names
+    snippet: "The Artificial Intelligence Ready and Exploratory Atlas for Diabetes Insights (AI-READI) project is one of the data generation projects in the NIH Common Fund"
+  - slot: creators[0].description
+    snippet: "Six cross-disciplinary project modules involving teams located across eight institutions will work together to develop this flagship dataset."
+  - slot: sampling_strategies[0].source_caveats
+    snippet: "The team of investigators will aim to collect a cross-sectional dataset of 4,000+ people and longitudinal data from 10% of the study cohort across the US."
+- id: c021
+  status: extracted
+  extracted:
+  - slot: license_and_use_terms.name
+    snippet: "AI-READI DATA LICENSE AGREEMENT (Version 2.0)"
+  - slot: maintainers[0].maintainer_details
+    snippet: "WASHINGTON UNIVERSITY IN ST. LOUIS"
+  - slot: license_and_use_terms.license_terms
+    snippet: "non-transferable license to download, reproduce and use the Data, and to create derivative works"
+  - slot: license_and_use_terms.license_terms
+    snippet: "commercial and non-commercial purposes. All full and partial copies of"
+  - slot: license_and_use_terms.license_terms
+    snippet: "bound by the terms of an agreement with Licensor on terms identical to those contained in"
+  - slot: license_and_use_terms.license_terms
+    snippet: "except that small representative samples of Data may be reproduced in up to five images"
+  - slot: license_and_use_terms.license_terms
+    snippet: "of this Agreement by Licensee or any Authorized User. Upon termination, Licensee shall delete all"
+  - slot: license_and_use_terms.description
+    snippet: "any funder of the Data in any Papers reporting use of the Data. The current citation can be found"
+  - slot: prohibited_uses[0]
+    snippet: "Make  clinical  treatment  decisions  based  on  the  Data,"
+  - slot: prohibited_uses[0].prohibition_reason
+    snippet: "it is intended solely as a...research resource, or"
+  - slot: prohibited_uses[1]
+    snippet: "person who is the source of any Data or any clinical data or biological sample from which"
+  - slot: prohibited_uses[2]
+    snippet: "(ii) to invade or compromise the"
+  - slot: prohibited_uses[3]
+    snippet: "any Data Subject, (iii) to attempt to identify or contact any Data Subject or group of Data"
+  - slot: prohibited_uses[4]
+    snippet: "to extract or extrapolate any identifying information about a Data Subject, to"
+  - slot: prohibited_uses[4]
+    snippet: "cause harm or injury to any Data Subject."
+  - slot: prohibited_uses[5]
+    snippet: "vendor or developer for training or development purposes, even if"
+  - slot: regulatory_restrictions.regulatory_restrictions
+    snippet: "established by the U.S. National Institutes of Health under its Genomic Data Sharing (GDS) Policy"
+  - slot: regulatory_restrictions.regulatory_restrictions
+    snippet: "Permitted Data Storage. Licensee may use and store the data only on (i) servers"
+  - slot: regulatory_restrictions.regulatory_restrictions
+    snippet: "restrictions relating to the distribution and use of the Data and Models."
+  - slot: participant_privacy[0].privacy_techniques
+    snippet: "take no action to remove, obscure, alter or mask such watermarking."
+  - slot: ip_restrictions.restrictions
+    snippet: "therein, shall at all times remain solely and exclusively with Licensor and its suppliers, and Licensee"
+  - slot: data_governance.access_review_process
+    snippet: "If, in Your Data Request Workflow, You indicated that you are entering into this Agreement"
+- id: c022
+  status: extracted
+  extracted:
+  - slot: sampling_strategies[0].strategies
+    snippet: "Using the combined UW, UCSD, and UAB dataset, UAB will select a stratified sample of potential participants based on the sampling scheme."
+  - slot: sampling_strategies[0].source_caveats
+    snippet: "The study will collect a cross-sectional dataset of 4600 people across the US from diverse racial/ethnic groups"
+  - slot: sampling_strategies[0].description
+    snippet: "Adults older than 85 years of age"
+  - slot: direct_collection[0].collection_details
+    snippet: "We will first screen for eligible participants using medical records data search from each institution including ICD diagnosis codes, race, and age."
+  - slot: participant_compensation[0].compensation_amount
+    snippet: "There will be a $200 stipend for participation, which will be provided when we receive the final data from participants and return of the study devices."
+  - slot: participant_compensation[0].compensation_type
+    snippet: "There will be a $200 stipend for participation"
+  - slot: participant_compensation[0].description
+    snippet: "Study will cover reasonable costs for parking, public transit, or rideshare fees (e.g., Uber or Lyft)"
+  - slot: data_collectors[0].collector_details
+    snippet: "the University of Alabama at Birmingham site will prioritize Black>Hispanic>Asian participants"
+  - slot: data_collectors[1].collector_details
+    snippet: "the University of California at San Diego site will prioritize Hispanic>Asian>Black participants"
+  - slot: data_collectors[2].collector_details
+    snippet: "UW will concentrate in recruiting Asian>Hispanic>Black participants"
+  - slot: subpopulations[1].identification
+    snippet: "All race and ethnicity information will be self-reported at the time of screening and enrollment."
+  - slot: ethical_reviews[0].description
+    snippet: "The UW IRB is being asked to review on behalf of one or more non-UW institutions in a multi-site or collaborative study."
+  - slot: acquisition_methods[0].description
+    snippet: "Cross-sectional and longitudinal observational study with data and sample collections."
+  - slot: at_risk_populations.description
+    snippet: "2.4. [DETERMINATION]  Will the proposed research recruit or obtain data from individuals that are known to be prisoners?"
+  - slot: at_risk_populations.description
+    snippet: "2.5. [DETERMINATION]  Protected populations. IRB approval is required for the use of the subject populations listed here."
+- id: c023
+  status: extracted
+  extracted:
+  - slot: acquisition_methods[0].source_caveats
+    snippet: "The study visit will take approximately 3-4 hours."
+  - slot: collection_mechanisms[22]
+    snippet: "We will collect approximately 50-60 ml of blood (about 3-4 spoonfuls)."
+  - slot: collection_mechanisms[1]
+    snippet: "We will use Dexcom CGM devices that collect glucose data over a 10-day period."
+  - slot: direct_collection[0].collection_details
+    snippet: "Data will be obtained from subjects, devices they will be asked to use, and their specimens, as well as medical records."
+  - slot: participant_privacy[0].data_linkage
+    snippet: "Identifiers and study data will be stored separately but a link will be maintained between the identifiers and the study data (for example, through the use of a code)."
+  - slot: informed_consent[0].consent_scope
+    snippet: "5.11.e. Consent. Will consent be obtained now from subjects for the secondary use, banking and/or future sharing?"
+  - slot: informed_consent[0].consent_scope
+    snippet: "Language is included in the ICF."
+  - slot: consent_revocations[0].revocation_details
+    snippet: "5.11.f. Withdrawal. Will subjects be able to withdraw their data/specimens from secondary use, banking or sharing?"
+  - slot: license_and_use_terms.description
+    snippet: "The second one has some identifiable or sensitive information: genomic data and race/ethnicity, and will require data user agreement between the researchers to obtain the data and approval process developed by the project committee."
+  - slot: missing_data_documentation[1].missing_data_patterns
+    snippet: "Alcohol, Smoking, Marijuana and Vaping Use and History Questionnaire (UW and UCSD sites) OR Alcohol, Smoking and Vaping use and History Questionnaire (UAB site only)"
+  - slot: human_subject_research.regulatory_compliance
+    snippet: "5.7.d. For which PHI will subjects provide HIPAA authorization before the PHI is accessed, obtained and/or used?"
+  - slot: human_subject_research.regulatory_compliance
+    snippet: "All PHI accessed or collected following enrollment."
+  - slot: creators[12].principal_investigator.email
+    snippet: "cynthiaowsley@uabmc.edu"
+  - slot: creators[9].principal_investigator.email
+    snippet: "tliu25@jhmi.edu"
+  - slot: creators[11].principal_investigator.email
+    snippet: "mcweeney@ohsu.edu"
+  - slot: creators[13].principal_investigator.email
+    snippet: "bpatel@calmi2.org"
+  - slot: creators[16].principal_investigator.email
+    snippet: "lzangwill@health.ucsd.edu"
+  - slot: creators[4].principal_investigator.email
+    snippet: "s1baxter@health.ucsd.edu"
+  - slot: creators[14].principal_investigator.email
+    snippet: "mpsnyder@stanford.edu"
+  - slot: at_risk_populations.description
+    snippet: "6.1. [DETERMINATION]  Involvement of minors. Does the research include minors (children)?"
+- id: c024
+  status: extracted
+  extracted:
+  - slot: collection_consents[0].consent_details
+    snippet: "Participants will be directed to our study interface (REDCap) where they will have the opportunity to read the consent documentation and give e-consent, request a phone call or video conference via a CRC to ask questions, or wait to sign the consent when they come to their in-person visit."
+  - slot: collection_consents[0].description
+    snippet: "There will also be a community advisory board that evaluates the consent forms and research protocols"
+  - slot: informed_consent[0].consent_type
+    snippet: "E-consent is just an additional modality to the standard paper-based consent; subjects can choose which is easier and more accessible to them."
+  - slot: informed_consent[0].consent_documentation
+    snippet: "Upon signing, the signed consent form will be automatically emailed to subjects."
+  - slot: at_risk_populations.description
+    snippet: "8.7. [DETERMINATION] Cognitively impaired adults, and other adults unable to consent. Will such individuals be included in the research?"
+  - slot: at_risk_populations.description
+    snippet: "☒ No → Go to question 8.8."
+  - slot: participant_privacy[0].privacy_techniques
+    snippet: "All study data and identifiable information will be kept on encrypted servers, or in locked cabinets/room with restricted access (at all sites)"
+  - slot: known_biases[3].bias_description
+    snippet: "Therefore, non-English speaking participants will not be initially enrolled and all patients will need to be proficient enough to understand instructions of the study procedures such as using fitness tracking and CGM."
+- id: c025
+  status: extracted
+  extracted:
+  - slot: participant_compensation[0].description
+    snippet: "Subjects may incur costs for transport that will not be reimbursed if transportation fees exceed $25."
+  - slot: future_use_impacts[1].impact_details
+    snippet: "However, the data set will be publicly available with a commercial-friendly open-source license and there may be products or patents that are developed from it in the future."

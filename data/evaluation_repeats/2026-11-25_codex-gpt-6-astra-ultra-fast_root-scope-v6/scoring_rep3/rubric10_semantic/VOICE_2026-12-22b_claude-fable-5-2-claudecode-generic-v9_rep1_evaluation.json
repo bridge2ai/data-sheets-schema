@@ -1,0 +1,1857 @@
+{
+  "applicability_context": {},
+  "d4d_file": "data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_d4d.yaml",
+  "elements": [
+    {
+      "description": "Can a user or system discover and uniquely identify this dataset?",
+      "element_max": 5,
+      "element_score": 4,
+      "id": 1,
+      "name": "Dataset Discovery and Identification",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "id is doi:10.13026/37yb-1t42; doi is 10.13026/hh2a-kn84. source_caveats distinguishes the latest-version identifier from the version 4.0.0 DOI.",
+          "item_id": "E1.1",
+          "name": "Persistent Identifier (DOI, RRID, or URI)",
+          "quality_note": "Both identifiers have valid DOI syntax and a plausible PhysioNet prefix; their distinct roles are explicitly explained.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/id",
+                  "quote": "doi:10.13026/37yb-1t42"
+                },
+                {
+                  "path": "/doi",
+                  "quote": "10.13026/hh2a-kn84"
+                },
+                {
+                  "path": "/source_caveats"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The root record provides distinct, explained dataset and release DOIs.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The title identifies Bridge2AI-Voice and its health linkage. The description explains version 4.0.0, 48,226 recordings, 1,370 participants, five sites, derived features, phenotypes and exclusion of original audio.",
+          "item_id": "E1.2",
+          "name": "Dataset Title and Description Completeness",
+          "quality_note": "The description substantially exceeds 200 characters and clearly defines the release's purpose, population, contents and privacy-related scope.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/title"
+                },
+                {
+                  "path": "/description"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "A specific title and comprehensive release description establish the dataset's identity and contents.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "keywords contains health, biomarkers, bridge2ai and voice: four entries.",
+          "item_id": "E1.3",
+          "name": "Keywords or Tags for Searchability",
+          "quality_note": "The terms are relevant, but the list does not meet the registered minimum of five keywords and lacks specific methods or disease categories.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/keywords"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 4,
+                  "path": "/keywords"
+                }
+              ],
+              "evidence": "The keyword list has four entries, below the minimum of five.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "page provides https://physionet.org/content/b2ai-voice/4.0.0/; file_collections describes the feature and phenotype files.",
+          "item_id": "E1.4",
+          "name": "Landing Page and Resources (page, hierarchical resources)",
+          "quality_note": "A release-specific platform URL gives an actionable discovery route. URL structure is plausible; live accessibility was not checked.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/page",
+                  "quote": "https://physionet.org/content/b2ai-voice/4.0.0/"
+                },
+                {
+                  "path": "/file_collections"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The version-specific PhysioNet landing page identifies where users can find the release.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "related_datasets links the Bridge2AI-Voice Pediatric Dataset, doi:10.13026/mf9s-5r03, using relationship_type: references.",
+          "item_id": "E1.5",
+          "name": "Hierarchical Structure (parent datasets, relationships)",
+          "quality_note": "The relationship is typed, identified and explained. The pediatric dataset remains a related resource, not a substitute scoring unit.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/related_datasets/0/target_dataset"
+                },
+                {
+                  "path": "/related_datasets/0/relationship_type",
+                  "quote": "references"
+                },
+                {
+                  "path": "/related_datasets/0/description"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "A typed DOI-based relationship connects the adult release to the separate pediatric dataset.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can the dataset and its associated resources be located, accessed, and downloaded?",
+      "element_max": 5,
+      "element_score": 4,
+      "id": 2,
+      "name": "Dataset Access and Retrieval",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "license_and_use_terms specifies the Bridge2AI Voice Registered Access License, research permissions, attribution, security, breach notification and destruction obligations. ip_restrictions describes retained rights and restrictions on limiting access.",
+          "item_id": "E2.1",
+          "name": "Access Policy and IP Restrictions Defined",
+          "quality_note": "Access and intellectual-property conditions are substantive and actionable.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/license_and_use_terms"
+                },
+                {
+                  "path": "/ip_restrictions"
+                },
+                {
+                  "path": "/data_governance/access_review_process"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The record explains research access terms and the scope of intellectual-property restrictions.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "regulated_access was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "HIPAA is listed under human_subject_research, and the record describes low-risk derived data and restricted access. regulatory_restrictions and data_governance.committee_contact are absent. DACO@b2ai-voice.org appears only in the separate raw-audio access description.",
+          "item_id": "E2.2",
+          "name": "Regulatory Compliance and Confidentiality Classification",
+          "quality_note": "Relevant compliance information exists, but the responsible governance contact for this feature release is not documented. The raw-audio access committee cannot automatically supply that missing release-specific role.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/regulatory_restrictions"
+                },
+                {
+                  "path": "/data_governance/committee_contact"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/human_subject_research/regulatory_compliance"
+                },
+                {
+                  "path": "/is_deidentified/method",
+                  "quote": "HIPAA Safe Harbor"
+                },
+                {
+                  "path": "/data_governance/access_review_process"
+                },
+                {
+                  "path": "/license_and_use_terms/license_terms"
+                }
+              ],
+              "considered": [
+                "/description",
+                "/confidential_elements",
+                "/sensitive_elements",
+                "/raw_sources/0/raw_data_details",
+                "/source_caveats"
+              ],
+              "counts": [],
+              "evidence": "The record lacks the declared regulatory-governance fields and a responsible committee contact for the evaluated release, despite documenting HIPAA and access restrictions elsewhere.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "page links directly to the version 4.0.0 PhysioNet page. data_governance explains credentialing, signing the project's agreement, no training requirement and an expected 1\u20132-week credentialing period.",
+          "item_id": "E2.3",
+          "name": "Download URL or Platform Link Available",
+          "quality_note": "Although download_url is absent, the explicitly accepted alternative of a platform link with access instructions is satisfied.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/download_url"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/page"
+                },
+                {
+                  "path": "/data_governance/access_review_process"
+                },
+                {
+                  "path": "/data_governance/access_decision_timeframe"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The release-specific platform URL and credentialing instructions provide an actionable access route.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "distribution_formats identifies Parquet, TSV and JSON, including text/tab-separated-values and application/json MIME types. File resources identify data and metadata files.",
+          "item_id": "E2.4",
+          "name": "Distribution Formats and File Types Specified",
+          "quality_note": "Users can distinguish feature arrays, tabular data and dictionaries and select appropriate readers.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/distribution_formats"
+                },
+                {
+                  "path": "/file_collections/0/resources/9/format",
+                  "quote": "TSV"
+                },
+                {
+                  "path": "/file_collections/1/resources/0/media_type",
+                  "quote": "application/json"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Distribution formats and file-level format metadata describe the release's serialization.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The record links the pediatric dataset, project website, protocol publication, REDCap dictionaries, documentation dashboard and training opportunities.",
+          "item_id": "E2.5",
+          "name": "Related Datasets and External Resources Linked",
+          "quality_note": "Specific resource descriptions and identifiers make the supporting materials discoverable and distinguish their purposes.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/related_datasets"
+                },
+                {
+                  "path": "/external_resources"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Related data and multiple substantive documentation resources are explicitly linked.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Is sufficient information provided to reuse and integrate the dataset with others? Consider common identifiers, standardized formats and documented integration procedures.",
+      "element_max": 5,
+      "element_score": 4,
+      "id": 3,
+      "name": "Data Reuse and Interoperability",
+      "sub_elements": [
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "license_and_use_terms allows commercial and non-commercial research and describes attribution, security and data-destruction requirements.",
+          "item_id": "E3.1",
+          "name": "License Terms Allow Reuse",
+          "quality_note": "The custom registered-access license clearly permits reuse subject to stated conditions; an unrestricted public license is not required.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/license_and_use_terms/license_terms"
+                },
+                {
+                  "path": "/license_and_use_terms/data_use_permission"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Research reuse permissions and associated obligations are explicitly documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Parquet feature files, TSV tables and same-stem JSON dictionaries are documented through distribution_formats and file_collections.",
+          "item_id": "E3.2",
+          "name": "Data Formats Are Standardized (encoding, format)",
+          "quality_note": "These standard formats support reuse across software environments. Character encoding is not specified, but the serialization information is sufficient to meet the item.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/distribution_formats"
+                },
+                {
+                  "path": "/file_collections/0/description"
+                },
+                {
+                  "path": "/file_collections/1/resources"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Standard columnar, tabular and metadata formats are explicitly identified.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "conforms_to and conforms_to_schema are absent. source_caveats explicitly distinguishes a BIDS-like folder structure from a conformance claim and declines to carry forward the older BIDS v1.9.0 statement.",
+          "item_id": "E3.3",
+          "name": "Schema or Ontology Conformance Stated",
+          "quality_note": "The careful caveat avoids overstating compliance, but a BIDS-like layout does not establish release-specific schema or ontology conformance.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/conforms_to"
+                },
+                {
+                  "path": "/conforms_to_schema"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/source_caveats"
+                },
+                {
+                  "path": "/preprocessing_strategies/0/preprocessing_details"
+                }
+              ],
+              "considered": [
+                "/labeling_strategies/0/data_annotation_protocol",
+                "/external_resources"
+              ],
+              "counts": [],
+              "evidence": "No conformance declaration is supplied for version 4.0.0; the record explicitly limits its claim to a BIDS-like organization.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "variables defines 15 named variables, including participant_id, session_id, recording_id, task_name and timing fields. participant_id is explicitly marked as an identifier.",
+          "item_id": "E3.4",
+          "name": "Variable Metadata with Identifiers Defined",
+          "quality_note": "The metadata explains identifier stability, session numbering, task timing and transcript fields, supporting joins and interpretation.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/variables"
+                },
+                {
+                  "path": "/relationships"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 15,
+                  "path": "/variables"
+                }
+              ],
+              "evidence": "Named variables and identifier semantics support record linkage and interpretation.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "intended_uses covers healthcare AI, disease screening and model development. prohibited_uses addresses re-identification, participant contact and harm. discouraged_uses identifies hiring, insurance adjustments and harmful surveillance.",
+          "item_id": "E3.5",
+          "name": "Use Guidance Provided (intended, prohibited uses)",
+          "quality_note": "Use guidance is concrete and explains relevant harms. The blanket third-party-sharing prohibition should be reconciled with the exceptions documented elsewhere, but substantial guidance remains usable.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/intended_uses"
+                },
+                {
+                  "path": "/prohibited_uses"
+                },
+                {
+                  "path": "/discouraged_uses"
+                },
+                {
+                  "path": "/third_party_sharing"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The record specifies intended research uses and concrete prohibited or discouraged applications.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the dataset document the ethical oversight, privacy, consent and safeguards that apply to its subjects and governance context? Equivalent local ethics and regulatory frameworks are accepted.",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 4,
+      "name": "Ethical Use and Privacy Safeguards",
+      "sub_elements": [
+        {
+          "applicability_evidence": "human_subjects OR regulated_access is unknown because neither predicate was declared independently; the item remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "ethical_reviews names the University of South Florida IRB and approval of collection and sharing. human_subject_research documents the USF Single IRB and subsite process; the record separately explains Canadian REB review.",
+          "item_id": "E4.1",
+          "name": "IRB or Ethics Review and Data Protection Impact",
+          "quality_note": "Meaningful institutional oversight is documented and agrees with the human-subjects declaration. A separate data-protection impact assessment is not required to credit the documented ethics review.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/ethical_reviews"
+                },
+                {
+                  "path": "/human_subject_research"
+                }
+              ],
+              "considered": [
+                "/source_caveats"
+              ],
+              "counts": [],
+              "evidence": "The record identifies the reviewing institution, approval scope and jurisdiction-specific review arrangements.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects OR regulated_access is unknown because neither predicate was declared independently; the item remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "is_deidentified specifies HIPAA Safe Harbor, lists removed identifiers and describes pseudonyms, age top-coding, site pseudonyms, reviewed free text, excluded speaker embeddings and feature downsampling.",
+          "item_id": "E4.2",
+          "name": "Deidentification Method Described",
+          "quality_note": "A named method is supported by release-specific transformations. The record acknowledges residual voice-identification risk rather than claiming complete anonymity.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/is_deidentified/method",
+                  "quote": "HIPAA Safe Harbor"
+                },
+                {
+                  "path": "/is_deidentified/identifiers_removed"
+                },
+                {
+                  "path": "/is_deidentified/deidentification_details"
+                },
+                {
+                  "path": "/participant_privacy/0/reidentification_risk"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The deidentification method, identifier handling and feature-release safeguards are specifically described.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "participant_privacy states that a voice can never be fully de-identified and describes institution-local, password-protected REDCap access. is_deidentified describes safeguards for the distributed features.",
+          "item_id": "E4.3",
+          "name": "Privacy Protections and Re-identification Risk Assessment",
+          "quality_note": "Residual re-identification risk and concrete storage and release mitigations are documented without conflating the feature release with public raw audio.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/participant_privacy/0/reidentification_risk"
+                },
+                {
+                  "path": "/participant_privacy/0/privacy_techniques"
+                },
+                {
+                  "path": "/is_deidentified/deidentification_details"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The record explicitly assesses residual voice-identification risk and documents privacy controls.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "informed_consent documents prospective informed consent, paper, electronic or video procedures, research-assistant involvement and withdrawal. consent_revocations explains limits on removing data after collection.",
+          "item_id": "E4.4",
+          "name": "Informed Consent Obtained from Participants",
+          "quality_note": "The procedures are specific, and the record distinguishes withdrawal from continued participation from retrospective removal of already-collected data.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/informed_consent"
+                },
+                {
+                  "path": "/collection_consents"
+                },
+                {
+                  "path": "/consent_revocations"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Consent procedures, documentation, sharing scope and withdrawal limitations are described.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "participant_compensation specifies electronic gift cards, $40 for sessions under 90 minutes, $80 for sessions over 90 minutes, at most three sessions and a $120 total cap; compensation applies to adults.",
+          "item_id": "E4.5",
+          "name": "Vulnerable Populations and Compensation Documented",
+          "quality_note": "The compensation arrangement is substantive and actionable. Separate at-risk-population protections are not documented; pediatric safeguards are not imported from the related dataset.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/at_risk_populations"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/participant_compensation"
+                }
+              ],
+              "considered": [
+                "/sampling_strategies"
+              ],
+              "counts": [],
+              "evidence": "Adult participant compensation is documented with payment method, amounts and limits.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can the dataset's structure, modality, and population be understood from metadata?",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 5,
+      "name": "Data Composition and Structure",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "subpopulations describes four disease-cohort categories, 263 controls and 23 Spanish-language participants. sampling_strategies explains clinic recruitment and inclusion/exclusion criteria.",
+          "item_id": "E5.1",
+          "name": "Cohort or Subpopulations Characteristics Described",
+          "quality_note": "The population descriptions and recruitment criteria establish meaningful cohort characteristics without implying population representativeness.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/subpopulations"
+                },
+                {
+                  "path": "/sampling_strategies"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Disease groups, controls, language subgroup and enrollment criteria are described.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "instances reports 48,226 recordings and 1,370 participants, including 814 retained participants and 556 new participants.",
+          "item_id": "E5.2",
+          "name": "Number of Instances or Samples Reported",
+          "quality_note": "Counts use explicit units and agree with the description and version history; 814 plus 556 equals 1,370.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/instances/0/counts"
+                },
+                {
+                  "path": "/instances/1/counts"
+                },
+                {
+                  "path": "/instances/1/description"
+                },
+                {
+                  "path": "/description"
+                }
+              ],
+              "considered": [
+                "/version_access/version_details"
+              ],
+              "counts": [],
+              "evidence": "Separate recording and participant counts are supplied and internally consistent.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "is_tabular is true; variables defines identifiers and column meanings; file_collections describes same-stem JSON dictionaries. source_caveats states that there are no predefined recommended data splits.",
+          "item_id": "E5.3",
+          "name": "Variable-Level Metadata, Tabular Flag, and Data Splits",
+          "quality_note": "Variable and tabular metadata is useful, and the absence of predefined splits is explicitly documented. No subset objects are presented as undisclosed train/test partitions.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/variables"
+                },
+                {
+                  "path": "/is_tabular"
+                },
+                {
+                  "path": "/file_collections/0/description"
+                },
+                {
+                  "path": "/source_caveats"
+                }
+              ],
+              "considered": [
+                "/subpopulations"
+              ],
+              "counts": [],
+              "evidence": "Column metadata, an explicit tabular flag, dictionary descriptions and the stated lack of predefined splits explain the data organization.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "instances describes voice-task recordings and clinically assessed participant labels. subpopulations and the diagnosis file collection identify voice, neurological, mood and respiratory conditions.",
+          "item_id": "E5.4",
+          "name": "Data Topics or Conditions Represented",
+          "quality_note": "The root record connects its instances to meaningful modalities and disease topics; interpretation does not depend solely on the opaque B2AI_TOPIC identifier.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/instances"
+                },
+                {
+                  "path": "/subpopulations"
+                },
+                {
+                  "path": "/file_collections/3/description"
+                },
+                {
+                  "path": "/file_collections/3/resources"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Instance descriptions and root-level condition documentation identify the scientific content represented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "anomalies documents transcript ordering problems in 876 recordings. missing_data_documentation explains withheld content features, failed feature generation and phenotype-row missingness. sampling_strategies describes non-probability recruitment.",
+          "item_id": "E5.5",
+          "name": "Data Quality, Anomalies, and Missing Data Documented",
+          "quality_note": "The record supplies concrete quality issues, missingness mechanisms and handling guidance, including sorting transcript rows by start_s where needed.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/anomalies"
+                },
+                {
+                  "path": "/sampling_strategies"
+                },
+                {
+                  "path": "/missing_data_documentation"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Anomalies, sampling limitations and missing-data patterns are explained with practical consequences.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can a user determine dataset versions, update history, and provenance?",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 6,
+      "name": "Data Provenance and Version Tracking",
+      "sub_elements": [
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "version is 4.0.0, matching the landing-page path, citation and description.",
+          "item_id": "E6.1",
+          "name": "Dataset Version Number Provided",
+          "quality_note": "The release version is explicit and consistent across identification fields.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/version",
+                  "quote": "4.0.0"
+                },
+                {
+                  "path": "/page"
+                },
+                {
+                  "path": "/citation"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The record consistently identifies version 4.0.0.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "version_access lists versions 1.1 through 4.0.0, supplies the latest-version DOI and explains static releases, older-version hosting and the original Health Data Nexus DOI.",
+          "item_id": "E6.2",
+          "name": "Version Access Methods Documented",
+          "quality_note": "Version discovery and preservation expectations are described, including the qualification that publishers may remove older versions.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/version_access"
+                },
+                {
+                  "path": "/page"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The version-access block identifies available versions, DOI routes and historical hosting arrangements.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "version_access.version_details describes new participants, excluded participants and recordings, new diagnosis tables, recomputed features, additional fields and changed session identifiers. updates identifies further fields pending ethics review; source_caveats reports no erratum.",
+          "item_id": "E6.3",
+          "name": "Change Descriptions and Errata Provided",
+          "quality_note": "The detailed release history provides meaningful change documentation even though the dedicated errata list is absent.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/errata"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/version_access/version_details"
+                },
+                {
+                  "path": "/updates"
+                },
+                {
+                  "path": "/source_caveats"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Substantive release changes and the stated absence of an erratum are documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "updates.frequency states semi-annual (twice a year); update_details describes additional data in future releases.",
+          "item_id": "E6.4",
+          "name": "Update Schedule or Frequency Indicated",
+          "quality_note": "A clear planned cadence is provided. The source caveat appropriately notes that the underlying statement named the earlier hosting platform.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/updates/frequency",
+                  "quote": "semi-annual (twice a year)"
+                },
+                {
+                  "path": "/updates/update_details"
+                },
+                {
+                  "path": "/updates/source_caveats"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The record states a semi-annual release plan and identifies its source limitation.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "raw_data_sources describes acoustic-task WAV files and questionnaire data retrieved from ReproSchema-UI or exported from REDCap. preprocessing_strategies explains their conversion into distributed features and tables.",
+          "item_id": "E6.5",
+          "name": "Provenance, Source Derivation, and Raw Data Sources",
+          "quality_note": "The source modalities and derivation route are concrete; this is more than a generic update schedule or source URL.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/raw_data_sources"
+                },
+                {
+                  "path": "/preprocessing_strategies/0/preprocessing_details"
+                },
+                {
+                  "path": "/preprocessing_strategies/1/preprocessing_details"
+                }
+              ],
+              "considered": [
+                "/updates/update_details",
+                "/raw_sources"
+              ],
+              "counts": [],
+              "evidence": "Raw audio and questionnaire sources are identified and connected to the release's processing steps.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the metadata clearly state why the dataset exists and who funded it?",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 7,
+      "name": "Scientific Motivation and Funding Transparency",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "purposes describes an ethically sourced, diverse multi-institutional voice database linked to health information for AI research and clinical biomarker development.",
+          "item_id": "E7.1",
+          "name": "Motivation or Purpose for Dataset Creation",
+          "quality_note": "The scientific rationale is specific and supported by discussion of limitations in earlier voice datasets.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/purposes"
+                },
+                {
+                  "path": "/addressing_gaps"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The record explains the research need and the intended scientific contribution.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "tasks identifies machine-learning disease detection and classification from voice, including vocal, neurological, psychiatric and respiratory diagnostic categories, and predictive models for screening and diagnosis.",
+          "item_id": "E7.2",
+          "name": "Primary Research Objectives or Tasks",
+          "quality_note": "The tasks describe concrete modeling objectives and target conditions rather than a generic statement that the data supports AI.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/tasks"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Specific prediction and classification objectives are stated.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "funders names the NIH Common Fund Bridge2AI Program, identifies NIH as grantor and provides structured award information, including fiscal-year and project-period details.",
+          "item_id": "E7.3",
+          "name": "Funding Sources and Mechanisms Listed",
+          "quality_note": "The funding organization and mechanism are clearly identified and align with the stated voice-biomarker research purpose.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/funders"
+                }
+              ],
+              "considered": [
+                "/purposes"
+              ],
+              "counts": [],
+              "evidence": "The NIH program, grantor and award-based funding mechanism are documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "funders.grants lists 3OT2OD032720-01S1, OT2OD032720 and 3OT2OD032720-01S3, distinguishing the core project number from supplemental awards.",
+          "item_id": "E7.4",
+          "name": "Grant IDs or Award Numbers Present",
+          "quality_note": "The identifiers follow plausible NIH OT2 award conventions. Damaged strings quoted in source_caveats are explicitly excluded from the dataset's grant claims.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/funders/0/grants"
+                },
+                {
+                  "path": "/funders/0/grantor"
+                }
+              ],
+              "considered": [
+                "/source_caveats"
+              ],
+              "counts": [],
+              "evidence": "Structured NIH award identifiers have plausible activity, institute, serial and supplement components.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "creators names investigators and contributors, with many institutional affiliations and roles. Principal-investigator entries identify Yael Bensoussan and Olivier Elemento; funders documents institutional support.",
+          "item_id": "E7.5",
+          "name": "Creators and Acknowledgements Documented",
+          "quality_note": "Authorship and organizational contributions are detailed, and conflicting source affiliations are explicitly qualified.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/creators"
+                },
+                {
+                  "path": "/funders"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Named contributors, roles, affiliations and funding acknowledgements establish attribution.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can data collection and processing steps be replicated or understood? Structured descriptions and machine-readable provenance are both acceptable.",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 8,
+      "name": "Technical Transparency (Data Collection and Processing)",
+      "sub_elements": [
+        {
+          "applicability_evidence": "data_collection was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "collection_mechanisms describes the Bridge2AI-Voice application, clinic and remote platforms, iPad generations, Avid AE-36 microphone and headset configuration. collection_timeframes supplies study-phase milestones.",
+          "item_id": "E8.1",
+          "name": "Collection Mechanisms and Settings Described",
+          "quality_note": "Devices, platforms and collection arrangements are specific enough to understand acquisition. The exact recording date range for version 4.0.0 remains explicitly unknown.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/collection_mechanisms"
+                },
+                {
+                  "path": "/collection_timeframes"
+                },
+                {
+                  "path": "/data_collectors"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Named collection platforms, hardware and operational settings describe how recordings were obtained.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "data_collection was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "acquisition_methods describes demographic and medical-history questionnaires, validated disease-specific instruments, standardized voice tasks and clinician verification through audio, imaging, EHRs or prescriptions.",
+          "item_id": "E8.2",
+          "name": "Data Acquisition Methods Listed",
+          "quality_note": "The record distinguishes observed recordings, participant reports and clinical verification, giving substantive acquisition methods.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/acquisition_methods"
+                },
+                {
+                  "path": "/raw_data_sources"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Acquisition procedures and the sources of clinical and questionnaire information are explained.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "data_processing was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "preprocessing_strategies gives resampling, filtering, spectral parameters and feature derivations. cleaning_strategies explains automated review and exclusion rules. labeling_strategies describes clinical validation; machine_annotation_tools identifies transcript generation.",
+          "item_id": "E8.3",
+          "name": "Preprocessing, Cleaning, Labeling, and Annotation Quality",
+          "quality_note": "Processing and labeling are extensively documented, including quality screening and consensus transcription. Missing formal annotation-analysis and imputation entries do not negate the substantive pipeline description.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/annotation_analyses"
+                },
+                {
+                  "path": "/imputation_protocols"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/preprocessing_strategies"
+                },
+                {
+                  "path": "/cleaning_strategies"
+                },
+                {
+                  "path": "/labeling_strategies"
+                },
+                {
+                  "path": "/machine_annotation_tools"
+                }
+              ],
+              "considered": [
+                "/missing_data_documentation",
+                "/known_limitations"
+              ],
+              "counts": [],
+              "evidence": "The record documents transformations, cleaning decisions, diagnostic labeling and automatic transcription.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "processing_software was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "preprocessing_strategies.used_software names b2aiprep, SPARC, openSMILE, Praat, Parselmouth, ppgs, Whisper and senselab. cleaning_strategies and machine_annotation_tools name CrisperWhisper and Qwen3-ASR.",
+          "item_id": "E8.4",
+          "name": "Software and Tools Documented",
+          "quality_note": "Named software actually transforms or generates the released data. Versions and repositories strengthen the evidence; credit does not depend on the capture application or hosting platform.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/preprocessing_strategies/0/used_software/1"
+                },
+                {
+                  "path": "/preprocessing_strategies/9/used_software/0"
+                },
+                {
+                  "path": "/preprocessing_strategies/10/used_software/0"
+                },
+                {
+                  "path": "/cleaning_strategies/0/used_software"
+                },
+                {
+                  "path": "/machine_annotation_tools"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Processing-role software is disclosed in preprocessing_strategies, cleaning_strategies and machine_annotation_tools.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "external_resources links a protocol-development publication, REDCap data dictionaries and metadata, project documentation, training and related scientific publications.",
+          "item_id": "E8.5",
+          "name": "External Standards, Resources, and Imputation Protocols",
+          "quality_note": "The external materials meaningfully support understanding the protocols and data. Conformance and imputation are not established and are not inferred from these links.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/conforms_to"
+                },
+                {
+                  "path": "/imputation_protocols"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/external_resources"
+                }
+              ],
+              "considered": [
+                "/missing_data_documentation",
+                "/source_caveats"
+              ],
+              "counts": [],
+              "evidence": "Published protocols and supporting documentation provide substantive external technical resources.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the metadata communicate known risks, biases, or dataset limitations?",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 9,
+      "name": "Dataset Evaluation and Limitations Disclosure",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "known_limitations identifies automatic task-alignment errors, unaudited off-the-shelf model outputs, device differences, diagnostic-practice changes and potential noise or reporting confounders.",
+          "item_id": "E9.1",
+          "name": "Known Limitations Documented",
+          "quality_note": "The limitations are concrete. Statements inherited from earlier documentation are explicitly marked, distinguishing known current issues from historical cautions.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/known_limitations"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Specific technical, clinical and measurement limitations are disclosed.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "known_biases describes unequal disease-cohort representation, recruitment differences associated with trust and geographic proximity, site/device confounding and demographic skews; it recommends examining multivariate distributions.",
+          "item_id": "E9.2",
+          "name": "Biases Categorized Using Standard Taxonomy (RAI-aligned)",
+          "quality_note": "The prose identifies meaningful representation, selection and measurement-confounding categories. A populated bias_type enum is not necessary when the relevant bias mechanisms are explicit.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/known_biases"
+                }
+              ],
+              "considered": [
+                "/future_use_impacts",
+                "/sampling_strategies"
+              ],
+              "counts": [],
+              "evidence": "Bias descriptions identify specific representativeness and confounding mechanisms and a mitigation consideration.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "anomalies states that consensus order differs from word-start-time order in 876 recordings and recommends sorting by start_s when time order matters. It also records historical site and protocol variation.",
+          "item_id": "E9.3",
+          "name": "Data Anomalies and Quality Issues Noted",
+          "quality_note": "The principal anomaly is localized to a named file, quantified and accompanied by a practical handling instruction.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/anomalies"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "A specific transcript-order anomaly and its handling method are documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "sensitive_elements identifies detailed demographic, clinical and questionnaire information and attributes socioeconomic, race and sexual-orientation statements to earlier Healthsheet documentation.",
+          "item_id": "E9.4",
+          "name": "Sensitive Content and Warnings Provided",
+          "quality_note": "Sensitive information is meaningfully identified, with explicit qualifications about which claims come from earlier releases.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/sensitive_elements"
+                },
+                {
+                  "path": "/confidential_elements"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The record identifies sensitive health and demographic content and distinguishes historical claims.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "ethical_reviews documents oversight; future_use_impacts discusses earlier disease screening and access for underserved populations. prohibited_uses and discouraged_uses address stigmatization, discrimination, hiring, insurance and surveillance.",
+          "item_id": "E9.5",
+          "name": "Ethical Review and Social Impact Analysis",
+          "quality_note": "The record connects ethical review to concrete anticipated benefits and downstream harms, with use restrictions serving as mitigation measures.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/ethical_reviews"
+                },
+                {
+                  "path": "/future_use_impacts"
+                },
+                {
+                  "path": "/prohibited_uses"
+                },
+                {
+                  "path": "/discouraged_uses"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Ethical oversight, specific social benefits and harm-related use restrictions are documented together.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the dataset connect to relevant repositories, communities and standards? A shared dataset needs citation or identifier guidance and a named hosting or preservation route appropriate to its domain.",
+      "element_max": 5,
+      "element_score": 3,
+      "id": 10,
+      "name": "Cross-Platform and Community Integration",
+      "sub_elements": [
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "publisher is absent. page and citation identify PhysioNet, while source_caveats explicitly explains that the publisher slot was left empty because the available publisher identifier could not be represented as intended.",
+          "item_id": "E10.1",
+          "name": "Dataset Published on a Recognized Platform",
+          "quality_note": "Recognized hosting is evident, but the rubric-declared publisher field is not populated. The deduction concerns missing publisher metadata, not doubt that PhysioNet is the hosting platform.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/publisher"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/source_caveats"
+                },
+                {
+                  "path": "/page"
+                },
+                {
+                  "path": "/citation"
+                }
+              ],
+              "considered": [
+                "/data_governance/access_review_process",
+                "/version_access/version_details"
+              ],
+              "counts": [],
+              "evidence": "The record explicitly leaves publisher unpopulated despite identifying PhysioNet elsewhere.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "citation provides authors, year, dataset title, version 4.0.0, PhysioNet and https://doi.org/10.13026/hh2a-kn84, matching doi.",
+          "item_id": "E10.2",
+          "name": "Citation and DOI for Cross-referencing",
+          "quality_note": "A usable version-specific citation and matching DOI support precise attribution and cross-referencing.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/citation"
+                },
+                {
+                  "path": "/doi"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The recommended citation identifies the same release DOI as the root doi field.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "conforms_to is absent. source_caveats expressly limits the release's organization to BIDS-like and rejects treating older BIDS-compliance wording as a current conformance declaration.",
+          "item_id": "E10.3",
+          "name": "Community Standards or Schema Conformance",
+          "quality_note": "Using standard formats or a familiar directory layout does not establish community-standard conformance for the evaluated release.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/conforms_to"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/source_caveats"
+                },
+                {
+                  "path": "/preprocessing_strategies/0/preprocessing_details"
+                }
+              ],
+              "considered": [
+                "/distribution_formats",
+                "/external_resources",
+                "/labeling_strategies/0/data_annotation_protocol"
+              ],
+              "counts": [],
+              "evidence": "No current community-standard conformance declaration is supplied.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "external_resources provides project documentation, a dashboard, training opportunities, protocol publications and the project website; page supplies the release landing page.",
+          "item_id": "E10.4",
+          "name": "Outreach Materials and Documentation Links",
+          "quality_note": "Multiple clearly described resources support learning about and using the dataset.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/external_resources"
+                },
+                {
+                  "path": "/page"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Documentation and training links connect users to supporting community materials.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset was not declared independently by the caller; unknown remains in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "related_datasets identifies the pediatric dataset by DOI, uses relationship_type: references and explains shared enrollment, eligibility, session and recording forms.",
+          "item_id": "E10.5",
+          "name": "Related Datasets with Typed Relationships",
+          "quality_note": "The relationship is typed and scientifically meaningful. Its distinct population and license are not attributed to the root dataset.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/related_datasets"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "A typed related-dataset link includes an identifier and an explanation of shared structures.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "evaluation_model": {
+    "basis": "recorded Codex session turn_context",
+    "effort": "ultra",
+    "name": "gpt-6-astra",
+    "selection_basis": "explicit override",
+    "service_tier_observed": null,
+    "service_tier_requested": "fast",
+    "session_logs": [
+      {
+        "cli_version": "0.172.0",
+        "id": "01a2a379-714c-7042-9848-1410235389a8",
+        "owned_history_start_ordinal": 1,
+        "owned_turn_ids": [
+          "01a2a379-768c-7e03-bda5-c5a1158ea415"
+        ],
+        "parent_thread_id": null,
+        "path": "codex-home/sessions/2026/12/23/rollout-2026-12-23T07-16-15-01a2a379-714c-7042-9848-1410235389a8.jsonl",
+        "sha256": "aef24ec1449f81464711a6d98acb1ad117cc2800ab060211ccdcc36c3ef7fb64"
+      }
+    ],
+    "thread_id": "01a2a379-714c-7042-9848-1410235389a8"
+  },
+  "evaluation_scope": {
+    "collection_metadata_inherited": false,
+    "policy": "single_dataset",
+    "selection_policy": "root_dataset_v1",
+    "units": [
+      {
+        "id": "doi:10.13026/37yb-1t42",
+        "path": "#"
+      }
+    ]
+  },
+  "evaluation_timestamp": "2026-12-23T00:00:00Z",
+  "instrument_id": "2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6",
+  "label": "2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep1",
+  "metadata": {
+    "context_sha256": "fca403729b83dda36a67c4b749455b0fd864ba992e0e40b9a0f5c65bc039bfad",
+    "evaluation_timestamp_note": "The supplied session date is represented at midnight UTC; an exact evaluation clock time was not observed.",
+    "evidence_authority_sha256": "0605c742c61f2cc4e13de907f8e09752bde5ebd08d173b31d837c273a4bf3872",
+    "input_sha256": "cbde8d45c4a456c3444b98444e6a9f7701051a22b8e62221248b8fa1aa3b92b7",
+    "instrument_sha256": "84f42966ae968881aa65263c8d4f32a0ffe6988a85d24ea8d5a933e99ee1354d",
+    "rubric_sha256": "9a03a8366d1ef2f6e82efe2c7e14c45053739f7e9f7f05c1ca1868d75c986a97",
+    "scope_context_sha256": "3642e5759652495221fed00ec13466959a54f3577e4f58444b5c20f82fa954b3",
+    "validation_note": "Assessment used only the supplied record and rubric materials. No commands, browsing, external files or tool-based validation were used; controller validation is pending."
+  },
+  "method": "claudecode_release",
+  "model": {
+    "evaluation_type": "semantic_llm_judge",
+    "evaluator_model": "unobserved",
+    "model_identity_note": "The controller will stamp the observed runtime model identity from session logs.",
+    "name": "gpt-6-astra",
+    "temperature": null,
+    "temperature_note": "Not exposed by this runtime; no deterministic-score guarantee."
+  },
+  "overall_score": {
+    "adjusted_max_points": 50,
+    "excluded_item_ids": [],
+    "excluded_max_points": 0,
+    "fixed_percentage": 90.0,
+    "max_points": 50,
+    "normalized_percentage": 90.0,
+    "sub_elements_not_applicable": 0,
+    "total_points": 45
+  },
+  "project": "VOICE",
+  "rubric": "rubric10-semantic",
+  "scorer_instrument": {
+    "id": "2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6",
+    "prompt_sha256": "f113c3ac10c5b7daa87381c49deb6f0333bd75f2b4faeff27ed9332ee71226e2",
+    "runner_sha256": "b2a5c0995d891d4c5179509834b460390b1d921d78b0191965fc4ea3f91c21b9"
+  },
+  "semantic_analysis": {
+    "consistency_checks": {
+      "failed": 0,
+      "passed": 8,
+      "warnings": 1
+    },
+    "correctness_validations": {
+      "doi_format": "Valid DOI syntax and plausible prefixes for the stated repositories; identifiers were not externally resolved.",
+      "grant_number_format": "Valid-looking NIH OT2 core and supplemental award formats; award existence was not externally verified.",
+      "rrid_format": "RRID:SCR_007345 in the citation has valid RRID syntax and identifies PhysioNet, not a separate dataset RRID.",
+      "url_validity": "Documented URLs have plausible syntax and domains; reachability and current access behavior were not checked."
+    },
+    "issues_detected": [
+      {
+        "category": "other",
+        "description": "The keyword list contains four entries, below the registered minimum of five.",
+        "fields_involved": [
+          "keywords"
+        ],
+        "item_ids": [
+          "E1.3"
+        ],
+        "recommendation": "Add relevant method or disease-category keywords supported by the record.",
+        "score_effect": "lowered",
+        "severity": "low",
+        "type": "completeness"
+      },
+      {
+        "category": "privacy_regulatory",
+        "description": "The feature release lacks regulatory_restrictions and a responsible governance committee contact. HIPAA and access controls are described elsewhere, but the DACO email is specifically attached to separately controlled raw-audio access.",
+        "fields_involved": [
+          "regulatory_restrictions",
+          "data_governance",
+          "human_subject_research",
+          "license_and_use_terms",
+          "raw_sources"
+        ],
+        "item_ids": [
+          "E2.2"
+        ],
+        "recommendation": "Document the responsible governance contact and applicable compliance or confidentiality classification for the evaluated feature release, distinguishing it from raw-audio governance.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "variables_metadata",
+        "description": "No release-specific schema, ontology or community-standard conformance is declared. The record correctly distinguishes a BIDS-like layout from verified conformance.",
+        "fields_involved": [
+          "conforms_to",
+          "conforms_to_schema",
+          "source_caveats",
+          "preprocessing_strategies"
+        ],
+        "item_ids": [
+          "E3.3",
+          "E10.3"
+        ],
+        "recommendation": "If supported by release-specific evidence, document the applicable standard and version and the scope of conformance; retain the qualification if conformance cannot be established.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "attribution",
+        "description": "The publisher field is absent despite PhysioNet being identified in the landing page and citation; the omission is explicitly acknowledged in source_caveats.",
+        "fields_involved": [
+          "publisher",
+          "page",
+          "citation",
+          "source_caveats"
+        ],
+        "item_ids": [
+          "E10.1"
+        ],
+        "recommendation": "Populate publisher with a schema-valid representation of the documented publishing organization when an appropriate representation is available.",
+        "score_effect": "lowered",
+        "severity": "low",
+        "type": "completeness"
+      },
+      {
+        "category": "license_use_terms",
+        "description": "prohibited_uses states an unqualified prohibition on disclosure outside the research team, while third_party_sharing describes permitted disclosures to authorized external collaborators and integral service providers.",
+        "fields_involved": [
+          "prohibited_uses",
+          "third_party_sharing"
+        ],
+        "item_ids": [],
+        "recommendation": "Qualify the prohibition with the documented exceptions or explicitly cross-reference the detailed sharing terms.",
+        "score_effect": "noted_only",
+        "severity": "low",
+        "type": "consistency"
+      }
+    ],
+    "semantic_insights": [
+      "The latest-version identifier and release-specific DOI are deliberately distinguished; the citation and landing page consistently identify version 4.0.0.",
+      "Participant arithmetic is coherent: 814 retained participants plus 556 new participants yields 1,370, and the stated 19 exclusions reconcile the earlier 833-participant release.",
+      "Recording counts, participant counts and smaller feature or transcript subsets are distinguished, with withheld content and feature-generation failures explaining differences between files.",
+      "Human-subject research is accompanied by institutional ethics review and substantive consent procedures; withdrawal from participation is distinguished from removal of already-collected data.",
+      "The feature-only release, deidentification procedures and residual voice-identification risk are described consistently, without claiming that raw voice can be fully anonymized.",
+      "The structured NIH award identifiers and named funding program align with the documented voice-biomarker research objectives; damaged source strings are explicitly excluded from grant claims.",
+      "The supplied release dates are chronologically ordered and the stated protocol revision precedes version 4.0.0 publication; the exact release-specific recording window remains unknown.",
+      "The adult feature release, separately controlled raw audio and related pediatric dataset retain distinct access routes and scope; pediatric population counts and licensing are not inherited by the root dataset."
+    ]
+  },
+  "version": "6.0"
+}

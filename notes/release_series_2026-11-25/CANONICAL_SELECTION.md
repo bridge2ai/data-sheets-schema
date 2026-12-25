@@ -7,10 +7,10 @@ Claude Code; reasoning effort recorded as high, asserted by the launcher and not
 
 | Project | Canonical record | Populated slots (rep1 / rep2 / rep3) | Margin | Receipts |
 |---|---|---|---|---|
-| AI_READI | `2026-11-25c_…_rep1` | 69 / 69 / 65 | 0, the label broke the tie with rep2 | 414 of 453 |
+| AI_READI | `2026-11-25c_…_rep1` | 69 / 69 / 65 | 0, the label broke the tie with rep2; marked until 2026-12-25 (below) | 414 of 453 |
 | CHORUS | `2026-11-25c_…_rep2` | 30 / 33 / 27 | 3 | 99 of 99 |
 | CM4AI | `2026-11-25c_…_rep2` | 39 / 43 / 32 | 4 | 342 of 342 |
-| VOICE | `2026-11-25c_…_rep2` | 65 / 70 / 70 | 0, the label broke the tie with rep3 | 914 of 914 |
+| VOICE | `2026-11-25c_…_rep2` | 65 / 70 / 70 | 0, the label broke the tie with rep3; marked until 2026-12-25 (below) | 914 of 914 |
 | VOICE_PEDIATRIC | `2026-11-25c_…_rep2`, until 2026-12-17 (below) | 43 / 44 / 44 | 0, the label broke the tie with rep3 | 378 of 378 |
 
 **VOICE_PEDIATRIC, 2026-12-17:** the release-runtime mark moved to rep1 of
@@ -18,7 +18,13 @@ Claude Code; reasoning effort recorded as high, asserted by the launcher and not
 release bundle (`data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt`). The 2026-11-25c rep2
 record keeps its mark under `canonical_history` and names the new record in
 `canonical_superseded_by`. See `notes/release_series_2026-12-16q/CANONICAL_SELECTION.md`. The
-other four marks in this table are unchanged.
+other four marks in this table were unchanged by it.
+
+**AI_READI and VOICE, 2026-12-25:** the release-runtime marks moved to rep2 (AI_READI) and rep3
+(VOICE) of `2026-12-22b_claude-fable-5-2-claudecode-generic-v9`, a series generated from the
+2026-12 release bundles. Both 2026-11-25c records keep their marks under `canonical_history` and
+name the new records in `canonical_superseded_by`. See
+`notes/release_series_2026-12-22b/CANONICAL_SELECTION.md`. The CHORUS and CM4AI marks are unchanged.
 
 ## How it was chosen
 
