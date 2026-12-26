@@ -27,9 +27,10 @@ The pick is the command's own rule: full and core both validate, then most popul
   this criterion.
 - The command lists run 3 as a valid candidate, because it reads schema validation and not the transcript gates. With 42 slots
   run 3 did not affect the pick.
-- The owner approved the mark on 2026-12-26, with the record text unchanged, after seeing the slot counts, the rubric scores and
-  the review findings below. The comparison with the other runs (last part of "Content review findings") was made after that
-  approval. The owner's ruling on it is asked for and recorded in issue #7191.
+- The owner approved the mark on 2026-12-26, with the record text unchanged, after seeing the slot counts, the rubric scores, the
+  missing clause (N1), a summary of the review's two findings and two examples of the eight other points. The full list of findings
+  below and the comparison with the other runs were written after that approval.
+- **The owner's ruling on that comparison** (issue #7191) was open when this line was written.
 
 Only run 2 had a content review. The command's rule (slots, then label) named it; the scores put run 4 first, and the score rule
 kept run 2. The other three records have no review, so their adverse counts are unknown, not zero.
@@ -105,11 +106,12 @@ updated. The other points are in issue #7189.
 top-level `description`; the records do not say that the sources are silent on consent and ethics approval; a lower-ranked funding
 page words the planned size differently, which the record does not mention; and two abbreviations of unit types are not spelled out.
 Three belong to numbered findings: a separator in `variables[3].description` is left out (R1); the capture date of one source is
-missing (N5); and the core record gives the size of the public portion but not what the rest is for (N6).
+missing (N5, also in the table); and the core record gives the size of the public portion but not what the rest is for (N6).
 
-The review's closing notes, which are not verdicts, add three: `known_limitations[2]`, `collection_mechanisms` and `raw_data_sources`
-rest on one tier-4 source alone, a webinar, and the record names that source; the project contact is in the top-level `description`;
-and a remark about the sources in `data_collectors[0].collector_details` would sit better in `source_caveats`.
+The review adds three remarks that are not adverse verdicts. Two are in its closing notes: `known_limitations[2]`,
+`collection_mechanisms` and `raw_data_sources` rest on one tier-4 source alone, a webinar, and the record names that source; and the
+project contact is in the top-level `description`. One is under rule-29, which it judged as followed: a remark about the sources in
+`data_collectors[0].collector_details` would sit better in `source_caveats`.
 
 ### Comparison with the other runs
 
@@ -140,10 +142,13 @@ one more session of the same model, which was not blind to the run numbers. The 
 - **In the full records run 2 alone has** N1, N2, N4 in its strict form, and the unmentioned wording of the planned size.
 - **Run 4 was also compared with its sources on the same nine topics**, because it ties with run 2 and scores higher. No false and no
   unsupported statement was found. It has gaps of its own: clause 4 is missing in core, `description` leaves out the access limits and
-  gives only an older admission total, and `license_terms` does not say that the user's duties continue after termination.
+  gives only an older admission total, and `license_terms` does not say that the user's duties continue after termination. Four are
+  smaller: a limit on names and logos and a reporting duty are shortened; a contact person is listed as a maintainer; the agreement's
+  signature block is repeated in a caveat; and `collection_mechanisms[0]` states as done what the source says sites were asked to do.
 - **The comparison's conclusion:** as they stand, run 4's full record is better for a reader by a small margin (about three in four
-  sure) and the core records are level (about two in three sure). Both records need a correction in `license_terms`, and with clause 4
-  added run 2 is at least level. Run 4 has had one pass of this kind and run 2 two, so run 4 may have faults that were not found.
+  sure) and the core records are level (about two in three sure). Both records need a correction in `license_terms`. An amended run 2
+  would be at least level with run 4 as it stands (fairly sure). Nobody compared the two with both amended. Run 4 has had one pass of
+  this kind and run 2 two, so run 4 may have faults that were not found.
 - Runs 1 and 3 were compared on these findings only. Run 1 has 36 populated slots, and run 3 failed a gate.
 
 ## Not in this change

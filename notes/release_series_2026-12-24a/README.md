@@ -298,7 +298,8 @@ record gives.
 
 ## Files here
 
-- `CANONICAL_SELECTION.md`: the canonical mark on rep2, the rubric scores and the content review.
+- `CANONICAL_SELECTION.md`: the canonical mark on rep2, the rubric scores, the content review and the comparison
+  of its findings with the other runs.
 - `rubric_scores_root_scope_v6.tsv`: one row per evaluation file (18), with its sha256. Run 3 has none.
 - `scoring_receipts_2026-12-24a.tsv`: one row per scoring run (18, for runs 1, 2 and 4), read from the
   scoring receipts: the run's status, exit codes, model, effort, CLI version and times, and the sha256 of
@@ -306,10 +307,10 @@ record gives.
   `scripts/adhoc/release_chorus_24a_data_pr_tables_20261226.py`.
 
 **Not committed:** the transcripts, gate files, launch records, run instructions (except run 2's, which the
-review saved as `CHORUS_review_instruction.md` and which names no such path), rendering specifications,
+review saved as `CHORUS_review_instruction.md`), rendering specifications,
 preflight files, driver logs, the two wrapper scripts that called the driver, and the sessions' scratch.
-Most name machine-local paths: the session directory, the path of the `claude` binary and the launch
-checkout. They are kept with the run evidence outside the repository. The figures and exit lines above
-come from them. Run 4's correction script, described above, is also left out, mainly because in
+They are run evidence and are kept outside the repository. The transcripts and gate files name
+machine-local paths: the session directory, the path of the `claude` binary and the launch checkout. The
+figures and exit lines above come from these files. Run 4's correction script, described above, is also left out, mainly because in
 `scripts/adhoc/` it would lie outside the directories that the evidence checks watch in later series. It
 also holds record text: the seven passages as they were and as they now stand in rep4's record.
