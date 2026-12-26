@@ -90,6 +90,22 @@ matplotlib = ">=3.8"
 pytest = "^7.4"
 pytest-xdist = "^3.6"
 
+# The Mermaid plugin also requires Material. Keep MkDocs and Markdown available
+# to ordinary tests while omitting the theme and the plugin that requires it.
+[tool.poetry.group.ci-tests]
+optional = true
+
+[tool.poetry.group.ci-tests.dependencies]
+mkdocs = "^1.5.3"
+schemasheets = "^0.4.0"
+schema-automator = "0.5.4rc1"
+linkml-map = "^0.3.8"
+sssom = "^0.4.16"
+linkml-reference-validator = {version = ">=0.1.1", python = ">=3.10,<4.0"}
+matplotlib = ">=3.8"
+pytest = "^7.4"
+pytest-xdist = "^3.6"
+
 [build-system]
 requires = ["poetry-core>=1.0.0", "poetry-dynamic-versioning"]
 build-backend = "poetry_dynamic_versioning.backend"

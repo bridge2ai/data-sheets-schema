@@ -4,9 +4,22 @@ inputs:
   python-version:
     description: Python version to test or build with
     required: true
+  dependency-profile:
+    description: Install the full project environment or omit the MkDocs theme for ordinary tests
+    default: full
 runs:
   using: composite
   steps:
+    - name: Check the dependency profile
+      shell: bash
+      env:
+        DEPENDENCY_PROFILE: ${{ inputs.dependency-profile }}
+      run: |
+        case "$DEPENDENCY_PROFILE" in
+          full|without-docs-theme) ;;
+          *) echo 'Unsupported CI dependency profile' >&2; exit 1 ;;
+        esac
+
     - name: Set up Python
       id: python
       uses: actions/setup-python@v6
@@ -37,7 +50,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: .venv
-        key: venv-v2-${{ runner.os }}-${{ runner.arch }}-py${{ steps.python.outputs.python-version }}-poetry2.4.3-${{ hashFiles('poetry.lock', 'pyproject.toml', '.github/actions/setup-project/action.yml') }}
+        key: venv-v3-${{ inputs.dependency-profile }}-${{ runner.os }}-${{ runner.arch }}-py${{ steps.python.outputs.python-version }}-poetry2.4.3-${{ hashFiles('poetry.lock', 'pyproject.toml', '.github/actions/setup-project/action.yml') }}
 
     # Always install the current checkout, including on a cache hit. Caches
     # accelerate installation; they do not substitute an older project build.
@@ -45,4 +58,29 @@ runs:
       shell: bash
       env:
         POETRY_VIRTUALENVS_IN_PROJECT: "true"
-      run: poetry install --with dev --no-interaction
+        DEPENDENCY_PROFILE: ${{ inputs.dependency-profile }}
+      run: |
+        if [[ "$DEPENDENCY_PROFILE" == without-docs-theme ]]; then
+          poetry install --only main,ci-tests --no-interaction
+        else
+          poetry install --with dev --no-interaction
+        fi
+
+    - name: Verify the ordinary test environment omits the MkDocs theme
+      if: inputs.dependency-profile == 'without-docs-theme'
+      shell: bash
+      run: |
+        .venv/bin/python -I - <<'PY'
+        from importlib.metadata import PackageNotFoundError, distribution
+
+        for name, expected in (("mkdocs", True), ("Markdown", True),
+                               ("mkdocs-material", False), ("mkdocs-mermaid2-plugin", False)):
+            try:
+                distribution(name)
+            except PackageNotFoundError:
+                installed = False
+            else:
+                installed = True
+            if installed != expected:
+                raise SystemExit(f"Unexpected installation state for {name}")
+        PY
