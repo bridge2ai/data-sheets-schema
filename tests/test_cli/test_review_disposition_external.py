@@ -148,8 +148,33 @@ class TestWhatAnAmendmentPredates(Fixture):
         evaluation(base / f"DEMO_{series}_rep1_evaluation.json", project="DEMO", method="arm",
                    label=f"{series}_rep1", d4d_file=run.format("arm", f"{series}_rep1", "DEMO"))
         evaluation(base / "DEMO_unnamed_evaluation.json", project="DEMO")
+        # the file it names decides over the project, method and label it states
+        other = Path(run.format("arm", f"{series}_rep1", "DEMO"))
+        other.parent.mkdir(parents=True)
+        other.write_text(RECORD, encoding="utf-8")
+        evaluation(base / "DEMO_mislabelled_evaluation.json", project="DEMO", method="arm", label=LABEL,
+                   d4d_file=str(other))
         entry, _ = self.amend()
         self.assertEqual(entry["evaluations_predating"], [])
+
+    def test_an_evaluation_whose_file_has_moved_is_matched_on_what_it_states(self):
+        moved = evaluation(self.LLM / "r10" / "moved_evaluation.json", project="DEMO", method="arm", label=LABEL,
+                           d4d_file="elsewhere/DEMO_d4d.yaml")
+        entry, _ = self.amend()
+        self.assertEqual(entry["evaluations_predating"], [moved])
+
+    def test_the_search_follows_the_corpus_not_the_working_directory(self):
+        root = Path.cwd()
+        manifest = root / "data/preprocessed/source_manifest.yaml"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text((root / "manifest.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+        scored = evaluation(self.LLM / "r10" / "a_evaluation.json", d4d_file=str(self.full))
+        self.prov = root / self.prov
+        (root / "aside").mkdir()
+        os.chdir(root / "aside")
+        with mock.patch.dict(os.environ, {"D4D_MANIFEST": str(manifest)}):
+            entry, _ = self.amend()
+        self.assertEqual([Path(p).resolve() for p in entry["evaluations_predating"]], [(root / scored).resolve()])
 
     def test_a_file_that_cannot_be_read_is_reported_not_counted_as_none(self):
         bad = self.REPEATS / "instrument-a" / f"DEMO_{LABEL}_evaluation.json"
@@ -157,9 +182,10 @@ class TestWhatAnAmendmentPredates(Fixture):
         bad.write_text("{", encoding="utf-8")
         listed = evaluation(self.LLM / "r10" / "LIST_evaluation.json")
         Path(listed).write_text("[]", encoding="utf-8")
+        unnameable = evaluation(self.LLM / "r10" / "NULL_evaluation.json", d4d_file="a" + chr(0) + "b")
         entry, output = self.amend()
         self.assertEqual(entry["evaluations_predating"], [])
-        self.assertEqual(entry["evaluations_unreadable"], sorted([str(bad), listed]))
+        self.assertEqual(entry["evaluations_unreadable"], sorted([str(bad), listed, unnameable]))
         self.assertIn("could not be read", output)
 
     def test_the_reviews_of_the_earlier_text_are_named(self):
@@ -177,15 +203,48 @@ class TestAmendingOneMemberOfAList(Fixture):
         self.assertEqual(yaml.safe_load(self.full.read_text(encoding="utf-8"))["keywords"],
                          ["first term", "the user's second term"])
 
+    def test_a_core_record_that_writes_the_text_differently_is_amended_too(self):
+        text = RECORD.replace("- second term", "- the user's term")
+        self.full.write_text(text, encoding="utf-8")
+        self.core.write_text(text.replace("the user's term", "'the user''s term'"), encoding="utf-8")
+        out = self.run_cli("--issue", "12", "--found-by", "source check", "--disposition", "amend",
+                           "--path", "keywords", "--replace", "the user's term", "--with", "a user's term", "--execute")
+        self.assertEqual(out.exit_code, 0, out.output)
+        for path in (self.full, self.core):
+            self.assertEqual(yaml.safe_load(path.read_text(encoding="utf-8"))["keywords"][1], "a user's term")
+        self.assertEqual(set(self.entries()[0]["files"]), {"full", "core"})
+
+    def test_an_edit_that_changes_a_type_writes_nothing(self):
+        before = [p.read_bytes() for p in (self.full, self.core, self.prov)]
+        out = self.run_cli("--issue", "12", "--found-by", "source check", "--disposition", "amend",
+                           "--path", "keywords", "--replace", "second term", "--with", "2024-01-01", "--execute")
+        self.assertNotEqual(out.exit_code, 0)
+        self.assertIn("change the type", out.output)
+        self.assertEqual([p.read_bytes() for p in (self.full, self.core, self.prov)], before)
+
+    def test_the_text_at_another_index_in_core_is_refused_not_passed_over(self):
+        self.full.write_text(RECORD + "rules:\n- text: first rule\n- text: second rule\n", encoding="utf-8")
+        self.core.write_text(RECORD + "rules:\n- text: second rule\n", encoding="utf-8")
+        before = self.full.read_bytes()
+        out = self.run_cli("--issue", "12", "--found-by", "source check", "--disposition", "amend",
+                           "--path", "rules[1].text", "--replace", "second rule", "--with", "last rule", "--execute")
+        self.assertNotEqual(out.exit_code, 0)
+        self.assertIn("it stands at rules[0].text", out.output)
+        self.assertEqual(self.full.read_bytes(), before)
+
     def test_text_that_the_core_record_lacks_leaves_it_alone_and_says_so(self):
         self.core.write_text(RECORD.replace("second term", "another"), encoding="utf-8")
+        scored = evaluation(Path("data/evaluation_llm/r10/a_evaluation.json"), d4d_file=str(self.full))
+        evaluation(Path("data/evaluation_llm/r10/b_evaluation.json"), d4d_file=str(self.core))
         before = self.core.read_bytes()
         out = self.run_cli("--issue", "12", "--found-by", "source check", "--disposition", "amend",
                            "--path", "keywords", "--replace", "second term", "--with", "third term", "--execute")
         self.assertEqual(out.exit_code, 0, out.output)
         self.assertEqual(self.core.read_bytes(), before)
-        self.assertEqual(set(self.entries()[0]["files"]), {"full"})
-        self.assertIn("core: the text does not occur", out.output)
+        entry, = self.entries()
+        self.assertEqual(set(entry["files"]), {"full"})
+        self.assertEqual(entry["evaluations_predating"], [scored])          # the core file is as it was scored
+        self.assertIn("core: the value at keywords does not hold the text to replace; left as it is", out.output)
 
 
 if __name__ == "__main__":

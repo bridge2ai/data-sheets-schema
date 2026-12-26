@@ -99,7 +99,7 @@ class TestDisposition(unittest.TestCase):
     def test_an_edit_that_crosses_a_value_boundary_or_names_the_wrong_path_is_refused(self):
         out = self._run("--item", "rule-01", "--disposition", "amend", "--note", "n", "--path", "name",
                         "--replace", "sum to 100 bytes", "--with", "sum to 80 bytes", "--execute")
-        self.assertNotEqual(out.exit_code, 0); self.assertIn("not exactly 'name'", out.output)
+        self.assertNotEqual(out.exit_code, 0); self.assertIn("at name does not hold the text", out.output)
         self.assertIn("sum to 100 bytes", (self.full_dir / "VOICE_d4d.yaml").read_text())
         out = self._run("--item", "rule-01", "--disposition", "amend", "--note", "n", "--path", "source_caveats",
                         "--replace", "bytes", "--with", "octets", "--execute")
