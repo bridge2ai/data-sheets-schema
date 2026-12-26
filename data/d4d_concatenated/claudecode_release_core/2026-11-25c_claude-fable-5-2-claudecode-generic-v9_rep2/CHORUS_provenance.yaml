@@ -653,38 +653,6 @@ validation:
     full: []
     core: []
   recorded_by: d4d runs validate
-canonical:
-  criterion: full and core both validate against the current schema, then most slots,
-    then lowest label
-  selected_from:
-  - label: 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1
-    slots: 30
-    validation: valid
-    validation_recorded_at_run_time: valid
-    review_adverse: null
-    review_not_evidence: no review block
-  - label: 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2
-    slots: 33
-    validation: valid
-    validation_recorded_at_run_time: valid
-    review_adverse: null
-    review_not_evidence: no review block
-  - label: 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3
-    slots: 27
-    validation: valid
-    validation_recorded_at_run_time: valid
-    review_adverse: null
-    review_not_evidence: no review block
-  margin_over_runner_up: 3
-  runtime: release
-  supersedes_runtimes: release
-  reviews_applied: false
-  reviews_not_applied_because: 'report-only (#835): calibrated selection rule not
-    established; 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1: no review
-    block; 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2: no review block;
-    2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3: no review block'
-  review_policy: reported_only_pending_calibration_v1 (#835)
-  selected_by: d4d runs select
 review:
   checked: true
   items_total: 56
@@ -720,3 +688,43 @@ review:
       path: data/d4d_concatenated/claudecode_release_core/2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_review.yaml
       sha256: 650ea711f19f802507b6235383a7d75e6f4981c606ccd947e8732e979d950164
   recorded_by: d4d review check
+canonical_superseded_by:
+  label: 2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2
+  at: '2026-12-26T07:19:45+00:00'
+  by: d4d runs select
+canonical_history:
+- criterion: full and core both validate against the current schema, then most slots,
+    then lowest label
+  selected_from:
+  - label: 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1
+    slots: 30
+    validation: valid
+    validation_recorded_at_run_time: valid
+    review_adverse: null
+    review_not_evidence: no review block
+  - label: 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2
+    slots: 33
+    validation: valid
+    validation_recorded_at_run_time: valid
+    review_adverse: null
+    review_not_evidence: no review block
+  - label: 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3
+    slots: 27
+    validation: valid
+    validation_recorded_at_run_time: valid
+    review_adverse: null
+    review_not_evidence: no review block
+  margin_over_runner_up: 3
+  runtime: release
+  supersedes_runtimes: release
+  reviews_applied: false
+  reviews_not_applied_because: 'report-only (#835): calibrated selection rule not
+    established; 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1: no review
+    block; 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2: no review block;
+    2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3: no review block'
+  review_policy: reported_only_pending_calibration_v1 (#835)
+  selected_by: d4d runs select
+  superseded_by:
+    label: 2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2
+    at: '2026-12-26T07:19:45+00:00'
+    by: d4d runs select
