@@ -30,7 +30,7 @@ The pick is the command's own rule: full and core both validate, then most popul
 - The owner approved the mark on 2026-12-26, with the record text unchanged, after seeing the slot counts, the rubric scores, the
   missing clause (N1), a summary of the review's two findings and two examples of the eight other points. The full list of findings
   below and the comparison with the other runs were written after that approval.
-- **The owner's ruling on that comparison** (issue #7191) was open when this line was written.
+- **The owner has ruled on that comparison: run 2 stays** ("The owner's ruling" below, issue #7191).
 
 Only run 2 had a content review. The command's rule (slots, then label) named it; the scores put run 4 first, and the score rule
 kept run 2. The other three records have no review, so their adverse counts are unknown, not zero.
@@ -99,8 +99,8 @@ finding.**
 **N1, the missing condition.** Clause 4 of the CHoRUS Data Access Agreement (version 1.0.0, source `data_agreement`, tier 2) requires
 the data user to take care not to disclose the identity of any person or institution in a publication or other communication. Neither
 the full nor the core record mentions it. The neighboring clauses are all summarized, so the summary reads as complete. The present
-CHORUS site page lacks it too, and does not name the agreement. Issue #7188 holds the decision, to be made before that page is next
-updated. The other points are in issue #7189.
+CHORUS site page lacks it too, and does not name the agreement. The owner decided that the clause is added to run 2 as a logged
+correction before that page is next updated (issue #7188). The other points are in issue #7189.
 
 **Points without a number.** The check noted seven more, all minor. Four stand alone: one use limit is in three slots but not in the
 top-level `description`; the records do not say that the sources are silent on consent and ethics approval; a lower-ranked funding
@@ -150,6 +150,27 @@ one more session of the same model, which was not blind to the run numbers. The 
   would be at least level with run 4 as it stands (fairly sure). Nobody compared the two with both amended. Run 4 has had one pass of
   this kind and run 2 two, so run 4 may have faults that were not found.
 - Runs 1 and 3 were compared on these findings only. Run 1 has 36 populated slots, and run 3 failed a gate.
+
+### The owner's ruling
+
+**On 2026-12-26 the owner ruled that the missing clause does not count against run 2.** Run 2 stays the canonical CHORUS record, and
+clause 4 is to be added to it as a logged correction before the CHORUS page is updated.
+
+The lead put this question at 09:24:19Z, after the comparison above, and repeated it unchanged, last at 17:44:18Z:
+
+> Do you want me to (1) keep run 2 as the final CHORUS record, with the missing clause not counting against it and to be added as a
+> logged correction before the CHORUS page is updated, and (2) fix the correction command and prepare the text corrections for
+> AI-READI, VOICE and CHORUS in separate pull requests, with nothing merged without your approval?
+
+The owner's answer in the lead's session at 18:47:33Z, in full: "yes and yes".
+
+- The lead had recommended it for four reasons: the registered rule keeps run 2; runs 2 and 4 both need a correction; run 4 has had no
+  content review; and no registered command can mark a run other than the rule's pick (issue #6497).
+- The question names clause 4 only. The other points on which run 2 differs from its siblings are in the table above and in issue
+  #7191; none was put to the owner as a reason against run 2.
+- The ruling moves no mark and changes no record text. Like the VOICE ruling of 2026-12-01
+  (`notes/release_series_2026-11-25/CANONICAL_SELECTION.md`), it is recorded in the note and the issue, not in the `canonical` block.
+- The correction itself waits for a fix of `d4d review disposition` (issue #7205) and comes in its own pull request.
 
 ## Not in this change
 
