@@ -76,18 +76,25 @@ def _is_the_edit(before: Any, after: Any, old: str, new: str) -> bool:
             and _flat(before).count(old) == 1 and _flat(before).replace(old, new) == _flat(after))
 
 
-def refuse_if_moved(text: str, path: str, other: str) -> None:
-    """Refuse an edit at `path` when the record `other` holds the whole value that `text` has
-    there, but only at other paths.
+def refuse_unless_same_value(text: str, path: str, other: str, old: str) -> None:
+    """Refuse an edit at `path` that the record `other` cannot follow at the same path.
 
-    A core list can be shorter than the full one, and core keeps some values in other slots. The
-    edit would then leave the old value standing in `other`, or change another entry of it.
+    A core list can be shorter than the full one or in another order, and core keeps some values in
+    other slots. The edit would then leave the old value standing in `other`, or change another
+    entry of it. A slot outside any list is one value in both, also where `other` words it differently.
     """
-    value = _flat(_resolve_value(_parsed(text), path)[1])
-    places = [p for p, v in populated_leaves(_parsed(other)) if _flat(v) == value]
-    if places and path not in places:
+    old = _flat(old)
+    value, there = _resolve_value(_parsed(text), path)[1], dict(populated_leaves(_parsed(other)))
+    entry = next((_flat(v) for v in _members(value) if old in _flat(v)), None)     # the member that holds the text
+    wanted = _flat(value) if entry is None else entry
+    places = [p for p, v in there.items() if wanted in map(_flat, (v, *_members(v)))]
+    if path in places:
+        return
+    if places:
         raise AmendmentRefused(f"the value that the full record has at {path} stands at {', '.join(places)} here; "
                                "an amendment names one path for both records")
+    if _count(there.get(path, ""), old) and ("[" in path or isinstance(value, list) and entry is not None):
+        raise AmendmentRefused(f"there is another value at {path} here than in the full record, and it holds the text too")
 
 
 def amend_text(text: str, path: str, old: str, new: str) -> tuple[str, list[str]]:

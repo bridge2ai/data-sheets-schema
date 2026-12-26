@@ -419,18 +419,21 @@ def disposition(method, label, project, item, issue, found_by, disposition, note
 
     if disposition == "amend":
         from data_sheets_schema.evaluation_lookup import evaluations_of_record
-        from data_sheets_schema.record_amendment import AmendmentRefused, TextNotThere, amend_text, refuse_if_moved
+        from data_sheets_schema.record_amendment import (
+            AmendmentRefused, TextNotThere, amend_text, refuse_unless_same_value)
         if not old or new is None or not slot_path:
             raise click.ClickException("amend needs --path, --replace and --with")
         if old == new:
             raise click.ClickException("--replace and --with are identical; nothing to amend")
+        if not paths["full"].exists():
+            raise click.ClickException(f"no full record at {paths['full']}")
         texts = {name: paths[name].read_text(encoding="utf-8") for name in ("full", "core") if paths[name].exists()}
         files = {}
         for name, text in texts.items():
             p = paths[name]
             try:
-                if name == "core" and "full" in texts:
-                    refuse_if_moved(texts["full"], slot_path, text)
+                if name == "core":
+                    refuse_unless_same_value(texts["full"], slot_path, text, old)
                 amended, elsewhere = amend_text(text, slot_path, old, new)
             except TextNotThere as exc:
                 if name == "full":
