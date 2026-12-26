@@ -2206,8 +2206,11 @@ def test_the_committed_corpus_locates_every_snippet_and_names_the_five_joined_on
     # The 6 release-runtime AI_READI and VOICE receipts of series 2026-12-22b
     # (2026-12-25) add 4,034 more (AI_READI 567 + 652 + 572, VOICE 834 + 717 +
     # 692), every one located and verified (22166 -> 26200, 21694 -> 25728).
+    # The 4 release-runtime CHORUS receipts of series 2026-12-24a (2026-12-26)
+    # add 878 more (199 + 221 + 238 + 220), every one located and verified
+    # (26200 -> 27078, 25728 -> 26606).
     assert (t["snippets"], t["located"], t["not_verified"], t["value_unresolved"], t["malformed_entries"]) == (
-        26200, 25728, 466, 6, 0)
+        27078, 26606, 466, 6, 0)
     joined = sorted((u["receipt"].split("/")[0][:-len("_core")], u["receipt"].split("/")[1],
                      u["receipt"].split("/")[2][:-len("_coverage_receipt.yaml")])
                     for p in out["projects"].values() for u in p["form_located_snippets"])

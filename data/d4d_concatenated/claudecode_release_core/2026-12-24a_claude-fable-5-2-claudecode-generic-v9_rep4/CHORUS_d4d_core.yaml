@@ -1,0 +1,414 @@
+# D4D Core Datasheet for CHORUS Dataset
+# Generation Method: derived by projection from the full record (#694)
+# Agent runtime: Claude Code (release)
+# Provider: Anthropic
+# Model: claude-fable-5-2
+# Mode: four-phase project agent, generic-v9 prompt
+# Prompt: src/download/prompts/d4d_generic_arm_prompt_v9.md (identical for all projects)
+# Arm: BASELINE (input documents only)
+# Source bundle: data/release_2026-12_chorus/CHORUS_preprocessed.txt
+# Sources: data/d4d_concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep4/CHORUS_d4d.yaml
+# Source manifest: source_manifest_2026-12_chorus.yaml
+# Schema: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
+# Prior D4D factual reuse: prohibited
+# Temperature: unknown (not observed from the agent runtime)
+# Generated: 2026-12-25
+# Phase 4 reconciliation: completed
+
+alternative_names:
+- Patient-Focused Collaborative Hospital Repository Uniting Standards (CHoRUS) for Equitable
+  AI
+- CHoRUS for Equitable AI
+- Bridge2AI for Clinical Care Dataset
+purposes:
+- response: The dataset is set out to advance Critical Care AI/ML research by providing the
+    richest possible data.
+- response: The CHoRUS consortium's goal is to address a critical grand challenge to improve
+    recovery from acute illnesses, through equitable AI, creating an AICC ecosystem for the
+    most severe and vulnerable patients.
+- response: The NIH project abstract states the project's overarching goal as developing a
+    publicly available, AI-ready critical care dataset, while ensuring the methods promote
+    privacy, accountability, and clinical benefit, while promoting a new generation of AI
+    clinicians and scientists.
+- response: The GitHub organization overview states the goal of the CHoRUS Network as developing
+    the most diverse, high-resolution, ethically sourced, AI-ready data set to answer the
+    grand challenge of improving recovery from acute illness.
+tasks:
+- name: Characterizing acute and critical care illness
+  response: ML/AI applications aimed at characterizing acute and critical care illness.
+- name: Predicting complications
+  response: ML/AI applications aimed at predicting complications among patients with acute
+    or critical illness.
+- name: Measuring treatment response
+  response: ML/AI applications aimed at measuring treatment response among patients with acute
+    or critical illness.
+addressing_gaps:
+- response: There is an urgent need for infrastructure to support artificial intelligence
+    and machine learning (AI/ML) in critical care; developing high-resolution multi-center
+    data sets is described as a critical first step towards actionable and trustworthy AI.
+creators:
+- name: Eric Rosenthal
+  description: Listed on the Bridge2AI CHoRUS Leadership Team in a webinar dated September
+    09, 2025.
+  affiliations:
+  - name: Massachusetts General Hospital
+  principal_investigator:
+    id: https://chorus4ai.org/#person-eric-s-rosenthal
+    name: Eric S. Rosenthal
+    description: Named as principal investigator of NIH project 1OT2OD032701-01.
+    affiliation:
+    - name: Massachusetts General Hospital
+  source_caveats: The NIH project page writes the principal investigator as "ROSENTHAL, ERIC
+    S." with the organization MASSACHUSETTS GENERAL HOSPITAL; the webinar writes "Eric Rosenthal"
+    with Massachusetts General Hospital. The record treats the two as one person because both
+    sources pair the name with the same hospital and the CHoRUS project.
+- name: Azra Bihorac
+  description: Listed on the Bridge2AI CHoRUS Leadership Team in a webinar dated September
+    09, 2025.
+  affiliations:
+  - name: University of Florida
+- name: Xiaoqian Jiang
+  description: Listed on the Bridge2AI CHoRUS Leadership Team in a webinar dated September
+    09, 2025.
+  affiliations:
+  - name: UTHealth Houston
+- name: Yulia Strekalova
+  description: Listed on the Bridge2AI CHoRUS Leadership Team in a webinar dated September
+    09, 2025.
+  affiliations:
+  - name: University of Florida
+- name: Parisa Rashidi
+  description: Listed on the Bridge2AI CHoRUS Leadership Team in a webinar dated September
+    09, 2025.
+  affiliations:
+  - name: University of Florida
+- name: Manlik Kwong
+  description: Listed on the Bridge2AI CHoRUS Leadership Team in a webinar dated September
+    09, 2025.
+  affiliations:
+  - name: Tufts University
+funders:
+- grantor: National Institute of Health (NIH)
+  description: The CHoRUS project is one data generation project of four in the NIH-funded
+    Bridge2AI consortium, part of the NIH Common Fund's Bridge2AI program.
+  grants:
+  - name: 'Bridge2AI: Patient-Focused Collaborative Hospital Repository Uniting Standards
+      (CHoRUS) for Equitable AI'
+    grant_number: OT2OD032701
+    description: NIH RePORTER lists project number 1OT2OD032701-01, fiscal year 2022, award
+      amount 5880300, project start 2022-09-01 and project end 2026-11-30.
+instances:
+- instance_type: Patient admission from ICU, PICU, and NICU in the current released dataset
+  description: The dataset page states 26,000 patient admissions from ICU, PICU, and NICU
+    in the current released dataset; the project front page states 50,000 under the same heading.
+  source_caveats: No count is asserted for this entry because the two pages, which the manifest
+    ranks in the same tier, give different figures under the same heading and the ranking
+    cannot decide between them.
+- instance_type: Row of EHR OMOP data in the current released dataset
+  data_topic: B2AI_TOPIC:9
+  counts: 1600000000
+  source_caveats: The sources state the figure as "1.6 Billion"; the integer is that rounded
+    figure written out, not an exact count.
+- instance_type: Admission with radiology data in the current released dataset
+  counts: 7642
+- instance_type: Admission in the full CHoRUS dataset
+  counts: 50000
+  description: The documentation page states that the CHoRUS dataset has a current total of
+    50,000 admissions, of which the public dataset provides 60%.
+known_limitations:
+- limitation_description: As data collection and standardization is ongoing until end of 2026,
+    periodic updates to data releases may not have all data types available.
+- limitation_description: The dataset page marks radiology images as "(Limited)" among the
+    current types of data, and lists radiology images among the data that future data releases
+    will include.
+confidential_elements:
+- confidentiality_details: The access agreement designates the CHoRUS dataset's intensive
+    care unit data as "Restricted Data", which a data requestor accesses in read-only mode
+    and may not remove from the CHoRUS platform. A webinar dated September 09, 2025 stated
+    that clinical notes were stored locally except tokens.
+subpopulations:
+- name: ICU
+  identification: Patient admissions from ICU, one of the three sources of patient admissions
+    the dataset snapshot names (ICU, PICU, and NICU).
+- name: PICU
+  identification: Patient admissions from PICU, one of the three sources of patient admissions
+    the dataset snapshot names (ICU, PICU, and NICU).
+- name: NICU
+  identification: Patient admissions from NICU, one of the three sources of patient admissions
+    the dataset snapshot names (ICU, PICU, and NICU).
+collection_mechanisms:
+- mechanism_details: Each data contributing institution standardizes and links all datasets
+    to each patient, and the limited dataset is then uploaded centrally. A GitHub organization
+    overview captured on 11/14/25 describes data contributing sites creating and curating
+    a CHoRUS-specific clinical data extract and providing regular status updates on their
+    progress; its Chorus_SOP page gives data managers at data contributing sites an interactive
+    workflow diagram describing the step-by-step process for extracting and contributing clinical
+    data to CHoRUS, with links to SOP documents that have undergone an internal validation
+    and review process.
+collection_timeframes:
+- timeframe_details: 'Retrospective data collection: the dataset includes retrospective ICU
+    admissions. The documentation page states that data collection and standardization is
+    ongoing until end of 2026.'
+data_collectors:
+- role: Data contributing institution
+  collector_details: The data were collected from intensive care unit admissions and standardized
+    across 14 different health care institutions, which the access agreement describes as
+    14 US institutions and the project front page as 14 different hospitals; the site's anticipated
+    dataset snapshot likewise gives 14 data contributing hospitals. A GitHub organization
+    overview captured on 11/14/25 stated that the collaboration spans 20 academic centers,
+    of which 14 will contribute as Data Acquisition centers.
+  source_caveats: The bundle does not name the 14 institutions, so they are described together
+    rather than listed one by one.
+raw_data_sources:
+- name: PACS
+  source_description: Imaging is obtained from PACS.
+- name: Bedside monitors
+  source_description: Bedside monitors, a source of waveform telemetry.
+- name: Gateway/middleware
+  source_description: Gateway/middleware, a source of waveform telemetry.
+- name: Documentation by providers
+  source_description: Documentation by providers, the source of procedures and of diagnoses.
+sampling_strategies:
+- strategies: Retrospective study with the population being selected after a visit into the
+    intensive care unit.
+preprocessing_strategies:
+- preprocessing_details: Each data contributing institution standardizes and links all datasets
+    to each patient; the limited dataset is then uploaded centrally, where the data is processed
+    and time shifted before being made public.
+- name: Clinical note tokenization
+  preprocessing_details: Clinical notes are extracted and tokenized using the OHNLP toolkit;
+    the documentation page lists NLP Tokenization as the standard for clinical notes.
+  used_software:
+  - id: https://chorus4ai.org/#software-ohnlp-toolkit
+    name: OHNLP toolkit
+- name: Standardization
+  preprocessing_details: Electronic health records are standardized in OMOP Standards and
+    telemetry is standardized in WFDB format.
+existing_uses:
+- name: Training activities
+  description: A webinar dated September 09, 2025 stated that the datasets were being used
+    for training activities; the AIM-AHEAD Bridge2AI for Clinical Care Training Program expands
+    access to Bridge2AI CHoRUS data through engagement, AI training, and mentorship, and the
+    project front page points to opportunities to gain hands-on training using the CHoRUS
+    dataset.
+- name: Publications
+  description: A webinar dated September 09, 2025 stated that the datasets were being used
+    for publications.
+intended_uses:
+- name: AIM-AHEAD Bridge2AI for Clinical Care Training Program, Cohort 2
+  description: 'Planned use described in an informational webinar dated September 09, 2025:
+    trainees will receive hands-on training on the Bridge2AI AI/ML for Clinical Care Network
+    and leverage the data and tools to create practical use cases, and will participate in
+    collaborative research on the Bridge2AI Clinical Care Cloud platform. The webinar stated
+    that up to 30 trainees would be selected, with a program start date of November 17, 2025
+    and a program end date of July 31, 2026.'
+  use_category: training
+- name: External validation of models
+  description: The NIH project abstract (fiscal year 2022) states that the dataset will also
+    provision a holdout test set, accessible for model external validation to aid marketplace
+    adoption of AI-developed models for implementation in acute and critical care.
+prohibited_uses:
+- name: Downloading or removing data
+  description: A data requestor shall not download, transfer, save, copy, print screen or
+    otherwise remove Restricted Data from the CHoRUS platform.
+  prohibition_reason: Due to linkage of the multi-modal data no data can be downloaded.
+- name: Identifying or contacting individuals or institutions
+  description: A data requestor will not attempt to identify, or to contact or attempt to
+    contact, any individual or institution referenced in the Restricted Data.
+- name: Allowing others to access the data
+  description: A data requestor will not allow others to access or view the Restricted Data.
+- name: Use outside the Project
+  description: A data requestor will use the Restricted Data solely for the AIM-Ahead/Clinical
+    Care for AI Project and for no other purpose.
+distribution_formats:
+- format: OMOP
+  description: Electronic health records standardized in OMOP Standards; the documentation
+    page lists OMOP as the standard for demographics, medication administration, procedures,
+    nursing flowsheets and diagnoses. A webinar dated September 09, 2025 describes medication
+    administration as dosing time-stamped upon each infusion change or dose administration,
+    and nursing flowsheets as high-frequency documentation.
+- format: WFDB
+  description: Telemetry standardized in WFDB format; the documentation page lists WFDB as
+    the standard for waveform telemetry.
+- format: DICOM
+  description: The documentation page lists DICOM as the standard for imaging.
+maintainers:
+- name: The General Hospital Corporation d/b/a Massachusetts General Hospital
+  maintainer_details: MGH maintains the CHoRUS Platform containing the CHoRUS dataset. The
+    dataset is accessible on MGB Azure.
+- name: Ciera McCrary
+  maintainer_details: Listed under Contact Us on the project site as Ciera McCrary, MGH, Program
+    Manager, with the email address cmccrary@mgh.havard.edu.
+  source_caveats: The email address is transcribed as the site writes it, including the domain
+    spelling "havard".
+updates:
+  frequency: periodic
+  update_details: 'Planned: the project site gives an anticipated final dataset of 100,000
+    patient admissions, 9 different data modalities and 14 data contributing hospitals, with
+    60+ CHoRUS consortium members across 20 different institutions. Future data releases will
+    include non-medical human factors, waveform EEG and radiology images. The documentation
+    page lists the standard for waveform EEG as pending; a webinar dated September 09, 2025
+    listed EDF+ and Persyst as the data standard for waveform EEG from a hospital database.
+    As data collection and standardization is ongoing until end of 2026, periodic updates
+    to data releases may not have all data types available.'
+extension_mechanism:
+  extension_details: A GitHub organization overview captured on 11/14/25 describes a chorus-mapping
+    repository with documentation and pooled tabular mappings, along with an associated clinical
+    validation SOP, for clinical collaborators contributing to semantic mapping and validation
+    efforts within CHoRUS.
+license_and_use_terms:
+  license_terms: 'The CHoRUS dataset is shared under an access agreement developed as part
+    of the project, the CHoRUS Data Access Agreement (https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf),
+    under which MGH makes data available to the Data Requestor for the AIM-Ahead/Clinical
+    Care for AI Project. Due to linkage of the multi-modal data no data can be downloaded:
+    the full dataset has to be accessed through the CHoRUS cloud enclave, and all work with
+    the data has to be completed within the cloud workspaces. Under the agreement the Data
+    Requestor accesses the Restricted Data in read-only mode on Azure using Active Directory
+    and shall not download, transfer, save, copy, print screen or otherwise remove it from
+    the CHoRUS platform; uses appropriate safeguards to prevent use or disclosure of Restricted
+    Data other than as permitted by the agreement, and maintains its physical and electronic
+    security in accordance with their institution''s security policies, standards, and procedures;
+    uses the Restricted Data solely for the Project and ceases using it upon termination of
+    the Project; reports any unauthorized access, use, or disclosure by email to ciso@mgb.org
+    no later than five (5) days from discovery; agrees to contribute code associated with
+    publications arising from the Restricted Data to a repository that is open to the research
+    community; acknowledges Bridge2AI Clinical Care for AI as the source of the Restricted
+    Data in any publication or presentation; and agrees not to use the name or logo of MGH
+    or its affiliates without MGH''s prior written approval. The Restricted Data are provided
+    "as is", MGH may terminate the agreement at any time, and the agreement is governed by
+    the laws of the Commonwealth of Massachusetts.'
+  data_use_permission:
+  - project_specific
+  source_caveats: The agreement's signature block is rendered in the bundle as one run-together
+    line ("Chief Academic OfficerSVP for Research and Education 55 Fruit Street, Boston, MA
+    0211401/10/2025Robert E. Kingston, PhD"); the record does not assign its parts to the
+    form's fields. The agreement states its own version as 1.0.0, which is the version of
+    the agreement and not of the dataset.
+regulatory_restrictions:
+  description: The access agreement requires the data requestor to use the Restricted Data
+    in compliance with all applicable laws and regulations, including, without limitation,
+    the two named here.
+  regulatory_restrictions:
+  - The human subjects research regulations
+  - The Health Insurance Portability and Accountability Act of 1996 and its implementing regulations
+    (HIPAA)
+  confidentiality_level: restricted
+data_governance:
+  access_review_process: 'The dataset is under controlled access, and registration is required
+    before gaining access. The Access Agreement must be signed and uploaded during the registration
+    request; it is made between The General Hospital Corporation d/b/a Massachusetts General
+    Hospital (MGH) and the individual signing on behalf of themselves and their institution
+    (the Data Requestor). Personal emails cannot be used for data access: emails have to come
+    from institutions or companies the requester is affiliated with. A webinar dated September
+    09, 2025 for the AIM-AHEAD Bridge2AI for Clinical Care Training Program described access
+    for its participants: a registration form with name, email, and institution; a licensing
+    agreement, included in the registration form, signed before gaining access to the dataset;
+    an email sent once access is granted and compute is provisioned; and a ".edu" email address
+    needed to gain access to the dataset, with program administrators assisting with access
+    if needed.'
+  source_caveats: The sources disagree on the email requirement. The dataset page (documentation,
+    tier 2 of the manifest's ranking) says emails have to come from institutions or companies
+    the requester is affiliated with; the September 2025 training-program webinar (tutorial,
+    tier 4) says a ".edu" email address is needed. The dataset page is ranked higher and is
+    preferred as the current requirement; the webinar's statement is kept as that program's
+    dated description. A GitHub organization overview captured on 11/14/25 lists two email
+    addresses under "Request access" without saying what the access is to; they are not recorded.
+is_deidentified:
+  deidentification_details: A webinar dated September 09, 2025 stated that 1000 images were
+    available at that time, with de-identification in process for a larger cohort. The access
+    agreement provides for a data requestor finding information within the data that might
+    permit identification of an individual or institution, which the requestor must report.
+external_resources:
+- name: CHoRUS GitHub organization (chorus-ai)
+  description: The CHoRUS GitHub organization houses active repositories that provide software
+    and tooling, validated semantic mappings, standard operating protocols (SOPs) for data
+    contributing sites, and project management overviews (overview captured on 11/14/25).
+    Repositories it lists include chorus-extract-upload (tools to create and upload a CHoRUS
+    Data Extract), CHoRUSReports (characterization reports to return to sites following their
+    data submissions) and chorus_waveform (CHoRUS waveform documentation and various waveform
+    conversion scripts).
+  external_resources:
+  - https://github.com/chorus-ai
+- name: Bridge2AI CHoRUS website
+  description: Website given under Contact in the GitHub organization overview.
+  external_resources:
+  - www.bridge2ai.org/chorus
+- name: Version 1.0 Dataset Documentation
+  description: The dataset's documentation page, with sections About, Data Access Agreement,
+    Dataset Standardization, Data Dictionary and Access Walk through.
+  external_resources:
+  - https://chorus4ai.org/version-1-dataset/
+conforms_to: OMOP (demographics, medication administration, procedures, nursing flowsheets,
+  diagnoses); DICOM (imaging); WFDB (waveform telemetry)
+conforms_to_class: CoreDataset
+conforms_to_schema: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
+conforms_to_standard:
+- OMOP_CDM
+- DICOM
+- WFDB
+keywords:
+- Artificial Intelligence
+- Critical Care
+- Critical Illness
+- Electronic Health Record
+- Machine Learning
+- Telemetry
+- acute care
+- data standards
+- multimodality
+license: CHoRUS Data Access Agreement, Version 1.0.0
+page: https://chorus4ai.org/dataset/
+title: CHoRUS dataset
+version: '1.0'
+id: https://chorus4ai.org/
+name: CHoRUS
+description: 'The CHoRUS dataset consists of multi-modal data (structured data, unstructured
+  data, telemetry data, imaging data, etc.) collected from intensive care unit admissions
+  and standardized across 14 different health care institutions; the access agreement describes
+  it as intensive care unit data from 14 US institutions, and the project front page as the
+  collection of multi-modal data across 14 different hospitals, using ongoing and new standardization
+  practices. The dataset includes retrospective ICU admissions and focuses on clinical care,
+  not a specific condition. The documentation page states that it covers more than 2% of the
+  total number of ICU beds in the US. The dataset page lists these types of data: electronic
+  health records standardized in OMOP Standards, radiology images (limited), telemetry standardized
+  in WFDB format, and tokenized clinical notes; its snapshot of the current released dataset
+  also gives 23 Tb of waveform data. The documentation page states that the dataset includes
+  EHR data, imaging data, telemetry data, and non-human medical factor data. A webinar dated
+  September 09, 2025 described the dataset as of August 2025: it covered 14 different hospitals
+  with over 45K unique admissions, with OMOP and telemetry data in the enclave, clinical notes
+  stored locally except tokens, 1000 images available with de-identification in process for
+  a larger cohort, and EEG extraction in process at that point. The NIH project abstract (fiscal
+  year 2022) stated as plans that the project would address challenges relevant for acquiring
+  an AI-ready data set from more than 100,000 critically ill patients, and would acquire data,
+  standardize data to the OMOP Common Data Model, transform data using approaches that limit
+  re-identification, and label data.'
+source_caveats: 'Referent: the record describes the CHoRUS dataset as a whole, identified
+  by the project site because no source in the bundle gives a DOI or other release identifier;
+  version 1.0 is the release its documentation page describes. Admission counts: the dataset
+  page gives 26,000 patient admissions for the current released dataset and the project front
+  page gives 50,000 under the same heading; both pages are documentation in the same tier
+  of the manifest''s ranking, so neither figure is selected. The documentation page gives
+  a current total of 50,000 admissions for the CHoRUS dataset and says the public dataset
+  provides 60% of the full dataset; 60% of 50,000 is 30,000 by this record''s own computation
+  from those two stated inputs, which differs from the dataset page''s 26,000 by 4,000 and
+  from the front page''s 50,000 by 20,000. The record does not adjust any of these figures.
+  Data types: the documentation page says the dataset includes non-human medical factor data,
+  while the dataset page lists non-medical human factors among what future data releases will
+  include; the two pages share a tier and both statements are kept. Variables: the documentation
+  page presents the column table after its standardization table, in the position of its Data
+  Dictionary section; the columns describe a mapping of source terms to standard OMOP concepts,
+  and the page does not say which table of the dataset the dictionary documents. The data
+  types "varchar" and "text" are restated as string; "float8" is left unclassified, and the
+  dictionary gives no data type for reviewer_specialty. Creators: the entries are the people
+  a webinar names as the Bridge2AI CHoRUS Leadership Team; no source in the bundle calls them
+  creators or authors of the dataset. The webinar''s table of data types (data standard, access
+  control, metadata, published metadata schema) is flattened in the bundle so that the cells
+  of its access control, metadata and published metadata schema columns cannot be assigned
+  to rows; only adjacent data type and standard pairs and the parenthetical descriptors of
+  each data type were used. The project front page carries the banner "This repoitory is under
+  review for potential modification in compliance with Administration directives." without
+  saying what modification is contemplated or whether it concerns the dataset. The GitHub
+  organization overview states that its project is licensed under the MIT License; that statement
+  concerns the GitHub project and is not recorded as the dataset''s license. Keywords are
+  a selection from the preferred terms NIH RePORTER lists for the funding project. The documentation
+  page writes "imagining data" where the description says imaging data.'

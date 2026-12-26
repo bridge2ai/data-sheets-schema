@@ -1,0 +1,1020 @@
+bundle_md5: d93f20cb3f87ec3863b4dc0006b5cd57
+slots:
+  addressing_gaps[0].response:
+    receipts:
+    - chunk: c005
+      snippet: There is an urgent need for infrastructure to support artificial intelligence
+        and machine learning (AI/ML) in critical care. Developing high-resolution
+        multi-center data sets is a critical first step towards actionable and trustworthy
+        AI.
+    core_path: addressing_gaps[0].response
+  alternative_names:
+    receipts:
+    - chunk: c005
+      snippet: 'Title:  Bridge2AI: Patient-Focused Collaborative Hospital Repository
+        Uniting Standards (CHoRUS) for Equitable AI'
+    - chunk: c005
+      snippet: The Patient-Focused Collaborative Hospital Repository Uniting Standards
+        (CHoRUS) for Equitable AI will develop
+    - chunk: c010
+      snippet: Patient-Focused Collaborative Hospital Repository Uniting Standards
+        (CHoRUS) for...Equitable AI
+    - chunk: c010
+      snippet: README.md...CHoRUS for Equitable AI
+    core_path: alternative_names
+  collection_mechanisms[0].mechanism_details:
+    receipts:
+    - chunk: c002
+      snippet: The CHoRUS dataset is a retrospective study with the population being
+        selected after a visit into the intensive care unit
+    - chunk: c006
+      snippet: Retrospective data collection
+    core_path: collection_mechanisms[0].mechanism_details
+  collection_timeframes[0].timeframe_details:
+    receipts:
+    - chunk: c003
+      snippet: data collection and standardization is ongoing until end of 2026
+    core_path: collection_timeframes[0].timeframe_details
+  confidential_elements[0].confidentiality_details:
+    receipts:
+    - chunk: c004
+      snippet: care unit data from 14 US institutions (“Restricted Data”)
+    core_path: confidential_elements[0].confidentiality_details
+  conforms_to:
+    receipts:
+    - chunk: c002
+      snippet: Electronic health records standardized in OMOP Standards
+    - chunk: c003
+      snippet: Demographics...OMOP...Medication administration...OMOP
+    - chunk: c003
+      snippet: Imaging...DICOM...Waveform Telemetry...WFDB
+    core_path: conforms_to
+  conforms_to_standard:
+    receipts:
+    - chunk: c002
+      snippet: Electronic health records standardized in OMOP Standards
+    - chunk: c002
+      snippet: Telemetry standardized in WFDB format
+    - chunk: c003
+      snippet: Nursing Flowsheets...OMOP...Diagnoses...OMOP
+    - chunk: c003
+      snippet: Waveform Telemetry...WFDB
+    - chunk: c003
+      snippet: Imaging...DICOM...Waveform Telemetry
+    core_path: conforms_to_standard
+  creators[0].affiliations[0].name:
+    receipts:
+    - chunk: c005
+      snippet: 'Organization: MASSACHUSETTS GENERAL HOSPITAL'
+    - chunk: c006
+      snippet: Eric Rosenthal...Massachusetts General...Hospital
+    core_path: creators[0].affiliations[0].name
+  creators[0].description:
+    receipts:
+    - chunk: c006
+      snippet: Bridge2AI CHoRUS Leadership Team...Eric Rosenthal
+    core_path: creators[0].description
+  creators[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Bridge2AI CHoRUS Leadership Team...Eric Rosenthal
+    core_path: creators[0].name
+  creators[0].principal_investigator.affiliation[0].name:
+    receipts:
+    - chunk: c005
+      snippet: 'Organization: MASSACHUSETTS GENERAL HOSPITAL'
+    core_path: creators[0].principal_investigator.affiliation[0].name
+  creators[0].principal_investigator.id:
+    receipts:
+    - chunk: c005
+      snippet: 'Principal investigator: ROSENTHAL, ERIC S.'
+    core_path: creators[0].principal_investigator.id
+  creators[0].principal_investigator.name:
+    receipts:
+    - chunk: c005
+      snippet: 'Principal investigator: ROSENTHAL, ERIC S.'
+    core_path: creators[0].principal_investigator.name
+  creators[1].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Azra Bihorac...University of Florida
+    core_path: creators[1].affiliations[0].name
+  creators[1].description:
+    receipts:
+    - chunk: c006
+      snippet: Bridge2AI CHoRUS Leadership Team...Azra Bihorac
+    core_path: creators[1].description
+  creators[1].name:
+    receipts:
+    - chunk: c006
+      snippet: Azra Bihorac...University of Florida
+    core_path: creators[1].name
+  creators[2].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Xiaoqian Jiang...UTHealth Houston
+    core_path: creators[2].affiliations[0].name
+  creators[2].description:
+    receipts:
+    - chunk: c006
+      snippet: Bridge2AI CHoRUS Leadership Team...Xiaoqian Jiang
+    core_path: creators[2].description
+  creators[2].name:
+    receipts:
+    - chunk: c006
+      snippet: Xiaoqian Jiang...UTHealth Houston
+    core_path: creators[2].name
+  creators[3].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Yulia Strekalova...University of Florida
+    core_path: creators[3].affiliations[0].name
+  creators[3].description:
+    receipts:
+    - chunk: c006
+      snippet: Bridge2AI CHoRUS Leadership Team...Yulia Strekalova
+    core_path: creators[3].description
+  creators[3].name:
+    receipts:
+    - chunk: c006
+      snippet: Yulia Strekalova...University of Florida
+    core_path: creators[3].name
+  creators[4].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Parisa Rashidi...University of Florida
+    core_path: creators[4].affiliations[0].name
+  creators[4].description:
+    receipts:
+    - chunk: c006
+      snippet: Bridge2AI CHoRUS Leadership Team...Parisa Rashidi
+    core_path: creators[4].description
+  creators[4].name:
+    receipts:
+    - chunk: c006
+      snippet: Parisa Rashidi...University of Florida
+    core_path: creators[4].name
+  creators[5].affiliations[0].name:
+    receipts:
+    - chunk: c006
+      snippet: Manlik Kwong...Tufts University
+    core_path: creators[5].affiliations[0].name
+  creators[5].description:
+    receipts:
+    - chunk: c006
+      snippet: Bridge2AI CHoRUS Leadership Team...Manlik Kwong
+    core_path: creators[5].description
+  creators[5].name:
+    receipts:
+    - chunk: c006
+      snippet: Manlik Kwong...Tufts University
+    core_path: creators[5].name
+  data_collectors[0].collector_details:
+    receipts:
+    - chunk: c003
+      snippet: standardized across 14 different health care institutions
+    - chunk: c004
+      snippet: care unit data from 14 US institutions
+    - chunk: c010
+      snippet: This collaboration spans 20 academic centers, of which 14 will contribute
+        as Data...Acquisition centers.
+    core_path: data_collectors[0].collector_details
+  data_collectors[0].role:
+    receipts:
+    - chunk: c010
+      snippet: of which 14 will contribute as Data...Acquisition centers.
+    core_path: data_collectors[0].role
+  data_governance.access_review_process:
+    receipts:
+    - chunk: c002
+      snippet: The dataset is under controlled access so registration is required
+        before gaining access
+    - chunk: c002
+      snippet: No personal emails can be used for data access. Emails have to come
+        from institutions or companies that you are affiliated with.
+    - chunk: c003
+      snippet: The Access Agreement must be signed and uploaded during the registration
+        request
+    - chunk: c003
+      snippet: The enclave will be accessible by signing a licensing agreement
+    - chunk: c004
+      snippet: The individual signing below on...behalf of themselves and their institution
+        (“Data Requestor”)
+    - chunk: c006
+      snippet: out a registration form with name, email, and institution
+    - chunk: c006
+      snippet: Once access is granted and compute is provisioned, an email will be
+        sent
+    - chunk: c006
+      snippet: All participants must sign a licensing agreement included in the registration
+        form before gaining
+    - chunk: c008
+      snippet: In order to gain access to...the dataset, you will need...to have a
+        “.edu” email...address.*
+    core_path: data_governance.access_review_process
+  description:
+    receipts:
+    - chunk: c002
+      snippet: The CHoRUS dataset provides multi-modal data from intensive care units
+    - chunk: c002
+      snippet: Our dataset focuses on clinical care, not a specific condition
+    - chunk: c002
+      snippet: Dataset is accessible on MGB Azure
+    - chunk: c002
+      snippet: 23 Tb...Waveform data
+    - chunk: c003
+      snippet: The CHoRUS dataset consists of multi-modal data (structured data, unstructured
+        data, telemetry data, imagining data, etc) collected from Intensive Care Unit
+        admissions and standardized across 14 different health care institutions
+    - chunk: c003
+      snippet: The dataset includes retrospective ICU admissions
+    - chunk: c003
+      snippet: covering more than 2% of total number of ICU beds in the US
+    - chunk: c003
+      snippet: The CHoRUS dataset has a current total of 50,000 admissions. The public
+        dataset provides 60% of the full CHoRUS dataset.
+    - chunk: c003
+      snippet: The dataset includes EHR data, imaging data, telemetry data, and non-human
+        medical factor data
+    - chunk: c003
+      snippet: The full dataset is under controlled access and has to be accessed
+        through the CHoRUS cloud enclave
+    - chunk: c003
+      snippet: Demographics...OMOP...Medication administration...OMOP...Procedures...OMOP
+    - chunk: c004
+      snippet: care unit data from 14 US institutions
+    - chunk: c005
+      snippet: acquiring an AI-ready data set from more than 100,000 critically ill
+        patients
+    - chunk: c006
+      snippet: As of August 2025, covers 14 different...hospitals with over 45K unique
+        admissions
+    - chunk: c006
+      snippet: Medication administration...(dosing time-stamped upon...each infusion
+        change or...dose administration)
+    - chunk: c006
+      snippet: Nursing flowsheets...(high-frequency...documentation)
+    - chunk: c009
+      snippet: The CHoRUS project is one data generation project of four in the National
+        Institute of Health (NIH) funded Bridge2AI consortium
+    - chunk: c009
+      snippet: The CHoRUS project is the collection of multi-modal data across 14
+        different hospitals. The data utilizes ongoing and new standardization practices.
+    - chunk: c009
+      snippet: Ciera McCrary, MGH, Program Manager
+    core_path: description
+  distribution_formats[0].description:
+    receipts:
+    - chunk: c002
+      snippet: Telemetry standardized in WFDB format
+    core_path: distribution_formats[0].description
+  distribution_formats[0].format:
+    receipts:
+    - chunk: c002
+      snippet: Telemetry standardized in WFDB format
+    - chunk: c003
+      snippet: Waveform Telemetry...WFDB
+    core_path: distribution_formats[0].format
+  distribution_formats[1].description:
+    receipts:
+    - chunk: c003
+      snippet: Imaging...DICOM...Waveform Telemetry
+    core_path: distribution_formats[1].description
+  distribution_formats[1].format:
+    receipts:
+    - chunk: c003
+      snippet: Imaging...DICOM...Waveform Telemetry
+    core_path: distribution_formats[1].format
+  existing_uses[0].description:
+    receipts:
+    - chunk: c006
+      snippet: Datasets are being used for training...activities and publications
+    core_path: existing_uses[0].description
+  existing_uses[0].examples:
+    receipts:
+    - chunk: c006
+      snippet: expands access to Bridge2AI CHoRUS data through engagement, AI...training,
+        and mentorship
+    core_path: existing_uses[0].examples
+  existing_uses[1].description:
+    receipts:
+    - chunk: c006
+      snippet: Datasets are being used for training...activities and publications
+    core_path: existing_uses[1].description
+  extension_mechanism.extension_details:
+    receipts:
+    - chunk: c010
+      snippet: extracting and contributing clinical data to CHoRUS, with dynamic links
+        to various SOP
+    - chunk: c010
+      snippet: established a chorus-mapping repository with documentation and pooled
+        tabular mappings...along with an associated clinical validation SOP for contributing
+        to mapping efforts
+    - chunk: c010
+      snippet: We have asked data contributing sites to provide regular status updates
+        with regard to their...progress in creating and curating a CHoRUS-specific
+        clinical data extract
+    - chunk: c011
+      snippet: Repository with tools to create and upload a CHoRUS Data Extract
+    - chunk: c011
+      snippet: This repo is dedicated to producing characterization reports to return
+        to sites following their...data submissions
+    core_path: extension_mechanism.extension_details
+  external_resources[0].description:
+    receipts:
+    - chunk: c004
+      snippet: CHoRUS Data Access Agreement...Version 1.0.0
+    core_path: external_resources[0].description
+  external_resources[0].external_resources:
+    receipts:
+    - chunk: c004
+      snippet: 'Source URL: https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf'
+    core_path: external_resources[0].external_resources
+  external_resources[1].description:
+    receipts:
+    - chunk: c010
+      snippet: 'The CHoRUS GitHub organization houses active repositories that provide:'
+    - chunk: c010
+      snippet: Validated semantic mappings for connecting clinical data in various
+        source formats to...international standards
+    - chunk: c010
+      snippet: Standard operating protocols (SOPs) to instruct data contributing sites
+        about best...practices for curating and delivering interoperable datasets
+    core_path: external_resources[1].description
+  external_resources[1].external_resources:
+    receipts:
+    - chunk: c010
+      snippet: https://github.com/chorus-ai#table-of-contents
+    core_path: external_resources[1].external_resources
+  external_resources[2].description:
+    receipts:
+    - chunk: c003
+      snippet: Version 1.0 Dataset Documentation
+    core_path: external_resources[2].description
+  external_resources[2].external_resources:
+    receipts:
+    - chunk: c003
+      snippet: 'Source URL: https://chorus4ai.org/version-1-dataset/'
+    core_path: external_resources[2].external_resources
+  funders[0].description:
+    receipts:
+    - chunk: c005
+      snippet: As part of the NIH Common Fund’s Bridge2AI program
+    core_path: funders[0].description
+  funders[0].grantor:
+    receipts:
+    - chunk: c002
+      snippet: This project is funded by the NIH under award number OT2OD032701
+    - chunk: c005
+      snippet: As part of the NIH Common Fund’s Bridge2AI program
+    core_path: funders[0].grantor
+  funders[0].grants[0].description:
+    receipts:
+    - chunk: c005
+      snippet: 'Project number: 1OT2OD032701-01'
+    - chunk: c005
+      snippet: 'Fiscal year: 2022...Award amount: 5880300...Project start: 2022-09-01T00:00:00...Project
+        end: 2026-11-30T00:00:00'
+    core_path: funders[0].grants[0].description
+  funders[0].grants[0].grant_number:
+    receipts:
+    - chunk: c002
+      snippet: This project is funded by the NIH under award number OT2OD032701
+    - chunk: c005
+      snippet: 'Core project number: OT2OD032701'
+    - chunk: c009
+      snippet: This project is funded by the NIH under award number OT2OD032701
+    core_path: funders[0].grants[0].grant_number
+  funders[0].grants[0].name:
+    receipts:
+    - chunk: c005
+      snippet: 'Title:  Bridge2AI: Patient-Focused Collaborative Hospital Repository
+        Uniting Standards (CHoRUS) for Equitable AI'
+    core_path: funders[0].grants[0].name
+  id:
+    receipts:
+    - chunk: c009
+      snippet: 'Source URL: https://chorus4ai.org/'
+    core_path: id
+  instances[0]:
+    receipts:
+    - chunk: c002
+      snippet: 26,000...Patient admissions from ICU, PICU, and NICU
+    core_path: instances[0]
+  instances[0].description:
+    receipts:
+    - chunk: c002
+      snippet: Current Released Dataset...26,000...Patient admissions from ICU, PICU,
+        and NICU
+    - chunk: c009
+      snippet: Current Released Dataset...50,000...Patient admissions from ICU, PICU,
+        and NICU
+    core_path: instances[0].description
+  instances[0].instance_type:
+    receipts:
+    - chunk: c002
+      snippet: Patient admissions from ICU, PICU, and NICU
+    core_path: instances[0].instance_type
+  instances[1]:
+    receipts:
+    - chunk: c002
+      snippet: 1.6 Billion...Rows of EHR OMOP data
+    core_path: instances[1]
+  instances[1].counts:
+    receipts:
+    - chunk: c002
+      snippet: 1.6 Billion...Rows of EHR OMOP data
+    - chunk: c009
+      snippet: 1.6 Billion...Rows of EHR OMOP data
+    core_path: instances[1].counts
+  instances[1].data_topic:
+    receipts:
+    - chunk: c002
+      snippet: Electronic health records standardized in OMOP Standards
+    core_path: instances[1].data_topic
+  instances[1].description:
+    receipts:
+    - chunk: c002
+      snippet: Current Released Dataset...1.6 Billion...Rows of EHR OMOP data
+    core_path: instances[1].description
+  instances[1].instance_type:
+    receipts:
+    - chunk: c002
+      snippet: Rows of EHR OMOP data
+    core_path: instances[1].instance_type
+  instances[2]:
+    receipts:
+    - chunk: c002
+      snippet: 7,642...Admissions with Radiology Data
+    core_path: instances[2]
+  instances[2].counts:
+    receipts:
+    - chunk: c002
+      snippet: 7,642...Admissions with Radiology Data
+    - chunk: c009
+      snippet: 7,642...Admissions with Radiology Data
+    core_path: instances[2].counts
+  instances[2].description:
+    receipts:
+    - chunk: c002
+      snippet: Current Released Dataset...7,642...Admissions with Radiology Data
+    core_path: instances[2].description
+  instances[2].instance_type:
+    receipts:
+    - chunk: c002
+      snippet: Admissions with Radiology Data
+    core_path: instances[2].instance_type
+  instances[3].data_substrate:
+    receipts:
+    - chunk: c002
+      snippet: 23 Tb...Waveform data
+    core_path: instances[3].data_substrate
+  instances[3].data_topic:
+    receipts:
+    - chunk: c002
+      snippet: 23 Tb...Waveform data
+    core_path: instances[3].data_topic
+  instances[3].description:
+    receipts:
+    - chunk: c002
+      snippet: 23 Tb...Waveform data
+    - chunk: c002
+      snippet: Telemetry standardized in WFDB format
+    core_path: instances[3].description
+  instances[3].instance_type:
+    receipts:
+    - chunk: c002
+      snippet: 23 Tb...Waveform data
+    core_path: instances[3].instance_type
+  intended_uses[0].description:
+    receipts:
+    - chunk: c005
+      snippet: The dataset will also provision a holdout test set, accessible for
+        model external validation to aid marketplace adoption of AI-developed models
+        for implementation in acute and critical care.
+    core_path: intended_uses[0].description
+  intended_uses[1].description:
+    receipts:
+    - chunk: c007
+      snippet: Trainees will receive hands-on training on the Bridge2AI AI/ML for
+        Clinical Care Network...and leverage the data and tools to create practical
+        use cases
+    - chunk: c009
+      snippet: gain hands-on training using the CHoRUS dataset to support the development
+        of transnational AI in clinical care
+    core_path: intended_uses[1].description
+  intended_uses[1].use_category:
+    receipts:
+    - chunk: c009
+      snippet: gain hands-on training using the CHoRUS dataset to support the development
+        of transnational AI in clinical care
+    core_path: intended_uses[1].use_category
+  is_deidentified.deidentification_details:
+    receipts:
+    - chunk: c006
+      snippet: Imaging – currently 1000 images available...with de-id in process for
+        larger cohort
+    core_path: is_deidentified.deidentification_details
+  keywords:
+    receipts:
+    - chunk: c005
+      snippet: Artificial Intelligence;Biomedical Research;Bridge to Artificial Intelligence
+    - chunk: c005
+      snippet: Critical Care;Critical Illness
+    - chunk: c005
+      snippet: Electroencephalography;Electronic Health Record
+    - chunk: c005
+      snippet: Machine Learning;Measures
+    - chunk: c005
+      snippet: Standardization;Telemetry;Testing
+    - chunk: c005
+      snippet: acute care;care delivery
+    - chunk: c005
+      snippet: data standards;data tools
+    - chunk: c005
+      snippet: literacy;multimodality;programs
+    - chunk: c005
+      snippet: social health determinants
+    core_path: keywords
+  known_limitations[0].limitation_description:
+    receipts:
+    - chunk: c002
+      snippet: Radiology Images (Limited)
+    - chunk: c006
+      snippet: Imaging – currently 1000 images available...with de-id in process for
+        larger cohort
+    core_path: known_limitations[0].limitation_description
+  known_limitations[1].limitation_description:
+    receipts:
+    - chunk: c003
+      snippet: periodic updates to data releases may not have all data types available
+    core_path: known_limitations[1].limitation_description
+  known_limitations[2].limitation_description:
+    receipts:
+    - chunk: c006
+      snippet: Clinical notes – stored locally except tokens
+    core_path: known_limitations[2].limitation_description
+  license:
+    receipts:
+    - chunk: c003
+      snippet: The CHoRUS dataset is shared under an access agreement that has been
+        developed as part of the project
+    - chunk: c004
+      snippet: CHoRUS Data Access Agreement...Version 1.0.0
+    core_path: license
+  license_and_use_terms.data_use_permission:
+    receipts:
+    - chunk: c004
+      snippet: Data Requestor will use the Restricted Data solely for the Project
+        and for no other
+    - chunk: c004
+      snippet: Data Requestor will not allow others to access or view CHoRUS Platform
+        Restricted
+    core_path: license_and_use_terms.data_use_permission
+  license_and_use_terms.description:
+    receipts:
+    - chunk: c004
+      snippet: Chief Academic OfficerSVP for Research and Education 55 Fruit Street,
+        Boston, MA 0211401/10/2025Robert E. Kingston, PhD
+    core_path: license_and_use_terms.description
+  license_and_use_terms.license_terms:
+    receipts:
+    - chunk: c002
+      snippet: No, the dataset cannot be downloaded. All work with the data has to
+        be completed within the cloud workspaces.
+    - chunk: c003
+      snippet: The CHoRUS dataset is shared under an access agreement that has been
+        developed as part of the project
+    - chunk: c003
+      snippet: Due to linkage of the multi-modal data no data can be downloaded
+    - chunk: c004
+      snippet: Data Requestor will access Restricted Data in read-only mode on Azure
+        using Active
+    - chunk: c004
+      snippet: Data Requestor will use the Restricted Data solely for the Project
+        and for no other
+    - chunk: c004
+      snippet: Data Requestor agrees to contribute code associated with publications
+        arising from
+    - chunk: c004
+      snippet: Data Requestor will acknowledge Bridge2AI Clinical Care for AI as the
+    - chunk: c004
+      snippet: This agreement may be terminated by MGH at any time
+    - chunk: c004
+      snippet: Upon termination of the Project, Data Requestor shall cease using the
+        Restricted
+    - chunk: c004
+      snippet: THE RESTRICTED DATA ARE PROVIDED "AS IS"
+    - chunk: c004
+      snippet: accordance with the laws of the Commonwealth of Massachusetts
+    - chunk: c004
+      snippet: Requestor for the AIM-Ahead/Clinical Care for AI Project (the “Project”)
+        in accordance with
+    - chunk: c004
+      snippet: ciso@mgb.org as soon as possible and no later than
+    core_path: license_and_use_terms.license_terms
+  license_and_use_terms.name:
+    receipts:
+    - chunk: c004
+      snippet: CHoRUS Data Access Agreement...Version 1.0.0
+    core_path: license_and_use_terms.name
+  maintainers[0].maintainer_details:
+    receipts:
+    - chunk: c004
+      snippet: maintains the CHoRUS Platform  containing the CHoRUS dataset
+    core_path: maintainers[0].maintainer_details
+  maintainers[0].name:
+    receipts:
+    - chunk: c004
+      snippet: The General Hospital Corporation d/b/a Massachusetts General Hospital
+    core_path: maintainers[0].name
+  name:
+    receipts:
+    - chunk: c002
+      snippet: The CHoRUS dataset provides multi-modal data from intensive care units
+    core_path: name
+  page:
+    receipts:
+    - chunk: c002
+      snippet: 'Source URL: https://chorus4ai.org/dataset/'
+    core_path: page
+  participant_privacy[0].reidentification_risk:
+    receipts:
+    - chunk: c004
+      snippet: or she believes might permit
+    - chunk: c004
+      snippet: Requestor will report the location of this information promptly by
+        email to
+    - chunk: c004
+      snippet: Data Requestor will exercise all reasonable and prudent care to avoid
+        disclosure of
+    core_path: participant_privacy[0].reidentification_risk
+  preprocessing_strategies[0].preprocessing_details:
+    receipts:
+    - chunk: c002
+      snippet: Each data contributing institution standardize and link all datasets
+        to each patient and the limited dataset is then uploaded centrally where the
+        data is processed and time shifted before being made public
+    core_path: preprocessing_strategies[0].preprocessing_details
+  preprocessing_strategies[1].preprocessing_details:
+    receipts:
+    - chunk: c003
+      snippet: Clinical Notes...NLP Tokenization
+    - chunk: c006
+      snippet: Clinical notes (extracted...and tokenized using OHNLP...toolkit)
+    core_path: preprocessing_strategies[1].preprocessing_details
+  preprocessing_strategies[1].used_software[0].name:
+    receipts:
+    - chunk: c006
+      snippet: and tokenized using OHNLP...toolkit)
+    core_path: preprocessing_strategies[1].used_software[0].name
+  prohibited_uses[0].description:
+    receipts:
+    - chunk: c004
+      snippet: shall not download, transfer, save, copy, print screen or otherwise
+    core_path: prohibited_uses[0].description
+  prohibited_uses[0].prohibition_reason:
+    receipts:
+    - chunk: c003
+      snippet: Due to linkage of the multi-modal data no data can be downloaded
+    core_path: prohibited_uses[0].prohibition_reason
+  prohibited_uses[1].description:
+    receipts:
+    - chunk: c004
+      snippet: Data Requestor will not attempt to identify, or to contact or attempt
+        to contact, any
+    core_path: prohibited_uses[1].description
+  prohibited_uses[2].description:
+    receipts:
+    - chunk: c004
+      snippet: Data Requestor will not allow others to access or view CHoRUS Platform
+        Restricted
+    core_path: prohibited_uses[2].description
+  prohibited_uses[3].description:
+    receipts:
+    - chunk: c004
+      snippet: Data Requestor will use the Restricted Data solely for the Project
+        and for no other
+    core_path: prohibited_uses[3].description
+  prohibited_uses[4].description:
+    receipts:
+    - chunk: c004
+      snippet: Data Requestor agrees not to use the name or logo of MGH or any of
+        its affiliates or
+    core_path: prohibited_uses[4].description
+  purposes[0].response:
+    receipts:
+    - chunk: c003
+      snippet: The dataset is set out to advance Critical Care AI/ML research by providing
+        the richest possible data
+    core_path: purposes[0].response
+  purposes[1].response:
+    receipts:
+    - chunk: c003
+      snippet: The CHoRUS consortium’s goal is to address a critical grand challenge
+        to improve recovery from acute illnesses. This is through equitable AI, creating
+        an AICC ecosystem for our most severe and vulnerable patients.
+    - chunk: c009
+      snippet: Expanding Artificial Intelligence and Machine Learning to Improve Recovery
+        from Acute Illness
+    - chunk: c010
+      snippet: The goal of the CHoRUS Network is to develop the most diverse, high-resolution,
+        ethically...sourced, AI-ready data set to answer the grand challenge of improving
+        recovery from acute...illness.
+    core_path: purposes[1].response
+  purposes[2].response:
+    receipts:
+    - chunk: c005
+      snippet: will meet the need of generating data for ML/AI applications aimed
+        at characterizing acute and critical care illness, predicting complications,
+        and measuring treatment response among patients with acute or critical illness
+    core_path: purposes[2].response
+  purposes[3].response:
+    receipts:
+    - chunk: c005
+      snippet: The project’s overarching goal is to develop a publicly available,
+        AI-ready critical care dataset, while ensuring the methods promote privacy,
+        accountability, and clinical benefit, while promoting a new generation of
+        AI clinicians and scientists.
+    core_path: purposes[3].response
+  raw_data_sources[0].source_description:
+    receipts:
+    - chunk: c006
+      snippet: Imaging (from PACS)
+    core_path: raw_data_sources[0].source_description
+  raw_data_sources[1].source_description:
+    receipts:
+    - chunk: c006
+      snippet: Waveform telemetry...(bedside monitors,...gateway/middleware)
+    core_path: raw_data_sources[1].source_description
+  raw_data_sources[2].source_description:
+    receipts:
+    - chunk: c006
+      snippet: Waveform telemetry...(bedside monitors,...gateway/middleware)
+    core_path: raw_data_sources[2].source_description
+  raw_data_sources[3].source_description:
+    receipts:
+    - chunk: c006
+      snippet: Waveform EEG (hospital...database)
+    core_path: raw_data_sources[3].source_description
+  regulatory_restrictions.confidentiality_level:
+    receipts:
+    - chunk: c004
+      snippet: care unit data from 14 US institutions (“Restricted Data”)
+    core_path: regulatory_restrictions.confidentiality_level
+  regulatory_restrictions.description:
+    receipts:
+    - chunk: c004
+      snippet: Data Requestor will use the Restricted Data in compliance with all
+        applicable laws
+    core_path: regulatory_restrictions.description
+  regulatory_restrictions.regulatory_restrictions:
+    receipts:
+    - chunk: c004
+      snippet: and regulations, including, without limitation, the human subjects
+        research
+    - chunk: c004
+      snippet: regulations and the Health Insurance Portability and Accountability
+        Act of 1996 and
+    core_path: regulatory_restrictions.regulatory_restrictions
+  sampling_strategies[0].strategies:
+    receipts:
+    - chunk: c002
+      snippet: the population being selected after a visit into the intensive care
+        unit
+    core_path: sampling_strategies[0].strategies
+  splits[0].split_details:
+    receipts:
+    - chunk: c003
+      snippet: The public dataset provides 60% of the full CHoRUS dataset. This allows
+        for a 20% Holdout set for validation during training programs/datathons and
+        another 20% for FDA compliant holdout.
+    core_path: splits[0].split_details
+  subpopulations[0].identification:
+    receipts:
+    - chunk: c002
+      snippet: Patient admissions from ICU, PICU, and NICU
+    core_path: subpopulations[0].identification
+  subpopulations[0].subpopulation_elements_present:
+    receipts:
+    - chunk: c002
+      snippet: Patient admissions from ICU, PICU, and NICU
+    core_path: subpopulations[0].subpopulation_elements_present
+  tasks[0].response:
+    receipts:
+    - chunk: c005
+      snippet: characterizing acute and critical care illness
+    core_path: tasks[0].response
+  tasks[1].response:
+    receipts:
+    - chunk: c005
+      snippet: predicting complications
+    core_path: tasks[1].response
+  tasks[2].response:
+    receipts:
+    - chunk: c005
+      snippet: measuring treatment response among patients with acute or critical
+        illness
+    core_path: tasks[2].response
+  title:
+    receipts:
+    - chunk: c002
+      snippet: The CHoRUS dataset provides multi-modal data from intensive care units
+    core_path: title
+  updates.update_details:
+    receipts:
+    - chunk: c002
+      snippet: Future data releases will include:...Non-medical human factors...Waveform
+        EEG...Radiology Images
+    - chunk: c002
+      snippet: Anticipated Dataset...100,000...Patient admissions
+    - chunk: c002
+      snippet: Different data modalities...Data contributing hospitals
+    - chunk: c002
+      snippet: CHoRUS consortium members across 20 different institutions
+    - chunk: c003
+      snippet: Waveform EEG...Pending
+    - chunk: c003
+      snippet: As data collection and standardization is ongoing until end of 2026,
+        periodic updates to data releases may not have all data types available
+    - chunk: c006
+      snippet: EEG – extraction in process at this point
+    - chunk: c006
+      snippet: Waveform EEG (hospital...database)...EDF+ and...Persyst
+    - chunk: c009
+      snippet: Anticipated Final Dataset...100,000...Patient admissions
+    - chunk: c010
+      snippet: A visualization and annotation environment will label data with targets
+        important for...prediction.
+    core_path: updates.update_details
+  variables[0]:
+    receipts:
+    - chunk: c003
+      snippet: source_code...varchar...source code...B2AI:1000346
+    core_path: variables[0]
+  variables[10]:
+    receipts:
+    - chunk: c003
+      snippet: target_concept_name...varchar...target standard OMOP concept name...QRS
+        interval
+    core_path: variables[10]
+  variables[11]:
+    receipts:
+    - chunk: c003
+      snippet: target_vocabulary_id...varchar...target standard OMOP concept vocabulary...SNOMED
+    core_path: variables[11]
+  variables[12]:
+    receipts:
+    - chunk: c003
+      snippet: target_domain_id...varchar...target standard OMOP concept domain...Measurement
+    core_path: variables[12]
+  variables[13]:
+    receipts:
+    - chunk: c003
+      snippet: decision...integer...1 – mapping is correct; 2 – mapping is wrong
+    core_path: variables[13]
+  variables[14]:
+    receipts:
+    - chunk: c003
+      snippet: review_date...text...date of review...03-25-2024
+    core_path: variables[14]
+  variables[15]:
+    receipts:
+    - chunk: c003
+      snippet: reviewer_name...text...name of reviewer or review group/team...John
+        Doe
+    core_path: variables[15]
+  variables[16]:
+    receipts:
+    - chunk: c003
+      snippet: reviewer_specialty...The Clinical Expert’s specialty...Cardiologist
+    core_path: variables[16]
+  variables[17]:
+    receipts:
+    - chunk: c003
+      snippet: reviewer_comment...text...Any comments or justifications for your decision...While
+        cardiac sound is a rarely used term, the two concepts can be interchangeable
+        semantically
+    core_path: variables[17]
+  variables[18]:
+    receipts:
+    - chunk: c003
+      snippet: orcid_id...varchar...Provides the expert’s unique identifier, if applicable
+    core_path: variables[18]
+  variables[18].description:
+    receipts:
+    - chunk: c003
+      snippet: orcid_id...varchar...Provides the expert’s unique identifier, if applicable...N/A
+    core_path: variables[18].description
+  variables[18].examples:
+    receipts:
+    - chunk: c003
+      snippet: orcid_id...varchar...Provides the expert’s unique identifier, if applicable...N/A
+    core_path: variables[18].examples
+  variables[19]:
+    receipts:
+    - chunk: c003
+      snippet: status...text...The current status of the review process related to
+        the mapping. This field is used to track the progress and discussions needed
+        before finalizing the decision. Can be “Completed”, “To be done” and “Under
+        validation”...Under validation
+    core_path: variables[19]
+  variables[1]:
+    receipts:
+    - chunk: c003
+      snippet: 'source_concept_id...integer...source auto-generated concept ID: here
+        predefined 0 for mapped source concepts and 2-bill for unmapped source terms'
+    core_path: variables[1]
+  variables[20]:
+    receipts:
+    - chunk: c003
+      snippet: site_name...text...The official name of Clinical Expert’s site...Columbia
+        University
+    core_path: variables[20]
+  variables[21]:
+    receipts:
+    - chunk: c003
+      snippet: author_comment...text...The current status of the task or review process
+        related to the entry. This field is used to track the progress and discussions
+        needed before finalizing the entry.
+    core_path: variables[21]
+  variables[21].description:
+    receipts:
+    - chunk: c003
+      snippet: author_comment...text...The current status of the task or review process
+        related to the entry.
+    core_path: variables[21].description
+  variables[22]:
+    receipts:
+    - chunk: c003
+      snippet: change_required...text...designed to indicate whether the mapping modification
+        is urgent and important. It is used to flag terms that may have doubtful mappings,
+        helping prioritize changes. Values can be Y – Yes and N – No
+    core_path: variables[22]
+  variables[22].categories:
+    receipts:
+    - chunk: c003
+      snippet: change_required...Values can be Y – Yes and N – No
+    core_path: variables[22].categories
+  variables[22].description:
+    receipts:
+    - chunk: c003
+      snippet: change_required...text...designed to indicate whether the mapping modification
+        is urgent and important.
+    core_path: variables[22].description
+  variables[2]:
+    receipts:
+    - chunk: c003
+      snippet: source_vocabulary_id...text...source vocabulary...B2AI-DelphiR2
+    core_path: variables[2]
+  variables[3]:
+    receipts:
+    - chunk: c003
+      snippet: source_description...varchar...source term name, created by concatenating
+        the original fields of Delphi R2:...CARDIAC | IINTERVAL | QRS Interval
+    core_path: variables[3]
+  variables[4]:
+    receipts:
+    - chunk: c003
+      snippet: source_description_synonym...varchar...source term synonym...R PHS
+        IP CARDIAC INTERVAL QRS
+    core_path: variables[4]
+  variables[5]:
+    receipts:
+    - chunk: c003
+      snippet: clinical_expert_specialty...varchar...The medical specialty of the
+        clinical expert involved in the validation process....Cardiology
+    core_path: variables[5]
+  variables[6]:
+    receipts:
+    - chunk: c003
+      snippet: specialty_validation...varchar...Indicates the validity of the assigned
+        clinical_expert_specialty. This can either be represented numerically (1 for
+        correct, 2 for incorrect) or through a textual designation specifying an additional
+        specialty role
+    core_path: variables[6]
+  variables[7]:
+    receipts:
+    - chunk: c003
+      snippet: predicate_id...varchar...relation between a source (subject) and target
+        (object). It can be exactMatch (1-to-1 full equivalent mapping), narrowMatch
+        (mapping to child), broadMatch (mapping to parent), relatedMatch (mapping
+        to something related)....skos:exactMatch
+    core_path: variables[7]
+  variables[8]:
+    receipts:
+    - chunk: c003
+      snippet: confidence...float8...score between 0 and 1 (0.0-1.0 in fact)
+    core_path: variables[8]
+  variables[9]:
+    receipts:
+    - chunk: c003
+      snippet: target_concept_id...integer...target standard OMOP concept id...4218048
+    core_path: variables[9]
+  version:
+    receipts:
+    - chunk: c002
+      snippet: Dataset Version 1.0 Documentation
+    - chunk: c003
+      snippet: Version 1.0 Dataset Documentation
+    core_path: version

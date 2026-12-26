@@ -1,0 +1,511 @@
+bundle_md5: d93f20cb3f87ec3863b4dc0006b5cd57
+chunks:
+- id: c001
+  status: nothing_relevant
+  reason: "Concatenation preamble only: input directory, file count, selection manifest name and the table of contents listing the seven source file names; it states no fact about the dataset."
+- id: c002
+  status: extracted
+  extracted:
+  - slot: name
+    snippet: "The CHoRUS dataset provides multi-modal data from intensive care units"
+  - slot: title
+    snippet: "The CHoRUS dataset provides multi-modal data from intensive care units"
+  - slot: page
+    snippet: "Source URL: https://chorus4ai.org/dataset/"
+  - slot: version
+    snippet: "Dataset Version 1.0 Documentation"
+  - slot: description
+    snippet: "The CHoRUS dataset provides multi-modal data from intensive care units"
+  - slot: description
+    snippet: "Our dataset focuses on clinical care, not a specific condition"
+  - slot: description
+    snippet: "Dataset is accessible on MGB Azure"
+  - slot: description
+    snippet: "23 Tb...Waveform data"
+  - slot: instances[0]
+    snippet: "26,000...Patient admissions from ICU, PICU, and NICU"
+  - slot: instances[0].description
+    snippet: "Current Released Dataset...26,000...Patient admissions from ICU, PICU, and NICU"
+  - slot: instances[0].instance_type
+    snippet: "Patient admissions from ICU, PICU, and NICU"
+  - slot: instances[1]
+    snippet: "1.6 Billion...Rows of EHR OMOP data"
+  - slot: instances[1].counts
+    snippet: "1.6 Billion...Rows of EHR OMOP data"
+  - slot: instances[1].instance_type
+    snippet: "Rows of EHR OMOP data"
+  - slot: instances[1].data_topic
+    snippet: "Electronic health records standardized in OMOP Standards"
+  - slot: instances[2]
+    snippet: "7,642...Admissions with Radiology Data"
+  - slot: instances[2].counts
+    snippet: "7,642...Admissions with Radiology Data"
+  - slot: instances[2].instance_type
+    snippet: "Admissions with Radiology Data"
+  - slot: instances[1].description
+    snippet: "Current Released Dataset...1.6 Billion...Rows of EHR OMOP data"
+  - slot: instances[2].description
+    snippet: "Current Released Dataset...7,642...Admissions with Radiology Data"
+  - slot: instances[3].instance_type
+    snippet: "23 Tb...Waveform data"
+  - slot: instances[3].description
+    snippet: "23 Tb...Waveform data"
+  - slot: instances[3].description
+    snippet: "Telemetry standardized in WFDB format"
+  - slot: instances[3].data_substrate
+    snippet: "23 Tb...Waveform data"
+  - slot: instances[3].data_topic
+    snippet: "23 Tb...Waveform data"
+  - slot: subpopulations[0].identification
+    snippet: "Patient admissions from ICU, PICU, and NICU"
+  - slot: subpopulations[0].subpopulation_elements_present
+    snippet: "Patient admissions from ICU, PICU, and NICU"
+  - slot: conforms_to
+    snippet: "Electronic health records standardized in OMOP Standards"
+  - slot: conforms_to_standard
+    snippet: "Electronic health records standardized in OMOP Standards"
+  - slot: conforms_to_standard
+    snippet: "Telemetry standardized in WFDB format"
+  - slot: distribution_formats[0].format
+    snippet: "Telemetry standardized in WFDB format"
+  - slot: distribution_formats[0].description
+    snippet: "Telemetry standardized in WFDB format"
+  - slot: known_limitations[0].limitation_description
+    snippet: "Radiology Images (Limited)"
+  - slot: updates.update_details
+    snippet: "Future data releases will include:...Non-medical human factors...Waveform EEG...Radiology Images"
+  - slot: updates.update_details
+    snippet: "Anticipated Dataset...100,000...Patient admissions"
+  - slot: updates.update_details
+    snippet: "Different data modalities...Data contributing hospitals"
+  - slot: updates.update_details
+    snippet: "CHoRUS consortium members across 20 different institutions"
+  - slot: data_governance.access_review_process
+    snippet: "The dataset is under controlled access so registration is required before gaining access"
+  - slot: data_governance.access_review_process
+    snippet: "No personal emails can be used for data access. Emails have to come from institutions or companies that you are affiliated with."
+  - slot: license_and_use_terms.license_terms
+    snippet: "No, the dataset cannot be downloaded. All work with the data has to be completed within the cloud workspaces."
+  - slot: collection_mechanisms[0].mechanism_details
+    snippet: "The CHoRUS dataset is a retrospective study with the population being selected after a visit into the intensive care unit"
+  - slot: sampling_strategies[0].strategies
+    snippet: "the population being selected after a visit into the intensive care unit"
+  - slot: preprocessing_strategies[0].preprocessing_details
+    snippet: "Each data contributing institution standardize and link all datasets to each patient and the limited dataset is then uploaded centrally where the data is processed and time shifted before being made public"
+  - slot: funders[0].grantor
+    snippet: "This project is funded by the NIH under award number OT2OD032701"
+  - slot: funders[0].grants[0].grant_number
+    snippet: "This project is funded by the NIH under award number OT2OD032701"
+- id: c003
+  status: extracted
+  extracted:
+  - slot: description
+    snippet: "The CHoRUS dataset consists of multi-modal data (structured data, unstructured data, telemetry data, imagining data, etc) collected from Intensive Care Unit admissions and standardized across 14 different health care institutions"
+  - slot: description
+    snippet: "The dataset includes retrospective ICU admissions"
+  - slot: description
+    snippet: "covering more than 2% of total number of ICU beds in the US"
+  - slot: description
+    snippet: "The CHoRUS dataset has a current total of 50,000 admissions. The public dataset provides 60% of the full CHoRUS dataset."
+  - slot: description
+    snippet: "The dataset includes EHR data, imaging data, telemetry data, and non-human medical factor data"
+  - slot: description
+    snippet: "The full dataset is under controlled access and has to be accessed through the CHoRUS cloud enclave"
+  - slot: description
+    snippet: "Demographics...OMOP...Medication administration...OMOP...Procedures...OMOP"
+  - slot: version
+    snippet: "Version 1.0 Dataset Documentation"
+  - slot: purposes[0].response
+    snippet: "The dataset is set out to advance Critical Care AI/ML research by providing the richest possible data"
+  - slot: purposes[1].response
+    snippet: "The CHoRUS consortium’s goal is to address a critical grand challenge to improve recovery from acute illnesses. This is through equitable AI, creating an AICC ecosystem for our most severe and vulnerable patients."
+  - slot: splits[0].split_details
+    snippet: "The public dataset provides 60% of the full CHoRUS dataset. This allows for a 20% Holdout set for validation during training programs/datathons and another 20% for FDA compliant holdout."
+  - slot: collection_timeframes[0].timeframe_details
+    snippet: "data collection and standardization is ongoing until end of 2026"
+  - slot: known_limitations[1].limitation_description
+    snippet: "periodic updates to data releases may not have all data types available"
+  - slot: license_and_use_terms.license_terms
+    snippet: "The CHoRUS dataset is shared under an access agreement that has been developed as part of the project"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Due to linkage of the multi-modal data no data can be downloaded"
+  - slot: data_governance.access_review_process
+    snippet: "The Access Agreement must be signed and uploaded during the registration request"
+  - slot: data_governance.access_review_process
+    snippet: "The enclave will be accessible by signing a licensing agreement"
+  - slot: conforms_to
+    snippet: "Demographics...OMOP...Medication administration...OMOP"
+  - slot: conforms_to
+    snippet: "Imaging...DICOM...Waveform Telemetry...WFDB"
+  - slot: conforms_to_standard
+    snippet: "Nursing Flowsheets...OMOP...Diagnoses...OMOP"
+  - slot: conforms_to_standard
+    snippet: "Waveform Telemetry...WFDB"
+  - slot: conforms_to_standard
+    snippet: "Imaging...DICOM...Waveform Telemetry"
+  - slot: distribution_formats[0].format
+    snippet: "Waveform Telemetry...WFDB"
+  - slot: distribution_formats[1].format
+    snippet: "Imaging...DICOM...Waveform Telemetry"
+  - slot: distribution_formats[1].description
+    snippet: "Imaging...DICOM...Waveform Telemetry"
+  - slot: license
+    snippet: "The CHoRUS dataset is shared under an access agreement that has been developed as part of the project"
+  - slot: prohibited_uses[0].prohibition_reason
+    snippet: "Due to linkage of the multi-modal data no data can be downloaded"
+  - slot: data_collectors[0].collector_details
+    snippet: "standardized across 14 different health care institutions"
+  - slot: external_resources[2].external_resources
+    snippet: "Source URL: https://chorus4ai.org/version-1-dataset/"
+  - slot: external_resources[2].description
+    snippet: "Version 1.0 Dataset Documentation"
+  - slot: variables[18].description
+    snippet: "orcid_id...varchar...Provides the expert’s unique identifier, if applicable...N/A"
+  - slot: variables[18].examples
+    snippet: "orcid_id...varchar...Provides the expert’s unique identifier, if applicable...N/A"
+  - slot: variables[21].description
+    snippet: "author_comment...text...The current status of the task or review process related to the entry."
+  - slot: variables[22].description
+    snippet: "change_required...text...designed to indicate whether the mapping modification is urgent and important."
+  - slot: variables[22].categories
+    snippet: "change_required...Values can be Y – Yes and N – No"
+  - slot: preprocessing_strategies[1].preprocessing_details
+    snippet: "Clinical Notes...NLP Tokenization"
+  - slot: updates.update_details
+    snippet: "Waveform EEG...Pending"
+  - slot: updates.update_details
+    snippet: "As data collection and standardization is ongoing until end of 2026, periodic updates to data releases may not have all data types available"
+  - slot: variables[0]
+    snippet: "source_code...varchar...source code...B2AI:1000346"
+  - slot: variables[1]
+    snippet: "source_concept_id...integer...source auto-generated concept ID: here predefined 0 for mapped source concepts and 2-bill for unmapped source terms"
+  - slot: variables[2]
+    snippet: "source_vocabulary_id...text...source vocabulary...B2AI-DelphiR2"
+  - slot: variables[3]
+    snippet: "source_description...varchar...source term name, created by concatenating the original fields of Delphi R2:...CARDIAC | IINTERVAL | QRS Interval"
+  - slot: variables[4]
+    snippet: "source_description_synonym...varchar...source term synonym...R PHS IP CARDIAC INTERVAL QRS"
+  - slot: variables[5]
+    snippet: "clinical_expert_specialty...varchar...The medical specialty of the clinical expert involved in the validation process....Cardiology"
+  - slot: variables[6]
+    snippet: "specialty_validation...varchar...Indicates the validity of the assigned clinical_expert_specialty. This can either be represented numerically (1 for correct, 2 for incorrect) or through a textual designation specifying an additional specialty role"
+  - slot: variables[7]
+    snippet: "predicate_id...varchar...relation between a source (subject) and target (object). It can be exactMatch (1-to-1 full equivalent mapping), narrowMatch (mapping to child), broadMatch (mapping to parent), relatedMatch (mapping to something related)....skos:exactMatch"
+  - slot: variables[8]
+    snippet: "confidence...float8...score between 0 and 1 (0.0-1.0 in fact)"
+  - slot: variables[9]
+    snippet: "target_concept_id...integer...target standard OMOP concept id...4218048"
+  - slot: variables[10]
+    snippet: "target_concept_name...varchar...target standard OMOP concept name...QRS interval"
+  - slot: variables[11]
+    snippet: "target_vocabulary_id...varchar...target standard OMOP concept vocabulary...SNOMED"
+  - slot: variables[12]
+    snippet: "target_domain_id...varchar...target standard OMOP concept domain...Measurement"
+  - slot: variables[13]
+    snippet: "decision...integer...1 – mapping is correct; 2 – mapping is wrong"
+  - slot: variables[14]
+    snippet: "review_date...text...date of review...03-25-2024"
+  - slot: variables[15]
+    snippet: "reviewer_name...text...name of reviewer or review group/team...John Doe"
+  - slot: variables[16]
+    snippet: "reviewer_specialty...The Clinical Expert’s specialty...Cardiologist"
+  - slot: variables[17]
+    snippet: "reviewer_comment...text...Any comments or justifications for your decision...While cardiac sound is a rarely used term, the two concepts can be interchangeable semantically"
+  - slot: variables[18]
+    snippet: "orcid_id...varchar...Provides the expert’s unique identifier, if applicable"
+  - slot: variables[19]
+    snippet: "status...text...The current status of the review process related to the mapping. This field is used to track the progress and discussions needed before finalizing the decision. Can be “Completed”, “To be done” and “Under validation”...Under validation"
+  - slot: variables[20]
+    snippet: "site_name...text...The official name of Clinical Expert’s site...Columbia University"
+  - slot: variables[21]
+    snippet: "author_comment...text...The current status of the task or review process related to the entry. This field is used to track the progress and discussions needed before finalizing the entry."
+  - slot: variables[22]
+    snippet: "change_required...text...designed to indicate whether the mapping modification is urgent and important. It is used to flag terms that may have doubtful mappings, helping prioritize changes. Values can be Y – Yes and N – No"
+- id: c004
+  status: extracted
+  extracted:
+  - slot: maintainers[0].name
+    snippet: "The General Hospital Corporation d/b/a Massachusetts General Hospital"
+  - slot: maintainers[0].maintainer_details
+    snippet: "maintains the CHoRUS Platform  containing the CHoRUS dataset"
+  - slot: description
+    snippet: "care unit data from 14 US institutions"
+  - slot: license_and_use_terms.name
+    snippet: "CHoRUS Data Access Agreement...Version 1.0.0"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Data Requestor will access Restricted Data in read-only mode on Azure using Active"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Data Requestor will use the Restricted Data solely for the Project and for no other"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Data Requestor agrees to contribute code associated with publications arising from"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Data Requestor will acknowledge Bridge2AI Clinical Care for AI as the"
+  - slot: license_and_use_terms.license_terms
+    snippet: "This agreement may be terminated by MGH at any time"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Upon termination of the Project, Data Requestor shall cease using the Restricted"
+  - slot: license_and_use_terms.license_terms
+    snippet: "THE RESTRICTED DATA ARE PROVIDED \"AS IS\""
+  - slot: license_and_use_terms.license_terms
+    snippet: "accordance with the laws of the Commonwealth of Massachusetts"
+  - slot: license_and_use_terms.license_terms
+    snippet: "Requestor for the AIM-Ahead/Clinical Care for AI Project (the “Project”) in accordance with"
+  - slot: license_and_use_terms.license_terms
+    snippet: "ciso@mgb.org as soon as possible and no later than"
+  - slot: license
+    snippet: "CHoRUS Data Access Agreement...Version 1.0.0"
+  - slot: license_and_use_terms.description
+    snippet: "Chief Academic OfficerSVP for Research and Education 55 Fruit Street, Boston, MA 0211401/10/2025Robert E. Kingston, PhD"
+  - slot: data_collectors[0].collector_details
+    snippet: "care unit data from 14 US institutions"
+  - slot: regulatory_restrictions.description
+    snippet: "Data Requestor will use the Restricted Data in compliance with all applicable laws"
+  - slot: license_and_use_terms.data_use_permission
+    snippet: "Data Requestor will use the Restricted Data solely for the Project and for no other"
+  - slot: license_and_use_terms.data_use_permission
+    snippet: "Data Requestor will not allow others to access or view CHoRUS Platform Restricted"
+  - slot: prohibited_uses[0].description
+    snippet: "shall not download, transfer, save, copy, print screen or otherwise"
+  - slot: prohibited_uses[1].description
+    snippet: "Data Requestor will not attempt to identify, or to contact or attempt to contact, any"
+  - slot: prohibited_uses[2].description
+    snippet: "Data Requestor will not allow others to access or view CHoRUS Platform Restricted"
+  - slot: prohibited_uses[3].description
+    snippet: "Data Requestor will use the Restricted Data solely for the Project and for no other"
+  - slot: prohibited_uses[4].description
+    snippet: "Data Requestor agrees not to use the name or logo of MGH or any of its affiliates or"
+  - slot: regulatory_restrictions.regulatory_restrictions
+    snippet: "and regulations, including, without limitation, the human subjects research"
+  - slot: regulatory_restrictions.regulatory_restrictions
+    snippet: "regulations and the Health Insurance Portability and Accountability Act of 1996 and"
+  - slot: regulatory_restrictions.confidentiality_level
+    snippet: "care unit data from 14 US institutions (“Restricted Data”)"
+  - slot: participant_privacy[0].reidentification_risk
+    snippet: "or she believes might permit"
+  - slot: participant_privacy[0].reidentification_risk
+    snippet: "Requestor will report the location of this information promptly by email to"
+  - slot: participant_privacy[0].reidentification_risk
+    snippet: "Data Requestor will exercise all reasonable and prudent care to avoid disclosure of"
+  - slot: confidential_elements[0].confidentiality_details
+    snippet: "care unit data from 14 US institutions (“Restricted Data”)"
+  - slot: data_governance.access_review_process
+    snippet: "The individual signing below on...behalf of themselves and their institution (“Data Requestor”)"
+  - slot: external_resources[0].external_resources
+    snippet: "Source URL: https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf"
+  - slot: external_resources[0].description
+    snippet: "CHoRUS Data Access Agreement...Version 1.0.0"
+- id: c005
+  status: extracted
+  extracted:
+  - slot: alternative_names
+    snippet: "Title:  Bridge2AI: Patient-Focused Collaborative Hospital Repository Uniting Standards (CHoRUS) for Equitable AI"
+  - slot: alternative_names
+    snippet: "The Patient-Focused Collaborative Hospital Repository Uniting Standards (CHoRUS) for Equitable AI will develop"
+  - slot: funders[0].description
+    snippet: "As part of the NIH Common Fund’s Bridge2AI program"
+  - slot: creators[0].principal_investigator.name
+    snippet: "Principal investigator: ROSENTHAL, ERIC S."
+  - slot: creators[0].principal_investigator.id
+    snippet: "Principal investigator: ROSENTHAL, ERIC S."
+  - slot: creators[0].principal_investigator.affiliation[0].name
+    snippet: "Organization: MASSACHUSETTS GENERAL HOSPITAL"
+  - slot: creators[0].affiliations[0].name
+    snippet: "Organization: MASSACHUSETTS GENERAL HOSPITAL"
+  - slot: funders[0].grantor
+    snippet: "As part of the NIH Common Fund’s Bridge2AI program"
+  - slot: funders[0].grants[0].grant_number
+    snippet: "Core project number: OT2OD032701"
+  - slot: funders[0].grants[0].name
+    snippet: "Title:  Bridge2AI: Patient-Focused Collaborative Hospital Repository Uniting Standards (CHoRUS) for Equitable AI"
+  - slot: funders[0].grants[0].description
+    snippet: "Project number: 1OT2OD032701-01"
+  - slot: funders[0].grants[0].description
+    snippet: "Fiscal year: 2022...Award amount: 5880300...Project start: 2022-09-01T00:00:00...Project end: 2026-11-30T00:00:00"
+  - slot: addressing_gaps[0].response
+    snippet: "There is an urgent need for infrastructure to support artificial intelligence and machine learning (AI/ML) in critical care. Developing high-resolution multi-center data sets is a critical first step towards actionable and trustworthy AI."
+  - slot: purposes[2].response
+    snippet: "will meet the need of generating data for ML/AI applications aimed at characterizing acute and critical care illness, predicting complications, and measuring treatment response among patients with acute or critical illness"
+  - slot: purposes[3].response
+    snippet: "The project’s overarching goal is to develop a publicly available, AI-ready critical care dataset, while ensuring the methods promote privacy, accountability, and clinical benefit, while promoting a new generation of AI clinicians and scientists."
+  - slot: tasks[0].response
+    snippet: "characterizing acute and critical care illness"
+  - slot: tasks[1].response
+    snippet: "predicting complications"
+  - slot: tasks[2].response
+    snippet: "measuring treatment response among patients with acute or critical illness"
+  - slot: intended_uses[0].description
+    snippet: "The dataset will also provision a holdout test set, accessible for model external validation to aid marketplace adoption of AI-developed models for implementation in acute and critical care."
+  - slot: description
+    snippet: "acquiring an AI-ready data set from more than 100,000 critically ill patients"
+  - slot: keywords
+    snippet: "Artificial Intelligence;Biomedical Research;Bridge to Artificial Intelligence"
+  - slot: keywords
+    snippet: "Critical Care;Critical Illness"
+  - slot: keywords
+    snippet: "Electroencephalography;Electronic Health Record"
+  - slot: keywords
+    snippet: "Machine Learning;Measures"
+  - slot: keywords
+    snippet: "Standardization;Telemetry;Testing"
+  - slot: keywords
+    snippet: "acute care;care delivery"
+  - slot: keywords
+    snippet: "data standards;data tools"
+  - slot: keywords
+    snippet: "literacy;multimodality;programs"
+  - slot: keywords
+    snippet: "social health determinants"
+- id: c006
+  status: extracted
+  extracted:
+  - slot: creators[0].name
+    snippet: "Bridge2AI CHoRUS Leadership Team...Eric Rosenthal"
+  - slot: creators[0].affiliations[0].name
+    snippet: "Eric Rosenthal...Massachusetts General...Hospital"
+  - slot: creators[0].description
+    snippet: "Bridge2AI CHoRUS Leadership Team...Eric Rosenthal"
+  - slot: creators[1].name
+    snippet: "Azra Bihorac...University of Florida"
+  - slot: creators[1].affiliations[0].name
+    snippet: "Azra Bihorac...University of Florida"
+  - slot: creators[1].description
+    snippet: "Bridge2AI CHoRUS Leadership Team...Azra Bihorac"
+  - slot: creators[2].name
+    snippet: "Xiaoqian Jiang...UTHealth Houston"
+  - slot: creators[2].affiliations[0].name
+    snippet: "Xiaoqian Jiang...UTHealth Houston"
+  - slot: creators[2].description
+    snippet: "Bridge2AI CHoRUS Leadership Team...Xiaoqian Jiang"
+  - slot: creators[3].name
+    snippet: "Yulia Strekalova...University of Florida"
+  - slot: creators[3].affiliations[0].name
+    snippet: "Yulia Strekalova...University of Florida"
+  - slot: creators[3].description
+    snippet: "Bridge2AI CHoRUS Leadership Team...Yulia Strekalova"
+  - slot: creators[4].name
+    snippet: "Parisa Rashidi...University of Florida"
+  - slot: creators[4].affiliations[0].name
+    snippet: "Parisa Rashidi...University of Florida"
+  - slot: creators[4].description
+    snippet: "Bridge2AI CHoRUS Leadership Team...Parisa Rashidi"
+  - slot: creators[5].name
+    snippet: "Manlik Kwong...Tufts University"
+  - slot: creators[5].affiliations[0].name
+    snippet: "Manlik Kwong...Tufts University"
+  - slot: creators[5].description
+    snippet: "Bridge2AI CHoRUS Leadership Team...Manlik Kwong"
+  - slot: description
+    snippet: "As of August 2025, covers 14 different...hospitals with over 45K unique admissions"
+  - slot: description
+    snippet: "Medication administration...(dosing time-stamped upon...each infusion change or...dose administration)"
+  - slot: description
+    snippet: "Nursing flowsheets...(high-frequency...documentation)"
+  - slot: collection_mechanisms[0].mechanism_details
+    snippet: "Retrospective data collection"
+  - slot: existing_uses[0].description
+    snippet: "Datasets are being used for training...activities and publications"
+  - slot: existing_uses[0].examples
+    snippet: "expands access to Bridge2AI CHoRUS data through engagement, AI...training, and mentorship"
+  - slot: existing_uses[1].description
+    snippet: "Datasets are being used for training...activities and publications"
+  - slot: known_limitations[0].limitation_description
+    snippet: "Imaging – currently 1000 images available...with de-id in process for larger cohort"
+  - slot: known_limitations[2].limitation_description
+    snippet: "Clinical notes – stored locally except tokens"
+  - slot: is_deidentified.deidentification_details
+    snippet: "Imaging – currently 1000 images available...with de-id in process for larger cohort"
+  - slot: raw_data_sources[0].source_description
+    snippet: "Imaging (from PACS)"
+  - slot: raw_data_sources[1].source_description
+    snippet: "Waveform telemetry...(bedside monitors,...gateway/middleware)"
+  - slot: raw_data_sources[2].source_description
+    snippet: "Waveform telemetry...(bedside monitors,...gateway/middleware)"
+  - slot: raw_data_sources[3].source_description
+    snippet: "Waveform EEG (hospital...database)"
+  - slot: preprocessing_strategies[1].preprocessing_details
+    snippet: "Clinical notes (extracted...and tokenized using OHNLP...toolkit)"
+  - slot: preprocessing_strategies[1].used_software[0].name
+    snippet: "and tokenized using OHNLP...toolkit)"
+  - slot: updates.update_details
+    snippet: "EEG – extraction in process at this point"
+  - slot: updates.update_details
+    snippet: "Waveform EEG (hospital...database)...EDF+ and...Persyst"
+  - slot: data_governance.access_review_process
+    snippet: "out a registration form with name, email, and institution"
+  - slot: data_governance.access_review_process
+    snippet: "Once access is granted and compute is provisioned, an email will be sent"
+  - slot: data_governance.access_review_process
+    snippet: "All participants must sign a licensing agreement included in the registration form before gaining"
+- id: c007
+  status: extracted
+  extracted:
+  - slot: intended_uses[1].description
+    snippet: "Trainees will receive hands-on training on the Bridge2AI AI/ML for Clinical Care Network...and leverage the data and tools to create practical use cases"
+- id: c008
+  status: extracted
+  extracted:
+  - slot: data_governance.access_review_process
+    snippet: "In order to gain access to...the dataset, you will need...to have a “.edu” email...address.*"
+- id: c009
+  status: extracted
+  extracted:
+  - slot: id
+    snippet: "Source URL: https://chorus4ai.org/"
+  - slot: description
+    snippet: "The CHoRUS project is one data generation project of four in the National Institute of Health (NIH) funded Bridge2AI consortium"
+  - slot: description
+    snippet: "The CHoRUS project is the collection of multi-modal data across 14 different hospitals. The data utilizes ongoing and new standardization practices."
+  - slot: description
+    snippet: "Ciera McCrary, MGH, Program Manager"
+  - slot: instances[0].description
+    snippet: "Current Released Dataset...50,000...Patient admissions from ICU, PICU, and NICU"
+  - slot: instances[1].counts
+    snippet: "1.6 Billion...Rows of EHR OMOP data"
+  - slot: instances[2].counts
+    snippet: "7,642...Admissions with Radiology Data"
+  - slot: purposes[1].response
+    snippet: "Expanding Artificial Intelligence and Machine Learning to Improve Recovery from Acute Illness"
+  - slot: updates.update_details
+    snippet: "Anticipated Final Dataset...100,000...Patient admissions"
+  - slot: intended_uses[1].description
+    snippet: "gain hands-on training using the CHoRUS dataset to support the development of transnational AI in clinical care"
+  - slot: intended_uses[1].use_category
+    snippet: "gain hands-on training using the CHoRUS dataset to support the development of transnational AI in clinical care"
+  - slot: funders[0].grants[0].grant_number
+    snippet: "This project is funded by the NIH under award number OT2OD032701"
+- id: c010
+  status: extracted
+  extracted:
+  - slot: alternative_names
+    snippet: "Patient-Focused Collaborative Hospital Repository Uniting Standards (CHoRUS) for...Equitable AI"
+  - slot: alternative_names
+    snippet: "README.md...CHoRUS for Equitable AI"
+  - slot: purposes[1].response
+    snippet: "The goal of the CHoRUS Network is to develop the most diverse, high-resolution, ethically...sourced, AI-ready data set to answer the grand challenge of improving recovery from acute...illness."
+  - slot: data_collectors[0].collector_details
+    snippet: "This collaboration spans 20 academic centers, of which 14 will contribute as Data...Acquisition centers."
+  - slot: data_collectors[0].role
+    snippet: "of which 14 will contribute as Data...Acquisition centers."
+  - slot: external_resources[1].external_resources
+    snippet: "https://github.com/chorus-ai#table-of-contents"
+  - slot: external_resources[1].description
+    snippet: "The CHoRUS GitHub organization houses active repositories that provide:"
+  - slot: external_resources[1].description
+    snippet: "Validated semantic mappings for connecting clinical data in various source formats to...international standards"
+  - slot: external_resources[1].description
+    snippet: "Standard operating protocols (SOPs) to instruct data contributing sites about best...practices for curating and delivering interoperable datasets"
+  - slot: extension_mechanism.extension_details
+    snippet: "extracting and contributing clinical data to CHoRUS, with dynamic links to various SOP"
+  - slot: extension_mechanism.extension_details
+    snippet: "established a chorus-mapping repository with documentation and pooled tabular mappings...along with an associated clinical validation SOP for contributing to mapping efforts"
+  - slot: extension_mechanism.extension_details
+    snippet: "We have asked data contributing sites to provide regular status updates with regard to their...progress in creating and curating a CHoRUS-specific clinical data extract"
+  - slot: updates.update_details
+    snippet: "A visualization and annotation environment will label data with targets important for...prediction."
+- id: c011
+  status: extracted
+  extracted:
+  - slot: extension_mechanism.extension_details
+    snippet: "Repository with tools to create and upload a CHoRUS Data Extract"
+  - slot: extension_mechanism.extension_details
+    snippet: "This repo is dedicated to producing characterization reports to return to sites following their...data submissions"

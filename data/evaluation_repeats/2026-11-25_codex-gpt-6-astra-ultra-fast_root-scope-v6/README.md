@@ -78,3 +78,16 @@ replicates each), 12 files each in `scoring_rep2/` and `scoring_rep3/`. Scoring 
 - The limits given above also hold for these files: the November scripts select the whole directory and describe their own
   series only, and `d4d runs score-variation` cannot measure these repeat cells from the repository.
 - See `notes/release_series_2026-12-22b/CANONICAL_SELECTION.md` and the `README.md` there.
+
+## CHORUS 2026-12-24a (added 2026-12-26)
+
+Scorings 2 and 3 of three records of `2026-12-24a_claude-fable-5-2-claudecode-generic-v9` (CHORUS runs 1, 2 and 4), 6 files each in
+`scoring_rep2/` and `scoring_rep3/`. Scoring 1 is in `data/evaluation_llm/`, as above. Run 3 of the series failed a transcript gate
+and was not scored.
+
+- Same instrument, scorer and Codex CLI (0.172.0) as the 2026-12-22b section. 18 of 18 cells are measured, each at the first attempt.
+- `scorings_2026-12-24a.tsv` lists the 18 cells in the columns of `scorings.tsv`. It is written by
+  `scripts/adhoc/release_chorus_24a_data_pr_tables_20261226.py --receipts DIR`, with the refusals described above for the 2026-12-16q
+  helper. `notes/release_series_2026-12-24a/scoring_receipts_2026-12-24a.tsv` lists the 18 runs by hash.
+- The limits given above also hold for these files.
+- See `notes/release_series_2026-12-24a/CANONICAL_SELECTION.md` and the `README.md` there.
