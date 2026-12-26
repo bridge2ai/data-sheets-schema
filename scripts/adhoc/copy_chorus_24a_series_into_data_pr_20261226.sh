@@ -4,7 +4,9 @@
 #   gate and has no scoring. Scoring 1 goes to data/evaluation_llm, scorings 2 and 3 to data/evaluation_repeats. Every copy
 #   is compared byte for byte.
 # Inputs: RUN (launch checkout), SCORE (scoring-1 checkout; its -s2 and -s3 siblings hold scorings 2 and 3), DEST.
-# Outputs: files under DEST/data; one summary line per kind. Refuses to replace a file that differs.
+# Outputs: files under DEST/data; one summary line per kind. Refuses to replace a file that differs,
+#   except the provenance record of the demoted 2026-11-25c run, which it replaces only when that file is unchanged in DEST and
+#   both checkouts start from the same committed version.
 # Serves: the 2026-12-24a data PR (owner's approval of 2026-12-26). Date: 2026-12-26.
 # Adapted from copy_22b_series_into_data_pr_20261225.sh.
 set -euo pipefail

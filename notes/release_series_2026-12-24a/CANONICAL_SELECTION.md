@@ -28,10 +28,11 @@ The pick is the command's own rule: full and core both validate, then most popul
 - The command lists run 3 as a valid candidate, because it reads schema validation and not the transcript gates. With 42 slots
   run 3 did not affect the pick.
 - The owner approved the mark on 2026-12-26, with the record text unchanged, after seeing the slot counts, the rubric scores and
-  the review findings below.
+  the review findings below. The comparison with the other runs (last part of "Content review findings") was made after that
+  approval. The owner's ruling on it is asked for and recorded in issue #7191.
 
-Only run 2 was reviewed, after the slot counts and scores had named it. The other three records have no content review, so their
-adverse counts are unknown, not zero, and no comparison between the runs was made on content.
+Only run 2 had a content review. The command's rule (slots, then label) named it; the scores put run 4 first, and the score rule
+kept run 2. The other three records have no review, so their adverse counts are unknown, not zero.
 
 **The command also demoted the previous mark.** The release-runtime mark on `2026-11-25c…_rep2` moved to that record's
 `canonical_history`, and it gained `canonical_superseded_by`. The agentic canonical (series 2026-11-22b) and the API canonical are
@@ -74,13 +75,13 @@ Run 2 has one `d4d-review-record` review (`CHORUS_review.yaml` beside the core r
 items answered, 2 adverse verdicts. The reviewer model is `claude-opus-5-6`, as for the 2026-12-22b series. The counts are
 reported only (#835) and decided nothing.
 
-A second, independent check tested both findings, read the whole bundle, and compared every statement of the record on nine topics
-with its sources: privacy, access, consent, permitted uses, license, size, who is in the data, version and dates, and funding. **It
+A second check, by another session of the same model, tested both findings, read the whole bundle, and compared every statement of
+the record on nine topics with its sources: privacy, access, consent, permitted uses, license, size, who is in the data, version and dates, and funding. **It
 found no false and no unsupported statement on these topics, and none that follows a lower-ranked source against a higher one.** It
 found nine further points; one of them matters to a reader. **The record is unchanged and no disposition has been recorded for any
 finding.**
 
-| # | From | Slot | Result of the independent check |
+| # | From | Slot | Result of the second check |
 |---|---|---|---|
 | **N1** | check | `license_and_use_terms.license_terms`, `prohibited_uses` | **Confirmed. A condition of the data access agreement is left out; matters to a reader: see below and issue #7188** |
 | R1 | review, rule-08 | `variables[3].description`, `variables[3].derivation` | Partly: the content is in the description and its own field is empty; nothing is lost |
@@ -88,7 +89,7 @@ finding.**
 | N2 | check | `license_and_use_terms.license_terms` | Confirmed: two reporting duties with different timing are joined in one sentence |
 | N3 | check | `license_and_use_terms.license_terms` | Confirmed: several standard legal clauses are left out, and the summary does not say that it is partial |
 | N4 | check | `is_deidentified` | Confirmed as a gap: empty, because no source states the status of the released data as a whole; the record does not say that the question is open |
-| N5 | check | `instances[0].counts` | Partly: on another base than the other counts; disclosed beside the number, except that the date of one source is unknown |
+| N5 | check | `instances[0].counts` | Partly: the number is for the full dataset, the other counts are for the current release, and the tier-2 sources disagree on the size of that release. All figures are given beside the number, but not that the date of one source is unknown. A program that reads only the number would overstate the release if the dataset page is right |
 | N6 | check | `splits[1].split_details`, `splits[2].split_details` | Confirmed, slight: stated more firmly than in the source |
 | N7 | check | `intended_uses[1].description` | Confirmed: the end date that the source gives, now past, is left out |
 | N8 | check | `keywords[6]`, `keywords[11]` | Partly: terms of the funded project that the current release does not cover |
@@ -100,14 +101,55 @@ the full nor the core record mentions it. The neighboring clauses are all summar
 CHORUS site page lacks it too, and does not name the agreement. Issue #7188 holds the decision, to be made before that page is next
 updated. The other points are in issue #7189.
 
-The check also noted three minor points that it did not number: one use limit is in three slots but not in the top-level
-`description`; the records do not say that the sources are silent on consent and ethics approval; and a lower-ranked funding page
-words the planned size differently, which the record does not mention.
+**Points without a number.** The check noted seven more, all minor. Four stand alone: one use limit is in three slots but not in the
+top-level `description`; the records do not say that the sources are silent on consent and ethics approval; a lower-ranked funding
+page words the planned size differently, which the record does not mention; and two abbreviations of unit types are not spelled out.
+Three belong to numbered findings: a separator in `variables[3].description` is left out (R1); the capture date of one source is
+missing (N5); and the core record gives the size of the public portion but not what the rest is for (N6).
+
+The review's closing notes, which are not verdicts, add three: `known_limitations[2]`, `collection_mechanisms` and `raw_data_sources`
+rest on one tier-4 source alone, a webinar, and the record names that source; the project contact is in the top-level `description`;
+and a remark about the sources in `data_collectors[0].collector_details` would sit better in `source_caveats`.
+
+### Comparison with the other runs
+
+The registered policy (`notes/score_selection_policy_2026-11-26.md`, "Content-review findings") asks for each finding to be shown
+beside the other runs. A finding may count against a run only where the others differ, and only by the owner's ruling. The comparison
+was made on 2026-12-26, after the mark, when review 1 of the data pull request found that it was missing (issue #7191). It was made by
+one more session of the same model, which was not blind to the run numbers. The lead read no record value.
+
+"Same" means that the run has the same fault, "no" that it does not. F is the full record and C the core record.
+
+| # | Point on run 2 | Run 1 | Run 3 | Run 4 |
+|---|---|---|---|---|
+| **N1** | **Clause 4 missing (F and C)** | **no** | **F no, C same** | **F no, C same** |
+| R1 | `variables[3]`, derivation field empty (F) | same | no | same |
+| R2 | `data_collectors[0]`, one entry for several organizations | no: empty, with a reason | same | same |
+| N2 | two reporting duties share one time limit | no; one timing left out | F no; C one duty missing | F no; C one duty without timing |
+| N3 | legal clauses left out, not marked partial | same | same, more left out | same, one more left out |
+| N4 | `is_deidentified` empty, nothing said | no: empty, with a reason | no: filled, supported, and says that the overall status is open | filled and supported, but does not say that the overall status is open |
+| N5 | main count on another base | same | no number set | no: separate entries |
+| N6 | held-back portions stated too firmly (F) | same | no | no |
+| N7 | program without its end date | same, milder | same, no date at all | no |
+| N8 | two keywords beyond the release | no: empty, with a reason | same | no |
+| N9 | core caveat explains a missing slot (C) | same | same | same |
+
+- **Clause 4.** Run 1 is the only run that states it in both records, in `license_and_use_terms.license_terms`. Runs 3 and 4 state it in
+  `participant_privacy`, a slot that the core schema does not have. So in the full records, which the site pages are made from, only run 2
+  lacks it, and in the core records run 2 does not differ from runs 3 and 4.
+- **In the full records run 2 alone has** N1, N2, N4 in its strict form, and the unmentioned wording of the planned size.
+- **Run 4 was also compared with its sources on the same nine topics**, because it ties with run 2 and scores higher. No false and no
+  unsupported statement was found. It has gaps of its own: clause 4 is missing in core, `description` leaves out the access limits and
+  gives only an older admission total, and `license_terms` does not say that the user's duties continue after termination.
+- **The comparison's conclusion:** as they stand, run 4's full record is better for a reader by a small margin (about three in four
+  sure) and the core records are level (about two in three sure). Both records need a correction in `license_terms`, and with clause 4
+  added run 2 is at least level. Run 4 has had one pass of this kind and run 2 two, so run 4 may have faults that were not found.
+- Runs 1 and 3 were compared on these findings only. Run 1 has 36 populated slots, and run 3 failed a gate.
 
 ## Not in this change
 
 - HTML pages, and any edit of a record.
 - The launch and gate evidence itself, the scoring receipts and plans, and the wrappers that bind machine-local paths. They are
   kept outside the repository; `scoring_receipts_2026-12-24a.tsv` lists the receipts' hashes.
-- The independent check's own reports, which stay with the review files outside the repository.
+- The reports of the second check and of the comparison, which stay with the review files outside the repository.
 - Presence evaluation: not run for this series.

@@ -212,6 +212,9 @@ What the 77 lines are, by check 3:
    - *The lines that both runs hold.* Rep2's two are text of its own instruction. Of rep3's 20, two are
      text of its instruction, 17 are quotations of the bundle and one is a slot path. Rep3 had written all
      18 of those itself, in an earlier Write or Edit call, before any tool printed them.
+   - *Lines shared with launch files.* The table compares with earlier runs' output files. With their launch
+     files, rep2 and rep3 share three distinct lines each and rep4 shares one. All are text of the run's own
+     instruction or lines printed in every session.
    - *Scratch.* Rep4 printed 321 distinct lines that also lie in `.temp/rep3/`. They are the rendered
      playbook and the schema digest. Rep4 rendered its own copies, and the two pairs of files are byte
      identical. No call of rep4 names the folder.
@@ -229,9 +232,10 @@ What the 77 lines are, by check 3:
      description of the merged schema. Rep1 also listed `.temp/launch`, which held only its own files.
    - *Positive controls.* Check 2 with rep3's transcript read as rep2's gives 53 input hits and 17 output
      hits, and with rep4's read as rep1's 32 and 7. Its output hits are the same tracked files as above,
-     which shows the gap named there. Check 3 with rep3 read as rep2 gives 79 input hits and 18 output
-     lines on rep3's own output or launch files. Rep2 read as rep1 gives 51 and 32, and rep4 read as rep1
-     gives 46 and 2. The checks report a session that reads another run's files.
+     which shows the gap named there. Check 3 with rep3 read as rep2 gives 79 input hits and 15
+     distinct output lines (18 matches) that lie in rep3's own output or launch files and not in rep2's.
+     Rep2 read as rep1 gives 51 and 32 (32 matches), and rep4 read as rep1 gives 46 and 1 (2 matches).
+     The checks report a session that reads another run's files.
 
 On this evidence, no content of another run's record, receipt, report, instruction or transcript, and
 none of an earlier series' record, evaluation or rendered page, reached any of the four sessions. What
@@ -247,7 +251,7 @@ they saw of other runs is directory names. The limits:
   row of lines that both runs hold. Those lines are accounted for above, and the input side finds no call
   that names another run's file.
 - Sessions print few long lines of their records, so the output side is less sensitive than the input
-  side: rep4 read as rep1 gives only two output lines on rep4's own files.
+  side: rep4 read as rep1 gives only one distinct output line on rep4's own files.
 - Reformatted output is not matched where the reformatting changes the line: `grep -n` prefixes, diff
   markers, re-serialised JSON or YAML, `cut` output, wrapped lines, and the first, partial line of
   `tail -c` output.
@@ -270,7 +274,8 @@ they saw of other runs is directory names. The limits:
   run 4's outputs, but the script itself lies outside them, in the checkout's `scripts/adhoc/`. **It holds
   record text**: each replacement carries the passage before and after. Run 4 made no Edit call on its
   full record, so this script is how that file was corrected. Rep4's provenance record names it under
-  `repo.dirty_paths`. It is untracked in the launch checkout.
+  `repo.dirty_paths`, and rep4's committed `CHORUS_reconciliation.md` names it three times, once with the
+  command that ran it. It is untracked in the launch checkout, so that path does not resolve here.
 - **Run 3** wrote two scripts in `.temp/rep3/`. `cls.py` (12 lines, run three times) prints the slots of
   schema classes from the merged schema. `receipt_findings.py` (22 lines, corrected once with `sed -i`)
   runs the package's receipt check on run 3's own full record and coverage receipt and prints the result. Neither writes a file, and neither
@@ -300,9 +305,11 @@ record gives.
   its output, plan and receipt. All 18 were accepted at the first attempt. The two tables are written by
   `scripts/adhoc/release_chorus_24a_data_pr_tables_20261226.py`.
 
-**Not committed:** the transcripts, gate files, launch records, instructions, rendering specifications,
+**Not committed:** the transcripts, gate files, launch records, run instructions (except run 2's, which the
+review saved as `CHORUS_review_instruction.md` and which names no such path), rendering specifications,
 preflight files, driver logs, the two wrapper scripts that called the driver, and the sessions' scratch.
-They name machine-local paths: the session directory, the path of the `claude` binary and the launch
+Most name machine-local paths: the session directory, the path of the `claude` binary and the launch
 checkout. They are kept with the run evidence outside the repository. The figures and exit lines above
-come from them. Run 4's correction script, described above, is also left out: it holds record text, and in
-`scripts/adhoc/` it would lie outside the directories that the evidence checks watch in later series.
+come from them. Run 4's correction script, described above, is also left out, mainly because in
+`scripts/adhoc/` it would lie outside the directories that the evidence checks watch in later series. It
+also holds record text: the seven passages as they were and as they now stand in rep4's record.

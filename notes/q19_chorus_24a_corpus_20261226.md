@@ -16,7 +16,9 @@ The unchanged [measurement helper](../scripts/adhoc/measure_q19_root_scope_v6_co
 compared baseline `7ac96b1d336b31d9ba6f59845a2cc22cc2a4ae9a` (the branch base) with head
 `21f1eb46e8ffd30946b4d6fa79fe46941b1d25cd`, at process niceness 10. Its JSON output has SHA256
 `f4d1145cfe927f3e78322e3af7df968e5e176bee455446f0a7eec0513de3751b` and is kept with
-the series' work files outside the repository. The helper SHA256 is
+the series' work files outside the repository. The output names the head commit, so this hash
+reproduces only at that commit; at a later head of the branch the rest of the output is the same.
+The helper SHA256 is
 `7885270d3ee9f2a148ddac4eebd2bdd12ca50526f9e57b26068015b01bb459c1` and the linter SHA256
 `74c7dbcdab98bd77ae486b9818af8fb09f81e4628987e2e4a81084b552998744`, both as in the 2026-12-22b note.
 
