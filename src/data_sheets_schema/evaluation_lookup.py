@@ -33,10 +33,11 @@ def evaluations_of_record(files: Mapping[Path, str], *, project: str, label: str
             doc = json.loads(path.read_text(encoding="utf-8"))
             scored = (root / doc["d4d_file"]).resolve() if doc.get("d4d_file") else None
             on_disk = scored is not None and scored.is_file()
+            match = scored in wanted if on_disk else (
+                doc.get("project") == project and doc.get("label") == label and doc.get("method") in methods)
         except (OSError, ValueError, TypeError, AttributeError, RecursionError):
             unreadable.append(str(path))
             continue
-        if scored in wanted if on_disk else (
-                doc.get("project") == project and doc.get("label") == label and doc.get("method") in methods):
+        if match:
             found.append(str(path))
     return found, unreadable

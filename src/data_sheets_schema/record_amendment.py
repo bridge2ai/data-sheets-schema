@@ -7,6 +7,7 @@ it over lines and, inside quotation marks, write a character in two.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from typing import Any
 
 import yaml
@@ -38,6 +39,18 @@ def _members(value: Any) -> list[Any]:
     return value if isinstance(value, list) else [value]
 
 
+def _kind(value: Any) -> type:
+    """The value's type; whole and decimal numbers are one kind."""
+    return float if type(value) is int else type(value)
+
+
+def _parsed(text: str) -> Any:
+    try:
+        return yaml.safe_load(text)
+    except (yaml.YAMLError, ValueError) as exc:             # ValueError: a date that does not exist
+        raise AmendmentRefused(f"the record does not parse as YAML: {exc}") from exc
+
+
 def _count(value: Any, text: str) -> int:
     """How often the value holds the text: in its entries, else, for a list, in its printed form."""
     return (sum(_flat(v).count(text) for v in _members(value))
@@ -51,13 +64,30 @@ def _is_the_edit(before: Any, after: Any, old: str, new: str) -> bool:
     text inside. An edit of the printed form itself can drop entries (`, 'x'` to nothing), which
     `removals` reads back from the log (#3835).
     """
-    if type(before) is not type(after):
+    if _kind(before) is not _kind(after):
         return False
     b, a = _members(before), _members(after)
-    if [type(v) for v in b] == [type(v) for v in a] and [_flat(v).replace(old, new) for v in b] == [_flat(v) for v in a]:
+    kinds, now = [_kind(v) for v in b], [_kind(v) for v in a]
+    if kinds == now and [_flat(v).replace(old, new) for v in b] == [_flat(v) for v in a]:
         return True
-    return (isinstance(before, list) and {type(v) for v in a} <= {type(v) for v in b}
+    # Entries may go or come, but one type gaining an entry as another loses one is a change of type.
+    had, has = Counter(kinds), Counter(now)
+    return (isinstance(before, list) and set(has) <= set(had) and (has <= had or had <= has)
             and _flat(before).count(old) == 1 and _flat(before).replace(old, new) == _flat(after))
+
+
+def refuse_if_moved(text: str, path: str, other: str) -> None:
+    """Refuse an edit at `path` when the record `other` holds the whole value that `text` has
+    there, but only at other paths.
+
+    A core list can be shorter than the full one, and core keeps some values in other slots. The
+    edit would then leave the old value standing in `other`, or change another entry of it.
+    """
+    value = _flat(_resolve_value(_parsed(text), path)[1])
+    places = [p for p, v in populated_leaves(_parsed(other)) if _flat(v) == value]
+    if places and path not in places:
+        raise AmendmentRefused(f"the value that the full record has at {path} stands at {', '.join(places)} here; "
+                               "an amendment names one path for both records")
 
 
 def amend_text(text: str, path: str, old: str, new: str) -> tuple[str, list[str]]:
@@ -69,10 +99,7 @@ def amend_text(text: str, path: str, old: str, new: str) -> tuple[str, list[str]
     members' types. Raises AmendmentRefused when there is none.
     """
     flat_old, flat_new = _flat(old), _flat(new)
-    try:
-        before = yaml.safe_load(text)
-    except yaml.YAMLError as exc:
-        raise AmendmentRefused(f"the record does not parse as YAML: {exc}") from exc
+    before = _parsed(text)
     leaves = dict(populated_leaves(before))
     elsewhere = [p for p, v in leaves.items() if p != path and _count(v, flat_old)]
     found, value = _resolve_value(before, path)
@@ -87,8 +114,8 @@ def amend_text(text: str, path: str, old: str, new: str) -> tuple[str, list[str]
         for hit in re.finditer(r"\s+".join(map(re.escape, raw_old.split())), text):
             amended = text[:hit.start()] + raw_new + text[hit.end():]
             try:
-                after = yaml.safe_load(amended)
-            except yaml.YAMLError:
+                after = _parsed(amended)
+            except AmendmentRefused:
                 if rank < 1:
                     why, rank = "with the new text the file does not parse as YAML", 1
                 continue

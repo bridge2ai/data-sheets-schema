@@ -418,26 +418,22 @@ def disposition(method, label, project, item, issue, found_by, disposition, note
         click.echo(f"   {item} ({found.get('verdict')}) → {disposition}")
 
     if disposition == "amend":
-        import re
-
         from data_sheets_schema.evaluation_lookup import evaluations_of_record
-        from data_sheets_schema.record_amendment import AmendmentRefused, TextNotThere, amend_text
+        from data_sheets_schema.record_amendment import AmendmentRefused, TextNotThere, amend_text, refuse_if_moved
         if not old or new is None or not slot_path:
             raise click.ClickException("amend needs --path, --replace and --with")
         if old == new:
             raise click.ClickException("--replace and --with are identical; nothing to amend")
+        texts = {name: paths[name].read_text(encoding="utf-8") for name in ("full", "core") if paths[name].exists()}
         files = {}
-        for name in ("full", "core"):
+        for name, text in texts.items():
             p = paths[name]
-            if not p.exists():
-                continue
-            text = p.read_text(encoding="utf-8")
             try:
+                if name == "core" and "full" in texts:
+                    refuse_if_moved(texts["full"], slot_path, text)
                 amended, elsewhere = amend_text(text, slot_path, old, new)
             except TextNotThere as exc:
-                # A core list can be shorter, so the same value can stand at another index there.
-                slot = re.sub(r"\[\d+\]", "[]", slot_path)
-                if name == "full" or any(re.sub(r"\[\d+\]", "[]", at) == slot for at in exc.elsewhere):
+                if name == "full":
                     raise click.ClickException(f"{p.name}: {exc}") from exc
                 click.echo(f"   {name}: {exc}; left as it is")
                 continue

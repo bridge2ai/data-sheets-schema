@@ -95,6 +95,11 @@ def test_an_edit_of_the_list_itself_can_drop_an_entry_but_not_change_a_type():
     for old, new in (("'12'", "12"), (", '12'", ", 12"), ("['a', 'b', '12']", "a b 12")):
         with pytest.raises(AmendmentRefused):
             amend_text(text, "flow", old, new)
+    mixed = "# header kept\nflow: [1, 'a', '12']\n"
+    assert edited("flow", ", 'a'", "", mixed)[1]["flow"] == [1, "12"]
+    assert edited("flow", "'12']", "'12', 'b']", mixed)[1]["flow"] == [1, "a", "12", "b"]
+    with pytest.raises(AmendmentRefused):                   # an entry of the new type is there already
+        amend_text(mixed, "flow", "'12'", "12")
 
 
 def test_the_reason_given_is_about_the_named_value():
@@ -104,8 +109,19 @@ def test_the_reason_given_is_about_the_named_value():
         amend_text(RECORD, "words[5]", "plain", "other")
 
 
-def test_a_number_can_become_another_number():
+def test_a_number_can_become_another_number_but_not_true_or_false():
     assert edited("count", "12", "13")[1]["count"] == 13
+    assert edited("count", "12", "12.5")[1]["count"] == 12.5
+    assert edited("limit", "0.5", "2", "# header kept\nlimit: 0.5\n")[1]["limit"] == 2
+    with pytest.raises(AmendmentRefused, match="change the type"):
+        amend_text(RECORD, "count", "12", "true")
+
+
+def test_a_date_that_does_not_exist_is_refused():
+    with pytest.raises(AmendmentRefused, match="does not parse"):
+        amend_text(RECORD, "title", "only term", "2024-13-45")
+    with pytest.raises(AmendmentRefused, match="does not parse"):
+        amend_text("a: 2024-13-45\nb: text\n", "b", "text", "word")
 
 
 def test_text_that_the_value_does_not_hold_is_refused_and_located():

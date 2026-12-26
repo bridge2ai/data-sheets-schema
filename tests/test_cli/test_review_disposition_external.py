@@ -183,9 +183,10 @@ class TestWhatAnAmendmentPredates(Fixture):
         listed = evaluation(self.LLM / "r10" / "LIST_evaluation.json")
         Path(listed).write_text("[]", encoding="utf-8")
         unnameable = evaluation(self.LLM / "r10" / "NULL_evaluation.json", d4d_file="a" + chr(0) + "b")
+        odd = evaluation(self.LLM / "r10" / "ODD_evaluation.json", project="DEMO", label=LABEL, method=["arm"])
         entry, output = self.amend()
         self.assertEqual(entry["evaluations_predating"], [])
-        self.assertEqual(entry["evaluations_unreadable"], sorted([str(bad), listed, unnameable]))
+        self.assertEqual(entry["evaluations_unreadable"], sorted([str(bad), listed, unnameable, odd]))
         self.assertIn("could not be read", output)
 
     def test_the_reviews_of_the_earlier_text_are_named(self):
@@ -222,15 +223,31 @@ class TestAmendingOneMemberOfAList(Fixture):
         self.assertIn("change the type", out.output)
         self.assertEqual([p.read_bytes() for p in (self.full, self.core, self.prov)], before)
 
-    def test_the_text_at_another_index_in_core_is_refused_not_passed_over(self):
-        self.full.write_text(RECORD + "rules:\n- text: first rule\n- text: second rule\n", encoding="utf-8")
-        self.core.write_text(RECORD + "rules:\n- text: second rule\n", encoding="utf-8")
-        before = self.full.read_bytes()
+    def test_a_value_that_core_holds_only_at_another_path_is_refused(self):
+        full = RECORD + "rules:\n- text: Report the data at once.\n- text: Report the data.\n"
+        for case, core, at in (
+                ("another index", "rules:\n- text: Report the data.\n", "rules[0].text"),
+                ("another slot", "terms:\n- text: Report\n    the data.\n", "terms[0].text"),
+                ("the index names another entry that holds the text too",
+                 "rules:\n- text: Report the data.\n- text: Report the data at once.\n", "rules[0].text")):
+            with self.subTest(case=case):
+                self.full.write_text(full, encoding="utf-8")
+                self.core.write_text(RECORD + core, encoding="utf-8")
+                before = [p.read_bytes() for p in (self.full, self.core, self.prov)]
+                out = self.run_cli("--issue", "12", "--found-by", "source check", "--disposition", "amend",
+                                   "--path", "rules[1].text", "--replace", "the data", "--with", "it", "--execute")
+                self.assertNotEqual(out.exit_code, 0, out.output)
+                self.assertIn(f"stands at {at}", out.output)
+                self.assertEqual([p.read_bytes() for p in (self.full, self.core, self.prov)], before)
+
+    def test_the_same_words_in_another_value_of_core_do_not_stop_the_edit(self):
+        self.full.write_text(RECORD + "rules:\n- text: Report the data.\n", encoding="utf-8")
+        self.core.write_text(RECORD + "terms:\n- text: Cite the data.\n", encoding="utf-8")
         out = self.run_cli("--issue", "12", "--found-by", "source check", "--disposition", "amend",
-                           "--path", "rules[1].text", "--replace", "second rule", "--with", "last rule", "--execute")
-        self.assertNotEqual(out.exit_code, 0)
-        self.assertIn("it stands at rules[0].text", out.output)
-        self.assertEqual(self.full.read_bytes(), before)
+                           "--path", "rules[0].text", "--replace", "the data.", "--with", "it.", "--execute")
+        self.assertEqual(out.exit_code, 0, out.output)
+        self.assertIn("it stands at terms[0].text; left as it is", out.output)
+        self.assertEqual(set(self.entries()[0]["files"]), {"full"})
 
     def test_text_that_the_core_record_lacks_leaves_it_alone_and_says_so(self):
         self.core.write_text(RECORD.replace("second term", "another"), encoding="utf-8")
