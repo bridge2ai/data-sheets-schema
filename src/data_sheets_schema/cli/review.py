@@ -338,7 +338,10 @@ def removals_cmd(method, label, project, show_flattened, show_rewritten, as_json
 @click.option("--method", default=None, help="run directory family; defaults to the one the label lives in (claudecode_agent or claudecode_api, #934)")
 @click.option("--label", required=True)
 @click.option("--project", callback=project_choice, required=True)
-@click.option("--item", required=True, help="the review item this disposes of (e.g. slot-008, rule-01)")
+@click.option("--item", default=None, help="the review item this disposes of (e.g. slot-008, rule-01)")
+@click.option("--issue", type=click.IntRange(min=1), default=None,
+              help="instead of --item: the number of the issue that holds a finding no review item carries")
+@click.option("--found-by", default=None, help="with --issue: what found it (e.g. 'source check of 2026-12-26')")
 @click.option("--disposition", type=click.Choice(["retain", "amend"]), required=True)
 @click.option("--note", required=True, help="why: what the finding was and what this disposition rests on")
 @click.option("--path", "slot_path", default=None, help="amend: the slot path whose value the replacement changes")
@@ -346,8 +349,12 @@ def removals_cmd(method, label, project, show_flattened, show_rewritten, as_json
               help="amend: the text to replace, matched across the file's line wrapping; must occur once")
 @click.option("--with", "new", default=None, help="amend: the replacement text")
 @click.option("--execute", is_flag=True, help="write; without it, report what would change")
-def disposition(method, label, project, item, disposition, note, slot_path, old, new, execute):
-    """Record a curator's disposition of one review finding (#903).
+def disposition(method, label, project, item, issue, found_by, disposition, note, slot_path, old, new, execute):
+    """Record a curator's disposition of one finding about a record (#903).
+
+    Name the finding with `--item`, or, when no item of the review carries it,
+    with `--issue` and `--found-by` (#7205). The second kind is recorded under
+    `finding`, without an item or a verdict, and needs no review.
 
     `retain` documents a finding and leaves the record as generated — the
     review block is the record of the defect. `amend` applies one literal
@@ -358,8 +365,8 @@ def disposition(method, label, project, item, disposition, note, slot_path, old,
     generated record edited by hand without that entry is indistinguishable
     from one the generator wrote.
 
-    Evaluations that predate an amendment are not re-attributed: the entry
-    names them as predating it.
+    Evaluations and reviews that predate an amendment are not re-attributed:
+    the entry names them as predating it.
 
     \f
 
@@ -381,29 +388,38 @@ def disposition(method, label, project, item, disposition, note, slot_path, old,
     from data_sheets_schema.provenance import ProvenanceRecord
     from data_sheets_schema.review_pack import record_paths
 
+    found_by = (found_by or "").strip()
+    if (item is None) == (issue is None) or bool(found_by) != (issue is not None):
+        raise click.ClickException("name the finding with --item, or with --issue and --found-by together")
     prov = _provenance(method, label, project)
     if not prov.exists():
         raise click.ClickException(f"no provenance record at {prov}")
     paths = record_paths(prov)
-    if not paths["review"].exists():
-        raise click.ClickException(f"no review at {paths['review']}; a disposition answers a review finding")
-    from data_sheets_schema.review_pack import UnreadableYAML, _load_mapping
-    try:
-        rev = _load_mapping(paths["review"])
-    except UnreadableYAML as exc:
-        raise click.ClickException(str(exc)) from exc
-    items = rev.get("items")
-    found = next((i for i in (items or []) if isinstance(i, dict) and i.get("id") == item), None)
-    if found is None:
-        raise click.ClickException(f"{paths['review']} has no item {item!r}")
-    entry: dict = {"item": item, "verdict": found.get("verdict"), "disposition": disposition, "note": note,
+    entry: dict = {"disposition": disposition, "note": note,
                    "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    "recorded_by": "d4d review disposition"}
-    click.echo(f"   {item} ({found.get('verdict')}) → {disposition}")
+    if issue is not None:
+        entry = {"finding": {"issue": issue, "found_by": found_by}, **entry}
+        click.echo(f"   issue {issue} ({found_by}) → {disposition}")
+    else:
+        if not paths["review"].exists():
+            raise click.ClickException(f"no review at {paths['review']}; --item answers a review finding "
+                                       "(--issue and --found-by name one from elsewhere)")
+        from data_sheets_schema.review_pack import UnreadableYAML, _load_mapping
+        try:
+            rev = _load_mapping(paths["review"])
+        except UnreadableYAML as exc:
+            raise click.ClickException(str(exc)) from exc
+        found = next((i for i in (rev.get("items") or []) if isinstance(i, dict) and i.get("id") == item), None)
+        if found is None:
+            raise click.ClickException(f"{paths['review']} has no item {item!r}")
+        entry = {"item": item, "verdict": found.get("verdict"), **entry}
+        click.echo(f"   {item} ({found.get('verdict')}) → {disposition}")
 
     if disposition == "amend":
         import re
 
+        from data_sheets_schema.evaluation_lookup import evaluations_of_record
         from data_sheets_schema.receipts import _resolve_value, populated_leaves
         if not old or new is None or not slot_path:
             raise click.ClickException("amend needs --path, --replace and --with")
@@ -415,6 +431,20 @@ def disposition(method, label, project, item, disposition, note, slot_path, old,
         # is proven afterwards by the parse: exactly one leaf differs, at
         # --path, and it differs by exactly this replacement.
         pattern = re.compile(r"\s+".join(re.escape(part) for part in old.split()))
+
+        def flat(value) -> str:
+            return " ".join(str(value).split())
+
+        def leaf(value, edited=False) -> list[str]:
+            """The value with its whitespace flattened and, when `edited`, with the
+            replacement applied. A list is read member by member: its printed form
+            changes its quotation marks with the text inside (#7205)."""
+            members = [flat(v) for v in (value if isinstance(value, list) else [value])]
+            at = next((i for i, v in enumerate(members) if flat(old) in v), None) if edited else None
+            if at is not None:
+                members[at] = members[at].replace(flat(old), flat(new), 1)
+            return members
+
         files = {}
         for name in ("full", "core"):
             p = paths[name]
@@ -427,6 +457,7 @@ def disposition(method, label, project, item, disposition, note, slot_path, old,
             if len(hits) > 1:
                 raise click.ClickException(f"--replace occurs {len(hits)} times in {p}; refusing an ambiguous edit")
             if not hits:
+                click.echo(f"   {name}: the text does not occur; left as it is")
                 continue
             m = hits[0]
             amended = text[:m.start()] + new + text[m.end():]
@@ -440,19 +471,23 @@ def disposition(method, label, project, item, disposition, note, slot_path, old,
                 raise click.ClickException(
                     f"{p.name}: the edit changes {sorted(changed) or 'nothing'}, not exactly {slot_path!r}; "
                     "the replacement crosses a value boundary or names the wrong path")
-            want = " ".join(str(_resolve_value(before_doc, slot_path)[1]).split()).replace(" ".join(old.split()), " ".join(new.split()), 1)
-            got = " ".join(str(_resolve_value(after_doc, slot_path)[1]).split())
-            if got != want:
+            if leaf(_resolve_value(after_doc, slot_path)[1]) != leaf(_resolve_value(before_doc, slot_path)[1], edited=True):
                 raise click.ClickException(f"{p.name}: the value at {slot_path} after the edit is not the value "
                                            "before it with the replacement applied")
             files[name] = {"path": str(p), "sha256_before": hashlib.sha256(text.encode("utf-8")).hexdigest(),
                            "sha256_after": hashlib.sha256(amended.encode("utf-8")).hexdigest(), "_text": amended}
             click.echo(f"   {name}: one occurrence at {slot_path} → will be replaced")
+        scored, unreadable = evaluations_of_record(paths["full"], paths["core"],
+                                                   project=project, method=method, label=label)
         entry.update({"path": slot_path, "replace": old, "with": new,
                       "files": {k: {kk: vv for kk, vv in v.items() if kk != "_text"} for k, v in files.items()},
-                      "evaluations_predating": sorted(str(p) for p in Path("data/evaluation_llm").glob(
-                          f"*/label_aware/{project}_*{label.rsplit('_', 1)[-1]}_evaluation.json")
-                          if label.split("_")[0] in p.read_text(encoding="utf-8", errors="ignore")[:4000])})
+                      "evaluations_predating": scored,
+                      "reviews_predating": [str(paths[k]) for k in ("review", "review_b") if paths[k].exists()]})
+        click.echo(f"   {len(scored)} saved evaluation(s) scored the text before this edit")
+        if unreadable:
+            entry["evaluations_unreadable"] = unreadable
+            click.echo(f"   ⚠️  {len(unreadable)} evaluation file(s) could not be read; "
+                       "whether they scored this record is unknown")
     if not execute:
         click.echo("   dry run; re-run with --execute to write")
         return
