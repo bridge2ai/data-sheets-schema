@@ -1212,8 +1212,7 @@ prohibited_uses:
     participants, their families, their communities, or members of specific populations to
     experience harm or stigmatization.
 - description: Attempting to contact or communicate with the research participants.
-- description: Transferring or disclosing the data to third parties outside of the authorized
-    researcher's research team.
+- description: Transferring or disclosing the data to third parties outside of the authorized researcher's research team. The Bridge2AI Voice Registered Access Agreement allows exceptions for external collaborators who have first completed a Data Access Agreement authorizing them to access and use the data, for disclosure to third parties to ensure compliance with the monitoring and audit requirements of research funding agencies, sponsors, and regulators, or with binding public law, and for service providers whose services are integral to the research. In all cases, the authorized researcher must bind the receiving third parties to standards of confidentiality and security equivalent to those in the agreement.
 distribution_formats:
 - format: Parquet
   description: Binary files are made available as Parquet, an open-source column-oriented
@@ -1296,7 +1295,7 @@ human_subject_research:
   - Submitted and approved by the USF Single IRB and subsite IRBs through the Single IRB process.
   regulatory_compliance:
   - HIPAA
-  - Common Rule
+  - The IRB protocol requests a partial waiver of HIPAA authorization for recruitment, to allow the study team to review electronic health records of incoming clinic patients ahead of their appointments.
 informed_consent:
 - consent_obtained: true
   consent_type: Prospective informed consent
@@ -1353,7 +1352,7 @@ data_governance:
     ensure that a Data Use and Transfer Agreement is signed by an authorized official at their
     institution. The agreement is effective only upon review and approval by the DACO, collaborators
     at other research organizations must apply independently and sign their own agreement,
-    and recipients also agree to adhere to the specific requirements of PhysioNet. The PhysioNet
+    and recipients also agree to adhere to the specific requirements of PhysioNet. The agreement form, marked as approved for use through August 31, 2025, limits use of the data to the project described in the agreement, and to the recipient scientist and the approved recipient personnel listed there. By signing, the recipient gives assurance that any IRB review or approval that may be required before its use of the data has been completed. On written request from the provider, the recipient must provide documentation of its IRB-approved protocol. The PhysioNet
     page gives DACO@b2ai-voice.org as the contact of the access committee for raw audio, which
     requires institutional sign off.'
   access_decision_timeframe: PhysioNet credentialing usually takes 1–2 weeks.
@@ -1474,7 +1473,7 @@ description: Bridge2AI-Voice is a collection of data derived from voice recordin
   by the NIH Common Fund.
 source_caveats: 'Identity: `id` is the PhysioNet project-level DOI, shown on the release page
   as "DOI (latest)"; `doi` and `citation` carry the DOI of version 4.0.0, the release this
-  record describes. Source ranking: the PhysioNet release page for v4.0.0 is the highest-ranked
+  record describes. Controlled-access agreement: the terms this record gives from the Data Transfer and Use Agreement apply to the controlled-access data, not to this release, which has its own agreement, the Bridge2AI Voice Registered Access Agreement. The source for these terms is an unsigned form with the recipient and project left blank. It is marked "Approved for use through August 31, 2025", a date more than a year before version 4.0.0 was released. Source ranking: the PhysioNet release page for v4.0.0 is the highest-ranked
   source and was preferred wherever a lower-ranked source disagreed with it. The datasheet
   sections of the project documentation site are undated and refer in places to v2.0.0 and
   v3.0.0, so several of their statements describe earlier releases: (1) the documentation
