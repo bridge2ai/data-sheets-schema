@@ -1045,16 +1045,13 @@ data_governance:
     within an institution or employer.'
 is_deidentified:
   identifiable_elements_present: false
-  deidentification_details: No identifiers were collected so no active de-identification was
-    necessary, but it was checked that no identifiable data per US HIPAA were present in the
-    data.
+  deidentification_details: For the files in this release, the dataset metadata states that no identifiers were collected so no active de-identification was necessary, but it was checked that no identifiable data per US HIPAA were present in the data. For the study as a whole, the IRB protocol states that study team members will obtain identifiers, including zip code, which the README lists among the data collected in the study but not included in this dataset.
   description: The dataset has been reviewed internally by AI-READI team members for quality
     checks and to ensure that no personally identifiable information was accidentally included.
   source_caveats: The Nature Metabolism paper (2024) describes the public set as stripped
     of Protected Health Information as defined by the HIPAA Privacy Rule via the "Safe Harbor"
     method. The dataset metadata for version 4.0.0, which the manifest ranks higher, says
-    no identifiers were collected and no active de-identification was necessary; that statement
-    is the one recorded, and no de-identification method is asserted.
+    no identifiers were collected and no active de-identification was necessary; that statement is recorded only for the files in this release, and no de-identification method is asserted.
 external_resources:
 - external_resources:
   - https://docs.aireadi.org/

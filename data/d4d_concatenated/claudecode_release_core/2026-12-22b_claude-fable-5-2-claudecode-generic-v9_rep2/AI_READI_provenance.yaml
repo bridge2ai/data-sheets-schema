@@ -261,11 +261,11 @@ inputs:
 outputs:
   full:
     path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.yaml
-    bytes: 73084
+    bytes: 73381
     slots: 74
   core:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d_core.yaml
-    bytes: 65283
+    bytes: 65576
     slots: 64
   report:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_reconciliation.md
@@ -329,10 +329,10 @@ pair_consistency:
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.yaml
-      md5: aa645ebfdbb7516de6ca97865c0fed8a
+      md5: b918df461d13428ef9dba140cf2623d2
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d_core.yaml
-      md5: c13bd7c08bf7fe276f13bad7c8656d45
+      md5: 8cf24b10e37a7fee57ff0bf600c3f40c
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
@@ -346,7 +346,7 @@ pair_consistency:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 report_claims:
   checked: true
   findings: []
@@ -397,10 +397,10 @@ report_claims:
       md5: 38bfd96d941fbdef3a5609f95783b1d7
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.yaml
-      md5: aa645ebfdbb7516de6ca97865c0fed8a
+      md5: b918df461d13428ef9dba140cf2623d2
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d_core.yaml
-      md5: c13bd7c08bf7fe276f13bad7c8656d45
+      md5: 8cf24b10e37a7fee57ff0bf600c3f40c
     phase1_snapshot: null
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
@@ -415,7 +415,7 @@ report_claims:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 grounding:
   checked: true
   instrument: 'v1 (#4090): external identifiers with ARKs, resolver-URL findings,
@@ -437,7 +437,7 @@ grounding:
     bundle:
       path: data/release_2026-12/AI_READI_preprocessed.txt
       md5: 61452f9a97b7bc0fe1d17c643382609e
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 form:
   checked: true
   records:
@@ -456,7 +456,7 @@ form:
     source: the run's schema, on disk
     path: src/data_sheets_schema/schema/data_sheets_schema_all.yaml
     sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 receipts:
   expected: true
   non_checks:
@@ -708,23 +708,23 @@ receipts:
       carried no measurement of its receipt: the receipt''s history was not read,
       so no snippet is classified'
     transcripts: []
-  recorded_by: d4d receipts check
+  recorded_by: backfill_checks
 validation:
   passed: true
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.yaml
-      md5: aa645ebfdbb7516de6ca97865c0fed8a
+      md5: b918df461d13428ef9dba140cf2623d2
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d_core.yaml
-      md5: c13bd7c08bf7fe276f13bad7c8656d45
+      md5: 8cf24b10e37a7fee57ff0bf600c3f40c
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   duplicate_keys:
     full: []
     core: []
-  recorded_by: d4d runs validate
+  recorded_by: d4d review disposition
 review:
   checked: true
   items_total: 59
@@ -794,3 +794,78 @@ canonical:
   selected_by: d4d runs select
   supersedes:
   - 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep1
+dispositions:
+- finding:
+    issue: 7173
+    found_by: content review of the record (item rule-13), confirmed by a second check
+  disposition: amend
+  note: The opening clause read as if the study as a whole had collected no identifiers.
+    fairhub_dataset_v4_api supports it for the released files only, so it is now limited
+    to them and attributed. The added sentence rests on irb_protocol, a plan, for
+    the identifiers, and on the README in fairhub_dataset_v4_api for zip code having
+    been collected but left out of this dataset. The core record has no participant_privacy
+    slot.
+  at: '2026-12-27T03:15:40+00:00'
+  recorded_by: d4d review disposition
+  path: is_deidentified.deidentification_details
+  replace: No identifiers were collected so no active de-identification was necessary,
+    but it was checked that no identifiable data per US HIPAA were present in the
+    data.
+  with: For the files in this release, the dataset metadata states that no identifiers
+    were collected so no active de-identification was necessary, but it was checked
+    that no identifiable data per US HIPAA were present in the data. For the study
+    as a whole, the IRB protocol states that study team members will obtain identifiers,
+    including zip code, which the README lists among the data collected in the study
+    but not included in this dataset.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.yaml
+      sha256_before: db62b8af48eb4caa024126b0c0e9c517d0f7f0b437f0369591715ad509fd50a7
+      sha256_after: e1effbb460127ee4dc39eb752d0f8159db64c969136f6b0eab150f33f507b97b
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d_core.yaml
+      sha256_before: a6e5c5c9483486f785b6ed2b59a9ef8618e41fb6b5ac8085d1701a370e71643d
+      sha256_after: b4745894761067044c1eb44d43570325e4561a312c51e1268d074a51e09668b9
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7173
+    found_by: check of the draft correction, 2026-12-26
+  disposition: amend
+  note: This caveat said that the release metadata's statement on identifiers is the
+    one recorded. The corrected deidentification_details limits that statement to
+    the released files and also reports what irb_protocol and the release README say
+    about the study. The caveat now states the same limit, so its remark on source
+    rank cannot be read as settling what the study holds.
+  at: '2026-12-27T03:16:07+00:00'
+  recorded_by: d4d review disposition
+  path: is_deidentified.source_caveats
+  replace: that statement is the one recorded
+  with: that statement is recorded only for the files in this release
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.yaml
+      sha256_before: e1effbb460127ee4dc39eb752d0f8159db64c969136f6b0eab150f33f507b97b
+      sha256_after: a41d7eb61796205923e79ff030dedac587c0894ee50ec0de898011fd51d3e5c5
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d_core.yaml
+      sha256_before: b4745894761067044c1eb44d43570325e4561a312c51e1268d074a51e09668b9
+      sha256_after: 0014dd95fbcfab40be157fc07287da3311100b2efa9789e564ee39e5967e9c42
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/AI_READI_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_review.yaml
+  validation_after: valid
