@@ -49,8 +49,8 @@ README is [preserved with its historical context](../../docs/agent-instructions-
 
 [main.yaml](main.yaml) runs the complete collected `tests/` suite, including corpus
 checks, on Python 3.12: twelve shards for PRs, eight for main/manual runs (D147),
-with at most four xdist workers per shard. Ordinary-shard limits are 90 minutes
-for PRs and 120 for main/manual runs (issue 6289). Four dedicated API case jobs,
+with at most four xdist workers per shard. The ordinary-shard limit is 120
+minutes for every event (issues 6289 and 6467). Four dedicated API case jobs,
 three dedicated SG2 case jobs and separate canary, audit/finalization and
 evaluation jobs run for all these events. Main/manual runs also build schema
 products and examples in a separate checkout and run the 64 native cases, one

@@ -282,9 +282,9 @@ def workflow_roster(workflow, dedicated, signal_lane, signal_file):
                  "--ci-shard-timings=utils/ci_test_durations.json",
                  "--ci-shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && 12 || 8 }}"):
         require(command.count(flag) == 1, f"ordinary workflow command missing unique {flag}")
-    require(ordinary.get("timeout-minutes") == (
-                "${{ github.event_name == 'pull_request' && 90 || 120 }}"),
-            "ordinary job must retain 90-minute PR and 120-minute main/manual limits")
+    # 90 minutes on PRs until 2026-12-27; one limit for every event since (#6467).
+    require(ordinary.get("timeout-minutes") == "120",
+            "ordinary job must retain its 120-minute limit")
     signals = [(name, step) for name, job in jobs.items() for step in job.get("steps", [])
                if "--ci-lane=" + signal_lane in step.get("run", "")]
     require(len(signals) == 1 and signals[0][0] == "python-tests",

@@ -99,7 +99,7 @@ the time left after a full suite shard (#4466). Four more jobs each run one requ
 also execute the native matrix: 64 cases (17 failure, 41 capacity, three
 retention and the three long native public-path cases). Pull requests run no
 native case (Design B, 2026-12-06).
-Ordinary shards run under 90-minute PR and 120-minute main/manual job limits (D75's 45/60 minutes, raised to 60/80 by D159 and to 90/120 for issue 6289).
+Ordinary shards run under a 120-minute job limit on every event (D75's 45/60 minutes for PR and main/manual, raised to 60/80 by D159, to 90/120 for issue 6289, and to 120 on PRs too for issue 6467 on 2026-12-27).
 There are 22 Python jobs on full-profile PRs (12 + 4 + 3 + 3)
 and 82 on main/manual runs (8 + 4 + 3 + 3 + 64),
 plus the aggregate `test` job. The aggregate
@@ -191,7 +191,7 @@ the entire job. Adding the signal step's 180-second bound gives 3,590–5,174
 seconds before setup, the other admission cases and finishing work. The
 6,000-second file estimate is the more conservative planning basis. On PR,
 the full admission test is absent; the isolated step consumes at most three
-minutes of the existing 90-minute shard-1 budget, leaving at most 87 minutes
+minutes of the then 90-minute shard-1 budget, leaving at most 87 minutes
 for ordinary tests and all other work before measured setup is subtracted.
 Actual collection receipts report shard-1 ordinary estimates separately from
 elapsed-time limits. Four-worker case-second averages are not runtime bounds.
@@ -207,7 +207,9 @@ seconds (103m40s), leaving 980 seconds (16m20s). The corresponding PR allowance
 for ordinary work and finishing overhead is 5,400 - 180 - 40 = 5,180 seconds
 (86m20s). Historical setup is not a cold-cache bound or evidence that the newly
 combined job has completed. Collection, cleanup, artifact upload and runner
-variation must fit within the remainder.
+variation must fit within the remainder. These PR figures use the 90-minute PR
+limit of that date; since 2026-12-27 the PR limit is 120 minutes, which adds
+1,800 seconds to the PR allowance.
 
 On PR reference `46326228072` at `4c866d548`, shard 1 used 29 seconds before
 ordinary pytest, 2,307 seconds for ordinary pytest and 15 seconds for the
