@@ -76,25 +76,35 @@ def _is_the_edit(before: Any, after: Any, old: str, new: str) -> bool:
             and _flat(before).count(old) == 1 and _flat(before).replace(old, new) == _flat(after))
 
 
-def refuse_unless_same_value(text: str, path: str, other: str, old: str) -> None:
-    """Refuse an edit at `path` that the record `other` cannot follow at the same path.
+def refuse_unless_same_value(text: str, path: str, other: str, old: str) -> bool:
+    """Refuse an edit at `path` that the record `other` cannot follow there; say whether its value differs.
 
     A core list can be shorter than the full one or in another order, and core keeps some values in
     other slots. The edit would then leave the old value standing in `other`, or change another
-    entry of it. A slot outside any list is one value in both, also where `other` words it differently.
+    entry of it. So `other` must hold the same value at `path`, for a plain list the same member, and
+    every list entry on the way there must be the same entry: what both hold is equal, class names
+    apart. Only a text outside any list is one value in both also where `other` words it differently.
     """
-    old = _flat(old)
-    value, there = _resolve_value(_parsed(text), path)[1], dict(populated_leaves(_parsed(other)))
+    old, full, core = _flat(old), _parsed(text), _parsed(other)
+    value, there = _resolve_value(full, path)[1], dict(populated_leaves(core))
     entry = next((_flat(v) for v in _members(value) if old in _flat(v)), None)     # the member that holds the text
     wanted = _flat(value) if entry is None else entry
     places = [p for p, v in there.items() if wanted in map(_flat, (v, *_members(v)))]
-    if path in places:
-        return
-    if places:
+    if places and path not in places:
         raise AmendmentRefused(f"the value that the full record has at {path} stands at {', '.join(places)} here; "
                                "an amendment names one path for both records")
-    if _count(there.get(path, ""), old) and ("[" in path or isinstance(value, list) and entry is not None):
+    if not _count(there.get(path, ""), old):
+        return False                                        # nothing here to edit
+    if not places and ("[" in path or not isinstance(value, str) or not isinstance(there[path], str)):
         raise AmendmentRefused(f"there is another value at {path} here than in the full record, and it holds the text too")
+    for end in (m.end() for m in re.finditer(r"\]", path)):
+        ours, theirs = (dict(populated_leaves(_resolve_value(doc, path[:end])[1])) for doc in (full, core))
+        apart = [k for k in ours if k in theirs and _flat(ours[k]) != _flat(theirs[k])
+                 and k != path[end:].lstrip(".") and not k.endswith(("conforms_to_class", "conforms_to_schema"))]
+        if apart:
+            raise AmendmentRefused(f"{path[:end]} here may be another entry than in the full record; "
+                                   f"not the same in both: {', '.join(apart)}")
+    return _flat(there[path]) != _flat(value)
 
 
 def amend_text(text: str, path: str, old: str, new: str) -> tuple[str, list[str]]:

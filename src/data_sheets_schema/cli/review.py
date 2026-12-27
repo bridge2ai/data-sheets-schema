@@ -432,8 +432,7 @@ def disposition(method, label, project, item, issue, found_by, disposition, note
         for name, text in texts.items():
             p = paths[name]
             try:
-                if name == "core":
-                    refuse_unless_same_value(texts["full"], slot_path, text, old)
+                differs = name == "core" and refuse_unless_same_value(texts["full"], slot_path, text, old)
                 amended, elsewhere = amend_text(text, slot_path, old, new)
             except TextNotThere as exc:
                 if name == "full":
@@ -445,6 +444,7 @@ def disposition(method, label, project, item, issue, found_by, disposition, note
             files[name] = {"path": str(p), "sha256_before": hashlib.sha256(text.encode("utf-8")).hexdigest(),
                            "sha256_after": hashlib.sha256(amended.encode("utf-8")).hexdigest(), "_text": amended}
             click.echo(f"   {name}: one occurrence at {slot_path} → will be replaced"
+                       + ("; the rest of the value is not the same as in the full record" if differs else "")
                        + (f"; the same text at {', '.join(elsewhere)} is left as it is" if elsewhere else ""))
         # A file the edit does not touch keeps its evaluations: they still describe its bytes.
         scored, unreadable = evaluations_of_record(

@@ -43,6 +43,17 @@ V8_SENTINEL_INSTRUMENT = ("v8+no-removals-sentinel (#684): recognizes `No slots 
                           "under `## Claims`; " + rc.REPORT_CLAIMS_INSTRUMENT)
 
 
+def recorded_origin(record: dict) -> str:
+    """The marker on the check block of an entry registered as `d4d provenance record` (#7224).
+
+    `d4d review disposition` recomputes the check blocks after a correction, so the record whose own
+    log names an amendment carries the backfill marker, and only that record may. The log is read,
+    never the block whose marker is being checked (#1363).
+    """
+    amended = any(entry.get("disposition") == "amend" for entry in record.get("dispositions") or [])
+    return bc.RECORDED_BY if amended else PROVENANCE_RECORD_ORIGIN
+
+
 def assert_measurement_matches(stored, fresh, context, expected_origin, *, schemas=None):
     """Compare measurements without recasting original-run checks as backfills.
 
@@ -76,7 +87,7 @@ def assert_measurement_matches(stored, fresh, context, expected_origin, *, schem
     assert {k: v for k, v in fresh.items() if k != "schema"} == expected, context
 
 
-def assert_recorded_schema_replay_matches(stored, fresh, context, *, schemas):
+def assert_recorded_schema_replay_matches(stored, fresh, context, *, schemas, origin=PROVENANCE_RECORD_ORIGIN):
     """Compare a block `d4d provenance record` wrote with its replay under
     the run's own recorded schema (`schema_policy="recorded"`, #4062).
 
@@ -87,11 +98,12 @@ def assert_recorded_schema_replay_matches(stored, fresh, context, *, schemas):
     compared on what it identifies (path and hash); its `source` says where
     the bytes were recovered from, which moves from "on disk" to a git blob
     at the next release, and must never be the today's-schema fallback.
-    Every other key and value must reproduce exactly.
+    Every other key and value must reproduce exactly. `origin` is the marker
+    the stored block must carry (`recorded_origin`).
     """
     from data_sheets_schema.run_schema import TODAY
     assert fresh.get("recorded_by") == bc.RECORDED_BY, context
-    assert stored.get("recorded_by") == PROVENANCE_RECORD_ORIGIN, context
+    assert stored.get("recorded_by") == origin, context
     assert stored["schema"] in schemas, f"{context}: unregistered schema attested"
     assert fresh["schema"] == stored["schema"], f"{context}: replay is not under the run's own schema"
     assert set(fresh["schema_basis"]) == set(stored["schema_basis"]) == {"full", "core"}, context
@@ -148,6 +160,22 @@ def test_a_recorded_schema_replay_that_differs_is_rejected(defect):
         stored["recorded_by"] = bc.RECORDED_BY
     with pytest.raises(AssertionError):
         assert_recorded_schema_replay_matches(stored, fresh, "synthetic", schemas=schemas)
+
+
+def test_only_a_record_whose_log_names_a_correction_carries_the_backfill_marker():
+    pair, stored, fresh = _recorded_replay_pair()
+    amended = {"dispositions": [{"disposition": "retain"}, {"disposition": "amend"}]}
+    for record, marker in ((amended, bc.RECORDED_BY), ({"dispositions": [{"disposition": "retain"}]},
+                           PROVENANCE_RECORD_ORIGIN), ({}, PROVENANCE_RECORD_ORIGIN)):
+        for written in (bc.RECORDED_BY, PROVENANCE_RECORD_ORIGIN):
+            block = {**stored, "recorded_by": written}
+            if written == marker:
+                assert_recorded_schema_replay_matches(block, fresh, "synthetic", schemas=[pair],
+                                                      origin=recorded_origin(record))
+            else:
+                with pytest.raises(AssertionError):
+                    assert_recorded_schema_replay_matches(block, fresh, "synthetic", schemas=[pair],
+                                                          origin=recorded_origin(record))
 
 
 @pytest.mark.parametrize("backfilled", [False, True])
@@ -278,7 +306,8 @@ def test_all_report_measurements_reproduce_with_the_registered_aggregate():
     seen = set()
     v8_seen = set()
     for path in sorted(Path("data/d4d_concatenated").rglob("*_provenance.yaml")):
-        stored = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("report_claims") or {}
+        record = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        stored = record.get("report_claims") or {}
         if not stored.get("checked"):
             continue
         if v8_origins.get(str(path)) == PROVENANCE_RECORD_ORIGIN:
@@ -295,7 +324,8 @@ def test_all_report_measurements_reproduce_with_the_registered_aggregate():
                                             else rc.REPORT_CLAIMS_INSTRUMENT)
             fresh = bc.compute(path, only={"report_claims"}, report_claims_version=8,
                                schema_policy="recorded")["report_claims"]
-            assert_recorded_schema_replay_matches(stored, fresh, str(path), schemas=schemas)
+            assert_recorded_schema_replay_matches(stored, fresh, str(path), schemas=schemas,
+                                                  origin=recorded_origin(record))
             recorded_v8_blocks.append(fresh)
             v8_seen.add(str(path))
             continue

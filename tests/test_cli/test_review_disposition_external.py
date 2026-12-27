@@ -247,6 +247,12 @@ class TestAmendingOneMemberOfAList(Fixture):
                  first + "- text: Delete the data after use.\n", "rules[1].text", "another value at rules[1].text"),
                 ("another entry of a plain list", "terms:\n- Cite the data.\n- Report it.\n",
                  "terms:\n- Delete the data.\n- Report it.\n", "terms", "another value at terms"),
+                ("another person with the same value", "terms:\n- name: Ann\n  org: the data\n- name: Bob\n  org: the data\n",
+                 "terms:\n- name: Eve\n  org: none\n- name: Ann\n  org: the data\n", "terms[1].org",
+                 "terms[1] here may be another entry than in the full record; not the same in both: name"),
+                ("another entry further out", "terms:\n- name: Ann\n  parts:\n  - org: the data\n",
+                 "terms:\n- name: Bob\n  parts:\n  - org: the data\n", "terms[0].parts[0].org",
+                 "terms[0] here may be another entry"),
                 ("the entry in another list", "terms:\n- Cite the data.\n- Report it.\n",
                  "rules:\n- Cite the data.\n", "terms", "stands at rules")):
             with self.subTest(case=case):
@@ -259,19 +265,45 @@ class TestAmendingOneMemberOfAList(Fixture):
                 self.assertIn(message, out.output)
                 self.assertEqual([p.read_bytes() for p in (self.full, self.core, self.prov)], before)
 
-    def test_a_slot_that_core_words_differently_or_a_shorter_list_is_still_corrected(self):
+    def test_a_number_or_a_list_that_core_holds_differently_is_not_edited(self):
         for full, core, path, old, new in (
-                ("terms: Users cite the data and report problems.\n", "terms: Users cite the data.\n",
-                 "terms", "the data", "it"),
+                ("size: 10\n", "size: 100\n", "size", "10", "20"),
                 ("tags: ['a', 'b', 'c']\n", "tags: ['a', 'b']\n", "tags", ", 'b'", ""),
-                ("tags: ['a', 'big', 'c']\n", "tags: ['big', 'a']\n", "tags", "big", "small")):
+                ("tags: ['cite the data.', 'b']\n", "tags: ['delete the data.', 'b']\n", "tags", "the data.'", "it.'"),
+                ("terms: Cite the data.\n", "terms: ['Delete the data.', 'b']\n", "terms", "the data", "it")):
             with self.subTest(path=path, old=old):
+                self.full.write_text("name: demo\n" + full, encoding="utf-8")
+                self.core.write_text("name: demo\n" + core, encoding="utf-8")
+                before = [p.read_bytes() for p in (self.full, self.core, self.prov)]
+                out = self.run_cli("--issue", "12", "--found-by", "source check", "--disposition", "amend",
+                                   "--path", path, "--replace", old, "--with", new, "--execute")
+                self.assertNotEqual(out.exit_code, 0, out.output)
+                self.assertIn(f"another value at {path}", out.output)
+                self.assertEqual([p.read_bytes() for p in (self.full, self.core, self.prov)], before)
+
+    def test_what_core_words_differently_is_corrected_where_it_is_the_same_value(self):
+        same = "will be replaced\n"
+        apart = "will be replaced; the rest of the value is not the same as in the full record\n"
+        for full, core, path, old, new, after, says in (
+                ("terms: Users cite the data and report problems.\n", "terms: Users cite the data.\n",
+                 "terms", "the data", "it", "Users cite it.", apart),
+                ("terms: Users cite the data.\n", "terms: >-\n  Users cite\n  the data.\n",
+                 "terms", "the data", "it", "Users cite it.", same),
+                ("tags: ['a', 'big', 'c']\n", "tags: ['big', 'a']\n", "tags", "big", "small", ["small", "a"], apart),
+                ("rules:\n- text: Cite the data.\n  by: Ann\n  conforms_to_class: Rule\n",
+                 "rules:\n- text: Cite the data.\n  conforms_to_class: CoreRule\n",
+                 "rules[0].text", "the data", "it", "Cite it.", same)):
+            with self.subTest(path=path, says=says):
                 self.full.write_text("name: demo\n" + full, encoding="utf-8")
                 self.core.write_text("name: demo\n" + core, encoding="utf-8")
                 out = self.run_cli("--issue", "12", "--found-by", "source check", "--disposition", "amend",
                                    "--path", path, "--replace", old, "--with", new, "--execute")
                 self.assertEqual(out.exit_code, 0, out.output)
                 self.assertEqual(set(self.entries()[-1]["files"]), {"full", "core"})
+                value = yaml.safe_load(self.core.read_text(encoding="utf-8"))
+                self.assertEqual(value["rules"][0]["text"] if "[" in path else value[path], after)
+                self.assertIn(f"core: one occurrence at {path} → {says}", out.output)
+                self.assertIn(f"full: one occurrence at {path} → {same}", out.output)
 
     def test_without_the_full_record_nothing_is_logged(self):
         self.full.unlink()
