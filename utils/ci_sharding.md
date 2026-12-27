@@ -93,13 +93,13 @@ on twelve Python 3.12 shards. Main and manual runs use eight Python 3.12 shards
 (D147, which replaced D81's eight and six) and one separate schema/example build. Three additional Python 3.12 jobs run the
 complete offline canary, audit/finalization and evaluation suites alongside the
 shards. Budget and native transport controls run once in the canary job, with
-the same 45-minute job limit and existing test deadlines, rather than sharing
-the time left after a full suite shard (#4466). Four more jobs each run one required long offline API case, with the same
+its own 60-minute job limit and existing test deadlines, rather than sharing
+the time left after a full suite shard (#4466). Four more jobs each run one required long offline API case, with a
 45-minute limit (#4517). Three run the SG2 root launches. Main and manual runs
 also execute the native matrix: 64 cases (17 failure, 41 capacity, three
 retention and the three long native public-path cases). Pull requests run no
 native case (Design B, 2026-12-06).
-Ordinary shards run under 90-minute PR and 120-minute main/manual job limits (D75's 45/60 minutes, raised to 60/80 by D159 and to 90/120 for issue 6289).
+Ordinary shards run under a 120-minute job limit on every event (D75's 45/60 minutes for PR and main/manual, raised to 60/80 by D159, to 90/120 for issue 6289, and to 120 on PRs too for issue 6467 on 2026-12-27).
 There are 22 Python jobs on full-profile PRs (12 + 4 + 3 + 3)
 and 82 on main/manual runs (8 + 4 + 3 + 3 + 64),
 plus the aggregate `test` job. The aggregate
@@ -191,7 +191,7 @@ the entire job. Adding the signal step's 180-second bound gives 3,590–5,174
 seconds before setup, the other admission cases and finishing work. The
 6,000-second file estimate is the more conservative planning basis. On PR,
 the full admission test is absent; the isolated step consumes at most three
-minutes of the existing 90-minute shard-1 budget, leaving at most 87 minutes
+minutes of the 120-minute shard-1 budget, leaving at most 117 minutes
 for ordinary tests and all other work before measured setup is subtracted.
 Actual collection receipts report shard-1 ordinary estimates separately from
 elapsed-time limits. Four-worker case-second averages are not runtime bounds.
@@ -207,7 +207,9 @@ seconds (103m40s), leaving 980 seconds (16m20s). The corresponding PR allowance
 for ordinary work and finishing overhead is 5,400 - 180 - 40 = 5,180 seconds
 (86m20s). Historical setup is not a cold-cache bound or evidence that the newly
 combined job has completed. Collection, cleanup, artifact upload and runner
-variation must fit within the remainder.
+variation must fit within the remainder. These PR figures use the 90-minute PR
+limit of that date; since 2026-12-27 the PR limit is 120 minutes, which adds
+1,800 seconds to the PR allowance.
 
 On PR reference `46326228072` at `4c866d548`, shard 1 used 29 seconds before
 ordinary pytest, 2,307 seconds for ordinary pytest and 15 seconds for the
@@ -485,8 +487,9 @@ Three additional 45-minute jobs select exactly `sg2-none`, `sg2-conventional`
 and `sg2-explicit`. Each runs one root-launch registration case, subject to the
 same no-skip/no-xfail/no-collection-only outcome gate as the API lanes. Their
 `tests-py3.12-sg2-<lane>` artifacts retain JUnit and streamed output for 14 days.
-The aggregate requires both dedicated matrices; D81's 8/6 ordinary shards and
-The ordinary limits are now 90/120 minutes (issue 6289).
+The aggregate requires both dedicated matrices. That refresh left the ordinary
+shards and their limits unchanged; the current numbers are under "Existing shard
+and case lanes".
 
 `refresh_5213_weights_ci_20261105.py` uses retained run 41990198212 artifacts.
 Of 25 local-override files, 18 have CI JUnit sums (the lead's 14 counted only

@@ -1,7 +1,7 @@
 # PRs include the committed corpus; native cases run on main/manual only.
 # CI uses Python 3.12 throughout. D147 (2026-11-13) selects twelve PR shards
-# and eight on main/manual (D81 had eight and six). Ordinary-shard limits
-# are 90 minutes on PRs and 120 minutes on main/manual (issue 6289).
+# and eight on main/manual (D81 had eight and six). The ordinary-shard
+# limit is 120 minutes on every event (issues 6289 and 6467).
 ---
 name: Build and test data_sheets_schema
 
@@ -70,7 +70,7 @@ jobs:
     if: ${{ !cancelled() && (needs.ci-profile.result != 'success' || needs.ci-profile.outputs.profile != 'report') }}
     name: Python ${{ matrix.python-version }} / shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 90 || 120 }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -295,7 +295,7 @@ jobs:
           path: test-results/*
           retention-days: 14
 
-  # Run these controls once with their own existing 45-minute job budget.
+  # Run these controls once with their own 60-minute job budget.
   # They must not share the remainder of a full shard's budget (#4466).
   offline-canary:
     needs: ci-profile

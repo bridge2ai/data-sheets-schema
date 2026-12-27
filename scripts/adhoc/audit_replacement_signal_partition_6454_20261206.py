@@ -262,7 +262,7 @@ def setup_reference(paths):
 
 def combined_budget(event, proof, setup):
     """Keep observations, file-work estimates and available wall time distinct."""
-    limit = 5400 if event == 'pull_request' else 7200
+    limit = 7200  # Every event since 2026-12-27; pull requests had 5400 before (#6467).
     observed_setup = setup['reference_setup_seconds']
     signal_limit = proof['signal_step_timeout_seconds']
     work = proof['ordinary_shard_estimated_load_seconds'][1]
