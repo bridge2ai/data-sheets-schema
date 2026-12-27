@@ -270,11 +270,11 @@ inputs:
 outputs:
   full:
     path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
-    bytes: 90522
+    bytes: 90978
     slots: 74
   core:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
-    bytes: 80359
+    bytes: 80815
     slots: 64
   report:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_reconciliation.md
@@ -338,10 +338,10 @@ pair_consistency:
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
-      md5: fed4b6caad4ba7d9f59f6b2ae535472e
+      md5: 23f122979de441455b713e1b07ba713d
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
-      md5: d48964bee343170caf5f68d7b4ccc89d
+      md5: 9c929120b4da2ee2059343d93bb5ca2a
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
@@ -406,10 +406,10 @@ report_claims:
       md5: 2dc4e87e658eddd531ee035906248aef
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
-      md5: fed4b6caad4ba7d9f59f6b2ae535472e
+      md5: 23f122979de441455b713e1b07ba713d
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
-      md5: d48964bee343170caf5f68d7b4ccc89d
+      md5: 9c929120b4da2ee2059343d93bb5ca2a
     phase1_snapshot: null
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
@@ -717,10 +717,10 @@ validation:
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
-      md5: fed4b6caad4ba7d9f59f6b2ae535472e
+      md5: 23f122979de441455b713e1b07ba713d
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
-      md5: d48964bee343170caf5f68d7b4ccc89d
+      md5: 9c929120b4da2ee2059343d93bb5ca2a
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
@@ -941,6 +941,45 @@ dispositions:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
       sha256_before: 96a85e95f19ab9913e28c24e3d4dee2bbfc6a54864baedb43ed2b88ea4144097
       sha256_after: 980ca45954ac9858fdbdad9b3d92fd8906ca89a4c90cf9723c449bd41e8a8a31
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7228
+    found_by: 'review of the #7187 corrections, 2026-12-27'
+  disposition: amend
+  note: 'Two conditions of the agreement for this release (source physionet_dua_4_0_0;
+    same text in physionet_license_4_0_0) were missing: the limit on what publications
+    may contain about participants, and the duty to obtain and maintain the approvals
+    and authorizations the data provider requires. Added both to the list of conditions
+    users agree to.'
+  at: '2026-12-27T07:14:00+00:00'
+  recorded_by: d4d review disposition
+  path: license_and_use_terms.license_terms
+  replace: is known or reasonably suspected.
+  with: is known or reasonably suspected. Users agree that the publications arising
+    from their research will not contain the personal data of research participants,
+    or information that could reasonably be expected to cause a research participant
+    to experience harm or stigmatization. Users also agree to obtain all approvals
+    and authorizations that the data provider requires them to hold, and to maintain
+    those approvals and authorizations throughout the entire period of data use and
+    data retention.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
+      sha256_before: 38183b7364203e6cae4b4a92efae4171f903a9a0d2134d02ecec94519246e814
+      sha256_after: 3a459af15ff5a9b3a41b89021f241ac75befe4ed3b46db70ac2ecf13c13ac3f0
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
+      sha256_before: 980ca45954ac9858fdbdad9b3d92fd8906ca89a4c90cf9723c449bd41e8a8a31
+      sha256_after: 5d7f6f4bbe30c0f8a13529afcbdf91a2624bf758255a844422d1d716e3f45b80
   evaluations_predating:
   - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
   - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
