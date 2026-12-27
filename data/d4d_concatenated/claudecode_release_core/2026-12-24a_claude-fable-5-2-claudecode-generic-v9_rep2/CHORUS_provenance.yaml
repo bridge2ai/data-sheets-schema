@@ -261,11 +261,11 @@ inputs:
 outputs:
   full:
     path: data/d4d_concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml
-    bytes: 28113
+    bytes: 28360
     slots: 44
   core:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d_core.yaml
-    bytes: 22073
+    bytes: 22324
     slots: 42
   report:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_reconciliation.md
@@ -329,10 +329,10 @@ pair_consistency:
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml
-      md5: e412f9c10e95f2603f3ddcc3560ff420
+      md5: eaf149b791596581218f008bcaeee6ab
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d_core.yaml
-      md5: 3670a03b0e1ad3281ecabf05bca5fcee
+      md5: 333d8d18acaae9d96670181c5b459375
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
@@ -346,7 +346,7 @@ pair_consistency:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 report_claims:
   checked: true
   findings: []
@@ -397,10 +397,10 @@ report_claims:
       md5: f867a99e86cf2736178479457cdbd7b6
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml
-      md5: e412f9c10e95f2603f3ddcc3560ff420
+      md5: eaf149b791596581218f008bcaeee6ab
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d_core.yaml
-      md5: 3670a03b0e1ad3281ecabf05bca5fcee
+      md5: 333d8d18acaae9d96670181c5b459375
     phase1_snapshot: null
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
@@ -415,7 +415,7 @@ report_claims:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 grounding:
   checked: true
   instrument: 'v1 (#4090): external identifiers with ARKs, resolver-URL findings,
@@ -437,7 +437,7 @@ grounding:
     bundle:
       path: data/release_2026-12_chorus/CHORUS_preprocessed.txt
       md5: d93f20cb3f87ec3863b4dc0006b5cd57
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 form:
   checked: true
   records:
@@ -456,7 +456,7 @@ form:
     source: the run's schema, on disk
     path: src/data_sheets_schema/schema/data_sheets_schema_all.yaml
     sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 receipts:
   expected: true
   non_checks:
@@ -659,23 +659,23 @@ receipts:
       carried no measurement of its receipt: the receipt''s history was not read,
       so no snippet is classified'
     transcripts: []
-  recorded_by: d4d receipts check
+  recorded_by: backfill_checks
 validation:
   passed: true
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml
-      md5: e412f9c10e95f2603f3ddcc3560ff420
+      md5: eaf149b791596581218f008bcaeee6ab
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d_core.yaml
-      md5: 3670a03b0e1ad3281ecabf05bca5fcee
+      md5: 333d8d18acaae9d96670181c5b459375
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   duplicate_keys:
     full: []
     core: []
-  recorded_by: d4d runs validate
+  recorded_by: d4d review disposition
 review:
   checked: true
   items_total: 57
@@ -748,3 +748,107 @@ canonical:
   selected_by: d4d runs select
   supersedes:
   - 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2
+dispositions:
+- finding:
+    issue: 7188
+    found_by: source check of 2026-12-26
+  disposition: amend
+  note: Clause 4 of the CHoRUS Data Access Agreement, version 1.0.0 (source data_agreement),
+    was missing from the summary of the agreement. It requires the data requestor
+    to take all reasonable and prudent care to avoid disclosing the identity of any
+    individual or institution referenced in the data in a publication or other communication.
+    Added to the list of duties.
+  at: '2026-12-27T03:14:00+00:00'
+  recorded_by: d4d review disposition
+  path: license_and_use_terms.license_terms
+  replace: policies; reports by email
+  with: policies; takes all reasonable and prudent care to avoid disclosing, in any
+    publication or other communication, the identity of any individual or institution
+    referenced in the data; reports by email
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml
+      sha256_before: a63e8abfad03a46694b5c1de5922db5d866d5f3c2043fad971566f8653c39a1d
+      sha256_after: 4d761ff1c3a2d0e7185fdcddca72ac00da737f69bdf9db56c9d5a5c0a0829cf0
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d_core.yaml
+      sha256_before: dfea73b8d5b74c85a4b15af64135195fe2ea88e212b1fd5c82999804bbeaf014
+      sha256_after: 71f4ba8df9a8829dff18c49745f1bfa44a0b8263782ea12f141f4f5945a5183e
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7189
+    found_by: source check of 2026-12-26
+  disposition: amend
+  note: Point N2. One sentence joined two reporting duties and could be read as giving
+    both the five-day limit. Under clause 7 of the CHoRUS Data Access Agreement, version
+    1.0.0 (source data_agreement), a report about information that might identify
+    a person or institution is due promptly. A report of unauthorized access, use,
+    or disclosure is due as soon as possible and no later than five days from discovery.
+    Now separate.
+  at: '2026-12-27T03:14:19+00:00'
+  recorded_by: d4d review disposition
+  path: license_and_use_terms.license_terms
+  replace: institution, and any unauthorized access
+  with: institution, and does so promptly; reports by email to the same address any
+    unauthorized access
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml
+      sha256_before: 4d761ff1c3a2d0e7185fdcddca72ac00da737f69bdf9db56c9d5a5c0a0829cf0
+      sha256_after: be05f130f901d5ce47df7e80c1f4cad86e97c414f1ca44e2f8cb576b0f5f96d5
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d_core.yaml
+      sha256_before: 71f4ba8df9a8829dff18c49745f1bfa44a0b8263782ea12f141f4f5945a5183e
+      sha256_after: b1372deb47a23e044f18c1ae2beebfe1d51a218b271a5ced3705d22587711dcc
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7189
+    found_by: check of the draft corrections against the source, 2026-12-26
+  disposition: amend
+  note: Under clause 7 of the CHoRUS Data Access Agreement, version 1.0.0 (source
+    data_agreement), a data requestor who finds information in the data that might
+    identify a person or institution reports the location of that information. The
+    summary said that the information itself is reported. The entry under confidential_elements
+    already names the location.
+  at: '2026-12-27T03:14:51+00:00'
+  recorded_by: d4d review disposition
+  path: license_and_use_terms.license_terms
+  replace: any information that might permit
+  with: the location of any information in the data that might permit
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml
+      sha256_before: be05f130f901d5ce47df7e80c1f4cad86e97c414f1ca44e2f8cb576b0f5f96d5
+      sha256_after: 20454656d197093656d6780a67f5c4b02b3a309d7a4cec7db713b681a062c589
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d_core.yaml
+      sha256_before: b1372deb47a23e044f18c1ae2beebfe1d51a218b271a5ced3705d22587711dcc
+      sha256_after: 7f517b0d2fe4eed3162a237683635cff341c330d75b1cee3f0c5327e7635faf6
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_review.yaml
+  validation_after: valid

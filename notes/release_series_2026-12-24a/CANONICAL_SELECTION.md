@@ -79,8 +79,8 @@ reported only (#835) and decided nothing.
 A second check, by another session of the same model, tested both findings, read the whole bundle, and compared every statement of
 the record on nine topics with its sources: privacy, access, consent, permitted uses, license, size, who is in the data, version and dates, and funding. **It
 found no false and no unsupported statement on these topics, and none that follows a lower-ranked source against a higher one.** It
-found nine further points; one of them matters to a reader. **The record is unchanged and no disposition has been recorded for any
-finding.**
+found nine further points; one of them matters to a reader. **The record was unchanged when it was
+selected. Later corrections are listed under "The owner's ruling".**
 
 | # | From | Slot | Result of the second check |
 |---|---|---|---|
@@ -170,9 +170,19 @@ The owner's answer in the lead's session at 18:47:33Z, in full: "yes and yes".
   #7191; none was put to the owner as a reason against run 2.
 - The ruling moves no mark and changes no record text. Like the VOICE ruling of 2026-12-01
   (`notes/release_series_2026-11-25/CANONICAL_SELECTION.md`), it is recorded in the note and the issue, not in the `canonical` block.
-- The correction itself waits for a fix of `d4d review disposition` (issue #7205) and comes in its own pull request.
+- The correction waited for a fix of `d4d review disposition` (issue #7205) and came in its own pull request.
 
-## Not in this change
+**Corrected on 2026-12-27 (UTC).** Three edits in `license_and_use_terms.license_terms`, in the full and the core record:
+
+- clause 4 is added (N1, issue #7188);
+- the two reporting duties are stated with their own time limits (N2, issue #7189);
+- identifying information that a user finds: the location is to be reported, not the information itself (N10 in issue #7189,
+  found by the check of the draft corrections).
+
+The old and the new wording are in the provenance record under `dispositions`. The rubric scores, the review and the comparison above
+describe the text before these corrections.
+
+## Not in the pull request that selected this record
 
 - HTML pages, and any edit of a record.
 - The launch and gate evidence itself, the scoring receipts and plans, and the wrappers that bind machine-local paths. They are
