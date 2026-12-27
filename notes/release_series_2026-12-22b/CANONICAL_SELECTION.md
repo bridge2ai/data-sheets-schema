@@ -138,6 +138,15 @@ in the full and the core record:
 3. `prohibited_uses[3].description`: the exceptions to the data-transfer rule of the agreement for this release;
 4. `human_subject_research.regulatory_compliance[1]`: the claim of problem 3.
 
+**One more correction on 2026-12-27 (UTC), on the owner's decision (issue #7228).** The review of the corrections above found that the
+record left out two conditions of the agreement for this release (`physionet_dua_4_0_0`). Correction 5 adds them in the full and the core
+record:
+
+5. `license_and_use_terms.license_terms`: what publications may not contain about participants, and the duty to obtain and keep the
+   approvals that the data provider requires.
+
+The other two runs leave these out too: neither states the duty, and rep1 states only a part of the publication rule.
+
 The old and the new wording are in the provenance record under `dispositions`. The rubric scores and the review above describe the
 text before these corrections. The selection does not change.
 

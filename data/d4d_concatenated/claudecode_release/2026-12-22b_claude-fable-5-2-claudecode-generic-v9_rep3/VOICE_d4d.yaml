@@ -1239,8 +1239,7 @@ license_and_use_terms:
     commercial and non-commercial research purposes, to include the attribution statement
     associated with the dataset when publishing findings, to hold the data using state-of-the-art
     security measures, and to provide immediate notice to the data provider if a data breach, a
-    breach of confidentiality, or an instance of individual re-identification is known or
-    reasonably suspected. No ethics training (e.g., CITI training) is required to access the
+    breach of confidentiality, or an instance of individual re-identification is known or reasonably suspected. Users agree that the publications arising from their research will not contain the personal data of research participants, or information that could reasonably be expected to cause a research participant to experience harm or stigmatization. Users also agree to obtain all approvals and authorizations that the data provider requires them to hold, and to maintain those approvals and authorizations throughout the entire period of data use and data retention. No ethics training (e.g., CITI training) is required to access the
     datasets.
   data_use_permission:
   - general_research_use
