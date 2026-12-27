@@ -256,9 +256,8 @@ license_and_use_terms:
     Data Requestor accesses the data in read-only mode on Azure using Active Directory; uses
     it solely for the AIM-Ahead/Clinical Care for AI Project and ceases using it upon termination
     of the Project; uses appropriate safeguards and maintains the physical and electronic
-    security of the data in accordance with their institution''s policies; reports by email
-    to ciso@mgb.org any information that might permit identification of an individual or institution,
-    and any unauthorized access, use, or disclosure as soon as possible and no later than
+    security of the data in accordance with their institution''s policies; takes all reasonable and prudent care to avoid disclosing, in any publication or other communication, the identity of any individual or institution referenced in the data; reports by email
+    to ciso@mgb.org the location of any information in the data that might permit identification of an individual or institution, and does so promptly; reports by email to the same address any unauthorized access, use, or disclosure as soon as possible and no later than
     five days from discovery; uses the data in compliance with all applicable laws and regulations;
     agrees to contribute code associated with publications arising from the data to a repository
     that is open to the research community; and acknowledges Bridge2AI Clinical Care for AI
