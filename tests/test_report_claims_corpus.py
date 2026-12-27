@@ -44,7 +44,7 @@ V8_SENTINEL_INSTRUMENT = ("v8+no-removals-sentinel (#684): recognizes `No slots 
 
 
 def recorded_origin(record: dict) -> str:
-    """The marker on the check block of an entry registered as `d4d provenance record` (#7224).
+    """The marker on the check block of a record registered as `d4d provenance record` (#7224).
 
     `d4d review disposition` recomputes the check blocks after a correction, so the record whose own
     log names an amendment carries the backfill marker, and only that record may. The log is read,

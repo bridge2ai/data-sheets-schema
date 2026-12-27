@@ -92,6 +92,20 @@ class TestFindingFromOutsideTheReview(Fixture):
         self.assertEqual(set(entry["files"]), {"full", "core"})
         self.assertEqual(entry["reviews_predating"], [])
 
+    def test_the_recorded_file_sizes_are_those_of_the_amended_files(self):
+        from data_sheets_schema.runs import stale_output_sizes
+        sizes = {name: {"path": str(path), "bytes": path.stat().st_size}
+                 for name, path in (("full", self.full), ("core", self.core))}
+        self.prov.write_text("# header\n" + yaml.safe_dump({"outputs": sizes}), encoding="utf-8")
+        edit = self.AMEND[:-1] + ("cite the data, and to report problems at once",)
+        self.assertEqual(self.run_cli(*edit).exit_code, 0)                   # a dry run writes nothing
+        self.assertEqual(yaml.safe_load(self.prov.read_text(encoding="utf-8"))["outputs"], sizes)
+        out = self.run_cli(*edit, "--execute")
+        self.assertEqual(out.exit_code, 0, out.output)
+        record = yaml.safe_load(self.prov.read_text(encoding="utf-8"))
+        self.assertNotEqual(record["outputs"], sizes)
+        self.assertEqual(stale_output_sizes(record), [])
+
     def test_a_review_item_still_needs_the_review(self):
         out = self.run_cli("--item", "rule-01", "--disposition", "retain", "--execute")
         self.assertNotEqual(out.exit_code, 0)
@@ -283,7 +297,7 @@ class TestAmendingOneMemberOfAList(Fixture):
 
     def test_what_core_words_differently_is_corrected_where_it_is_the_same_value(self):
         same = "will be replaced\n"
-        apart = "will be replaced; the rest of the value is not the same as in the full record\n"
+        apart = "will be replaced; core writes this value differently than the full record\n"
         for full, core, path, old, new, after, says in (
                 ("terms: Users cite the data and report problems.\n", "terms: Users cite the data.\n",
                  "terms", "the data", "it", "Users cite it.", apart),
@@ -304,6 +318,15 @@ class TestAmendingOneMemberOfAList(Fixture):
                 self.assertEqual(value["rules"][0]["text"] if "[" in path else value[path], after)
                 self.assertIn(f"core: one occurrence at {path} → {says}", out.output)
                 self.assertIn(f"full: one occurrence at {path} → {same}", out.output)
+
+    def test_blank_text_to_replace_is_refused(self):
+        for path in (self.full, self.core):
+            path.write_text(RECORD + "title: ''\n", encoding="utf-8")
+        out = self.run_cli("--issue", "12", "--found-by", "source check", "--disposition", "amend",
+                           "--path", "title", "--replace", " ", "--with", "x", "--execute")
+        self.assertNotEqual(out.exit_code, 0)
+        self.assertIn("amend needs --path, --replace and --with", out.output)
+        self.assertEqual(self.entries(), [])
 
     def test_without_the_full_record_nothing_is_logged(self):
         self.full.unlink()

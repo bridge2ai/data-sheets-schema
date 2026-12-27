@@ -386,7 +386,7 @@ def disposition(method, label, project, item, issue, found_by, disposition, note
 
     import yaml
 
-    from data_sheets_schema.provenance import ProvenanceRecord
+    from data_sheets_schema.provenance import ProvenanceRecord, refresh_output_sizes
     from data_sheets_schema.review_pack import record_paths
 
     found_by = (found_by or "").strip()
@@ -421,7 +421,7 @@ def disposition(method, label, project, item, issue, found_by, disposition, note
         from data_sheets_schema.evaluation_lookup import evaluations_of_record
         from data_sheets_schema.record_amendment import (
             AmendmentRefused, TextNotThere, amend_text, refuse_unless_same_value)
-        if not old or new is None or not slot_path:
+        if not (old or "").strip() or new is None or not slot_path:
             raise click.ClickException("amend needs --path, --replace and --with")
         if old == new:
             raise click.ClickException("--replace and --with are identical; nothing to amend")
@@ -444,7 +444,7 @@ def disposition(method, label, project, item, issue, found_by, disposition, note
             files[name] = {"path": str(p), "sha256_before": hashlib.sha256(text.encode("utf-8")).hexdigest(),
                            "sha256_after": hashlib.sha256(amended.encode("utf-8")).hexdigest(), "_text": amended}
             click.echo(f"   {name}: one occurrence at {slot_path} → will be replaced"
-                       + ("; the rest of the value is not the same as in the full record" if differs else "")
+                       + ("; core writes this value differently than the full record" if differs else "")
                        + (f"; the same text at {', '.join(elsewhere)} is left as it is" if elsewhere else ""))
         # A file the edit does not touch keeps its evaluations: they still describe its bytes.
         scored, unreadable = evaluations_of_record(
@@ -465,6 +465,8 @@ def disposition(method, label, project, item, issue, found_by, disposition, note
     def append_entry() -> None:
         rec = yaml.safe_load(bc._split_header(prov.read_text(encoding="utf-8"))[1]) or {}
         rec.setdefault("dispositions", []).append(entry)
+        if disposition == "amend":
+            refresh_output_sizes(rec)              # of the files as amended (#1021)
         ProvenanceRecord(data=rec).write(prov)
 
     if disposition == "amend":
