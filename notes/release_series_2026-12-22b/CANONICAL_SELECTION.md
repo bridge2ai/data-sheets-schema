@@ -76,7 +76,8 @@ series, so adverse counts are not comparable with theirs. The counts are reporte
 
 The two reviewers classed similar findings differently, so a second, independent check tested findings of both reviews against
 the sources. Its verdicts are given below. No tested finding was refuted, and none shows a value that is false outright; one
-is borderline (AI_READI problem 1). **The records are unchanged and no disposition has been recorded for any finding.**
+is borderline (AI_READI problem 1). **This note describes the records as they were selected. Later corrections are
+marked below with their dates.**
 
 ### AI_READI rep2: 8 adverse verdicts; 7 of them tested, as 8 problems
 
@@ -119,7 +120,7 @@ updated.
 
 The check found none of the five tested problems misleading on who is in the data, its size or its terms of use.
 
-The review also noted four points without an adverse verdict of their own, and nobody has tested them:
+The review also noted four points without an adverse verdict of their own, and nobody had tested them when the record was selected:
 
 - **Two statements of the data transfer and use agreement are left out,** although the record uses that agreement's terms.
   This one bears on the terms of use.
@@ -127,9 +128,22 @@ The review also noted four points without an adverse verdict of their own, and n
 - `prohibited_uses` entries have no `prohibition_reason`.
 - `maintainers` is empty.
 
+**Corrected on 2026-12-27 (UTC), on the owner's decision (issue #7187).** The four points above were tested against the sources. The
+first led to corrections 1 to 3 below. Of its two left-out statements only the one that matters to a reader was added. The other three
+points do not matter to a reader. Correction 4 answers problem 3 of the table. All are
+in the full and the core record:
+
+1. `source_caveats`: the age and status of the form of the controlled-access agreement;
+2. `data_governance.access_review_process`: two more conditions of that agreement;
+3. `prohibited_uses[3].description`: the exceptions to the data-transfer rule of the agreement for this release;
+4. `human_subject_research.regulatory_compliance[1]`: the claim of problem 3.
+
+The old and the new wording are in the provenance record under `dispositions`. The rubric scores and the review above describe the
+text before these corrections. The selection does not change.
+
 ## Not in this change
 
-- HTML pages, and any edit of a record.
+- HTML pages, and any edit of a record. Later corrections are marked above with their dates.
 - The launch and gate evidence itself, the scoring receipts and plans, and the wrappers that bind machine-local paths. They
   are kept outside the repository; `scoring_receipts_2026-12-22b.tsv` lists the receipts' hashes.
 - The independent check's own reports, which stay with the review files outside the repository.

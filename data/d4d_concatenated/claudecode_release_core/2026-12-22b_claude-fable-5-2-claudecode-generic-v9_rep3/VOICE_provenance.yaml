@@ -270,11 +270,11 @@ inputs:
 outputs:
   full:
     path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
-    bytes: 88832
+    bytes: 90522
     slots: 74
   core:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
-    bytes: 78665
+    bytes: 80359
     slots: 64
   report:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_reconciliation.md
@@ -338,10 +338,10 @@ pair_consistency:
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
-      md5: 853a1cab3f17605d89dd8554297ed0b0
+      md5: fed4b6caad4ba7d9f59f6b2ae535472e
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
-      md5: 55c5e4500ef8c8a2cb4cdfa22c88b448
+      md5: d48964bee343170caf5f68d7b4ccc89d
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
@@ -355,7 +355,7 @@ pair_consistency:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 report_claims:
   checked: true
   findings: []
@@ -406,10 +406,10 @@ report_claims:
       md5: 2dc4e87e658eddd531ee035906248aef
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
-      md5: 853a1cab3f17605d89dd8554297ed0b0
+      md5: fed4b6caad4ba7d9f59f6b2ae535472e
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
-      md5: 55c5e4500ef8c8a2cb4cdfa22c88b448
+      md5: d48964bee343170caf5f68d7b4ccc89d
     phase1_snapshot: null
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
@@ -424,7 +424,7 @@ report_claims:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 grounding:
   checked: true
   instrument: 'v1 (#4090): external identifiers with ARKs, resolver-URL findings,
@@ -446,7 +446,7 @@ grounding:
     bundle:
       path: data/release_2026-12/VOICE_preprocessed.txt
       md5: 560259db8ec6daa73067facdaffb89b4
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 form:
   checked: true
   records:
@@ -461,14 +461,14 @@ form:
   organisational_fragments: 0
   gc_label_variants:
     Bridge2AI-Voice: 21
-    Bridge2AI Voice: 11
+    Bridge2AI Voice: 15
     B2AI-Voice: 2
-  gc_label_variant_occurrences: 34
+  gc_label_variant_occurrences: 38
   schema_basis:
     source: the run's schema, on disk
     path: src/data_sheets_schema/schema/data_sheets_schema_all.yaml
     sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 receipts:
   expected: true
   non_checks:
@@ -711,23 +711,23 @@ receipts:
       carried no measurement of its receipt: the receipt''s history was not read,
       so no snippet is classified'
     transcripts: []
-  recorded_by: d4d receipts check
+  recorded_by: backfill_checks
 validation:
   passed: true
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
-      md5: 853a1cab3f17605d89dd8554297ed0b0
+      md5: fed4b6caad4ba7d9f59f6b2ae535472e
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
-      md5: 55c5e4500ef8c8a2cb4cdfa22c88b448
+      md5: d48964bee343170caf5f68d7b4ccc89d
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   duplicate_keys:
     full: []
     core: []
-  recorded_by: d4d runs validate
+  recorded_by: d4d review disposition
 review:
   checked: true
   items_total: 58
@@ -796,3 +796,158 @@ canonical:
   selected_by: d4d runs select
   supersedes:
   - 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2
+dispositions:
+- finding:
+    issue: 7187
+    found_by: content review of 2026-12-24 (closing notes) and source check of 2026-12-26
+  disposition: amend
+  note: The record gave terms of the controlled-access agreement (source data_transfer_use_agreement)
+    without saying that the source is an unsigned form, not filled in for a recipient
+    or project, marked for use only through a date more than a year before release
+    4.0.0, and that it does not cover this release. Added a caveat. Which agreement
+    covers which data rests on project_documentation_2026_12 and physionet_4_0_0.
+  at: '2026-12-27T03:16:53+00:00'
+  recorded_by: d4d review disposition
+  path: source_caveats
+  replace: 'Source ranking: the PhysioNet release page for v4.0.0'
+  with: 'Controlled-access agreement: the terms this record gives from the Data Transfer
+    and Use Agreement apply to the controlled-access data, not to this release, which
+    has its own agreement, the Bridge2AI Voice Registered Access Agreement. The source
+    for these terms is an unsigned form with the recipient and project left blank.
+    It is marked "Approved for use through August 31, 2025", a date more than a year
+    before version 4.0.0 was released. Source ranking: the PhysioNet release page
+    for v4.0.0'
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
+      sha256_before: 7b3343204c0edbe2006cfb656d7d7f4be7951bb4156a34742927163b05c49622
+      sha256_after: ba73d137330012a89dff3dcf6956a55e771b66f570a57cc01ad823089108889d
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
+      sha256_before: bed52def3b50218662cdfe0655e10e6af5408b13c15be2ad9cdaa59303c46db4
+      sha256_after: a9bd0b62dea44302a81cf66ea11afb9cf260e7e264612eed22700a9ef3b1a6c6
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7187
+    found_by: source check of 2026-12-26
+  disposition: amend
+  note: 'Two conditions of the controlled-access agreement (source data_transfer_use_agreement)
+    were missing: use only for the described project, by the recipient scientist and
+    approved, listed personnel (clause 3), and the recipient''s assurance of any ethics
+    review it needs, with proof on request (Attachment 2, clause 7). Added both here,
+    where the record describes controlled access, with the date marked on the form.'
+  at: '2026-12-27T03:17:16+00:00'
+  recorded_by: d4d review disposition
+  path: data_governance.access_review_process
+  replace: recipients also agree to adhere to the specific requirements of PhysioNet.
+  with: recipients also agree to adhere to the specific requirements of PhysioNet.
+    The agreement form, marked as approved for use through August 31, 2025, limits
+    use of the data to the project described in the agreement, and to the recipient
+    scientist and the approved recipient personnel listed there. By signing, the recipient
+    gives assurance that any IRB review or approval that may be required before its
+    use of the data has been completed. On written request from the provider, the
+    recipient must provide documentation of its IRB-approved protocol.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
+      sha256_before: ba73d137330012a89dff3dcf6956a55e771b66f570a57cc01ad823089108889d
+      sha256_after: debe28f460be0ef2743f490661cf41596a2fda16734d3813505ae1b07669de04
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
+      sha256_before: a9bd0b62dea44302a81cf66ea11afb9cf260e7e264612eed22700a9ef3b1a6c6
+      sha256_after: 3cab6cef7a02f434d689e55eb449cd87f2448d9ef185e67d706bf07249cfccd1
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7187
+    found_by: source check of 2026-12-26
+  disposition: amend
+  note: The entry gave the data-transfer rule of the agreement for this release without
+    its exceptions, so it read as an absolute ban. Added the exceptions for authorized
+    external collaborators, for audit, monitoring and binding law, and for service
+    providers, with the duty to bind recipients, as stated in physionet_dua_4_0_0
+    (same text in physionet_license_4_0_0).
+  at: '2026-12-27T03:17:33+00:00'
+  recorded_by: d4d review disposition
+  path: prohibited_uses[3].description
+  replace: third parties outside of the authorized researcher's research team.
+  with: third parties outside of the authorized researcher's research team. The Bridge2AI
+    Voice Registered Access Agreement allows exceptions for external collaborators
+    who have first completed a Data Access Agreement authorizing them to access and
+    use the data, for disclosure to third parties to ensure compliance with the monitoring
+    and audit requirements of research funding agencies, sponsors, and regulators,
+    or with binding public law, and for service providers whose services are integral
+    to the research. In all cases, the authorized researcher must bind the receiving
+    third parties to standards of confidentiality and security equivalent to those
+    in the agreement.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
+      sha256_before: debe28f460be0ef2743f490661cf41596a2fda16734d3813505ae1b07669de04
+      sha256_after: f22bd8d6f2aeaba8ad6a18afd438cbc261458bd846265f3d87086ac0e32a1816
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
+      sha256_before: 3cab6cef7a02f434d689e55eb449cd87f2448d9ef185e67d706bf07249cfccd1
+      sha256_after: 96a85e95f19ab9913e28c24e3d4dee2bbfc6a54864baedb43ed2b88ea4144097
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7187
+    found_by: content review of 2026-12-24, item rule-27
+  disposition: amend
+  note: No source says that the Common Rule applies to the research. The only passage
+    that names it (project_documentation_2026_12) uses it to define identifiable information
+    removed from the dataset. Replaced by what irb_protocol (section 17.5) says on
+    how HIPAA applies to recruitment. The other half of review item rule-27, on is_deidentified.identifiers_removed,
+    is not changed by this edit.
+  at: '2026-12-27T03:17:51+00:00'
+  recorded_by: d4d review disposition
+  path: human_subject_research.regulatory_compliance
+  replace: Common Rule
+  with: The IRB protocol requests a partial waiver of HIPAA authorization for recruitment,
+    to allow the study team to review electronic health records of incoming clinic
+    patients ahead of their appointments.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d.yaml
+      sha256_before: f22bd8d6f2aeaba8ad6a18afd438cbc261458bd846265f3d87086ac0e32a1816
+      sha256_after: 38183b7364203e6cae4b4a92efae4171f903a9a0d2134d02ecec94519246e814
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_d4d_core.yaml
+      sha256_before: 96a85e95f19ab9913e28c24e3d4dee2bbfc6a54864baedb43ed2b88ea4144097
+      sha256_after: 980ca45954ac9858fdbdad9b3d92fd8906ca89a4c90cf9723c449bd41e8a8a31
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep3/VOICE_review.yaml
+  validation_after: valid
