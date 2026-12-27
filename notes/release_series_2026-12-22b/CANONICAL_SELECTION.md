@@ -76,7 +76,8 @@ series, so adverse counts are not comparable with theirs. The counts are reporte
 
 The two reviewers classed similar findings differently, so a second, independent check tested findings of both reviews against
 the sources. Its verdicts are given below. No tested finding was refuted, and none shows a value that is false outright; one
-is borderline (AI_READI problem 1). **The records are unchanged and no disposition has been recorded for any finding.**
+is borderline (AI_READI problem 1). **This note describes the records as they were selected. Later corrections are
+marked below with their dates.**
 
 ### AI_READI rep2: 8 adverse verdicts; 7 of them tested, as 8 problems
 
@@ -104,6 +105,10 @@ corrects the clause in the full record; the core record has no such slot, so the
 the present AI_READI site page, inside a longer statement. Issue #7173 holds the decision, to be made before that page is next
 updated.
 
+**Corrected on 2026-12-27 (UTC), on the owner's decision (problem 1, issue #7173).** The clause is now limited to the released files, in the
+full and the core record, and so is the caveat beside it. The old and the new wording are in the provenance record under `dispositions`. The rubric scores and the
+review above describe the text before this correction. The selection does not change.
+
 ### VOICE rep3: 9 adverse verdicts
 
 | # | Verdict | Slot | Independent check |
@@ -129,7 +134,7 @@ The review also noted four points without an adverse verdict of their own, and n
 
 ## Not in this change
 
-- HTML pages, and any edit of a record.
+- HTML pages, and any edit of a record. Later corrections are marked above with their dates.
 - The launch and gate evidence itself, the scoring receipts and plans, and the wrappers that bind machine-local paths. They
   are kept outside the repository; `scoring_receipts_2026-12-22b.tsv` lists the receipts' hashes.
 - The independent check's own reports, which stay with the review files outside the repository.
