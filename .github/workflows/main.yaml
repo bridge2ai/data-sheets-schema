@@ -295,7 +295,7 @@ jobs:
           path: test-results/*
           retention-days: 14
 
-  # Run these controls once with their own existing 45-minute job budget.
+  # Run these controls once with their own 60-minute job budget.
   # They must not share the remainder of a full shard's budget (#4466).
   offline-canary:
     needs: ci-profile

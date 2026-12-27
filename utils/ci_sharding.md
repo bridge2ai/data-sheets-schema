@@ -93,8 +93,8 @@ on twelve Python 3.12 shards. Main and manual runs use eight Python 3.12 shards
 (D147, which replaced D81's eight and six) and one separate schema/example build. Three additional Python 3.12 jobs run the
 complete offline canary, audit/finalization and evaluation suites alongside the
 shards. Budget and native transport controls run once in the canary job, with
-the same 45-minute job limit and existing test deadlines, rather than sharing
-the time left after a full suite shard (#4466). Four more jobs each run one required long offline API case, with the same
+its own 60-minute job limit and existing test deadlines, rather than sharing
+the time left after a full suite shard (#4466). Four more jobs each run one required long offline API case, with a
 45-minute limit (#4517). Three run the SG2 root launches. Main and manual runs
 also execute the native matrix: 64 cases (17 failure, 41 capacity, three
 retention and the three long native public-path cases). Pull requests run no
@@ -191,7 +191,7 @@ the entire job. Adding the signal step's 180-second bound gives 3,590–5,174
 seconds before setup, the other admission cases and finishing work. The
 6,000-second file estimate is the more conservative planning basis. On PR,
 the full admission test is absent; the isolated step consumes at most three
-minutes of the then 90-minute shard-1 budget, leaving at most 87 minutes
+minutes of the 120-minute shard-1 budget, leaving at most 117 minutes
 for ordinary tests and all other work before measured setup is subtracted.
 Actual collection receipts report shard-1 ordinary estimates separately from
 elapsed-time limits. Four-worker case-second averages are not runtime bounds.
@@ -487,8 +487,9 @@ Three additional 45-minute jobs select exactly `sg2-none`, `sg2-conventional`
 and `sg2-explicit`. Each runs one root-launch registration case, subject to the
 same no-skip/no-xfail/no-collection-only outcome gate as the API lanes. Their
 `tests-py3.12-sg2-<lane>` artifacts retain JUnit and streamed output for 14 days.
-The aggregate requires both dedicated matrices; D81's 8/6 ordinary shards and
-The ordinary limits are now 90/120 minutes (issue 6289).
+The aggregate requires both dedicated matrices. That refresh left the ordinary
+shards and their limits unchanged; the current numbers are under "Existing shard
+and case lanes".
 
 `refresh_5213_weights_ci_20261105.py` uses retained run 41990198212 artifacts.
 Of 25 local-override files, 18 have CI JUnit sums (the lead's 14 counted only
