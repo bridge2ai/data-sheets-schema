@@ -98,9 +98,9 @@ selected. Later corrections are listed under "The owner's ruling".**
 
 **N1, the missing condition.** Clause 4 of the CHoRUS Data Access Agreement (version 1.0.0, source `data_agreement`, tier 2) requires
 the data user to take care not to disclose the identity of any person or institution in a publication or other communication. Neither
-the full nor the core record mentions it. The neighboring clauses are all summarized, so the summary reads as complete. The present
-CHORUS site page lacks it too, and does not name the agreement. The owner decided that the clause is added to run 2 as a logged
-correction before that page is next updated (issue #7188). The other points are in issue #7189.
+the full nor the core record mentions it. The neighboring clauses are all summarized, so the summary reads as complete. The CHORUS
+site page of that time (the 2026-11-25c record) lacked it too, and did not name the agreement. The owner decided that the clause is
+added to run 2 as a logged correction before that page is next updated (issue #7188); both were done ("HTML" below). The other points are in issue #7189.
 
 **Points without a number.** The check noted seven more, all minor. Four stand alone: one use limit is in three slots but not in the
 top-level `description`; the records do not say that the sources are silent on consent and ethics approval; a lower-ranked funding
@@ -191,7 +191,7 @@ Rendered on 2026-12-28 UTC from the canonical record, after the corrections abov
   per-label copy is kept as it was.
 - The flat page's selection-record note links to this record on main, in words true of this series.
 - `CHORUS_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show scoring 1 of run 2. **They describe the
-  text before the corrections**, like all scores here, so a quotation on them can differ from the datasheet page.
+  text before the corrections**, like all scores here; a note at the top of each says so.
 
 Commands, from the repository root:
 
@@ -201,6 +201,7 @@ d4d render generate-all --method claudecode_release \
     --project CHORUS --publish                     # listed first, then run with --execute
 python scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py
 python scripts/adhoc/render_release_evaluation_pages_20261130.py --project CHORUS
+python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py
 ```
 
 The checks of all five pages are in the entry of 2026-12-28 under "HTML" in `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.

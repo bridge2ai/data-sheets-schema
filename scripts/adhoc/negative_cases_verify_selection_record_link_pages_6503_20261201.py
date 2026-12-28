@@ -48,7 +48,11 @@ two-dataset record and have cases of their own (two_dataset_cases): the page cas
 record's note, the list item and bold rows naming another replicate together, a second list item,
 one bold row naming another replicate, no bold row for the project, a title naming another
 project, a second "come from the series" phrase, the record and the page naming the kept
-2026-11-25c replicate, and the record absent.
+2026-11-25c replicate, and the record absent. After review 1 of that change (issue 7243) the
+two kinds gained cases for a statement in another form (a second selection sentence with its
+replicate in bold; a second list item in bold; a row with only its replicate in bold; the list item
+inside an HTML comment), and every project a case that takes the canonical mark out of the record's
+provenance.
 Serves: issue 6503 (finding P3-4 of review 2; findings 6 and 7 of review 3). Date: 2026-12-01.
 """
 import argparse
@@ -109,7 +113,12 @@ def main():
     verify = load(VERIFY, 'verify6499')
     pages = {project: ROOT / mark.RELEASE / f'{project}_d4d.html' for project in PROJECTS}
     records = {project: ROOT / verify.record_path(project) for project in PROJECTS}
-    tracked = sorted({str(path.relative_to(ROOT)) for path in [*pages.values(), *records.values()]})
+    provenances = {project: ROOT / verify.provenance_path(project, label)
+                   for project, label in verify.selected_by_record(PROJECTS).items()}
+    if set(provenances) != set(PROJECTS):
+        parser.error('a selection record names no label for one of the projects')
+    tracked = sorted({str(path.relative_to(ROOT))
+                      for path in [*pages.values(), *records.values(), *provenances.values()]})
     if subprocess.run(['git', '-C', str(ROOT), 'status', '--porcelain', '--', *tracked],
                       capture_output=True, text=True, check=True).stdout.strip():
         parser.error('a page or a record differs from HEAD; commit or restore it first')
@@ -143,6 +152,9 @@ def main():
              {key('one_note_after_header'), key('note_changes_no_parse_result')}),
             ('a second run label on the page', page, before_body_end(other_label),
              {key('page_shows_one_run_label'), key('page_label_matches_selection_table')}),
+            ("no canonical mark in the record's provenance", provenances[project],
+             lambda data: data.replace(b'\ncanonical:', b'\ncanonical_taken_out:', 1),
+             {key('record_is_marked_canonical')}),
         ]
 
     def table_cases():
@@ -220,6 +232,9 @@ def main():
         cases = shared_cases(project, other) + [
             ('selection sentence and bold rows name another replicate', record, another_replicate, {key}),
             ('a second selection sentence', record, second_sentence, both),
+            ('a second selection sentence with its replicate in bold', record,
+             lambda data: data + f'\nThe canonical record is **rep{other}** of the series `{SERIES_OF[project]}`.\n'.encode(),
+             both),
             ('one bold replicate row names another replicate', record, one_bold_row, both),
             ('the title names another project', record, title, both),
             ("record and page name the kept 2026-11-25c replicate, a series not the record's own",
@@ -255,6 +270,12 @@ def main():
         return shared_cases(project, other) + [
             ('list item and bold rows name another replicate', record, another_replicate, {key}),
             ('a second list item for the project', record, lambda data: data + b'\n' + other_item, both),
+            ('a second list item in bold', record,
+             lambda data: data + f'\n* **{project}**: rep{other}.\n'.encode(), both),
+            ('a row with only its replicate in bold', record,
+             lambda data: data + f'\n| {project} **rep{other}** | 0 |\n'.encode(), both),
+            ('the list item inside an HTML comment', record,
+             lambda data: data.replace(item, b'<!--\n' + item + b'-->\n', 1), both),
             ('one bold row names another replicate', record, lambda data: data.replace(bold, other_bold, 1), both),
             ('no bold row for the project', record,
              lambda data: data.replace(bold, f'| {project} rep{mine} |'.encode()), both),

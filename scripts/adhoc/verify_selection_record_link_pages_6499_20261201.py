@@ -68,6 +68,11 @@ is compared with the per-label copy under the label its record names. Two label 
   which must be the record's own series, one list item "- <PROJECT>: rep<N>" names each of the two
   and no other, and every table row that begins with a project and a replicate in bold agrees with
   that item (each project has at least one). Anything else gives no label for either project.
+After review 1 of that change (issue 7243): HTML comments in a record are not read; a looser pattern
+for each of the two rules (PICK_LOOSE, ITEM_LOOSE, BOLD_PROJECT_ROW_LOOSE) must match as often as
+the strict one, so a second statement in another form gives no label, as REPLICATE_ROW does for the
+table; and the record that a page's label names must carry the release runtime's canonical mark in
+its provenance (record_is_marked_canonical), which no text rule can see.
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
 claudecode_release/; the CANONICAL_SELECTION.md of notes/release_series_2026-11-25/,
 2026-12-16q/, 2026-12-22b/ and 2026-12-24a/; --base, a
@@ -86,6 +91,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
@@ -109,6 +116,9 @@ TITLE = re.compile(r'^# Canonical selection, ([A-Z][A-Z0-9_]*), ', re.M)
 PICK = re.compile(r'\bis\s+(?:rep(\d)|\*\*run\s+(\d)\s+\(rep(\d)\)\*\*)\s+of\s+the\s+series\s+'
                   r'`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
 BOLD_ROW = re.compile(r'^\|[ \t]*\*\*rep(\d)\*\*[ \t]*\|', re.M)
+PICK_LOOSE = re.compile(r'\b(?:rep|run\s+)\d(?:\s*\(rep\d\))?[)*_]*\s+of\s+the\s+series\s+`')
+ITEM_LOOSE = re.compile(r'^[ \t]*[-*+][ \t]+[*_`]*([A-Z][A-Z0-9_]*)[*_`]*[ \t]*:[ \t]*[*_`]*rep\d', re.M)
+BOLD_PROJECT_ROW_LOOSE = re.compile(r'^\|(?=[^|\n]*\*\*)[ \t*]*([A-Z][A-Z0-9_]*)[ \t*]+rep\d[^|\n]*\|', re.M)
 TITLE_TWO = re.compile(r'^# Canonical selection, ([A-Z][A-Z0-9_]*) and ([A-Z][A-Z0-9_]*), ', re.M)
 COME_FROM = re.compile(r'\bcome\s+from\s+the\s+series\s+`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
 ITEM = re.compile(r'^- ([A-Z][A-Z0-9_]*): rep(\d)[ \t]*$', re.M)
@@ -194,7 +204,7 @@ def selected_label_one_dataset(record_text, own_series):
     titles = TITLE.findall(record_text)
     picks = [(plain or (rep if run == rep else None), series) for plain, run, rep, series in PICK.findall(record_text)]
     bold = BOLD_ROW.findall(record_text)
-    if len(titles) != 1 or len(picks) != 1 or not bold or set(bold) != {picks[0][0]}:
+    if len(titles) != 1 or len(picks) != 1 or len(PICK_LOOSE.findall(record_text)) != 1 or not bold or set(bold) != {picks[0][0]}:
         return {}
     replicate, series = picks[0]
     if not own_series or not series.startswith(own_series + '_'):
@@ -217,6 +227,8 @@ def selected_labels_two_datasets(record_text, own_series):
         return {}
     if sorted(project for project, _ in items) != sorted(titles[0]) or set(bold) != set(items):
         return {}
+    if len(ITEM_LOOSE.findall(record_text)) != len(items) or len(BOLD_PROJECT_ROW_LOOSE.findall(record_text)) != len(bold):
+        return {}
     if not own_series or not sources[0].startswith(own_series + '_'):
         return {}
     return {project: f'{sources[0]}_rep{replicate}' for project, replicate in items}
@@ -231,10 +243,24 @@ def selected_by_record(projects):
     selected = {}
     for path in sorted({record_path(project) for project in projects}):
         if (ROOT / path).is_file():
-            found = rules[path]((ROOT / path).read_text(encoding='utf-8'))
+            text = re.sub(r'(?s)<!--.*?-->', '', (ROOT / path).read_text(encoding='utf-8'))
+            found = rules[path](text)
             selected.update({project: label for project, label in found.items()
                              if project in projects and record_path(project) == path})
     return selected
+
+
+def provenance_path(project, label):
+    return f'data/d4d_concatenated/claudecode_release_core/{label}/{project}_provenance.yaml'
+
+
+def marked_canonical(project, label):
+    """Whether the record's provenance carries the canonical mark of the release runtime."""
+    path = ROOT / provenance_path(project, label)
+    if not label or not path.is_file():
+        return False
+    mark = (yaml.safe_load(path.read_text(encoding='utf-8')) or {}).get('canonical')
+    return isinstance(mark, dict) and mark.get('runtime') == 'release'
 
 
 def git(*args):
@@ -270,6 +296,8 @@ def main():
         read_here.append(f'{mark.RELEASE}/{project}_d4d.html')
         read_here.extend(str(path.relative_to(ROOT))
                          for path in sorted((ROOT / mark.RELEASE).glob(f'*_rep[0-9]/{project}_d4d.html')))
+        if project in selected:
+            read_here.append(provenance_path(project, selected[project]))
     for relative in read_here:
         committed = git('show', f'HEAD:{relative}')
         current = (ROOT / relative).read_bytes() if (ROOT / relative).is_file() else None
@@ -339,6 +367,7 @@ def main():
                                                   and compared.parent.name == label),
             'selection_table_label': selected.get(project),
             'page_label_matches_selection_table': label is not None and selected.get(project) == label,
+            'record_is_marked_canonical': marked_canonical(project, label),
             'watcher_labels': watcher,
             'bytes_added': len(page) - len(without),
             'record_links_on_page': len(whole.link_ancestors),
@@ -357,7 +386,7 @@ def main():
         row['ok'] = row_base_ok and all(row[key] is True for key in (
             'one_note_after_header', 'without_note_equals_per_label_copy',
             'page_shows_one_run_label', 'page_label_matches_copy_directory', 'page_label_matches_selection_table',
-            'one_record_link_on_page', 'no_record_link_without_note', 'record_link_in_body_inside_the_note',
+            'record_is_marked_canonical', 'one_record_link_on_page', 'no_record_link_without_note', 'record_link_in_body_inside_the_note',
             'note_changes_no_parse_result'))
         ok = ok and row['ok']
         results['pages'][project] = row

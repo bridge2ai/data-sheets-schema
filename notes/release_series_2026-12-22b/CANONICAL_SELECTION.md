@@ -101,9 +101,9 @@ files. Its opening clause goes further than the evidence about the study as a wh
 ethics protocol and the dataset documentation (tier 2) and two papers (tier 3) differ. The check classed the finding as
 wording, *borderline false*: if the clause is read as a statement about the study, those sources contradict it. The slot's own
 `source_caveats` covers only one of the differing sources, and a different point. `participant_privacy[0].data_linkage` partly
-corrects the clause in the full record; the core record has no such slot, so the risk is greater there. The same clause is on
-the present AI_READI site page, inside a longer statement. Issue #7173 holds the decision, to be made before that page is next
-updated.
+corrects the clause in the full record; the core record has no such slot, so the risk is greater there. The same clause was on
+the AI_READI site page of that time (the 2026-11-25c record), inside a longer statement. Issue #7173 held the decision, to be made
+before that page was next updated.
 
 **Corrected on 2026-12-27 (UTC), on the owner's decision (problem 1, issue #7173).** The clause is now limited to the released files, in the
 full and the core record, and so is the caveat beside it. The old and the new wording are in the provenance record under `dispositions`. The rubric scores and the
@@ -163,8 +163,7 @@ Rendered on 2026-12-28 UTC from the canonical records, after the corrections abo
   are the pages `make gendoc` copies to the site. The 2026-11-25c per-label copies are kept as they were.
 - Each flat page's selection-record note links to this record on main, in words true of this series.
 - `<PROJECT>_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show scoring 1 of the canonical
-  record. **They describe the text before the corrections**, like all scores here, so a quotation on them can differ from the
-  datasheet page.
+  record. **They describe the text before the corrections**, like all scores here; a note at the top of each says so.
 
 Commands, from the repository root (with `--label …_rep3 --project VOICE` for VOICE):
 
@@ -174,6 +173,7 @@ d4d render generate-all --method claudecode_release \
     --project AI_READI --publish                   # listed first, then run with --execute
 python scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py
 python scripts/adhoc/render_release_evaluation_pages_20261130.py --project AI_READI
+python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py
 ```
 
 The CHORUS page was rendered in the same change (`notes/release_series_2026-12-24a/CANONICAL_SELECTION.md`). The checks of all five
