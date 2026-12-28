@@ -6,15 +6,18 @@ corrected after it was scored, its scores, findings and quotations describe the 
 nothing on the evaluation page said so (review 1 of the change that rendered the December pages).
 A page needs the note exactly when its evaluation file's metadata.input_sha256 is not the sha256
 of the full record as it is now. The date comes from the record's own dispositions: the "amend"
-entries that list the evaluation file under evaluations_predating. A changed record without such an
-entry is refused, so a silent edit cannot pass as a logged correction.
+entries that list the evaluation file under evaluations_predating. Those entries must lead from the
+scored sha256 to the present one, each starting from the sha256 where the one before ended; anything
+else is refused, so an edit that was not logged cannot pass as a logged correction. (Until review 2,
+issue 7243, one such entry was enough.) negative_cases_note_corrections_7243_20261228.py shows this.
 Inputs: the label on each data/d4d_html/concatenated/claudecode_release/<PROJECT>_d4d.html (read by
 render_release_evaluation_pages_20261130.py), the evaluation files, the full records and their
 provenance; the selection record's address from link_selection_record_from_release_pages_6499_20261201.py.
 Outputs: the evaluation pages, each with one marked note after its heading where it is needed.
---check writes nothing and exits 1 if a page is not as expected; --project selects one project.
-A second run changes nothing. A note that is malformed, differs from the expected one or is on a
-page that needs none is refused: render the page again first. Rendering a page removes its note, so
+--check writes nothing and exits 1 if a note is missing; --project selects one project.
+A second run changes nothing. A note that is malformed, misplaced, differs from the expected one or
+is on a page that needs none, and a page without its one heading, are refused with exit 2 and nothing
+is written: render the page again first. Rendering a page removes its note, so
 rerun this script after render_release_evaluation_pages_20261130.py; the evaluation-page verifier
 (verify_release_evaluation_pages_6484_20261130.py) checks the notes. Run from the repository root.
 Serves: the December 2026 AI_READI, VOICE and CHORUS pages. Date: 2026-12-28.
@@ -48,22 +51,34 @@ render = load('render_release_evaluation_pages_20261130')
 link = load('link_selection_record_from_release_pages_6499_20261201')
 
 
+def dates_of(scored, present, dispositions, evaluation):
+    """The UTC dates of the logged corrections that lead from the scored text to the present one."""
+    reached, dates = scored, set()
+    for entry in dispositions or []:
+        if entry.get('disposition') != 'amend' or not any(
+                evaluation in str(item) for item in entry.get('evaluations_predating') or []):
+            continue
+        full = (entry.get('files') or {}).get('full') or {}
+        if full.get('sha256_before') != reached:
+            raise ValueError('a logged correction does not start from the text that the one before left')
+        reached = full.get('sha256_after')
+        dates.add(str(entry['at'])[:10])
+    if reached != present:
+        raise ValueError('the record is not the text that was scored, and the logged corrections do not account for it')
+    return sorted(dates)
+
+
 def correction_dates(project, label, rubric):
     """The UTC dates of the logged corrections made after this evaluation; none if the text is as scored."""
     evaluation = (f'data/evaluation_llm/{rubric}_semantic/label_aware/{render.INSTRUMENT}/'
                   f'{project}_{label}_evaluation.json')
     scored = json.loads((ROOT / evaluation).read_text(encoding='utf-8'))['metadata']['input_sha256']
-    record = (ROOT / RECORDS / label / f'{project}_d4d.yaml').read_bytes()
-    if hashlib.sha256(record).hexdigest() == scored:
+    present = hashlib.sha256((ROOT / RECORDS / label / f'{project}_d4d.yaml').read_bytes()).hexdigest()
+    if present == scored:
         return []
     provenance = yaml.safe_load((ROOT / f'{RECORDS}_core' / label / f'{project}_provenance.yaml')
                                 .read_text(encoding='utf-8'))
-    dates = {str(entry['at'])[:10] for entry in provenance.get('dispositions') or []
-             if entry.get('disposition') == 'amend'
-             and any(evaluation in str(item) for item in entry.get('evaluations_predating') or [])}
-    if not dates:
-        raise ValueError(f'{project} {rubric}: the record is not the text that was scored, and no logged correction says why')
-    return sorted(dates)
+    return dates_of(scored, present, provenance.get('dispositions'), evaluation)
 
 
 def note(project, dates):
@@ -99,7 +114,7 @@ def expected_bytes(data, project, label, rubric):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true', help='write nothing; exit 1 if a page is not as expected')
+    parser.add_argument('--check', action='store_true', help='write nothing; exit 1 if a note is missing')
     parser.add_argument('--project', choices=render.PROJECTS)
     args = parser.parse_args()
     if Path.cwd().resolve() != ROOT:

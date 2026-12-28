@@ -70,9 +70,13 @@ is compared with the per-label copy under the label its record names. Two label 
   that item (each project has at least one). Anything else gives no label for either project.
 After review 1 of that change (issue 7243): HTML comments in a record are not read; a looser pattern
 for each of the two rules (PICK_LOOSE, ITEM_LOOSE, BOLD_PROJECT_ROW_LOOSE) must match as often as
-the strict one, so a second statement in another form gives no label, as REPLICATE_ROW does for the
-table; and the record that a page's label names must carry the release runtime's canonical mark in
-its provenance (record_is_marked_canonical), which no text rule can see.
+the strict one, so a second list item, project row or "of the series" sentence in one of the forms
+they cover (bold, an asterisk or plus bullet, "run N") gives no label, as REPLICATE_ROW does for the
+table. Other forms (a numbered item, prose) are not seen. The record that a page's label names must
+carry the release runtime's canonical mark in its provenance (record_is_marked_canonical), so a mark
+that moved fails whatever the text says. The looser patterns also refuse some right text, for example
+a sentence that names a replicate "of the series" of another label, or an item "- VOICE: rep3 was
+corrected"; the output then shows no label for the project. Write such a sentence in another form.
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
 claudecode_release/; the CANONICAL_SELECTION.md of notes/release_series_2026-11-25/,
 2026-12-16q/, 2026-12-22b/ and 2026-12-24a/; --base, a

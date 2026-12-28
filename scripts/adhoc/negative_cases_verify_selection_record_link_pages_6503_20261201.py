@@ -13,7 +13,7 @@ case changes a file, which is why the cases allow uncommitted files);
 link_script_address_is_the_record_on_main and the checks of the note alone (they depend on
 the link script, which no case changes); and page_label_matches_copy_directory.
 The files are put back after an error, an interrupt, SIGTERM or SIGHUP. A run that is
-killed outright leaves its change in place: restore the page and the record with git, and
+killed outright leaves its change in place: restore the page, the record and the provenance with git, and
 rename CANONICAL_SELECTION.md.away-6503 back if it exists.
 Inputs: --base, passed to the verify script; --rendered-after-base, passed on too, after
 which no case expects without_note_equals_base. Run from the repository root.

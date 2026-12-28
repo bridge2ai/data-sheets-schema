@@ -269,8 +269,8 @@ These scores are not comparable with the semantic rubric scores above.
   `2026-12-24a_claude-fable-5-2-claudecode-generic-v9`. Their selection-record notes link to those
   series' own records, which give the commands. Of the five pages only CM4AI still shows this series.
   The per-label copies of 2026-11-25c are kept as they were, no record changed, and the CM4AI and
-  VOICE_PEDIATRIC pages are byte for byte as before. The pages' own line "Generated on" reads
-  2026-12-27, the local date. The evaluation pages show scores made before the corrections, and a note
+  VOICE_PEDIATRIC pages are byte for byte as before. The three new pages' own line
+  "Generated on" reads 2026-12-27, the local date. The evaluation pages show scores made before the corrections, and a note
   at the top of each of the nine says so
   (`scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py`). Checks on all five
   datasheet pages: 3,118 of 3,120 record values are on the pages, and the other two, integers of
