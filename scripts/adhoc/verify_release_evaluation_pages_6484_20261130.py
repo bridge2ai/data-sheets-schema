@@ -10,6 +10,9 @@ Text checks parse HTML entities and normalize whitespace, excluding scripts,
 styles and explicitly hidden nodes. Rubric10 sub-element and Rubric20 question
 applicability are checked within their own item containers. Applicability
 counts report displayed page instances, including the Rubric10 alias pages.
+Changed on 2026-12-28: a Rubric20 issue's type and severity are compared with underscores read as
+spaces on both sides. The page shows the value as written, so a type with an underscore (first met
+on the CHORUS 2026-12-24a rep2 page) failed although it was shown.
 """
 import argparse
 import hashlib
@@ -237,7 +240,8 @@ def audit_page(project, rubric, page, source, label, instrument):
                         check(key + '_' + field, labeled_values(container, field.title()), [norm(issue[field])])
                     else:
                         visible = one(container, 'issue-' + field).text().casefold()
-                        check(key + '_' + field, norm(issue[field]).replace('_', ' ').casefold() in visible, True)
+                        check(key + '_' + field, norm(issue[field]).replace('_', ' ').casefold()
+                              in visible.replace('_', ' '), True)
             for field, title in (('description', 'Description'), ('recommendation', 'Recommendation')):
                 value = issue.get(field, issue.get('recommendations') if field == 'recommendation' else None)
                 if value is not None:

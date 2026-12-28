@@ -57,9 +57,20 @@ still have exactly one copy. WATCHER, the repository's narrower pattern for the 
 2026-12 release labels (distinct from page_label()'s broader label pattern), was widened on
 2026-12-20 to match December labels (2026-12-DD), which the November pattern cannot see.
 Changed on 2026-12-21: wording corrected per issues 7168, 7170 and 7171 (no behaviour change).
+Changed on 2026-12-28, when the AI_READI, VOICE and CHORUS pages were rendered again from the
+records of the series 2026-12-22b and 2026-12-24a: RECORD_FOR names those series' selection
+records for them, so the 2026-11-25 table now serves CM4AI only, and each of the other four pages
+is compared with the per-label copy under the label its record names. Two label rules change:
+- The one-dataset rule also reads the CHORUS record's sentence, "is **run <N> (rep<N>)** of the
+  series `<label>`"; the two numbers must agree.
+- The 2026-12-22b record names two projects and has a rule of its own (selected_labels_two_datasets):
+  its title names both, its text says once that the datasheets "come from the series `<label>`",
+  which must be the record's own series, one list item "- <PROJECT>: rep<N>" names each of the two
+  and no other, and every table row that begins with a project and a replicate in bold agrees with
+  that item (each project has at least one). Anything else gives no label for either project.
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
-claudecode_release/; notes/release_series_2026-11-25/CANONICAL_SELECTION.md and
-notes/release_series_2026-12-16q/CANONICAL_SELECTION.md; --base, a
+claudecode_release/; the CANONICAL_SELECTION.md of notes/release_series_2026-11-25/,
+2026-12-16q/, 2026-12-22b/ and 2026-12-24a/; --base, a
 git ref holding the pages before the notes (required); --project for one page;
 --allow-uncommitted for a run before committing; --rendered-after-base as above. Run from
 the repository root.
@@ -81,7 +92,10 @@ sys.dont_write_bytecode = True
 RECORD_PATH = 'notes/release_series_2026-11-25/CANONICAL_SELECTION.md'
 RECORD_URL = f'https://github.com/bridge2ai/data-sheets-schema/blob/main/{RECORD_PATH}'
 RECORD_PATH_16Q = 'notes/release_series_2026-12-16q/CANONICAL_SELECTION.md'
-RECORD_FOR = {'VOICE_PEDIATRIC': RECORD_PATH_16Q}
+RECORD_PATH_22B = 'notes/release_series_2026-12-22b/CANONICAL_SELECTION.md'
+RECORD_PATH_24A = 'notes/release_series_2026-12-24a/CANONICAL_SELECTION.md'
+RECORD_FOR = {'VOICE_PEDIATRIC': RECORD_PATH_16Q, 'AI_READI': RECORD_PATH_22B, 'VOICE': RECORD_PATH_22B,
+              'CHORUS': RECORD_PATH_24A}
 LINK_SCRIPT = 'scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py'
 RENDER_SCRIPT = 'scripts/adhoc/render_release_evaluation_pages_20261130.py'
 # The repository's narrower pattern for the 2026-11-2x and 2026-12 release labels, distinct from
@@ -92,8 +106,13 @@ SERIES = re.compile(r'series\s+`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
 TABLE_ROW = re.compile(r'^\| ([A-Z][A-Z0-9_]*) \| `(20\d\d-\d\d-\d\d[a-z]?)_…_rep(\d)` \|', re.M)
 REPLICATE_ROW = re.compile(r'^\|[ \t*]*([A-Z][A-Z0-9_]*)[ \t*]*\|[^|\n]*rep\d', re.M)
 TITLE = re.compile(r'^# Canonical selection, ([A-Z][A-Z0-9_]*), ', re.M)
-PICK = re.compile(r'\bis\s+rep(\d)\s+of\s+the\s+series\s+`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
+PICK = re.compile(r'\bis\s+(?:rep(\d)|\*\*run\s+(\d)\s+\(rep(\d)\)\*\*)\s+of\s+the\s+series\s+'
+                  r'`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
 BOLD_ROW = re.compile(r'^\|[ \t]*\*\*rep(\d)\*\*[ \t]*\|', re.M)
+TITLE_TWO = re.compile(r'^# Canonical selection, ([A-Z][A-Z0-9_]*) and ([A-Z][A-Z0-9_]*), ', re.M)
+COME_FROM = re.compile(r'\bcome\s+from\s+the\s+series\s+`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
+ITEM = re.compile(r'^- ([A-Z][A-Z0-9_]*): rep(\d)[ \t]*$', re.M)
+BOLD_PROJECT_ROW = re.compile(r'^\|[ \t]*\*\*([A-Z][A-Z0-9_]*)[ \t]+rep(\d)\*\*[ \t]*\|', re.M)
 VOID = {'br', 'hr', 'img', 'meta', 'link', 'input'}
 
 
@@ -165,14 +184,15 @@ def record_series(path):
 
 
 def selected_label_one_dataset(record_text, own_series):
-    """Project -> full run label in the record of a one-dataset series (the 2026-12-16q form).
+    """Project -> full run label in the record of a one-dataset series (2026-12-16q, 2026-12-24a).
 
     The title names the project once, the text says once that the canonical datasheet "is
-    rep<N> of the series `<label>`", every table row that begins with a replicate in bold
+    rep<N> of the series `<label>`" or "is **run <N> (rep<N>)** of the series `<label>`" (the
+    two numbers must agree), every table row that begins with a replicate in bold
     names that same replicate (there must be one), and the series is the record's own: its
     label begins with own_series and an underscore (issue 7167). Anything else gives no label."""
     titles = TITLE.findall(record_text)
-    picks = PICK.findall(record_text)
+    picks = [(plain or (rep if run == rep else None), series) for plain, run, rep, series in PICK.findall(record_text)]
     bold = BOLD_ROW.findall(record_text)
     if len(titles) != 1 or len(picks) != 1 or not bold or set(bold) != {picks[0][0]}:
         return {}
@@ -182,10 +202,32 @@ def selected_label_one_dataset(record_text, own_series):
     return {titles[0]: f'{series}_rep{replicate}'}
 
 
+def selected_labels_two_datasets(record_text, own_series):
+    """Project -> full run label in the record of a two-dataset series (the 2026-12-22b form).
+
+    The title names the two projects once; the text says once that the datasheets "come from the
+    series `<label>`", the record's own series; one list item "- <PROJECT>: rep<N>" names each of
+    the two and no other project; every table row that begins with a project and a replicate in
+    bold agrees with its item, and each project has such a row. Anything else gives no label."""
+    titles = TITLE_TWO.findall(record_text)
+    sources = COME_FROM.findall(record_text)
+    items = ITEM.findall(record_text)
+    bold = BOLD_PROJECT_ROW.findall(record_text)
+    if len(titles) != 1 or len(set(titles[0])) != 2 or len(sources) != 1:
+        return {}
+    if sorted(project for project, _ in items) != sorted(titles[0]) or set(bold) != set(items):
+        return {}
+    if not own_series or not sources[0].startswith(own_series + '_'):
+        return {}
+    return {project: f'{sources[0]}_rep{replicate}' for project, replicate in items}
+
+
 def selected_by_record(projects):
     """Project -> the run label its own record names, each record read by its own rule."""
     rules = {RECORD_PATH: selected_labels,
-             RECORD_PATH_16Q: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_16Q))}
+             RECORD_PATH_16Q: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_16Q)),
+             RECORD_PATH_22B: lambda text: selected_labels_two_datasets(text, record_series(RECORD_PATH_22B)),
+             RECORD_PATH_24A: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_24A))}
     selected = {}
     for path in sorted({record_path(project) for project in projects}):
         if (ROOT / path).is_file():

@@ -34,8 +34,8 @@ content review, so their adverse counts are unknown, not zero, and no sibling co
 `2026-11-25c…_rep2` (VOICE) moved to those records' `canonical_history`, and each gained `canonical_superseded_by`. The
 agentic canonicals (series 2026-11-22b) and the API canonicals are kept, as the command's output says.
 
-**The site is unchanged.** The AI_READI and VOICE pages still show the 2026-11-25c records. Rendering the new records is a
-separate decision, and until it is made the canonical records and the site pages differ.
+**The site.** The change that recorded the marks rendered no HTML, and the AI_READI and VOICE pages still showed the 2026-11-25c
+records. On 2026-12-28 a later change rendered both pages from the records marked here, with their corrections ("HTML" below).
 
 ## Rubric scores
 
@@ -154,7 +154,32 @@ The other two runs leave these out too: neither states the duty, and rep1 states
 The old and the new wording are in the provenance record under `dispositions`. The rubric scores and the review above describe the
 text before these corrections. The selection does not change.
 
-## Not in this change
+## HTML
+
+Rendered on 2026-12-28 UTC from the canonical records, after the corrections above:
+
+- `data/d4d_html/concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.html` and
+  `…_rep3/VOICE_d4d.html` are the pages as rendered. The flat `AI_READI_d4d.html` and `VOICE_d4d.html` in `claudecode_release/`
+  are the pages `make gendoc` copies to the site. The 2026-11-25c per-label copies are kept as they were.
+- Each flat page's selection-record note links to this record on main, in words true of this series.
+- `<PROJECT>_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show scoring 1 of the canonical
+  record. **They describe the text before the corrections**, like all scores here, so a quotation on them can differ from the
+  datasheet page.
+
+Commands, from the repository root (with `--label …_rep3 --project VOICE` for VOICE):
+
+```
+d4d render generate-all --method claudecode_release \
+    --label 2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2 \
+    --project AI_READI --publish                   # listed first, then run with --execute
+python scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py
+python scripts/adhoc/render_release_evaluation_pages_20261130.py --project AI_READI
+```
+
+The CHORUS page was rendered in the same change (`notes/release_series_2026-12-24a/CANONICAL_SELECTION.md`). The checks of all five
+pages are in the entry of 2026-12-28 under "HTML" in `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
+
+## Not in the change that recorded the marks
 
 - HTML pages, and any edit of a record. Later corrections are marked above with their dates.
 - The launch and gate evidence itself, the scoring receipts and plans, and the wrappers that bind machine-local paths. They

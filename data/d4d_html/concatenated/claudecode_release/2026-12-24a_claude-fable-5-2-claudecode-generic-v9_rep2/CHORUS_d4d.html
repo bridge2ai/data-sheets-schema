@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="datasheet-common.css">
+    <title>CHORUS d4d - Datasheet for Dataset</title>
+</head>
+<body>
+    <div class="header">
+        <h1>CHORUS d4d</h1>
+        <p class="subtitle">Datasheet for Dataset - Human Readable Format</p>
+    </div>
+    
+    
+        
+            
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">🎯</span>
+                    <div>
+                        <h2 class="section-title">Motivation</h2>
+                        <p class="section-description">For what purpose was the dataset created?</p>
+                    </div>
+                </div>
+                <div class="section-content">
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Funders
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Grantor</th><th>Grant Name</th><th>Grant Number</th><th>Details</th></tr></thead><tbody><tr><td data-label="Grantor"><strong>National Institutes of Health (NIH)</strong><dl class='nested-dict'><dt>Description</dt><dd>The project is funded by the NIH as part of the NIH Common Fund&#x27;s Bridge2AI program.</dd></dl></td><td data-label="Grant Name">Bridge2AI: Patient-Focused Collaborative Hospital Repository Uniting Standards (CHoRUS) for Equitable AI</td><td data-label="Grant Number">OT2OD032701</td><td data-label="Details"><dl class='nested-dict'><dt>Description</dt><dd>NIH RePORTER lists project number 1OT2OD032701-01 under this core project number, awarded to Massachusetts General Hospital for fiscal year 2022 with an award amount of 5880300, a project start of 2022-09-01 and a project end of 2026-11-30.</dd></dl></td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Purposes
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Response</th></tr></thead><tbody><tr><td><div class="long-description">The dataset is set out to advance critical care AI/ML research by providing the richest possible data, covering more than 2% of the total number of ICU beds in the US.</div></td></tr><tr><td><div class="long-description">The CHoRUS consortium&#x27;s goal is to address a critical grand challenge to improve recovery from acute illnesses, through equitable AI, creating an AICC ecosystem for the most severe and vulnerable patients. A GitHub organization overview captured 2025-11-14 states the goal of the CHoRUS Network as developing the most diverse, high-resolution, ethically sourced, AI-ready data set to answer that grand challenge.</div></td></tr><tr><td><div class="long-description">The funded project&#x27;s overarching goal, as stated in its NIH RePORTER abstract, is to develop a publicly available, AI-ready critical care dataset, while ensuring the methods promote privacy, accountability, and clinical benefit, and while promoting a new generation of AI clinicians and scientists.</div></td></tr></tbody></table></div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        
+            
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">📊</span>
+                    <div>
+                        <h2 class="section-title">Composition</h2>
+                        <p class="section-description">What do the instances that comprise the dataset represent?</p>
+                    </div>
+                </div>
+                <div class="section-content">
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Instances
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Counts</th><th>Data Substrate</th><th>Data Topic</th><th>Description</th><th>Instance Type</th><th>Source Caveats</th></tr></thead><tbody><tr><td>50000</td><td></td><td></td><td><div class="long-description">The Version 1.0 documentation states that the CHoRUS dataset has a current total of 50,000 admissions, of which the public dataset provides 60%. Under &quot;Current Released Dataset&quot;, the dataset page gives 26,000 patient admissions from ICU, PICU, and NICU and the project front page gives 50,000. A webinar of September 2025 reported over 45K unique admissions as of August 2025.</div></td><td>Patient admission to an intensive care unit (ICU, PICU or NICU)</td><td><div class="long-description">`counts` is the documentation page&#x27;s total for the full CHoRUS dataset. The dataset page (26,000) and the front page (50,000) disagree on the admissions in the current released dataset and share one manifest rank, so neither is selected as the released count.</div></td></tr><tr><td>1600000000</td><td></td><td>B2AI_TOPIC:9</td><td><div class="long-description">The dataset page and the project front page both give 1.6 billion rows of EHR OMOP data for the current released dataset.</div></td><td>Row of EHR OMOP data</td><td></td></tr><tr><td>7642</td><td></td><td>B2AI_TOPIC:15</td><td><div class="long-description">The dataset page and the project front page both give 7,642 admissions with radiology data for the current released dataset.</div></td><td>Admission with radiology data</td><td></td></tr><tr><td></td><td>B2AI_SUBSTRATE:49</td><td>B2AI_TOPIC:37</td><td><div class="long-description">The dataset page and the project front page both give 23 Tb of waveform data for the current released dataset.</div></td><td>Waveform data</td><td></td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Subpopulations
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Identification</th><th>Name</th><th>Subpopulation Elements Present</th></tr></thead><tbody><tr><td><div class="long-description">Patient admissions are counted as coming from ICU, PICU, and NICU; this entry is the ICU group.</div></td><td>ICU</td><td>True</td></tr><tr><td><div class="long-description">Patient admissions are counted as coming from ICU, PICU, and NICU; this entry is the PICU group.</div></td><td>PICU</td><td>True</td></tr><tr><td><div class="long-description">Patient admissions are counted as coming from ICU, PICU, and NICU; this entry is the NICU group.</div></td><td>NICU</td><td>True</td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Distribution Formats
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Description</th><th>Format</th></tr></thead><tbody><tr><td><div class="long-description">Telemetry is standardized in WFDB format.</div></td><td>WFDB</td></tr><tr><td><div class="long-description">DICOM is the standard listed for imaging.</div></td><td>DICOM</td></tr></tbody></table></div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        
+            
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">🔍</span>
+                    <div>
+                        <h2 class="section-title">Collection Process</h2>
+                        <p class="section-description">How was the data associated with each instance acquired?</p>
+                    </div>
+                </div>
+                <div class="section-content">
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            ID
+                        </label>
+                        <div class="item-value"><a href="https://chorus4ai.org/" target="_blank">https://chorus4ai.org/</a></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Name
+                        </label>
+                        <div class="item-value">CHoRUS</div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Title
+                        </label>
+                        <div class="item-value">CHoRUS Dataset</div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Description
+                        </label>
+                        <div class="item-value"><div class="long-description">The CHoRUS dataset consists of multi-modal data collected from intensive care unit admissions and standardized across 14 health care institutions in the United States. It includes retrospective ICU admissions. The dataset page lists the types of data in the dataset as electronic health records standardized in OMOP Standards, radiology images (limited), telemetry standardized in WFDB format and tokenized clinical notes. The dataset is accessible on MGB Azure under controlled access: it cannot be downloaded, and all work with the data has to be completed within cloud workspaces, after registration and a signed access agreement. The CHoRUS project is one of four data generation projects in the NIH-funded Bridge2AI consortium. The project site lists Ciera McCrary, Program Manager at MGH, under Contact Us.</div></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Page
+                        </label>
+                        <div class="item-value"><a href="https://chorus4ai.org/dataset/" target="_blank">https://chorus4ai.org/dataset/</a></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Alternative Names
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><div class="long-description">Patient-Focused Collaborative Hospital Repository Uniting Standards (CHoRUS) for Equitable AI</div></li><li>CHoRUS for Equitable AI</li><li>Bridge2AI for Clinical Care Dataset</li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Keywords
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li>Artificial Intelligence</li><li>Machine Learning</li><li>Critical Care</li><li>Critical Illness</li><li>acute care</li><li>Electronic Health Record</li><li>Electroencephalography</li><li>Telemetry</li><li>data standards</li><li>Standardization</li><li>multimodality</li><li>social health determinants</li><li>Bridge to Artificial Intelligence</li><li>data acquisition</li><li>repository</li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Conforms To
+                        </label>
+                        <div class="item-value"><div class="long-description">OMOP for demographics, medication administration, procedures, nursing flowsheets and diagnoses; DICOM for imaging; WFDB for waveform telemetry.</div></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Conforms To Standard
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li>OMOP_CDM</li><li>DICOM</li><li>WFDB</li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Source Caveats
+                        </label>
+                        <div class="item-value"><div class="long-description">Admission counts differ across sources of the same manifest rank (documentation). The Version 1.0 documentation page says the CHoRUS dataset "has a current total of 50,000 admissions" and that the public dataset provides 60% of the full dataset; the dataset page gives 26,000 patient admissions under "Current Released Dataset"; the project front page gives 50,000 under the same heading. A webinar of September 2025 (a lower-ranked tutorial source) says the dataset covered over 45K unique admissions as of August 2025. The ranking does not decide among the three documentation pages, so each figure is reported with its source in `instances`. The documentation page also says the dataset includes "non-human medical factor data", while the dataset page lists "Non-medical human factors" among the data that future releases will include; both statements are kept as written and that data type is not listed as current content in `description`. The documentation page presents the columns recorded under `variables` in its Data Dictionary section without naming the table they belong to; their descriptions concern mappings of source terms to standard OMOP concepts and the clinical review of those mappings. `variables[].data_type` restates the dictionary's own type names (varchar and text as string, float8 as double, integer as integer); one column, reviewer_specialty, is listed without a type. The project front page carries the banner "This repoitory is under review for potential modification in compliance with Administration directives." The webinar (September 2025) and the GitHub organization overview (captured 2025-11-14) predate the project-site pages captured in December 2026; statements about the state of the dataset taken from them are dated where they are used. The entries under `collection_mechanisms` and `raw_data_sources`, and the OHNLP toolkit under `preprocessing_strategies`, come from the webinar's table of data types. That table (data standard, access control, metadata and published metadata schema) was extracted with its cells out of row order, so only row text that is self-contained in the extraction was used and the metadata and published-schema columns were not recorded.</div></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Creators
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Name</th><th>Affiliation</th><th>Details</th></tr></thead><tbody><tr><td data-label="Name">Eric Rosenthal</td><td data-label="Affiliation">Massachusetts General Hospital</td><td data-label="Details"><dl class='nested-dict'><dt>Description</dt><dd>Listed on the Bridge2AI CHoRUS Leadership Team in a September 2025 informational webinar.</dd><dt>Principal Investigator</dt><dd><dl class='nested-dict'><dt>ID</dt><dd>https://chorus4ai.org/#person-eric-s-rosenthal</dd><dt>Name</dt><dd>Eric S. Rosenthal</dd><dt>Affiliation</dt><dd><ul class='formatted-list'><li><dl class='nested-dict'><dt>Name</dt><dd>Massachusetts General Hospital</dd></dl></li></ul></dd><dt>Source Caveats</dt><dd>NIH RePORTER names the principal investigator of project 1OT2OD032701-01 as &quot;ROSENTHAL, ERIC S.&quot; at &quot;MASSACHUSETTS GENERAL HOSPITAL&quot;; the webinar lists &quot;Eric Rosenthal&quot; of Massachusetts General Hospital on the leadership team. The two are recorded as one person.</dd></dl></dd></dl></td></tr><tr><td data-label="Name">Azra Bihorac</td><td data-label="Affiliation">University of Florida</td><td data-label="Details"><dl class='nested-dict'><dt>Description</dt><dd>Listed on the Bridge2AI CHoRUS Leadership Team in a September 2025 informational webinar.</dd></dl></td></tr><tr><td data-label="Name">Xiaoqian Jiang</td><td data-label="Affiliation">UTHealth Houston</td><td data-label="Details"><dl class='nested-dict'><dt>Description</dt><dd>Listed on the Bridge2AI CHoRUS Leadership Team in a September 2025 informational webinar.</dd></dl></td></tr><tr><td data-label="Name">Yulia Strekalova</td><td data-label="Affiliation">University of Florida</td><td data-label="Details"><dl class='nested-dict'><dt>Description</dt><dd>Listed on the Bridge2AI CHoRUS Leadership Team in a September 2025 informational webinar.</dd></dl></td></tr><tr><td data-label="Name">Parisa Rashidi</td><td data-label="Affiliation">University of Florida</td><td data-label="Details"><dl class='nested-dict'><dt>Description</dt><dd>Listed on the Bridge2AI CHoRUS Leadership Team in a September 2025 informational webinar.</dd></dl></td></tr><tr><td data-label="Name">Manlik Kwong</td><td data-label="Affiliation">Tufts University</td><td data-label="Details"><dl class='nested-dict'><dt>Description</dt><dd>Listed on the Bridge2AI CHoRUS Leadership Team in a September 2025 informational webinar.</dd></dl></td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Research Gaps Addressed
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><dl class='nested-dict'><dt>Response</dt><dd><div class="long-description">The project abstract states an urgent need for infrastructure to support artificial intelligence and machine learning in critical care, and that developing high-resolution multi-center data sets is a critical first step towards actionable and trustworthy AI.</div></dd></dl></li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Relationships
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><dl class='nested-dict'><dt>Relationship Details</dt><dd><div class="long-description">Each data contributing institution standardizes and links all datasets to each patient.</div></dd></dl></li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Splits
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Name</th><th>Split Details</th></tr></thead><tbody><tr><td>Public dataset</td><td>The public dataset provides 60% of the full CHoRUS dataset.</td></tr><tr><td>Holdout set for training programs and datathons</td><td>A 20% holdout set is kept for validation during training programs/datathons.</td></tr><tr><td>FDA compliant holdout</td><td>Another 20% is kept as an FDA compliant holdout.</td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Acquisition Methods
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><dl class='nested-dict'><dt>Acquisition Details</dt><dd><div class="long-description">Data collection is retrospective. The CHoRUS dataset is described as a retrospective study with the population being selected after a visit into the intensive care unit.</div></dd></dl></li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Sampling Strategies
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><dl class='nested-dict'><dt>Strategies</dt><dd><div class="long-description">The population is selected after a visit into the intensive care unit. The dataset focuses on clinical care, not a specific condition.</div></dd></dl></li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Collection Mechanisms
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Mechanism Details</th><th>Name</th></tr></thead><tbody><tr><td><div class="long-description">Medication administration is recorded with dosing time-stamped upon each infusion change or dose administration.</div></td><td>Medication administration</td></tr><tr><td>Procedures are taken from documentation by providers.</td><td>Procedures</td></tr><tr><td>Nursing flowsheets are high-frequency documentation.</td><td>Nursing flowsheets</td></tr><tr><td>Diagnoses are taken from documentation by providers.</td><td>Diagnoses</td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Collection Timeframes
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><dl class='nested-dict'><dt>Timeframe Details</dt><dd><div class="long-description">Data collection is retrospective. Data collection and standardization is ongoing until the end of 2026.</div></dd></dl></li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Data Collectors
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><dl class='nested-dict'><dt>Role</dt><dd>Data contributing institution</dd><dt>Collector Details</dt><dd><div class="long-description">The data come from 14 health care institutions in the United States, each of which standardizes and links its data before the central upload; the sources do not name them individually. A GitHub organization overview captured 2025-11-14 describes the collaboration as spanning 20 academic centers, of which 14 will contribute as Data Acquisition centers.</div></dd></dl></li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Raw Data Sources
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Name</th><th>Source Description</th></tr></thead><tbody><tr><td>PACS</td><td>Imaging is listed as coming from PACS.</td></tr><tr><td>Bedside monitors</td><td>Waveform telemetry is listed as coming from bedside monitors.</td></tr><tr><td>Gateway/middleware</td><td>Waveform telemetry is listed as coming from gateway/middleware.</td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Preprocessing Strategies
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Preprocessing Details</th><th>Used Software</th></tr></thead><tbody><tr><td><div class="long-description">Each data contributing institution standardizes and links all datasets to each patient. The limited dataset is then uploaded centrally, where the data is processed and time shifted before being made public.</div></td><td></td></tr><tr><td><div class="long-description">Clinical notes are extracted and tokenized using the OHNLP toolkit; the Version 1.0 documentation lists NLP Tokenization as the standard for clinical notes.</div></td><td>{&#x27;id&#x27;: &#x27;https://chorus4ai.org/#software-ohnlp-toolkit&#x27;, &#x27;name&#x27;: &#x27;OHNLP toolkit&#x27;}</td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Intellectual Property Restrictions
+                        </label>
+                        <div class="item-value"><dl class='nested-dict'><dt>Restrictions</dt><dd><ul class='formatted-list'><li><div class="long-description">The Data Requestor agrees not to use the name or logo of MGH or any of its affiliates, or of their trustees, directors, officers, staff members, employees, students or agents, for any purpose without MGH's prior written approval.</div></li></ul></dd></dl></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Regulatory Restrictions
+                        </label>
+                        <div class="item-value"><dl class='nested-dict'><dt>Confidentiality Level</dt><dd>restricted</dd><dt>Regulatory Restrictions</dt><dd><ul class='formatted-list'><li><div class="long-description">Health Insurance Portability and Accountability Act of 1996 and its implementing regulations (HIPAA)</div></li><li>Human subjects research regulations</li></ul></dd><dt>Description</dt><dd><div class="long-description">The access agreement calls the data "Restricted Data" and requires the Data Requestor to use it in compliance with all applicable laws and regulations, including, without limitation, the regulations listed here.</div></dd></dl></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Confidential Elements
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><dl class='nested-dict'><dt>Confidential Elements Present</dt><dd>True</dd><dt>Confidentiality Details</dt><dd><div class="long-description">The access agreement designates the CHoRUS dataset as "Restricted Data": it may be accessed only in read-only mode inside the CHoRUS platform, may not be removed from it or shown to others, and a Data Requestor who finds information that might permit identification of any individual or institution must report its location. The Version 1.0 documentation gives the linkage of the multi-modal data as the reason no data can be downloaded.</div></dd></dl></li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Data Governance
+                        </label>
+                        <div class="item-value"><dl class='nested-dict'><dt>Description</dt><dd><div class="long-description">Access is controlled. MGH maintains the CHoRUS Platform and makes the data available to a Data Requestor under the access agreement.</div></dd><dt>Access Review Process</dt><dd><div class="long-description">Registration is required before gaining access. The Access Agreement must be signed and uploaded during the registration request. No personal emails can be used for data access; emails have to come from institutions or companies the requester is affiliated with. A September 2025 webinar for a training program describes the registration form as asking for name, email, and institution, with an email sent once access is granted and compute is provisioned.</div></dd><dt>Source Caveats</dt><dd><div class="long-description">The September 2025 training-program webinar (tutorial, ranked below the project-site documentation) told applicants they would need a ".edu" email address to gain access to the dataset; the dataset page (documentation, ranked higher) says emails have to come from institutions or companies, and that statement is the one recorded. The GitHub organization overview captured 2025-11-14 listed two email addresses for requesting access; the project-site pages captured in December 2026 direct requesters to registration instead.</div></dd></dl></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Third Party Sharing
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><dl class='nested-dict'><dt>Is Shared</dt><dd>True</dd><dt>Description</dt><dd><div class="long-description">MGH makes the data available to registered Data Requestors and their institutions under the access agreement, inside the cloud enclave only; a Data Requestor may not let others access or view the data.</div></dd></dl></li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Maintainers
+                        </label>
+                        <div class="item-value"><ul class='formatted-list'><li><dl class='nested-dict'><dt>Name</dt><dd>Massachusetts General Hospital</dd><dt>Maintainer Details</dt><dd><div class="long-description">The General Hospital Corporation d/b/a Massachusetts General Hospital (MGH) maintains the CHoRUS Platform containing the CHoRUS dataset.</div></dd></dl></li></ul></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Extension Mechanism
+                        </label>
+                        <div class="item-value"><dl class='nested-dict'><dt>Extension Details</dt><dd><div class="long-description">As of a GitHub organization overview captured 2025-11-14, data managers at data contributing sites follow an interactive workflow diagram and SOP documents (the Chorus_SOP page) for extracting and contributing clinical data to CHoRUS, and clinical collaborators can contribute to semantic mapping and validation through a chorus-mapping repository with pooled tabular mappings and an associated clinical validation SOP.</div></dd></dl></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Known Limitations
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Limitation Description</th></tr></thead><tbody><tr><td><div class="long-description">As data collection and standardization is ongoing until the end of 2026, periodic updates to data releases may not have all data types available.</div></td></tr><tr><td><div class="long-description">Radiology images are limited in the current data. A September 2025 webinar reported 1000 images available at that time, with de-identification in process for a larger cohort.</div></td></tr><tr><td><div class="long-description">As of a September 2025 webinar, clinical notes were stored locally except tokens, while OMOP and telemetry data were in the enclave.</div></td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            External Resources
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Description</th><th>External Resources</th><th>Name</th></tr></thead><tbody><tr><td></td><td>https://chorus4ai.org/version-1-dataset/</td><td>Version 1.0 Dataset Documentation</td></tr><tr><td></td><td>https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf</td><td>CHoRUS Data Access Agreement</td></tr><tr><td><div class="long-description">As of 2025-11-14 the organization houses repositories that provide software and tooling, validated semantic mappings, standard operating protocols for data contributing sites, and project management overviews.</div></td><td>https://github.com/chorus-ai</td><td>CHoRUS for Equitable AI GitHub organization</td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Variables
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Categories</th><th>Data Type</th><th>Description</th><th>Examples</th><th>Maximum Value</th><th>Minimum Value</th><th>Variable Name</th></tr></thead><tbody><tr><td></td><td>string</td><td><div class="long-description">source code</div></td><td>B2AI:1000346</td><td></td><td></td><td>source_code</td></tr><tr><td></td><td>integer</td><td><div class="long-description">source auto-generated concept ID: here predefined 0 for mapped source concepts and 2-bill for unmapped source terms</div></td><td>0</td><td></td><td></td><td>source_concept_id</td></tr><tr><td></td><td>string</td><td><div class="long-description">source vocabulary</div></td><td>B2AI-DelphiR2</td><td></td><td></td><td>source_vocabulary_id</td></tr><tr><td></td><td>string</td><td><div class="long-description">source term name, created by concatenating the original fields of Delphi R2: subdomain, data_GROUP and data_element</div></td><td>CARDIAC | IINTERVAL | QRS Interval</td><td></td><td></td><td>source_description</td></tr><tr><td></td><td>string</td><td><div class="long-description">source term synonym (&quot;FlowsheetMeasureNM&quot; Delphi R2 field)</div></td><td>R PHS IP CARDIAC INTERVAL QRS</td><td></td><td></td><td>source_description_synonym</td></tr><tr><td></td><td>string</td><td><div class="long-description">The medical specialty of the clinical expert involved in the validation process.</div></td><td>Cardiology</td><td></td><td></td><td>clinical_expert_specialty</td></tr><tr><td></td><td>string</td><td><div class="long-description">Indicates the validity of the assigned clinical_expert_specialty. This can either be represented numerically (1 for correct, 2 for incorrect) or through a textual designation specifying an additional specialty role.</div></td><td>1</td><td></td><td></td><td>specialty_validation</td></tr><tr><td>exactMatch (1-to-1 full equivalent mapping), narrowMatch (mapping to child), broadMatch (mapping to parent), relatedMatch (mapping to something related)</td><td>string</td><td><div class="long-description">relation between a source (subject) and target (object).</div></td><td>skos:exactMatch</td><td></td><td></td><td>predicate_id</td></tr><tr><td></td><td>double</td><td><div class="long-description">score between 0 and 1: the confidence or probability that the match is correct, where 1 denotes total confidence.</div></td><td>1</td><td>1.0</td><td>0.0</td><td>confidence</td></tr><tr><td></td><td>integer</td><td><div class="long-description">target standard OMOP concept id</div></td><td>4218048</td><td></td><td></td><td>target_concept_id</td></tr><tr><td></td><td>string</td><td><div class="long-description">target standard OMOP concept name</div></td><td>QRS interval</td><td></td><td></td><td>target_concept_name</td></tr><tr><td></td><td>string</td><td><div class="long-description">target standard OMOP concept vocabulary</div></td><td>SNOMED</td><td></td><td></td><td>target_vocabulary_id</td></tr><tr><td></td><td>string</td><td><div class="long-description">target standard OMOP concept domain</div></td><td>Measurement</td><td></td><td></td><td>target_domain_id</td></tr><tr><td>1 – mapping is correct, 2 – mapping is wrong</td><td>integer</td><td><div class="long-description">Whether the mapping is correct or wrong.</div></td><td>1</td><td></td><td></td><td>decision</td></tr><tr><td></td><td>string</td><td><div class="long-description">date of review</div></td><td>03-25-2024</td><td></td><td></td><td>review_date</td></tr><tr><td></td><td>string</td><td><div class="long-description">name of reviewer or review group/team</div></td><td>John Doe</td><td></td><td></td><td>reviewer_name</td></tr><tr><td></td><td></td><td><div class="long-description">The Clinical Expert&#x27;s specialty</div></td><td>Cardiologist</td><td></td><td></td><td>reviewer_specialty</td></tr><tr><td></td><td>string</td><td><div class="long-description">Any comments or justifications for your decision</div></td><td>While cardiac sound is a rarely used term, the two concepts can be interchangeable semantically</td><td></td><td></td><td>reviewer_comment</td></tr><tr><td></td><td>string</td><td><div class="long-description">Provides the expert&#x27;s unique identifier, if applicable</div></td><td>N/A</td><td></td><td></td><td>orcid_id</td></tr><tr><td>Completed, To be done, Under validation</td><td>string</td><td><div class="long-description">The current status of the review process related to the mapping. This field is used to track the progress and discussions needed before finalizing the decision.</div></td><td>Under validation</td><td></td><td></td><td>status</td></tr><tr><td></td><td>string</td><td><div class="long-description">The official name of Clinical Expert&#x27;s site</div></td><td>Columbia University</td><td></td><td></td><td>site_name</td></tr><tr><td></td><td>string</td><td><div class="long-description">The current status of the task or review process related to the entry. This field is used to track the progress and discussions needed before finalizing the entry.</div></td><td></td><td></td><td></td><td>author_comment</td></tr><tr><td>Y – Yes, N – No</td><td>string</td><td><div class="long-description">designed to indicate whether the mapping modification is urgent and important. It is used to flag terms that may have doubtful mappings, helping prioritize changes.</div></td><td></td><td></td><td></td><td>change_required</td></tr></tbody></table></div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        
+            
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">🚀</span>
+                    <div>
+                        <h2 class="section-title">Uses</h2>
+                        <p class="section-description">Has the dataset been used for any tasks already?</p>
+                    </div>
+                </div>
+                <div class="section-content">
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Tasks
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Response</th></tr></thead><tbody><tr><td><div class="long-description">ML/AI applications aimed at characterizing acute and critical care illness.</div></td></tr><tr><td><div class="long-description">ML/AI applications aimed at predicting complications among patients with acute or critical illness.</div></td></tr><tr><td><div class="long-description">ML/AI applications aimed at measuring treatment response among patients with acute or critical illness.</div></td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            License and Use Terms
+                        </label>
+                        <div class="item-value"><dl class='nested-dict'><dt>License Terms</dt><dd><div class="long-description">The CHoRUS dataset is shared under the CHoRUS Data Access Agreement (Version 1.0.0), developed as part of the project, between the requester (the "Data Requestor", signing on behalf of themselves and their institution) and The General Hospital Corporation d/b/a Massachusetts General Hospital (MGH). The dataset is under controlled access and has to be accessed through the CHoRUS cloud enclave: it cannot be downloaded and all work with the data has to be completed within the cloud workspaces. Under the agreement the Data Requestor accesses the data in read-only mode on Azure using Active Directory; uses it solely for the AIM-Ahead/Clinical Care for AI Project and ceases using it upon termination of the Project; uses appropriate safeguards and maintains the physical and electronic security of the data in accordance with their institution's policies; takes all reasonable and prudent care to avoid disclosing, in any publication or other communication, the identity of any individual or institution referenced in the data; reports by email to ciso@mgb.org the location of any information in the data that might permit identification of an individual or institution, and does so promptly; reports by email to the same address any unauthorized access, use, or disclosure as soon as possible and no later than five days from discovery; uses the data in compliance with all applicable laws and regulations; agrees to contribute code associated with publications arising from the data to a repository that is open to the research community; and acknowledges Bridge2AI Clinical Care for AI as the source of the data in any publication or presentation. MGH may terminate the agreement at any time, and the Data Requestor's obligations with respect to the data continue after termination. The data are provided "as is", without representations or warranties, and the agreement is governed by the laws of the Commonwealth of Massachusetts.</div></dd><dt>Data Use Permission</dt><dd><ul class='formatted-list'><li>project_specific</li></ul></dd><dt>Source Caveats</dt><dd><div class="long-description">The GitHub organization overview captured 2025-11-14 says "This project is licensed under the MIT License"; that sentence is about the GitHub project and is not recorded as a license of the dataset.</div></dd></dl></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Prohibited Uses
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Description</th><th>Name</th><th>Prohibition Reason</th></tr></thead><tbody><tr><td><div class="long-description">The Data Requestor shall not download, transfer, save, copy, print screen or otherwise remove the data from the CHoRUS platform.</div></td><td>Removing data from the platform</td><td>Due to linkage of the multi-modal data no data can be downloaded.</td></tr><tr><td><div class="long-description">The Data Requestor will not attempt to identify, or to contact or attempt to contact, any individual or institution referenced in the data.</div></td><td>Identifying or contacting individuals or institutions</td><td></td></tr><tr><td><div class="long-description">The Data Requestor will not allow others to access or view the data.</div></td><td>Letting others access or view the data</td><td></td></tr><tr><td><div class="long-description">The Data Requestor will use the data solely for the AIM-Ahead/Clinical Care for AI Project and for no other purpose.</div></td><td>Use outside the Project</td><td></td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Existing Uses
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Description</th><th>Name</th></tr></thead><tbody><tr><td><div class="long-description">As of a September 2025 webinar, the datasets are being used for training activities.</div></td><td>Training activities</td></tr><tr><td><div class="long-description">As of a September 2025 webinar, the datasets are being used for publications.</div></td><td>Publications</td></tr></tbody></table></div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Intended Uses
+                        </label>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Description</th><th>Name</th><th>Usage Notes</th><th>Use Category</th></tr></thead><tbody><tr><td><div class="long-description">The project site advertises learning opportunities to gain hands-on training using the CHoRUS dataset.</div></td><td>Hands-on training</td><td></td><td>Training</td></tr><tr><td><div class="long-description">The program expands access to Bridge2AI CHoRUS data through engagement, AI training, and mentorship. As presented in a September 2025 informational webinar for Cohort 2, trainees will receive hands-on training and leverage the data and tools to create practical use cases.</div></td><td>AIM-AHEAD Bridge2AI for Clinical Care Training Program</td><td><div class="long-description">All participants must sign a licensing agreement included in the registration form before gaining access to the dataset.</div></td><td>Training</td></tr></tbody></table></div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        
+            
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">📤</span>
+                    <div>
+                        <h2 class="section-title">Distribution</h2>
+                        <p class="section-description">Will the dataset be distributed to third parties outside of the entity on behalf of which it was created?</p>
+                    </div>
+                </div>
+                <div class="section-content">
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            License
+                        </label>
+                        <div class="item-value">CHoRUS Data Access Agreement, Version 1.0.0</div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        
+            
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">🔄</span>
+                    <div>
+                        <h2 class="section-title">Maintenance</h2>
+                        <p class="section-description">Who will be supporting, hosting, or maintaining the dataset?</p>
+                    </div>
+                </div>
+                <div class="section-content">
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Version
+                        </label>
+                        <div class="item-value">1.0</div>
+                    </div>
+                    
+                    <div class="data-item">
+                        
+                        <label class="item-label optional-field">
+                            Updates
+                        </label>
+                        <div class="item-value"><dl class='nested-dict'><dt>Frequency</dt><dd>Periodic updates to data releases</dd><dt>Update Details</dt><dd><div class="long-description">Data collection and standardization is ongoing until the end of 2026. Future data releases will include non-medical human factors, waveform EEG and radiology images. The Version 1.0 documentation lists the standard for waveform EEG as pending; a September 2025 webinar listed EDF+ and Persyst for waveform EEG from hospital databases and said EEG extraction was in process. The anticipated final dataset is 100,000 patient admissions, 9 different data modalities and 14 data contributing hospitals.</div></dd></dl></div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        
+    
+    
+    
+    <div class="section">
+        <div class="section-header">How this datasheet was generated</div>
+        <div class="section-content">
+            <p>This record was produced by an automated pipeline. The fields
+            below come from its provenance record, which is kept as a separate
+            file because embedding it would not validate against the schema.</p>
+            <table class="provenance">
+            
+                <tr><th>Generated</th><td>2026-12-24T09:54:27+00:00</td></tr>
+            
+                <tr><th>Run label</th><td>2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2</td></tr>
+            
+                <tr><th>Provenance mode</th><td>live</td></tr>
+            
+                <tr><th>Model</th><td>claude-fable-5-2</td></tr>
+            
+                <tr><th>Runtime</th><td>Claude Code (release)</td></tr>
+            
+                <tr><th>Provider</th><td>Anthropic</td></tr>
+            
+                <tr><th>Reasoning effort</th><td>high</td></tr>
+            
+                <tr><th>Input bundle</th><td>data/release_2026-12_chorus/CHORUS_preprocessed.txt</td></tr>
+            
+                <tr><th>Input bundle md5</th><td>d93f20cb3f87ec3863b4dc0006b5cd57</td></tr>
+            
+                <tr><th>Source manifest</th><td>source_manifest_2026-12_chorus.yaml</td></tr>
+            
+                <tr><th>Schema digest</th><td>d8d832abf8843f110b23c25987c29d1b</td></tr>
+            
+                <tr><th>Prompt files</th><td>src/download/prompts/d4d_generic_arm_prompt_v9.md</td></tr>
+            
+                <tr><th>Validated</th><td>True</td></tr>
+            
+                <tr><th>Provenance record</th><td>data/d4d_concatenated/claudecode_release_core/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_provenance.yaml</td></tr>
+            
+            </table>
+            
+            <p><strong>Recorded but not observed.</strong> The run states these
+            values and nothing measured them, so they are reported rather than
+            relied on:</p>
+            <ul>
+            
+                <li><code>inputs.bundle_md5</code> — the selected file was hashed, but no admitted matching bundle digest establishes the bytes consumed; absolute input paths alone are not byte evidence; this recorder does not consult usage ledgers or progress journals</li>
+            
+                <li><code>inputs.chunks.sha256</code> — the selected chunk manifest matches the caller's bundle, but its earlier bytes and consumption by the run are not independently verified</li>
+            
+                <li><code>inputs.source_manifest.md5</code> — the caller-selected source manifest was hashed; the bytes consumed by the run are not independently verified</li>
+            
+                <li><code>model.temperature</code> — the header declares that the native runtime's temperature was not observed; neither a prompt example nor the shared API configuration supplies an observed setting</li>
+            
+                <li><code>model.reasoning_effort</code> — supplied on the command line; neither the record header nor the model route carries it, so nothing here observed it</li>
+            
+            </ul>
+            
+        </div>
+    </div>
+    
+
+    <div class="timestamp">
+        Generated on 2026-12-27 22:13:52 using Datasheets for Datasets
+    </div>
+</body>
+</html>

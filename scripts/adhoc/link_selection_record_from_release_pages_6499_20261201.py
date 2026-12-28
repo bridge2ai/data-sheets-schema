@@ -29,6 +29,12 @@ before, and RECORD_URL is still the address of the 2026-11-25 record. After revi
 7165 (issue 7167) the VOICE_PEDIATRIC words name "the dispositions of the selected
 replicate's review findings", not of all review findings, as the record gives dispositions
 for the selected replicate's findings only.
+Changed on 2026-12-28: the AI_READI, VOICE and CHORUS pages were rendered again from the records
+made canonical on 2026-12-25 and 2026-12-26 (series 2026-12-22b, two datasets, three replicates
+each; series 2026-12-24a, CHORUS alone, four runs of which three were scored), with their logged
+corrections. Their notes now link to the selection records of those series, in words true of each;
+they say that the corrections were made after scoring. Only the CM4AI note still links to the
+2026-11-25 record; the CM4AI and VOICE_PEDIATRIC notes are byte for byte as before.
 Serves: issue 6499. Date: 2026-12-01.
 """
 import argparse
@@ -43,6 +49,9 @@ RECORD_URL = ('https://github.com/bridge2ai/data-sheets-schema/blob/main/'
 RECORD_URLS = {project: RECORD_URL for project in PROJECTS}
 RECORD_URLS['VOICE_PEDIATRIC'] = ('https://github.com/bridge2ai/data-sheets-schema/blob/main/'
                                   'notes/release_series_2026-12-16q/CANONICAL_SELECTION.md')
+for _project, _series in (('AI_READI', '2026-12-22b'), ('VOICE', '2026-12-22b'), ('CHORUS', '2026-12-24a')):
+    RECORD_URLS[_project] = ('https://github.com/bridge2ai/data-sheets-schema/blob/main/'
+                             f'notes/release_series_{_series}/CANONICAL_SELECTION.md')
 WORDING = {project: ('How this datasheet was selected from three generated replicates. The record also '
                      'gives the scores of all 15 replicates in the series (three per dataset), the content '
                      'reviews and caveats') for project in PROJECTS}
@@ -50,6 +59,14 @@ WORDING['VOICE_PEDIATRIC'] = ('How this datasheet was selected from three genera
                               'made for this dataset alone. The record also gives the scores of the three '
                               'replicates, their content reviews and the dispositions of the selected '
                               "replicate's review findings")
+for _project in ('AI_READI', 'VOICE'):
+    WORDING[_project] = ('How this datasheet was selected from three generated replicates, in a series made for '
+                         'two datasets (AI_READI and VOICE). The record also gives the scores of the six '
+                         "replicates, the selected replicate's content review findings and the corrections made "
+                         'to its text after scoring')
+WORDING['CHORUS'] = ('How this datasheet was selected from four generated runs, in a series made for this dataset '
+                     'alone. The record also gives the scores of the three scored runs, the selected run\'s '
+                     'content review findings and the corrections made to its text after scoring')
 START = b'<!-- selection-record-link-6499 -->'
 END = b'<!-- end-selection-record-link-6499 -->'
 ANCHOR = b'<p class="subtitle">Datasheet for Dataset - Human Readable Format</p>\n    </div>'
