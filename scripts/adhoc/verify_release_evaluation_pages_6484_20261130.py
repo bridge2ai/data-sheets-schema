@@ -10,8 +10,14 @@ Text checks parse HTML entities and normalize whitespace, excluding scripts,
 styles and explicitly hidden nodes. Rubric10 sub-element and Rubric20 question
 applicability are checked within their own item containers. Applicability
 counts report displayed page instances, including the Rubric10 alias pages.
+Changed on 2026-12-28: a Rubric20 issue's type and severity are compared with underscores read as
+spaces on both sides. The page shows the value as written, so a type with an underscore (first met
+on the CHORUS 2026-12-24a rep2 page) failed although it was shown. Each page must also be as
+note_corrections_on_release_evaluation_pages_20261228.py expects it: with that script's note when
+the record was corrected after the scoring, and without it otherwise (review 1, issue 7243).
 """
 import argparse
+import functools
 import hashlib
 from html.parser import HTMLParser
 import importlib.util
@@ -23,6 +29,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATOR = ROOT / 'scripts/adhoc/render_release_evaluation_pages_20261130.py'
+NOTES = ROOT / 'scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py'
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}
 
 
@@ -122,6 +129,14 @@ def applicability_counts(checks):
         passed = sum(check['passed'] for check in selected)
         counts[field] = {'checked': len(selected), 'passed': passed, 'failed': len(selected) - passed}
     return counts
+
+
+@functools.lru_cache(maxsize=None)
+def correction_notes():
+    spec = importlib.util.spec_from_file_location('correction_notes_7243', NOTES)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def audit_page(project, rubric, page, source, label, instrument):
@@ -237,7 +252,8 @@ def audit_page(project, rubric, page, source, label, instrument):
                         check(key + '_' + field, labeled_values(container, field.title()), [norm(issue[field])])
                     else:
                         visible = one(container, 'issue-' + field).text().casefold()
-                        check(key + '_' + field, norm(issue[field]).replace('_', ' ').casefold() in visible, True)
+                        check(key + '_' + field, norm(issue[field]).replace('_', ' ').casefold()
+                              in visible.replace('_', ' '), True)
             for field, title in (('description', 'Description'), ('recommendation', 'Recommendation')):
                 value = issue.get(field, issue.get('recommendations') if field == 'recommendation' else None)
                 if value is not None:
@@ -256,6 +272,9 @@ def audit_page(project, rubric, page, source, label, instrument):
                 for field in fields:
                     check(key + '_field_' + field, bool(rendered) and norm(field) in rendered[0], True)
         check('volatile_footer_absent', 'Generated on' in doc.text(), False)
+        raw = page.read_bytes()
+        check('correction_note_as_expected',
+              correction_notes().expected_bytes(raw, project, label, rubric) == raw, True)
         row['passed'] = all(check['passed'] for check in row['checks'])
     except (OSError, ValueError, KeyError, TypeError) as error:
         row['error'] = {'type': type(error).__name__, 'message': str(error)}
@@ -285,7 +304,7 @@ def main():
         parser.error('verification output must be fresh')
     projects = [args.project] if args.project else list(generator.PROJECTS)
     rubrics = [args.rubric] if args.rubric else list(generator.OUTPUTS)
-    selections, inputs = [], {str(GENERATOR.relative_to(ROOT)): sha(GENERATOR)}
+    selections, inputs = [], {str(path.relative_to(ROOT)): sha(path) for path in (GENERATOR, NOTES)}
     for rubric in rubrics:
         path = ROOT / 'src/data_sheets_schema/rendering' / (rubric + '_semantic.py')
         inputs[str(path.relative_to(ROOT))] = sha(path)

@@ -39,8 +39,8 @@ kept run 2. The other three records have no review, so their adverse counts are 
 `canonical_history`, and it gained `canonical_superseded_by`. The agentic canonical (series 2026-11-22b) and the API canonical are
 kept, as the command's output says.
 
-**The site is unchanged.** The CHORUS page still shows the 2026-11-25c record. Rendering the new record is a separate decision, and
-until it is made the canonical record and the site page differ.
+**The site.** The change that recorded the mark rendered no HTML, and the CHORUS page still showed the 2026-11-25c record. On
+2026-12-28 a later change rendered the page from the record marked here, with its corrections ("HTML" below).
 
 ## Rubric scores
 
@@ -98,9 +98,9 @@ selected. Later corrections are listed under "The owner's ruling".**
 
 **N1, the missing condition.** Clause 4 of the CHoRUS Data Access Agreement (version 1.0.0, source `data_agreement`, tier 2) requires
 the data user to take care not to disclose the identity of any person or institution in a publication or other communication. Neither
-the full nor the core record mentions it. The neighboring clauses are all summarized, so the summary reads as complete. The present
-CHORUS site page lacks it too, and does not name the agreement. The owner decided that the clause is added to run 2 as a logged
-correction before that page is next updated (issue #7188). The other points are in issue #7189.
+the full nor the core record mentions it. The neighboring clauses are all summarized, so the summary reads as complete. The CHORUS
+site page of that time (the 2026-11-25c record) lacked it too, and did not name the agreement. The owner decided that the clause is
+added to run 2 as a logged correction before that page is next updated (issue #7188); both were done ("HTML" below). The other points are in issue #7189.
 
 **Points without a number.** The check noted seven more, all minor. Four stand alone: one use limit is in three slots but not in the
 top-level `description`; the records do not say that the sources are silent on consent and ethics approval; a lower-ranked funding
@@ -181,6 +181,30 @@ The owner's answer in the lead's session at 18:47:33Z, in full: "yes and yes".
 
 The old and the new wording are in the provenance record under `dispositions`. The rubric scores, the review and the comparison above
 describe the text before these corrections.
+
+## HTML
+
+Rendered on 2026-12-28 UTC from the canonical record, after the corrections above:
+
+- `data/d4d_html/concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.html` is the page
+  as rendered. The flat `CHORUS_d4d.html` in `claudecode_release/` is the page `make gendoc` copies to the site. The 2026-11-25c
+  per-label copy is kept as it was.
+- The flat page's selection-record note links to this record on main, in words true of this series.
+- `CHORUS_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show scoring 1 of run 2. **They describe the
+  text before the corrections**, like all scores here; a note at the top of each says so.
+
+Commands, from the repository root:
+
+```
+d4d render generate-all --method claudecode_release \
+    --label 2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2 \
+    --project CHORUS --publish                     # listed first, then run with --execute
+python scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py
+python scripts/adhoc/render_release_evaluation_pages_20261130.py --project CHORUS
+python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py
+```
+
+The checks of all five pages are in the entry of 2026-12-28 under "HTML" in `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
 
 ## Not in the pull request that selected this record
 

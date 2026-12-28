@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Negative cases for verify_selection_record_link_pages_6499_20261201.py (issue 6503), 2026-12-01.
 
-Purpose: show that the verify script fails when the VOICE page or the selection record is
-broken in nine ways. Each case changes one file in the working tree (one VOICE_PEDIATRIC
-case of 2026-12-20 changes two, see below), runs the verify script for VOICE with
+Purpose: show that the verify script fails when the CM4AI page (the VOICE page until 2026-12-28,
+see below) or its selection record is broken in nine ways. Each case changes one file in the working tree (one VOICE_PEDIATRIC
+case of 2026-12-20 changes two, see below), runs the verify script for that project with
 --allow-uncommitted, records its exit status and the checks that are false, and puts the
 file's bytes back. The unbroken tree is verified first, without that
 option, so the page, its copy, the record and the scripts must be as committed at HEAD.
@@ -13,7 +13,7 @@ case changes a file, which is why the cases allow uncommitted files);
 link_script_address_is_the_record_on_main and the checks of the note alone (they depend on
 the link script, which no case changes); and page_label_matches_copy_directory.
 The files are put back after an error, an interrupt, SIGTERM or SIGHUP. A run that is
-killed outright leaves its change in place: restore the page and the record with git, and
+killed outright leaves its change in place: restore the page, the record and the provenance with git, and
 rename CANONICAL_SELECTION.md.away-6503 back if it exists.
 Inputs: --base, passed to the verify script; --rendered-after-base, passed on too, after
 which no case expects without_note_equals_base. Run from the repository root.
@@ -39,6 +39,20 @@ after any base that holds its note, so pass
 --rendered-after-base whenever its cases run against such a base. The link script now
 takes the project in note(); the output gives each project's results under by_project.
 Changed on 2026-12-21: a docstring line wrapped per issue 7168 (no behaviour change).
+Changed on 2026-12-28, when the AI_READI, VOICE and CHORUS pages were rendered again from the
+series 2026-12-22b and 2026-12-24a, each with its own selection record: the nine cases of the
+2026-11-25 table now use CM4AI, the one project it still serves. The VOICE_PEDIATRIC cases are a
+function of the project (one_dataset_cases) and also run for CHORUS, with one more case there: the
+run number and the replicate in the selection sentence disagree. VOICE and AI_READI share a
+two-dataset record and have cases of their own (two_dataset_cases): the page cases, another
+record's note, the list item and bold rows naming another replicate together, a second list item,
+one bold row naming another replicate, no bold row for the project, a title naming another
+project, a second "come from the series" phrase, the record and the page naming the kept
+2026-11-25c replicate, and the record absent. After review 1 of that change (issue 7243) the
+two kinds gained cases for a statement in another form (a second selection sentence with its
+replicate in bold; a second list item in bold; a row with only its replicate in bold; the list item
+inside an HTML comment), and every project a case that takes the canonical mark out of the record's
+provenance.
 Serves: issue 6503 (finding P3-4 of review 2; findings 6 and 7 of review 3). Date: 2026-12-01.
 """
 import argparse
@@ -53,9 +67,14 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
 VERIFY = 'scripts/adhoc/verify_selection_record_link_pages_6499_20261201.py'
 LINK = 'scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py'
-PROJECT = 'VOICE'
-PROJECTS = ('VOICE', 'VOICE_PEDIATRIC')
-KEPT_LABEL = '2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2'
+PROJECT = 'CM4AI'
+PROJECTS = ('CM4AI', 'VOICE_PEDIATRIC', 'CHORUS', 'VOICE', 'AI_READI')
+KEPT_SERIES = '2026-11-25c_claude-fable-5-2-claudecode-generic-v9'
+KEPT_REPLICATE = {'VOICE_PEDIATRIC': '2', 'CHORUS': '2', 'VOICE': '2', 'AI_READI': '1'}
+SERIES_OF = {'VOICE_PEDIATRIC': '2026-12-16q_claude-fable-5-2-claudecode-generic-v9',
+             'CHORUS': '2026-12-24a_claude-fable-5-2-claudecode-generic-v9',
+             'VOICE': '2026-12-22b_claude-fable-5-2-claudecode-generic-v9',
+             'AI_READI': '2026-12-22b_claude-fable-5-2-claudecode-generic-v9'}
 
 
 def load(relative, name):
@@ -94,7 +113,12 @@ def main():
     verify = load(VERIFY, 'verify6499')
     pages = {project: ROOT / mark.RELEASE / f'{project}_d4d.html' for project in PROJECTS}
     records = {project: ROOT / verify.record_path(project) for project in PROJECTS}
-    tracked = sorted({str(path.relative_to(ROOT)) for path in [*pages.values(), *records.values()]})
+    provenances = {project: ROOT / verify.provenance_path(project, label)
+                   for project, label in verify.selected_by_record(PROJECTS).items()}
+    if set(provenances) != set(PROJECTS):
+        parser.error('a selection record names no label for one of the projects')
+    tracked = sorted({str(path.relative_to(ROOT))
+                      for path in [*pages.values(), *records.values(), *provenances.values()]})
     if subprocess.run(['git', '-C', str(ROOT), 'status', '--porcelain', '--', *tracked],
                       capture_output=True, text=True, check=True).stdout.strip():
         parser.error('a page or a record differs from HEAD; commit or restore it first')
@@ -128,9 +152,12 @@ def main():
              {key('one_note_after_header'), key('note_changes_no_parse_result')}),
             ('a second run label on the page', page, before_body_end(other_label),
              {key('page_shows_one_run_label'), key('page_label_matches_selection_table')}),
+            ("no canonical mark in the record's provenance", provenances[project],
+             lambda data: data.replace(b'\ncanonical:', b'\ncanonical_taken_out:', 1),
+             {key('record_is_marked_canonical')}),
         ]
 
-    def voice_cases():
+    def table_cases():
         record = records[PROJECT]
         row = f'| {PROJECT} | `2026-11-25c_…_rep2`'.encode()
 
@@ -157,63 +184,119 @@ def main():
              {'record_exists_in_working_tree', 'selection_table_names_every_project_once'}),
         ]
 
-    def voice_pediatric_cases():
-        project = 'VOICE_PEDIATRIC'
-        page, record = pages[project], records[project]
-        sentence = b'is rep1 of the series'
-        bold = b'| **rep1** |'
+    def page_from_the_kept_copy(project):
+        # the flat page republished from the kept per-label copy, with this page's note
+        kept = ROOT / mark.RELEASE / f'{KEPT_SERIES}_rep{KEPT_REPLICATE[project]}' / f'{project}_d4d.html'
+        return lambda data: mark.expected_bytes(kept.read_bytes(), project)
 
-        def another_replicate(data):
-            return data.replace(sentence, sentence.replace(b'rep1', b'rep3'), 1).replace(
-                bold, bold.replace(b'rep1', b'rep3'))
-
-        def second_sentence(data):
-            return data + b'\nThe canonical record is rep3 of the series `2026-12-16q_claude-fable-5-2-claudecode-generic-v9`.\n'
-
-        def one_bold_row(data):
-            return data.replace(bold, bold.replace(b'rep1', b'rep3'), 1)
-
-        def title(data):
-            return data.replace(b'# Canonical selection, VOICE_PEDIATRIC,', b'# Canonical selection, VOICE,', 1)
-
+    def shared_cases(project, other):
+        """The page cases and another record's note, for a project with a record of its own series."""
         def note_of_the_other_record(data):
             return data.replace(mark.note(project), mark.note(PROJECT), 1)
 
+        other_label = f'<!-- {SERIES_OF[project]}_rep{other} -->\n'.encode()
+        return page_cases(project, other_label) + [
+            ('the note of the 2026-11-25 record in place of its own', pages[project], note_of_the_other_record,
+             {f'{project}.one_note_after_header', f'{project}.one_record_link_on_page',
+              f'{project}.record_link_in_body_inside_the_note'})]
+
+    def one_dataset_cases(project, sentence, mine, other):
+        page, record = pages[project], records[project]
+        bold = f'| **rep{mine}** |'.encode()
+        other_bold = f'| **rep{other}** |'.encode()
+
+        def another_replicate(data):
+            return data.replace(sentence.encode(), sentence.replace(mine, other).encode(), 1).replace(bold, other_bold)
+
+        def second_sentence(data):
+            return data + f'\nThe canonical record is rep{other} of the series `{SERIES_OF[project]}`.\n'.encode()
+
+        def one_bold_row(data):
+            return data.replace(bold, other_bold, 1)
+
+        def title(data):
+            return data.replace(f'# Canonical selection, {project},'.encode(), b'# Canonical selection, CM4AI,', 1)
+
         def record_names_the_kept_series(data):
-            # the selection sentence and the bold rows name rep2 of the 2026-11-25c series
+            # the selection sentence and the bold rows name the kept replicate of the 2026-11-25c series
             text = data.decode('utf-8')
             found = verify.PICK.search(text)
             if not found:
                 raise RuntimeError('the record has no selection sentence to change')
-            series = KEPT_LABEL.rsplit('_rep', 1)[0]
-            text = f'{text[:found.start()]}is rep2 of the series `{series}`{text[found.end():]}'
-            return text.encode('utf-8').replace(bold, bold.replace(b'rep1', b'rep2'))
-
-        def page_from_the_kept_copy(data):
-            # the flat page republished from the kept per-label copy, with this page's note
-            kept = ROOT / mark.RELEASE / KEPT_LABEL / f'{project}_d4d.html'
-            return mark.expected_bytes(kept.read_bytes(), project)
+            kept = KEPT_REPLICATE[project]
+            text = f'{text[:found.start()]}is rep{kept} of the series `{KEPT_SERIES}`{text[found.end():]}'
+            return text.encode('utf-8').replace(bold, f'| **rep{kept}** |'.encode())
 
         key = f'{project}.page_label_matches_selection_table'
         both = {'selection_table_names_every_project_once', key}
-        other_label = b'<!-- 2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep2 -->\n'
-        return page_cases(project, other_label) + [
-            ('the note of the 2026-11-25 record in place of its own', page, note_of_the_other_record,
-             {f'{project}.one_note_after_header', f'{project}.one_record_link_on_page',
-              f'{project}.record_link_in_body_inside_the_note'}),
+        cases = shared_cases(project, other) + [
             ('selection sentence and bold rows name another replicate', record, another_replicate, {key}),
             ('a second selection sentence', record, second_sentence, both),
+            ('a second selection sentence with its replicate in bold', record,
+             lambda data: data + f'\nThe canonical record is **rep{other}** of the series `{SERIES_OF[project]}`.\n'.encode(),
+             both),
             ('one bold replicate row names another replicate', record, one_bold_row, both),
             ('the title names another project', record, title, both),
-            ("record and page name the kept 2026-11-25c rep2, a series not the record's own",
-             (record, page), (record_names_the_kept_series, page_from_the_kept_copy), both),
+            ("record and page name the kept 2026-11-25c replicate, a series not the record's own",
+             (record, page), (record_names_the_kept_series, page_from_the_kept_copy(project)), both),
+            ('record absent from the working tree', record, None,
+             {'record_exists_in_working_tree', 'selection_table_names_every_project_once'}),
+        ]
+        if 'run ' in sentence:
+            wrong = sentence.replace(f'run {mine}', f'run {other}', 1)
+            cases.append(('the run number and the replicate in the selection sentence disagree', record,
+                          lambda data: data.replace(sentence.encode(), wrong.encode(), 1), both))
+        return cases
+
+    def two_dataset_cases(project, mine, other):
+        page, record = pages[project], records[project]
+        item, other_item = f'- {project}: rep{mine}\n'.encode(), f'- {project}: rep{other}\n'.encode()
+        bold, other_bold = f'| **{project} rep{mine}** |'.encode(), f'| **{project} rep{other}** |'.encode()
+        phrase = f'come from the series `{SERIES_OF[project]}`'.encode()
+
+        def another_replicate(data):
+            return data.replace(item, other_item, 1).replace(bold, other_bold)
+
+        def record_names_the_kept_series(data):
+            # the series phrase, the list item and the bold rows name the kept 2026-11-25c replicate
+            kept = KEPT_REPLICATE[project]
+            return (data.replace(phrase, f'come from the series `{KEPT_SERIES}`'.encode(), 1)
+                    .replace(item, f'- {project}: rep{kept}\n'.encode(), 1)
+                    .replace(bold, f'| **{project} rep{kept}** |'.encode()))
+
+        key = f'{project}.page_label_matches_selection_table'
+        both = {'selection_table_names_every_project_once', key}
+        title = b'# Canonical selection, AI_READI and VOICE,'
+        return shared_cases(project, other) + [
+            ('list item and bold rows name another replicate', record, another_replicate, {key}),
+            ('a second list item for the project', record, lambda data: data + b'\n' + other_item, both),
+            ('a second list item in bold', record,
+             lambda data: data + f'\n* **{project}**: rep{other}.\n'.encode(), both),
+            ('a row with only its replicate in bold', record,
+             lambda data: data + f'\n| {project} **rep{other}** | 0 |\n'.encode(), both),
+            ('the list item inside an HTML comment', record,
+             lambda data: data.replace(item, b'<!--\n' + item + b'-->\n', 1), both),
+            ('one bold row names another replicate', record, lambda data: data.replace(bold, other_bold, 1), both),
+            ('no bold row for the project', record,
+             lambda data: data.replace(bold, f'| {project} rep{mine} |'.encode()), both),
+            ('the title names another project', record,
+             lambda data: data.replace(title, title.replace(project.encode(), b'CM4AI', 1), 1), both),
+            ('a second series phrase', record,
+             lambda data: data + f'\nThe datasheets come from the series `{KEPT_SERIES}`.\n'.encode(), both),
+            ("record and page name the kept 2026-11-25c replicate, a series not the record's own",
+             (record, page), (record_names_the_kept_series, page_from_the_kept_copy(project)), both),
             ('record absent from the working tree', record, None,
              {'record_exists_in_working_tree', 'selection_table_names_every_project_once'}),
         ]
 
     results = {'by_project': {}}
     ok = True
-    for project, cases in ((PROJECT, voice_cases()), ('VOICE_PEDIATRIC', voice_pediatric_cases())):
+    for project, cases in (
+            (PROJECT, table_cases()),
+            ('VOICE_PEDIATRIC', one_dataset_cases('VOICE_PEDIATRIC', 'is rep1 of the series', '1', '3')),
+            ('CHORUS', one_dataset_cases('CHORUS', 'is **run 2 (rep2)** of the series', '2', '4')),
+            ('VOICE', two_dataset_cases('VOICE', '3', '1')),
+            ('AI_READI', two_dataset_cases('AI_READI', '2', '3'))):
         code, false = run_verify(args.base, project, *extra)
         mine = {'unbroken': {'exit': code, 'false_checks': false}, 'cases': {}}
         ok = ok and code == 0 and not false

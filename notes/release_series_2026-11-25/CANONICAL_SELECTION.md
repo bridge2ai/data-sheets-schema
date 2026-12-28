@@ -207,8 +207,8 @@ These scores are not comparable with the semantic rubric scores above.
   and the flat `data/d4d_html/concatenated/claudecode_release/<PROJECT>_d4d.html`
   (`d4d render generate-all --method claudecode_release --label L --project P --publish --execute`).
 - Since issue 6499 each flat `<PROJECT>_d4d.html` also carries a marked note after its header
-  that links to this record on main (not VOICE_PEDIATRIC since 2026-12-20: see the bullet of that
-  date) (`scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py`), so the
+  that links to this record on main (only CM4AI since 2026-12-28: see the bullets of
+  2026-12-20 and 2026-12-28) (`scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py`), so the
   per-label copy is the page as rendered. Any `--publish` of this method that includes a project
   rewrites that project's flat page and removes its note. Rerunning the script restores the
   note as long as the rendered page still has the header the script looks for; if a renderer
@@ -224,7 +224,7 @@ These scores are not comparable with the semantic rubric scores above.
   the pages as rendered at the commit their README names, with the earlier tables.
 - The documentation build (`make gendoc`) now copies the flat release pages after the flat
   agentic pages, so the site's `html_output/<PROJECT>_d4d.html` is this series' page
-  (not VOICE_PEDIATRIC since 2026-12-20: see the bullet of that date) and no
+  (only CM4AI since 2026-12-28: see the bullets of 2026-12-20 and 2026-12-28) and no
   longer the 2026-11-22b agentic page (the owner's decision of 2026-11-26). The agentic pages
   stay in `data/d4d_html/concatenated/claudecode_agent/`. The site's home page links the
   `curated` pages and is unchanged.
@@ -239,7 +239,7 @@ These scores are not comparable with the semantic rubric scores above.
 - Since PR 6483 (merged 2026-12-01) the site's `<PROJECT>_evaluation.html`,
   `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show the root-scope v6 rubric
   evaluations of these five canonical records
-  (not VOICE_PEDIATRIC since 2026-12-20: see the bullet of that date)
+  (only CM4AI since 2026-12-28: see the bullets of 2026-12-20 and 2026-12-28)
   (`scripts/adhoc/render_release_evaluation_pages_20261130.py`, which reads the label on each
   `<PROJECT>_d4d.html`). PR 6486 marked the older `_d4d_interleaved` pages and the v5
   evaluation pages as historical. The four older `_d4d_human_readable` pages are still served
@@ -263,6 +263,25 @@ These scores are not comparable with the semantic rubric scores above.
   "Generated on" (5 of 5); the notes' verifier passes on 5 of 5 pages and 21 of 21 negative
   cases fail as expected; the evaluation pages pass (15 of 15, 6,378 checks); no tracked file
   names a digest of the pages as they were.
+- On 2026-12-28 UTC the AI_READI, VOICE and CHORUS pages and their nine evaluation pages were
+  rendered again from the records now canonical for those projects, with the corrections of
+  2026-12-27: rep2 and rep3 of `2026-12-22b_claude-fable-5-2-claudecode-generic-v9` and rep2 of
+  `2026-12-24a_claude-fable-5-2-claudecode-generic-v9`. Their selection-record notes link to those
+  series' own records, which give the commands. Of the five pages only CM4AI still shows this series.
+  The per-label copies of 2026-11-25c are kept as they were, no record changed, and the CM4AI and
+  VOICE_PEDIATRIC pages are byte for byte as before. The three new pages' own line
+  "Generated on" reads 2026-12-27, the local date. The evaluation pages show scores made before the corrections, and a note
+  at the top of each of the nine says so
+  (`scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py`). Checks on all five
+  datasheet pages: 3,118 of 3,120 record values are on the pages, and the other two, integers of
+  AI_READI, are there with thousands separators (compared in lower case with whitespace collapsed;
+  booleans, nulls and the two `conforms_to` keys are not counted); 0 table problems; each per-label
+  copy equals a render made now apart from its line "Generated on" (5 of 5); the notes' verifier
+  passes on 5 of 5 pages and 75 of 75 negative cases fail as expected; the evaluation pages pass (15
+  of 15, 6,275 checks); no tracked file names a digest of the pages as they were. The verifier and its
+  negative cases now read each of the four selection records by its own form and look for the
+  canonical mark in each record's provenance (issue 7243), and the evaluation-page verifier no longer
+  fails on an issue type that holds an underscore (issue 7242).
 
 ## Questions of 2026-12-01
 
