@@ -263,6 +263,20 @@ These scores are not comparable with the semantic rubric scores above.
   "Generated on" (5 of 5); the notes' verifier passes on 5 of 5 pages and 21 of 21 negative
   cases fail as expected; the evaluation pages pass (15 of 15, 6,378 checks); no tracked file
   names a digest of the pages as they were.
+- On 2026-12-28 UTC the AI_READI, VOICE and CHORUS pages and their nine evaluation pages were
+  rendered again from the records now canonical for those projects, with the corrections of
+  2026-12-27: rep2 and rep3 of `2026-12-22b_claude-fable-5-2-claudecode-generic-v9` and rep2 of
+  `2026-12-24a_claude-fable-5-2-claudecode-generic-v9`. Their selection-record notes link to those
+  series' own records, which give the commands. Of the five pages only CM4AI still shows this series.
+  The per-label copies of 2026-11-25c are kept as they were, no record changed, and the CM4AI and
+  VOICE_PEDIATRIC pages are byte for byte as before. The evaluation pages show scores made before the
+  corrections. Checks on all five pages: 3,118 of 3,120 record values are on the pages as written, and
+  the other two, integers of AI_READI, are there with thousands separators; 0 table problems; each
+  per-label copy equals a render made now apart from its line "Generated on" (5 of 5); the notes'
+  verifier passes on 5 of 5 pages and 62 of 62 negative cases fail as expected; the evaluation pages
+  pass (15 of 15, 6,260 checks); no tracked file names a digest of the pages as they were. The
+  verifier and its negative cases now read each of the four selection records by its own form, and
+  the evaluation-page verifier no longer fails on an issue type that holds an underscore.
 
 ## Questions of 2026-12-01
 
