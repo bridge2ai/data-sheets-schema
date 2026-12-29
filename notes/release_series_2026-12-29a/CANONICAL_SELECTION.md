@@ -37,9 +37,8 @@ The pick is the command's own rule: full and core both validate, then most popul
 `canonical_history`, and it gained `canonical_superseded_by`. The agentic canonical (series 2026-11-22b) and the API canonical are
 kept, as the command's output says.
 
-**The site.** This change renders no HTML. The CM4AI page still shows the 2026-11-25c record until a later change renders it from the
-record marked here, after its corrections. Until then `verify_selection_record_link_pages_6499_20261201.py --project CM4AI` reports a
-false check, because the page's record no longer carries the mark. No workflow or test runs it.
+**The site.** The change that recorded the mark rendered no HTML, and the CM4AI page still showed the 2026-11-25c record. A later change
+of the same day rendered the page from the record marked here, with its corrections ("HTML" below).
 
 ## Rubric scores
 
@@ -111,6 +110,30 @@ The wording was drafted from the sources and checked by a second session, which 
 provenance record under `dispositions`. The scores and the review above describe the text before these corrections. After edit 3, one line
 of the run's reconciliation report and one item of its review, which say that the record derives no figure, no longer hold. The other
 points stay as they are. Runs 1 and 3 were not corrected. The selection does not change.
+
+## HTML
+
+Rendered on 2026-12-29 UTC from the canonical record, after the corrections above:
+
+- `data/d4d_html/concatenated/claudecode_release/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.html` is the page
+  as rendered. The flat `CM4AI_d4d.html` in `claudecode_release/` is the page `make gendoc` copies to the site. The 2026-11-25c
+  per-label copy is kept as it was.
+- The flat page's selection-record note links to this record on main, in words true of this series.
+- `CM4AI_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show scoring 1 of run 2. **They describe the
+  text before the corrections**, like all scores here; a note at the top of each says so.
+
+Commands, from the repository root:
+
+```
+d4d render generate-all --method claudecode_release \
+    --label 2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2 \
+    --project CM4AI --publish                      # listed first, then run with --execute
+python scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py
+python scripts/adhoc/render_release_evaluation_pages_20261130.py --project CM4AI
+python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py
+```
+
+The checks of all five pages are in the second entry of 2026-12-29 under "HTML" in `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
 
 ## Not in the pull request that selected this record
 

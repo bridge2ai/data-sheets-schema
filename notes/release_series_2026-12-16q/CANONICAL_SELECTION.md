@@ -58,7 +58,7 @@ python scripts/adhoc/render_release_evaluation_pages_20261130.py --project VOICE
 
 The link script, its verifier and the verifier's negative cases were changed in place for this
 page, each with a dated paragraph in its docstring: the page is checked against this record, the
-other four against the 2026-11-25 record (since 2026-12-28 only CM4AI). `find_pins_of_release_pages_6502_20261201.sh` now
+other four against the 2026-11-25 record (since 2026-12-29 none). `find_pins_of_release_pages_6502_20261201.sh` now
 exits 2 only when it finds fewer than ten files, since the per-label copy added here is an
 eleventh (a dated comment says so). It checks that at least ten files are found, not which.
 
