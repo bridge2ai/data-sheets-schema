@@ -5,10 +5,10 @@ Purpose: a page hides whatever lies past the right edge of a section, and in the
   past the edge of a table. For each page and window width this measures every piece of text in every table in a
   browser and says in how many tables some text is cut off (hidden, with nothing to scroll), by how many pixels at
   most, how many tables hold text that a reader reaches by scrolling sideways, how many plain words of 4 to 14
-  letters are broken over two lines in the cells, in how many tables, how narrow the narrowest laid-out nested cell
+  letters are broken over two or more lines in the cells, in how many tables, how narrow the narrowest laid-out nested cell
   is, and how tall the page is.
   In the stacked layout the heading row is moved off the page and each cell is to show its column's name itself. The
-  heading's text is then not counted as cut off. Tables whose cells carry no name to show are counted apart, as
+  heading's text is not counted as cut off there. Tables whose cells carry no name to show are counted apart, as
   column_names_not_shown.
 Inputs: --chrome PATH; --width W (repeatable; the figures in the release notes use 375, 400, 500, 768, 1000 and 1300);
   one or more page files, each beside its datasheet-common.css. --paper applies the rules for printing as well (a sheet
@@ -66,7 +66,7 @@ window.addEventListener('load', function () {
     if (stacked && table.querySelector('td:not([data-label])')) unnamed += 1;
     while (walk.nextNode()) {
       var node = walk.currentNode, head = node.parentElement.closest('thead');
-      if (!node.data.trim() || (head && stacked)) continue;
+      if (!node.data.trim()) continue;
       if (!head) split += broken(node);
       var found = past(node);
       hidden = Math.max(hidden, found[0]); scrolled = Math.max(scrolled, found[1]);
@@ -110,31 +110,41 @@ def measure(chrome, raw, stylesheet, width, paper=False):
 
 def self_test(chrome):
     word = 'x' * 250
-    page = ('<!doctype html><html><head><style>body {{ margin: 0; font: 16px monospace; }} {rules}</style></head><body>'
-            '<div style="overflow: hidden; width: 90vw"><div class="item"><table>{head}<tbody><tr><td>{text}</td></tr></tbody></table>'
+    page = ('<!doctype html><html><head><link rel="stylesheet" href="rules.css"><style>body {{ margin: 0; font: 16px monospace; }} {rules}</style></head><body>'
+            '<div style="overflow: hidden; width: 90vw"><div class="item"><table>{head}<tbody><tr><td{label}>{text}</td></tr></tbody></table>'
             '</div></div></body></html>')
-    head, away = '<thead><tr><th>name</th></tr></thead>', 'thead tr { position: absolute; left: -9999px; }'
+    head = '<thead><tr><th>measurement</th></tr></thead>'
+    away = 'thead tr { position: absolute; left: -9999px; }'
+    narrow = '{ display: block; width: 60px; overflow-wrap: anywhere; }'
     cases = [('a short word', '', 'short', (0, 0)), ('a long word', '', word, (1, 0)),
              ('a long word in an item that scrolls', '.item { overflow-x: auto; }', word, (0, 1)),
              ('a long word that wraps', 'td { overflow-wrap: anywhere; }', word, (0, 0)),
              ('a long word in a table that hides it', '.item { overflow-x: auto; } table { display: block; overflow: hidden; }',
               word, (1, 0)),
              ('plain words in a narrow cell', 'td { width: 60px; }', 'one measurement, two measurements', (0, 0)),
-             ('the same where words may break', 'td { display: block; width: 60px; overflow-wrap: anywhere; }',
+             ('the same where words may break', 'td ' + narrow,
               'one measurement, two measurements', (0, 0, 2, 1)),
              ('a heading that is shown', '', 'short', (0, 0), head),
+             ('a word broken in a heading', 'th ' + narrow, 'short', (0, 0), head),
              ('a heading moved off the page', away, 'short', (0, 0, 0, 0, 1), head),
-             ('a rule for paper', '@media print { td { overflow-wrap: anywhere; } }', word, (1, 0))]
+             ('the same with the name in the cell', away, 'short', (0, 0), head, ' data-label="measurement"')]
     wrong = []
     fields = ('cut_off', 'scrolling', 'broken_words', 'tables_with_broken_words', 'column_names_not_shown')
-    for name, rules, text, answer, *heading in cases:
+    for name, rules, text, answer, *more in cases:
+        heading, label = (more + ['', ''])[:2]
         for width in (400, 1000):
-            got = measure(chrome, page.format(rules=rules, text=text, head=''.join(heading)), None, width)
+            got = measure(chrome, page.format(rules=rules, text=text, head=heading, label=label), None, width)
             if tuple(got[field] for field in fields) != answer + (0,) * (5 - len(answer)):
                 wrong.append([name, width, got])
-    got = measure(chrome, page.format(rules=rules, text=text, head=''), None, 718, paper=True)
-    if got['cut_off']:
-        wrong.append([name, 'on paper', got])
+    rule = '@media print { td { overflow-wrap: anywhere; } }'
+    with tempfile.TemporaryDirectory() as folder:
+        sheet = Path(folder) / 'rules.css'
+        for place, rules, in_sheet in (('page', rule, ''), ('stylesheet', '', rule)):
+            sheet.write_text(in_sheet, encoding='utf-8')
+            for paper, answer in ((False, 1), (True, 0)):
+                got = measure(chrome, page.format(rules=rules, text=word, head='', label=''), sheet, 718, paper=paper)
+                if got['cut_off'] != answer:
+                    wrong.append([f'a rule for paper in the {place}', paper, got])
     print(json.dumps(wrong) if wrong else 'ok')
     return 1 if wrong else 0
 

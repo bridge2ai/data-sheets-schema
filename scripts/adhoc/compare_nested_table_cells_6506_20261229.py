@@ -15,7 +15,8 @@ Purpose: a cell of the generic table whose value holds a mapping or a list was p
   - the page at --base equals a render made now with the base's text put back in those cells, apart from the <style>
     block that the new template adds;
   - the page of the same name one folder up, which shows this record on the site, is that page with one passage added
-    (its selection note), and the passage is the one it had at --base. So name the records that the site shows.
+    (its selection note), the same as at --base and in the same place. This includes the line "Generated on". So name
+    the records that the site shows.
 What it cannot see: how a browser shows the markup (measure_page_tables_6506_20261229.py; the tests pin the block).
 Inputs: repository root (cwd), whose src/ it imports the package from; --base REF (required); record paths or
   globs (default: every full, core and curated record under data/d4d_concatenated).
@@ -148,10 +149,12 @@ def render(path, module, renderer):
 
 
 def added(whole, part):
-    """The one passage that whole has and part has not, or None when that is not the difference."""
+    """What stands before the one passage that whole has and part has not, without the style block, and the passage."""
     size = len(whole) - len(part)
     start = next((i for i, (a, b) in enumerate(zip(whole, part)) if a != b), len(part))
-    return whole[start:start + size] if size > 0 and whole[:start] + whole[start + size:] == part else None
+    if size > 0 and whole[:start] + whole[start + size:] == part:
+        return STYLE.sub('', whole[:start]), whole[start:start + size]
+    return None
 
 
 def page_problems(name, base, module, put_back_class):

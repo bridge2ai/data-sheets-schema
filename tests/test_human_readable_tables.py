@@ -962,7 +962,7 @@ PAGE_RULES = """
         .nested-cell div > div { padding-left: 1.1rem; }
         .provenance td { overflow-wrap: anywhere; }
         @media print, (max-width: 480px) { .data-table td { overflow-wrap: anywhere; } }
-        @media print { .data-table:not(:has(th:nth-child(7))) td { min-width: 5rem; } }
+        @media print { .data-table:not(:has(th:nth-child(6))) td { min-width: 5rem; } }
         @media print { .item-value { overflow: visible; } .nested-cell { min-width: 0; } }
         @media (prefers-color-scheme: dark) { .item-value { scrollbar-color: #777 #2d2d2d; } }
     """

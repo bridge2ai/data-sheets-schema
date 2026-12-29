@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="datasheet-common.css">
     <style>
         /* A section hides what lies past its right edge, so a wide table scrolls, and long words wrap where it cannot
-           (#6506). On paper a column of a table with at most six keeps room for ordinary words. In the page and not in the
+           (#6506). On paper a column of a table with at most five keeps room for ordinary words. In the page and not in the
            stylesheet: the site serves its own copy of that file, and a change to that copy starts a publication outside
            the site (#6488). */
         .item-value { overflow-x: auto; }
@@ -16,7 +16,7 @@
         .nested-cell div > div { padding-left: 1.1rem; }
         .provenance td { overflow-wrap: anywhere; }
         @media print, (max-width: 480px) { .data-table td { overflow-wrap: anywhere; } }
-        @media print { .data-table:not(:has(th:nth-child(7))) td { min-width: 5rem; } }
+        @media print { .data-table:not(:has(th:nth-child(6))) td { min-width: 5rem; } }
         @media print { .item-value { overflow: visible; } .nested-cell { min-width: 0; } }
         @media (prefers-color-scheme: dark) { .item-value { scrollbar-color: #777 #2d2d2d; } }
     </style>
@@ -541,7 +541,7 @@
     
 
     <div class="timestamp">
-        Generated on 2026-12-29 14:26:29 using Datasheets for Datasets
+        Generated on 2026-12-29 14:59:41 using Datasheets for Datasets
     </div>
 </body>
 </html>
