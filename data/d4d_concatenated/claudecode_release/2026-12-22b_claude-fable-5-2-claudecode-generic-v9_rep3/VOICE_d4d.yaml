@@ -1226,8 +1226,8 @@ ip_restrictions:
     Users agree not to use intellectual property protection, database rights, or related rights in
     a way that could prevent or limit access to, or use of, any element of the data or research
     conclusion derived from it.
-  - Sale of all or part of the data on any media is not permitted.
-  - Users agree not to make intellectual property claims on the data.
+  - The project documentation site states that sale of all or part of the data on any media is not permitted. It repeats this term, for informational purposes only, from the registered access agreement and does not state the version of that agreement. The registered access agreement for version 4.0.0 of the dataset does not state this term, but under it users agree not to transfer or disclose the data to third parties outside of their research team, apart from the exceptions it allows.
+  - The project documentation site states that users agree not to make intellectual property claims on the data. It repeats this term, for informational purposes only, from the registered access agreement and does not state the version of that agreement. The registered access agreement for version 4.0.0 of the dataset does not state this term, but states that nothing in it transfers to users any intellectual property rights in or relating to the data.
   - >-
     The data provider and the consortium provide no guarantees that the data is free of
     third-party intellectual property rights, database rights, and other related rights.
@@ -1280,9 +1280,7 @@ retention_limit:
     IRB requires de-identified study data and original consent forms to be stored for a minimum of
     5 years after the completion of the study, and that identifiable data and the datasheets
     linking participant numbers to participant information will be kept at each institution for a
-    maximum of 10 years after study completion and then destroyed. Data users agree to destroy the
-    data once it is no longer useful for their research, upon termination of the agreement, or
-    immediately upon request of the data provider; under the Data Transfer and Use Agreement,
+    maximum of 10 years after study completion and then destroyed. Under the registered access agreement for version 4.0.0 of the dataset, data users agree to destroy the data once it is no longer useful for their research, upon termination of the agreement, or immediately upon request of the data provider, whichever comes first. They also agree not to retain any copies of the data, except as required to ensure compliance with applicable legal requirements, to ensure compliance with data retention or audit requirements, or to preserve study integrity. Under the Data Transfer and Use Agreement,
     controlled-access data is destroyed two years after the start date, upon completion of the
     project, upon termination, or upon expiration of the applicable ethics approval, whichever
     occurs first.

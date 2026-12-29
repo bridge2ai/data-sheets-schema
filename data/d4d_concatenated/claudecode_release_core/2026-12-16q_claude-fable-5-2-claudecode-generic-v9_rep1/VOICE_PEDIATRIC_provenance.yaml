@@ -259,11 +259,11 @@ inputs:
 outputs:
   full:
     path: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml
-    bytes: 59123
+    bytes: 61459
     slots: 62
   core:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d_core.yaml
-    bytes: 52357
+    bytes: 54697
     slots: 57
   report:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_reconciliation.md
@@ -327,10 +327,10 @@ pair_consistency:
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml
-      md5: 43d974d6f56908efd53e69f4ebf4aa0b
+      md5: 8ed15f9678c9c60a456b205542a31e0a
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d_core.yaml
-      md5: 2de51f99c69eb731ed2443ab80531ad4
+      md5: a904a54620e1343ce768fe182d06c32b
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
@@ -344,7 +344,7 @@ pair_consistency:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 report_claims:
   checked: true
   findings: []
@@ -395,10 +395,10 @@ report_claims:
       md5: b8d8920eca9fcfb3f309b1879b15328b
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml
-      md5: 43d974d6f56908efd53e69f4ebf4aa0b
+      md5: 8ed15f9678c9c60a456b205542a31e0a
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d_core.yaml
-      md5: 2de51f99c69eb731ed2443ab80531ad4
+      md5: a904a54620e1343ce768fe182d06c32b
     phase1_snapshot: null
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
@@ -413,7 +413,7 @@ report_claims:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 grounding:
   checked: true
   instrument: 'v1 (#4090): external identifiers with ARKs, resolver-URL findings,
@@ -435,7 +435,7 @@ grounding:
     bundle:
       path: data/release_2026-12/VOICE_PEDIATRIC_preprocessed.txt
       md5: e7ca700ac02130da12e879be349ceb28
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 form:
   checked: true
   records:
@@ -454,7 +454,7 @@ form:
     source: the run's schema, on disk
     path: src/data_sheets_schema/schema/data_sheets_schema_all.yaml
     sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 receipts:
   expected: true
   non_checks:
@@ -675,23 +675,23 @@ receipts:
       carried no measurement of its receipt: the receipt''s history was not read,
       so no snippet is classified'
     transcripts: []
-  recorded_by: d4d receipts check
+  recorded_by: backfill_checks
 validation:
   passed: true
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml
-      md5: 43d974d6f56908efd53e69f4ebf4aa0b
+      md5: 8ed15f9678c9c60a456b205542a31e0a
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d_core.yaml
-      md5: 2de51f99c69eb731ed2443ab80531ad4
+      md5: a904a54620e1343ce768fe182d06c32b
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   duplicate_keys:
     full: []
     core: []
-  recorded_by: d4d runs validate
+  recorded_by: d4d review disposition
 review:
   checked: true
   items_total: 58
@@ -799,3 +799,194 @@ dispositions:
     so the value is kept; same entry as the rule-05 disposition.'
   at: '2026-12-17T06:30:05+00:00'
   recorded_by: d4d review disposition
+- finding:
+    issue: 7249
+    found_by: source check of 2026-12-29
+  disposition: amend
+  note: 'Two conditions of the agreement for this release were missing: the limit
+    on what publications may contain about participants (physionet_pediatric_dua_2_0_0,
+    processed text, line 60) and the duty to obtain and maintain the approvals and
+    authorizations the data provider requires (line 57). Added both to the conditions
+    users agree to.'
+  at: '2026-12-29T05:07:21+00:00'
+  recorded_by: d4d review disposition
+  path: license_and_use_terms.license_terms
+  replace: or immediately upon request of the Data Provider, whichever comes first.
+  with: or immediately upon request of the Data Provider, whichever comes first. Users
+    agree that the publications arising from their research will not contain the personal
+    data of research participants, or information that could reasonably be expected
+    to cause a research participant to experience harm or stigmatization. Users also
+    agree to obtain all approvals and authorizations that the Data Provider requires
+    them to hold, and to maintain those approvals and authorizations throughout the
+    entire period of data use and data retention.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml
+      sha256_before: 2e552a90d9358e77545bef5796678843086dbb7cff27c79794689a2d4c30c6ac
+      sha256_after: f9dd371f38a0d84090e1036e4d1b550896b8c6a1101dcb9bf6b1d382ff872ce4
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d_core.yaml
+      sha256_before: 11fdd3f4ae2692d4e0d30cf6fe490097cd37cebddf84367cb6ffdec2fd0b7eb2
+      sha256_after: 5f9869dada02842a3e05b45837c84d3380d99d60e6e5f93da5874084fd50fc23
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7249
+    found_by: source check of 2026-12-29
+  disposition: amend
+  note: The entry gave the data-transfer rule of the agreement for this release without
+    its exceptions, so it read as an absolute ban. Added the exceptions and the conditions
+    attached to them (physionet_pediatric_dua_2_0_0, processed text, lines 70 to 73;
+    same text in physionet_pediatric_license_2_0_0).
+  at: '2026-12-29T05:07:36+00:00'
+  recorded_by: d4d review disposition
+  path: prohibited_uses[3].description
+  replace: to disclose the data to third parties outside of their research team.
+  with: to disclose the data to third parties outside of their research team. The
+    Bridge2AI Voice Registered Access Non-Commercial Agreement allows exceptions.
+    If users wish to share the data with external collaborators, the collaborators
+    must first complete a Data Access Agreement authorizing them to access and use
+    the data, and users are responsible for ensuring this authorization before transferring
+    the data to them. The data can be transferred or disclosed to third parties for
+    the purpose of ensuring compliance with the monitoring and audit requirements
+    that research funding agencies, sponsors, and regulators impose, or with binding
+    public law. Users may also disclose the data to third-party service providers
+    whose services are integral to the performance of the research activities described
+    in the agreement. In all cases, users must bind recipient third parties to hold
+    the data according to standards of confidentiality and security equivalent to
+    those described in the agreement.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml
+      sha256_before: f9dd371f38a0d84090e1036e4d1b550896b8c6a1101dcb9bf6b1d382ff872ce4
+      sha256_after: ab1a00ef0a85653ded5d09f74f94a304791d335178c6694d533c51799971e969
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d_core.yaml
+      sha256_before: 5f9869dada02842a3e05b45837c84d3380d99d60e6e5f93da5874084fd50fc23
+      sha256_after: 4275f8f61f3574c2bee4069ddbb6b6db245cacde0b676fc2b07afa4e9d958a9f
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7249
+    found_by: source check of 2026-12-29
+  disposition: amend
+  note: The record gave terms of the controlled-access form without saying that the
+    form is unsigned and not filled in for a recipient or project, or until when it
+    is approved for use. Added both (data_transfer_use_agreement, processed text,
+    lines 14 to 20, 59, and 186 to 214).
+  at: '2026-12-29T05:07:45+00:00'
+  recorded_by: d4d review disposition
+  path: raw_sources[0].source_caveats
+  replace: the template requires approval by the Data Access Compliance Office.
+  with: the template requires approval by the Data Access Compliance Office. The template
+    is an unsigned form, marked as approved for use through August 31, 2025, with
+    the recipient and the project title left blank.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml
+      sha256_before: ab1a00ef0a85653ded5d09f74f94a304791d335178c6694d533c51799971e969
+      sha256_after: 55c596d783f9b976f2d35c71ba34664153026efbff127d4dea8e95ed81705efe
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d_core.yaml
+      sha256_before: 4275f8f61f3574c2bee4069ddbb6b6db245cacde0b676fc2b07afa4e9d958a9f
+      sha256_after: 3221350a112e70fa736ca8054f64fde0e95e8ffd4a78b484e082f451a247ed13
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7249
+    found_by: source check of 2026-12-29
+  disposition: amend
+  note: 'Two conditions of the controlled-access form were missing: who may use the
+    data and for what (data_transfer_use_agreement, processed text, lines 46 to 52),
+    and the assurance of the recipient on any ethics review it needs, with proof on
+    request (lines 394 to 399). Added both.'
+  at: '2026-12-29T05:07:55+00:00'
+  recorded_by: d4d review disposition
+  path: raw_sources[0].raw_data_details
+  replace: marks the data as covered under a Certificate of Confidentiality.
+  with: marks the data as covered under a Certificate of Confidentiality. The template
+    limits use of the data to the project described in the agreement. It also limits
+    use to the recipient scientist and to approved recipient personnel who are listed
+    in the agreement, who need to use the data or provide a service with respect to
+    it in connection with the project, and whose obligations of use are consistent
+    with the agreement. By signing, the recipient gives assurance that any IRB review
+    or approval that may be required before its use of the data has been completed.
+    On written request from the provider, the recipient must provide documentation
+    of its IRB-approved protocol.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml
+      sha256_before: 55c596d783f9b976f2d35c71ba34664153026efbff127d4dea8e95ed81705efe
+      sha256_after: 376e1eb5be7788a6eb2fe6e20167b7249370b713bd96240249674b6174ba4c5a
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d_core.yaml
+      sha256_before: 3221350a112e70fa736ca8054f64fde0e95e8ffd4a78b484e082f451a247ed13
+      sha256_after: df97fcc2ed6f7d2da169042a61a57a55d98290bca63337f501128ec3f2ef561a
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7249
+    found_by: source check of 2026-12-29
+  disposition: amend
+  note: The duty to destroy the data was given without the limited exceptions under
+    which copies may be kept. Added them from the agreement for this release (physionet_pediatric_dua_2_0_0,
+    processed text, line 91; same text in physionet_pediatric_license_2_0_0).
+  at: '2026-12-29T05:08:12+00:00'
+  recorded_by: d4d review disposition
+  path: license_and_use_terms.license_terms
+  replace: or immediately upon request of the Data Provider, whichever comes first.
+  with: or immediately upon request of the Data Provider, whichever comes first. Users
+    agree not to retain any copies of the data, except as required to ensure compliance
+    with applicable legal requirements, to ensure compliance with data retention or
+    audit requirements, or to preserve study integrity.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d.yaml
+      sha256_before: 376e1eb5be7788a6eb2fe6e20167b7249370b713bd96240249674b6174ba4c5a
+      sha256_after: 8917e74510f2b5a174883c7308a2671153a011324fa5a8717e4ac176eb747e7b
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_d4d_core.yaml
+      sha256_before: df97fcc2ed6f7d2da169042a61a57a55d98290bca63337f501128ec3f2ef561a
+      sha256_after: 0954fdd98c9fe586fc7d5a2044ee9736e0c07feed5f9717f1eba67f657c3f092
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/VOICE_PEDIATRIC_2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-16q_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_PEDIATRIC_review.yaml
+  validation_after: valid
