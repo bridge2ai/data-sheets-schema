@@ -184,7 +184,8 @@ any of them would need another recorded route; that is the owner's call.
 ## Corrections of 2026-12-29
 
 The corrections made to the VOICE record on 2026-12-27 had not been checked against this record,
-which uses the same kind of agreements. A check on 2026-12-29 found the same gaps (issue #7249).
+which uses the same kind of agreements. A check on 2026-12-29 found most of the same gaps, and one
+more that VOICE also had (issue #7249).
 On the owner's word, five logged corrections (`d4d review disposition`, UTC dates) were made in
 rep1, each in the full and the core record:
 
@@ -199,8 +200,11 @@ rep1, each in the full and the core record:
 
 The old and the new wording are in rep1's provenance record under `dispositions`. The rubric scores
 and the review findings on this page describe the text before these corrections. The selection does
-not change. Rep2 and rep3 have some of the same gaps and were not corrected; they are not published.
-One statement on missing data was left as it is, because its source contradicts itself.
+not change. Rep2 and rep3 have some of the same gaps and were not corrected; they are not shown on
+the site. One statement on missing data was left as it is, because its source contradicts itself.
+Two points of the same controlled-access form that the VOICE record states were left out here: what
+happens to the data when the agreement ends, and that the date on the form is more than a year before
+the release.
 
 The site's VOICE_PEDIATRIC page and its three evaluation pages were rendered again from the corrected
 record on 2026-12-29 UTC (the page's own line "Generated on" gives the local date, 2026-12-28). A note

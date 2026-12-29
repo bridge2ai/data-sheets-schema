@@ -155,7 +155,8 @@ The old and the new wording are in the provenance record under `dispositions`. T
 text before these corrections. The selection does not change.
 
 **Corrected again on 2026-12-29 (UTC), issues #7236 and #7249.** The owner approved 6 and 7. Numbers 8 to 10 close gaps of the same kind
-that were found while those were prepared and checked against the sources. All are in the full and the core record:
+that were found while those were prepared and checked against the sources. They go beyond that approval; the pull request says so, and the
+owner decides on them with its merge. All are in the full and the core record:
 
 6. `ip_restrictions.restrictions[1]` and `[2]` (two logged edits): both conditions come from the documentation site and are not in the
    agreement for this release. Each entry now says so, and says what that agreement states on the point;
@@ -165,7 +166,9 @@ that were found while those were prepared and checked against the sources. All a
    given them in part);
 10. `data_governance.access_review_process`: two more requirements of the controlled-access form (correction 2 had given two others).
 
-The other two runs were not corrected. The scores and the review describe the text before all ten corrections.
+Correction 7 closes one of the five gaps of issue #7235 (line 91 of the agreement). That issue had recommended leaving the record as it
+is; its other four gaps stay open. The other two runs were not corrected. The scores and the review describe the text before all ten
+corrections.
 
 ## HTML
 
@@ -190,8 +193,9 @@ python scripts/adhoc/render_release_evaluation_pages_20261130.py --project AI_RE
 python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py
 ```
 
-The CHORUS page was rendered in the same change (`notes/release_series_2026-12-24a/CANONICAL_SELECTION.md`). The checks of all five
-pages are in the entry of 2026-12-28 under "HTML" in `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
+The CHORUS page was rendered in the change of 2026-12-28 (`notes/release_series_2026-12-24a/CANONICAL_SELECTION.md`). The checks of all
+five pages are in the entries of 2026-12-28 and, after the VOICE corrections, of 2026-12-29 under "HTML" in
+`notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
 
 ## Not in the change that recorded the marks
 
