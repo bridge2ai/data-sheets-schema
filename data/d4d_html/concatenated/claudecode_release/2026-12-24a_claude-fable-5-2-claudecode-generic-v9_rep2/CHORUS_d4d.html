@@ -5,6 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="datasheet-common.css">
+    <style>
+        /* In the page, not in the stylesheet, since a page is also served beside older copies of that file (#6506).
+           A section hides what lies past its right edge, so a table wider than the page has to scroll. */
+        .item-value { overflow-x: auto; }
+        .nested-cell { min-width: min(20rem, 50vw); overflow-wrap: anywhere; }
+        .nested-cell .formatted-list { margin: 0; padding-left: 1.1rem; }
+    </style>
     <title>CHORUS d4d - Datasheet for Dataset</title>
 </head>
 <body>
@@ -261,7 +268,7 @@
                         <label class="item-label optional-field">
                             Preprocessing Strategies
                         </label>
-                        <div class="item-value"><table class="data-table"><thead><tr><th>Preprocessing Details</th><th>Used Software</th></tr></thead><tbody><tr><td><div class="long-description">Each data contributing institution standardizes and links all datasets to each patient. The limited dataset is then uploaded centrally, where the data is processed and time shifted before being made public.</div></td><td></td></tr><tr><td><div class="long-description">Clinical notes are extracted and tokenized using the OHNLP toolkit; the Version 1.0 documentation lists NLP Tokenization as the standard for clinical notes.</div></td><td>{&#x27;id&#x27;: &#x27;https://chorus4ai.org/#software-ohnlp-toolkit&#x27;, &#x27;name&#x27;: &#x27;OHNLP toolkit&#x27;}</td></tr></tbody></table></div>
+                        <div class="item-value"><table class="data-table"><thead><tr><th>Preprocessing Details</th><th>Used Software</th></tr></thead><tbody><tr><td><div class="long-description">Each data contributing institution standardizes and links all datasets to each patient. The limited dataset is then uploaded centrally, where the data is processed and time shifted before being made public.</div></td><td></td></tr><tr><td><div class="long-description">Clinical notes are extracted and tokenized using the OHNLP toolkit; the Version 1.0 documentation lists NLP Tokenization as the standard for clinical notes.</div></td><td><div class="nested-cell"><ul class='formatted-list'><li><div><strong>ID:</strong> https://chorus4ai.org/#software-ohnlp-toolkit</div><div><strong>Name:</strong> OHNLP toolkit</div></li></ul></div></td></tr></tbody></table></div>
                     </div>
                     
                     <div class="data-item">
@@ -520,7 +527,7 @@
     
 
     <div class="timestamp">
-        Generated on 2026-12-27 22:13:52 using Datasheets for Datasets
+        Generated on 2026-12-29 12:30:51 using Datasheets for Datasets
     </div>
 </body>
 </html>
