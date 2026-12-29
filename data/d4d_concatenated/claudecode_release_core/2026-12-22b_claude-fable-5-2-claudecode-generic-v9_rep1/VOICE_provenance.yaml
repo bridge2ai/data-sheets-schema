@@ -726,3 +726,38 @@ validation:
     full: []
     core: []
   recorded_by: d4d runs validate
+review:
+  checked: true
+  items_total: 59
+  items_answered: 59
+  unanswered: []
+  unanswered_truncated: null
+  by_kind:
+    chunk_nothing_relevant:
+      confirmed: 3
+    slot_receipted:
+      supported: 25
+    rule:
+      followed: 20
+      violated: 8
+      not_applicable: 2
+    pair_warning:
+      consistent: 1
+  adverse: 8
+  cannot_tell: 0
+  findings: []
+  reported: []
+  summary: items 59/59 answered · 8 adverse · 0 cannot_tell
+  reviewer:
+    reviewer: d4d-review-record
+    model: claude-opus-5-6
+    reviewed_at: 2026-12-29 04:46:56+00:00
+    model_basis: self-reported by the reviewing agent
+  artifacts:
+    pack:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_review_pack.yaml
+      sha256: d8c9feb645e3d5b6fda1240495c1fd215ea10d5b05f67d89dd8d6dc6133c11c3
+    review:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep1/VOICE_review.yaml
+      sha256: 89e32db93c5bbd5a212a38815c42bb73ea83ca754e7621f31ecfe21adbdc3e38
+  recorded_by: d4d review check

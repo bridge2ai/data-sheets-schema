@@ -243,8 +243,8 @@ they saw of other runs is directory names. The limits:
 
 - A foreign value shorter than 40 characters printed by a tool would not be counted.
 - Lines are compared with the files as they are now. The gate step added to the provenance records of
-  rep1, rep2 and rep4 after the runs, and the content review and the canonical mark later changed rep2's
-  (see "Added after the runs"). The one tracked file the mark changed is compared in both forms. Earlier
+  rep1, rep2 and rep4 after the runs, the content review, the canonical mark and the corrections of 2026-12-27 later changed rep2's (the
+  corrections changed its full and core records too), and the content reviews of 2026-12-29 changed rep1's and rep4's (see "Added after the runs"). The one tracked file the mark changed is compared in both forms. Earlier
   states of the runs' own files are not on disk, and neither are the four scratch files rep1 deleted.
   Those were its rendered playbook and schema digest and the error output of the two commands.
 - Masking. Text read from another run and then copied into the run's own record would show only in the
@@ -288,26 +288,30 @@ they saw of other runs is directory names. The limits:
 - The gate step wrote the `run_observed` entry into the provenance records of rep1, rep2 and rep4.
 - On 2026-12-26 the content review of rep2 added `CHORUS_review.yaml`, its pack
   `CHORUS_review_pack.yaml`, its instruction `CHORUS_review_instruction.md`, and a `review` block in rep2's
-  provenance record. No other run has a review.
+  provenance record.
 - The canonical mark then added a `canonical` block to rep2's provenance record. The previous mark, on
   `2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2`, moved to that record's `canonical_history`,
   and that record gained `canonical_superseded_by`.
+- On 2026-12-27 logged corrections changed rep2's full and core records and added entries under
+  `dispositions` to its provenance record (`CANONICAL_SELECTION.md`).
+- On 2026-12-29 content reviews of rep1 and rep4 added the same three files and the same `review` block to
+  theirs. Rep3 has no review.
 
 The size of each full record, core record and reconciliation report still equals the size its provenance
 record gives.
 
 ## Files here
 
-- `CANONICAL_SELECTION.md`: the canonical mark on rep2, the rubric scores, the content review and the comparison
-  of its findings with the other runs.
+- `CANONICAL_SELECTION.md`: the canonical mark on rep2, the rubric scores, the three content reviews and the
+  comparison of the findings on rep2 with the other runs.
 - `rubric_scores_root_scope_v6.tsv`: one row per evaluation file (18), with its sha256. Run 3 has none.
 - `scoring_receipts_2026-12-24a.tsv`: one row per scoring run (18, for runs 1, 2 and 4), read from the
   scoring receipts: the run's status, exit codes, model, effort, CLI version and times, and the sha256 of
   its output, plan and receipt. All 18 were accepted at the first attempt. The two tables are written by
   `scripts/adhoc/release_chorus_24a_data_pr_tables_20261226.py`.
 
-**Not committed:** the transcripts, gate files, launch records, run instructions (except run 2's, which the
-review saved as `CHORUS_review_instruction.md`), rendering specifications,
+**Not committed:** the transcripts, gate files, launch records, run instructions (except those of runs 1, 2 and 4, which the
+reviews saved as `CHORUS_review_instruction.md`), rendering specifications,
 preflight files, driver logs, the two wrapper scripts that called the driver, and the sessions' scratch.
 They are run evidence and are kept outside the repository. The transcripts and gate files name
 machine-local paths: the session directory, the path of the `claude` binary and the launch checkout. The
