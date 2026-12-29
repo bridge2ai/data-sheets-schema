@@ -12,11 +12,11 @@ of `source_manifest_2026-12.yaml`. `README.md` here has the run, gate and eviden
 
 | Record | Populated slots | Validation | Adverse review verdicts | Combined score (mean of 3 scorings) |
 |---|---|---|---|---|
-| AI_READI rep1 | 70 | valid | not reviewed | 85.95 |
+| AI_READI rep1 | 70 | valid | 6 (after the selection) | 85.95 |
 | **AI_READI rep2** | **74** | valid | 8 | **85.91** |
-| AI_READI rep3 | 70 | valid | not reviewed | 85.91 |
-| VOICE rep1 | 69 | valid | not reviewed | 84.15 |
-| VOICE rep2 | 71 | valid | not reviewed | 87.33 |
+| AI_READI rep3 | 70 | valid | 5 (after the selection) | 85.91 |
+| VOICE rep1 | 69 | valid | 8 (after the selection) | 84.15 |
+| VOICE rep2 | 71 | valid | 7 (after the selection) | 87.33 |
 | **VOICE rep3** | **74** | valid | 9 | **88.18** |
 
 ## How it was chosen
@@ -27,8 +27,23 @@ Each pick is the command's own rule: full and core both validate, then most popu
 are 4 slots (AI_READI) and 3 slots (VOICE); the command calls both thin. The owner approved both marks on 2026-12-25, with
 the record text unchanged, after seeing the slot counts, the rubric scores and the review findings below.
 
-Only the two picks were reviewed, after the slot counts and scores had named them. The other four records have no
-content review, so their adverse counts are unknown, not zero, and no sibling comparison was made.
+When the marks were made only the two picks had been reviewed, after the slot counts and scores had named them, and no
+sibling comparison was made.
+
+**The other four records were reviewed on 2026-12-29**, with the same instrument, for the final release (issue #7248).
+Every item is answered (59, 57, 59 and 58 items, in table order) and none is "cannot tell". The adverse verdicts, all of them
+rules:
+
+| Record | Adverse verdicts |
+|---|---|
+| AI_READI rep1 | rule-02, rule-05, rule-08, rule-13, rule-22, rule-29 |
+| AI_READI rep3 | rule-02, rule-13, rule-16, rule-17, rule-29 |
+| VOICE rep1 | rule-05, rule-06, rule-08, rule-13, rule-17, rule-21, rule-22, rule-29 |
+| VOICE rep2 | rule-05, rule-07, rule-08, rule-16, rule-17, rule-22, rule-25 |
+
+Nobody has tested these four reviews against the sources, unlike those of the two picks. They do not change the marks: review
+counts are reported and do not select a record (issue #835). Each of the four has fewer adverse verdicts than the pick of its
+project; all six reviews find several problems in each record.
 
 **The command also demoted the previous marks.** The release-runtime marks on `2026-11-25c…_rep1` (AI_READI) and
 `2026-11-25c…_rep2` (VOICE) moved to those records' `canonical_history`, and each gained `canonical_superseded_by`. The

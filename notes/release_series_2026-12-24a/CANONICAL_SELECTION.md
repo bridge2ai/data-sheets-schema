@@ -9,10 +9,10 @@ Claude Code, repository commit `60078272e`, bundle `data/release_2026-12_chorus/
 
 | Record | Populated slots | Validation | Transcript and record gates | Adverse review verdicts | Combined score (mean of 3 scorings) |
 |---|---|---|---|---|---|
-| rep1 | 36 | valid | pass | not reviewed | 63.62 |
+| rep1 | 36 | valid | pass | 3 (after the selection) | 63.62 |
 | **rep2** | **44** | valid | pass | 2 | **68.09** |
 | rep3 | 42 | valid | **fail** | not reviewed | not scored |
-| rep4 | 44 | valid | pass | not reviewed | 69.46 |
+| rep4 | 44 | valid | pass | 3 (after the selection) | 69.46 |
 
 **Run 3 failed one gate** (`README.md`). The gate was not relaxed. The owner approved one replacement, run 4. Run 3's record is
 kept here as evidence and was not scored.
@@ -32,8 +32,13 @@ The pick is the command's own rule: full and core both validate, then most popul
   below and the comparison with the other runs were written after that approval.
 - **The owner has ruled on that comparison: run 2 stays** ("The owner's ruling" below, issue #7191).
 
-Only run 2 had a content review. The command's rule (slots, then label) named it; the scores put run 4 first, and the score rule
-kept run 2. The other three records have no review, so their adverse counts are unknown, not zero.
+When the mark was made only run 2 had a content review. The command's rule (slots, then label) named it; the scores put run 4
+first, and the score rule kept run 2.
+
+**Runs 1 and 4 were reviewed on 2026-12-29**, with the same instrument, for the final release (issue #7248): 56 of 56 items
+answered in each, none "cannot tell". Run 1 has three adverse verdicts (slot-011, rule-08, rule-22) and so has run 4 (slot-023,
+rule-08, rule-13); run 2 has two. Nobody has tested these two reviews against the sources. They do not change the mark: review
+counts are reported and do not select a record (issue #835). Run 3 failed a gate and was not reviewed, so its count is unknown.
 
 **The command also demoted the previous mark.** The release-runtime mark on `2026-11-25c…_rep2` moved to that record's
 `canonical_history`, and it gained `canonical_superseded_by`. The agentic canonical (series 2026-11-22b) and the API canonical are

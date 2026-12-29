@@ -257,6 +257,8 @@ sessions. What they saw of other runs is file and directory names, sizes and tim
 
 - `CANONICAL_SELECTION.md`: the canonical marks on AI_READI rep2 and VOICE rep3, the rubric scores
   and the content reviews.
+- The content reviews of the other four records, made on 2026-12-29, are beside their core records (`<PROJECT>_review.yaml`,
+  its pack and its instruction). They added a `review` block to those four provenance records and changed nothing else.
 - `rubric_scores_root_scope_v6.tsv`: one row per evaluation file (36), with its sha256.
 - `scoring_receipts_2026-12-22b.tsv`: one row per scoring run (37), read from the scoring receipts:
   the run's status, exit codes, model, effort, CLI version and times, and the sha256 of its output,

@@ -288,7 +288,7 @@ they saw of other runs is directory names. The limits:
 - The gate step wrote the `run_observed` entry into the provenance records of rep1, rep2 and rep4.
 - On 2026-12-26 the content review of rep2 added `CHORUS_review.yaml`, its pack
   `CHORUS_review_pack.yaml`, its instruction `CHORUS_review_instruction.md`, and a `review` block in rep2's
-  provenance record. No other run has a review.
+  provenance record. On 2026-12-29 reviews of rep1 and rep4 added the same three files and the same block to theirs. Rep3 has none.
 - The canonical mark then added a `canonical` block to rep2's provenance record. The previous mark, on
   `2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2`, moved to that record's `canonical_history`,
   and that record gained `canonical_superseded_by`.
