@@ -25,10 +25,12 @@ The pick is the command's own rule: full and core both validate, then most popul
 
 - Run 2 leads by 6 slots. The command calls that a thin margin and reads it as "no reason to prefer another", not as "clearly best".
 - Run 2 also has the highest combined score and the highest mean on each rubric ("Rubric scores" below).
-- **On content alone the check of the reviews preferred run 1.** Run 2 has three points that can mislead a reader, run 1 none ("Content
-  review findings" below). They are to be corrected in run 2 by logged corrections, in a pull request of their own.
-- The owner approved the mark on 2026-12-29, after seeing the slot counts, the scores (of run 3 five of six), the three points, the
-  check's preference for run 1 and what run 1 did with its scratch folder. The owner's word also covers the preparation of the three
+- **On content alone the check of the reviews put run 1 first, run 3 close behind, and run 2, the run marked here, last.** Run 2 has
+  three points that can mislead a reader, run 1 none and run 3 one ("Content review findings" below). They are to be corrected in run 2
+  by logged corrections, in a pull request of their own.
+- The owner approved the mark on 2026-12-29, after seeing the slot counts, the scores (of run 3 five of six), the three points, their
+  number in each run, the check's preference for run 1 and what run 1 did with its scratch folder. That the check put run 2 last was
+  said in those words only later, with the question about merging this change. The owner's word also covers the preparation of the three
   corrections. The record text is unchanged here.
 
 **The command also demoted the previous mark.** The release-runtime mark on `2026-11-25c…_rep2` moved to that record's
@@ -36,7 +38,8 @@ The pick is the command's own rule: full and core both validate, then most popul
 kept, as the command's output says.
 
 **The site.** This change renders no HTML. The CM4AI page still shows the 2026-11-25c record until a later change renders it from the
-record marked here, after its corrections.
+record marked here, after its corrections. Until then `verify_selection_record_link_pages_6499_20261201.py --project CM4AI` reports a
+false check, because the page's record no longer carries the mark. No workflow or test runs it.
 
 ## Rubric scores
 
@@ -79,16 +82,18 @@ topics: release identity, license and access, permitted uses, human subjects, ce
 funding, and related datasets. **It found no false statement in any run, and none that follows a lower-ranked source against a higher one
 without saying so.** Of the ten findings seven are confirmed, three partly, none refuted. The full list, by run, is in issue #7253.
 
-These points can mislead a reader:
+These points can mislead a reader. "Yes" means that the run has the point and it can mislead there, "in part" that the run has some of it
+and it does not mislead there, "no" that the run does not have it:
 
 | # | Point | Slot | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|---|---|
-| **P4** | The rule of a programme event stands as this dataset's access review | `data_governance.access_review_process` | no | **yes** | no |
+| **P4** | The rule of a programme event stands as this dataset's access review | `data_governance.access_review_process`; in runs 1 and 3 `data_governance.description` | in part | **yes** | in part |
 | **N3** | The access level of the current release's files, and how they must be downloaded, are left out | `distribution_formats[0].description` | no | **yes** | no |
 | **N1** | The project page's totals for size and counts are not tied to the files; the files that the current release lists add up to far less | `description`, `instances[0-3].counts` | in part | **yes** | yes |
 
-- The check would publish run 1 on content alone. It calls the gap between runs 1 and 3 small, and N1 borderline.
-- Two points are run 2's alone (P4 and N3). A finding may count against a run only where the others differ, and only by the owner's
+- **The check's order on content alone is run 1, run 3, run 2.** It calls the gap between runs 1 and 3 small, and N1 borderline. It puts
+  run 2 last because of P4 and N3: access is where a reader most needs the statement of the current release.
+- As points that can mislead, P4 and N3 are run 2's alone. A finding may count against a run only where the others differ, and only by the owner's
   ruling (`notes/score_selection_policy_2026-11-26.md`). The owner was shown them and chose run 2 with all three corrected.
 - The other points in the issue concern slot fit, missing caveats and wording. The check found none of them misleading.
 

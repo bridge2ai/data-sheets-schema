@@ -116,7 +116,9 @@ its sha256. Rubric10 is out of 50, rubric20 out of 88. The canonical record is i
   project's highest mean. CM4AI rep2 is not: rep1's mean is 67.3 against 66.0, and rep1 is at
   least equal on each rubric's mean, but the gap of 1.3 is below the threshold, so the rule
   keeps rep2. No registered rule moves any of the five picks.
-- CM4AI rep1 and rep3 list component `resources`; rep2, the canonical, does not.
+- CM4AI rep1 and rep3 list component `resources`; rep2, the canonical until 2026-12-29, does not.
+
+The statements above on canonical records describe the marks of 2026-11-26. All five have moved since (see the entries under the table).
 
 ## Content reviews (after the marks)
 

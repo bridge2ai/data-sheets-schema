@@ -20,8 +20,8 @@ def gate():
     temp = [l for l in rej if ".temp" in l]
     print(f"exit {r.returncode}; rejected findings {len(rej)}, naming .temp {len(temp)}; stderr {len(r.stderr)} chars")
     for l in temp: print("  ", l)
-(clone / ".temp").mkdir(exist_ok=True)
 if (clone / ".temp/run").exists() or clone == run: raise SystemExit("refused: give a scratch clone without .temp/run/")
+(clone / ".temp").mkdir(exist_ok=True)
 print("folder absent:", not (clone / ".temp/run").exists()); gate()
 (clone / ".temp/run").mkdir(); (clone / ".temp/run/playbook_view.md").write_text("x\n")
 print("folder present:"); gate()
