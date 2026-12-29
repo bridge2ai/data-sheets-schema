@@ -167,7 +167,7 @@ owner decides on them with its merge. All are in the full and the core record:
 10. `data_governance.access_review_process`: two more requirements of the controlled-access form (correction 2 had given two others).
 
 Correction 7 closes one of the five gaps of issue #7235 (line 91 of the agreement). That issue had recommended leaving the record as it
-is; its other four gaps stay open. The other two runs were not corrected. The scores and the review describe the text before all ten
+is and, if one gap is closed, line 56 first; its other four gaps, line 56 among them, stay open. The other two runs were not corrected. The scores and the review describe the text before all ten
 corrections.
 
 ## HTML

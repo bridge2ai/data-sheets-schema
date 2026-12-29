@@ -202,9 +202,11 @@ The old and the new wording are in rep1's provenance record under `dispositions`
 and the review findings on this page describe the text before these corrections. The selection does
 not change. Rep2 and rep3 have some of the same gaps and were not corrected; they are not shown on
 the site. One statement on missing data was left as it is, because its source contradicts itself.
-Two points of the same controlled-access form that the VOICE record states were left out here: what
-happens to the data when the agreement ends, and that the date on the form is more than a year before
-the release.
+The VOICE record states more of the same controlled-access form than this record does. At least five
+points were left out here: what happens to the data when the agreement ends; that the date on the form
+is more than a year before the release; and the terms that VOICE gives in
+`third_party_sharing[0].description`, in `confidential_elements[1].confidentiality_details` and, as one
+clause, in `data_governance.access_review_process`.
 
 The site's VOICE_PEDIATRIC page and its three evaluation pages were rendered again from the corrected
 record on 2026-12-29 UTC (the page's own line "Generated on" gives the local date, 2026-12-28). A note
