@@ -108,9 +108,9 @@ the full and the core record:
    entries has its own caveat.
 
 The wording was drafted from the sources and checked by a second session, which changed edit 2. The old and the new wording are in the
-provenance record under `dispositions`. The scores and the review above describe the text before these corrections. So do line 202 of
-`CM4AI_reconciliation.md` and item `rule-18` of `CM4AI_review.yaml`, which were written before edit 3 added a computed figure. The other
-points stay as they are. Runs 1 and 3 were not corrected. The selection does not change.
+provenance record under `dispositions`. The scores, the review above and the run's report (`CM4AI_reconciliation.md`, with the hashes it
+gives) describe the text before these corrections. Line 202 of the report and item `rule-18` of `CM4AI_review.yaml` no longer hold,
+because edit 3 added a computed figure. The other points stay as they are. Runs 1 and 3 were not corrected. The selection does not change.
 
 ## HTML
 

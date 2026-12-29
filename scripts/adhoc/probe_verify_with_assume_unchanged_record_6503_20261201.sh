@@ -10,7 +10,8 @@
 # this probe used to rewrite. It now rewrites the 2026-12-29a record, and passes
 # --rendered-after-base, so that nothing but the changed record makes the script fail.
 # Inputs: $1, the Python to use; $2, the base ref for the verify script (one that holds the record). Run from the
-# repository root with the record unchanged from HEAD.
+# repository root with the record unchanged from HEAD, and with no other git process at work in
+# the checkout: if one holds the index lock at the end, the bit stays set (the last line then says h).
 # Outputs: the number of git status lines for the record while the bit is set, the lines
 # of the verify script's JSON that name the checks concerned, its exit status, and the
 # state afterwards.

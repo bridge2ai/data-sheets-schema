@@ -212,7 +212,7 @@ The site's VOICE_PEDIATRIC page and its three evaluation pages were rendered aga
 record on 2026-12-29 UTC (the page's own line "Generated on" gives the local date, 2026-12-28). A note
 at the top of each evaluation page says that its scores predate the corrections. The commands are those
 above, and then `python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py`. The
-checks are in the entry of 2026-12-29 under "HTML" in
+checks are in the first entry of 2026-12-29 under "HTML" in
 `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
 
 ## Not in this change
