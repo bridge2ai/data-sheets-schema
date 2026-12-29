@@ -289,6 +289,8 @@ schema, which its validator reads. Both the full and the core record validate at
 - The canonical mark added a `canonical` block to rep2's provenance record. The previous mark, on
   `2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2`, moved to that record's `canonical_history`,
   and that record gained `canonical_superseded_by` (`CANONICAL_SELECTION.md`).
+- Three logged corrections of 2026-12-29 changed the text of rep2's full and core record (issue #7253). Its
+  provenance record holds the old and the new wording under `dispositions`; `CANONICAL_SELECTION.md` says what they are.
 
 The size of each full record, core record and reconciliation report still equals the size its provenance
 record gives.

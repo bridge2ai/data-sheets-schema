@@ -27,7 +27,7 @@ The pick is the command's own rule: full and core both validate, then most popul
 - Run 2 also has the highest combined score and the highest mean on each rubric ("Rubric scores" below).
 - **On content alone the check of the reviews put run 1 first, run 3 close behind, and run 2, the run marked here, last.** Run 2 has
   three points that can mislead a reader, run 1 none and run 3 one ("Content review findings" below). They were corrected in run 2 by
-  logged corrections, in a pull request of their own.
+  logged corrections, in a pull request of their own (N1 in `description` only).
 - The owner approved the mark on 2026-12-29, after seeing the slot counts, the scores (of run 3 five of six), the three points, their
   number in each run, the check's preference for run 1 and what run 1 did with its scratch folder. That the check put run 2 last was
   said in those words only later, with the question about merging this change. The owner's word also covers the preparation of the three
@@ -104,11 +104,12 @@ the full and the core record:
 2. `data_governance.access_review_process` (P4): that the current release does not state the event's rule, and what its page states on
    access instead;
 3. `description` (N1): that the totals are those of the project page, and what the files listed by the current release add up to. The sum
-   is computed for this datasheet and says so.
+   is computed for this datasheet and says so. The other slot of N1, `instances[0-3].counts`, was left as it is: each of the four
+   entries has its own caveat.
 
 The wording was drafted from the sources and checked by a second session, which changed edit 2. The old and the new wording are in the
-provenance record under `dispositions`. The scores and the review above describe the text before these corrections. After edit 3, one line
-of the run's reconciliation report and one item of its review, which say that the record derives no figure, no longer hold. The other
+provenance record under `dispositions`. The scores and the review above describe the text before these corrections. So do line 202 of
+`CM4AI_reconciliation.md` and item `rule-18` of `CM4AI_review.yaml`, which were written before edit 3 added a computed figure. The other
 points stay as they are. Runs 1 and 3 were not corrected. The selection does not change.
 
 ## HTML

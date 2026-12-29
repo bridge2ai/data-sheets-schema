@@ -41,8 +41,8 @@ this series, so the site's page and the canonical record are now the same record
   per-label copy is kept as it was.
 - The flat page's selection-record note links to this record on main, in words written for a
   one-dataset series of three replicates. The notes of the other four pages, which then linked to
-  `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`, were unchanged (since 2026-12-28 only
-  CM4AI's links there).
+  `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`, were unchanged (since 2026-12-29
+  none links there).
 - `VOICE_PEDIATRIC_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html`
   show scoring 1 of rep1, the root-scope v6 evaluations in `data/evaluation_llm/`.
 
