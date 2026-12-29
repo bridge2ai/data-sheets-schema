@@ -1,0 +1,175 @@
+reviewer: d4d-review-record
+model: claude-opus-5-6
+reviewed_at: 2026-12-29T05:12:56Z
+pack_sha256: dc098b48e2417feb42e61f558ee799d9511bc04ac83d8b293be4f4fab10e9dde
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: "lines 1-21 are the concatenation header (input directory, file count, extensions, selection manifest) and a table of contents naming seven source files; no statement about the dataset that a slot could hold"
+- id: slot-002
+  verdict: supported
+  evidence: "line 476: the project 'will meet the need of generating data for ML/AI applications aimed at ... measuring treatment response among patients with acute or critical illness'; the value names that one application and keeps the 'aimed at' wording, which is what tasks asks for"
+- id: slot-003
+  verdict: supported
+  evidence: "lines 230-233 give review_date / text / date of review / 03-25-2024; the value carries name, description and example as printed, and 'text' as string"
+- id: slot-004
+  verdict: supported
+  evidence: "lines 241-244 give reviewer_comment / text / 'Any comments or justifications for your decision' and the cardiac-sound example verbatim"
+- id: slot-005
+  verdict: supported
+  evidence: "lines 257-259 give author_comment / text and the description verbatim; the page prints no example for this row and the record gives none"
+- id: slot-006
+  verdict: supported
+  evidence: "lines 345-347: 'Data Requestor will use the Restricted Data solely for the Project and for no other purpose', with the Project named at line 306; project_specific is defined in the schema as data use limited to approved project(s)"
+- id: slot-007
+  verdict: supported
+  evidence: "line 87 states that each institution standardizes and links all datasets to each patient and that the limited dataset is uploaded centrally; lines 1685-1693 describe the Chorus_SOP workflow diagram for extracting and contributing data; lines 1754-1756 mention the site extract. Nuance: line 1754 says sites were asked to provide status updates, which the value words as sites providing them"
+- id: slot-008
+  verdict: supported
+  evidence: "line 48 (controlled access, registration first), line 146 (agreement signed and uploaded with the request), lines 301-307 (the parties), line 85 (no personal emails), lines 875-889 (webinar registration form, licensing agreement, email once granted), lines 1314-1323 ('.edu' address, administrators assist); the value says what is required of requesters and does not claim a reviewer or criteria the sources do not give"
+- id: slot-009
+  verdict: supported
+  evidence: "lines 149-166 pair demographics, medication administration, procedures, nursing flowsheets and diagnoses with OMOP, imaging with DICOM and waveform telemetry with WFDB; lines 76 and 78 agree; these are the dataset's own content standards, as the slot asks"
+- id: slot-010
+  verdict: supported
+  evidence: "line 143 (collected from ICU admissions, 14 health care institutions), line 303 (14 US institutions), line 1516 (14 different hospitals), lines 1633-1635 (20 academic centers, of which 14 will contribute as Data Acquisition centers); the count under the 'Anticipated' heading (lines 53-59, 1496-1502) is labeled as the anticipated snapshot"
+- id: slot-011
+  verdict: supported
+  evidence: "lines 238-240 give reviewer_specialty / The Clinical Expert's specialty / Cardiologist with no data type cell, and the record leaves data_type out"
+- id: slot-012
+  verdict: supported
+  evidence: "each clause was found: line 146 (access agreement developed as part of the project), line 144 (linkage, no download, cloud enclave), line 90 (cloud workspaces), and agreement clauses 1, 2, 6, 7, 8, 10, 12, 13, 14, 15 and 16 at lines 305-407; no term is stated that the agreement lacks"
+- id: slot-013
+  verdict: supported
+  evidence: "lines 349-358: use must comply with 'the human subjects research regulations and the Health Insurance Portability and Accountability Act of 1996 and its implementing regulations'; two regulations, two entries"
+- id: slot-014
+  verdict: supported
+  evidence: "line 1816 under the Contact heading (line 1810): 'Website: www.bridge2ai.org/chorus'; the address is written as the source writes it"
+- id: slot-015
+  verdict: supported
+  evidence: "line 144 on the dataset documentation page: the consortium's goal is to improve recovery from acute illnesses through equitable AI, creating an AICC ecosystem; the value attributes the goal to the consortium, as the passage does, and does not restate it as a claim about the data"
+- id: slot-016
+  verdict: supported
+  evidence: "lines 226-229 give decision / integer / '1 - mapping is correct; 2 - mapping is wrong' / 1"
+- id: slot-017
+  verdict: supported
+  evidence: "lines 302-314 define the ICU data as Restricted Data, read-only and not removable from the platform; lines 676-678 state clinical notes stored locally except tokens; the value dates the second statement to the webinar"
+- id: slot-018
+  verdict: supported
+  evidence: "line 476: 'The dataset will also provision a holdout test set, accessible for model external validation to aid marketplace adoption of AI-developed models'; the value keeps the future tense and dates it to the fiscal year 2022 abstract"
+- id: slot-019
+  verdict: supported
+  evidence: "lines 214-217 give target_concept_name / varchar / target standard OMOP concept name / QRS interval"
+- id: slot-020
+  verdict: supported
+  evidence: "line 76 'Electronic health records standardized in OMOP Standards' and line 78 'Telemetry standardized in WFDB format'; the value restates both and nothing more"
+- id: slot-021
+  verdict: supported
+  evidence: "lines 185-189 give source_description / varchar / concatenation of the Delphi R2 fields subdomain, data_GROUP and data_element, and the example verbatim; only the printed ' | ' delimiter is left out of the prose"
+- id: slot-022
+  verdict: supported
+  evidence: "lines 739-741 'Clinical notes (extracted and tokenized using OHNLP toolkit)' and lines 161-162 'Clinical Notes / NLP Tokenization'; the software entry names the tool the passage names"
+- id: slot-023
+  verdict: weak
+  evidence: "lines 602-612 list Xiaoqian Jiang, UTHealth Houston under 'Bridge2AI CHoRUS Leadership Team'; that supports the name, affiliation and leadership role, but the slot asks who created the dataset and no passage says so. The record's own source_caveats says no source calls the leadership team creators or authors"
+- id: slot-024
+  verdict: supported
+  evidence: "lines 1659-1675 list the four things the organization's repositories provide; lines 2041-2043, 2001-2006 and 1852-1854 describe the three repositories named; the URL is that of line 1616 without its page anchor"
+- id: slot-025
+  verdict: supported
+  evidence: "line 119 gives the page URL and lines 135-142 its title and the five section names listed in the value"
+- id: slot-026
+  verdict: supported
+  evidence: "lines 65-66 and 1508-1509 give '1.6 Billion / Rows of EHR OMOP data' under Current Released Dataset; the caveat says the integer is the rounded figure; B2AI_TOPIC:9 is EHR in the pinned registry vocabulary, which the passage names"
+- id: rule-01
+  verdict: followed
+  evidence: "slots open to doubt were checked and hold only stated content or are absent: instances[0] has no count, raw_data_format, ethical_reviews, human_subject_research, publisher and doi are absent, and is_deidentified has no method. The thinnest support is creators[1..5], where the passage (lines 602-621) gives a leadership role; the entries state that role and not authorship, and the gap is graded at slot-023"
+- id: rule-02
+  verdict: followed
+  evidence: "instances[0] and source_caveats state both 26,000 (line 63) and 50,000 (line 1506) with no selection; source_caveats keeps both statements on non-medical factor data (lines 81 and 144); data_governance.source_caveats keeps both email requirements"
+- id: rule-03
+  verdict: followed
+  evidence: "id https://chorus4ai.org/ in both records matches the declared referent; the report's Referent section states the choice, and source_caveats explains how version 1.0 relates to the dataset as a whole"
+- id: rule-04
+  verdict: followed
+  evidence: "neither the record nor the report states a target count, a density or a comparison with another arm or project; the slot figures in the report are checker outputs"
+- id: rule-05
+  verdict: followed
+  evidence: "creators (6 people), tasks (3), subpopulations (3), splits (3), raw_data_sources (4), prohibited_uses (4), distribution_formats (3) and variables (23) carry one object per entity the sources state"
+- id: rule-06
+  verdict: followed
+  evidence: "slots hold the information itself: license_terms states the terms, access_review_process the steps, distribution_formats the formats. collection_mechanisms[0] also mentions where the site procedure is documented (Chorus_SOP), but its first sentence and the site extract answer the slot"
+- id: rule-07
+  verdict: followed
+  evidence: "the registration route is in data_governance and not in distribution_formats, release cadence is in updates, time shifting is in preprocessing_strategies[0], and agreement terms are in license_and_use_terms. Borderline: distribution_formats[0].description adds how two data types are recorded (lines 725-734), which concerns content more than format"
+- id: rule-08
+  verdict: violated
+  evidence: "variables restates in description what VariableMetadata declares fields for: variables[8] 'Score between 0 and 1' with minimum_value and maximum_value empty (line 208); variables[7], [13], [19] and [22] give their permitted values in prose with categories empty (lines 204, 228, 251, 262); variables[3] gives its concatenation rule with derivation empty (lines 187-188)"
+- id: rule-09
+  verdict: followed
+  evidence: "the populated uriorcurie values are id, creators[0].principal_investigator.id, preprocessing_strategies[1].used_software[0].id (all on https://chorus4ai.org/, which no declared prefix covers) and instances[1].data_topic, a CURIE; no resolver URL appears"
+- id: rule-10
+  verdict: followed
+  evidence: "no ROR, ORCID, DOI or other registry identifier is recorded for any person, organization or dataset, and a search of the bundle finds none; affiliations and funders carry names only, and the award number is at lines 91, 264, 466 and 1525"
+- id: rule-11
+  verdict: followed
+  evidence: "both minted labels are fragments on the record's own id, https://chorus4ai.org/ (attested at lines 1472 and 1584); no invented prefix and no fragment on an organization's identifier"
+- id: rule-12
+  verdict: followed
+  evidence: "a search of both records for British forms found none; source spellings are kept only in quotation or transcription ('repoitory', 'imagining', 'havard')"
+- id: rule-13
+  verdict: violated
+  evidence: "for the waveform EEG standard, updates.update_details gives the documentation page's 'pending' (line 168, tier 2) and the webinar's EDF+ and Persyst (lines 795-799, tier 4) side by side, but no source_caveats entry records that they disagree or which is preferred. The email requirement, also tier 2 against tier 4, is handled as the rule asks in data_governance.source_caveats"
+- id: rule-14
+  verdict: not_applicable
+  evidence: "id_slots lists two mints, creators[0].principal_investigator.id (Person) and preprocessing_strategies[1].used_software[0].id (Software); both are forced by the schema, and no unforced fragment was minted"
+- id: rule-15
+  verdict: followed
+  evidence: "CHORUS_coverage_receipt.yaml has one entry for each of c001-c011 with a status from the closed list (10 extracted, 1 nothing_relevant with a reason) and the bundle md5; the pack counts 0 receiptless slots of 115 receipted paths"
+- id: rule-16
+  verdict: followed
+  evidence: "class-ranged slots hold objects with declared keys: funders[0].grants[0] (name, grant_number), creators[*].affiliations[*] (name), creators[0].principal_investigator (id, name, affiliation), used_software[0] (id, name); no object was reduced to a string"
+- id: rule-17
+  verdict: followed
+  evidence: "plans are stated as plans (the closing sentence of description, updates.update_details 'Planned:', intended_uses[0] and [1]); webinar and GitHub statements in description, existing_uses and collection_mechanisms carry their dates; data_collectors[0] labels the anticipated snapshot as anticipated and keeps 'will contribute'"
+- id: rule-18
+  verdict: followed
+  evidence: "source_caveats gives 30,000 as 'this record's own computation' from 60% and 50,000 (line 145), names both inputs, and states the differences from 26,000 and from 50,000 without adjusting any figure"
+- id: rule-19
+  verdict: followed
+  evidence: "the receipt has separate entries for creators[0]-[5], variables[0]-[22], raw_data_sources[0]-[3], subpopulations[0]-[2], splits[0]-[2] and funders[0], each with a snippet naming that entry"
+- id: rule-20
+  verdict: followed
+  evidence: "creators[0].principal_investigator.id is https://chorus4ai.org/#person-eric-s-rosenthal, a person fragment on the record's own id; the bundle states no ORCID or email address for this person"
+- id: rule-21
+  verdict: followed
+  evidence: "the declared scope lists no related dataset. Values drawn from passages about the project, the consortium or the training program say so in the value (purposes[1]-[3], intended_uses[0], funders[0]) or in source_caveats (keywords, creators, the MIT license statement kept out of license)"
+- id: rule-22
+  verdict: followed
+  evidence: "each creators, maintainers, funders, raw_data_sources, regulatory_restrictions and alternative_names entry matches one thing a source names. Borderline: data_collectors[0] covers 14 institutions, but the sources name them only as one category ('Data contributing hospitals') and the class asks for a collector role, as its caveat explains"
+- id: rule-23
+  verdict: followed
+  evidence: "the two forced ids (Person, Software) are labels on the record's own absolute-URL id, and the evidence states no identifier for either; entries under creators and maintainers and the grant carry no minted id"
+- id: rule-24
+  verdict: followed
+  evidence: "variables[*].data_type is filled only where the table prints a type (varchar and text as string, integer) and is empty for float8 and for the row with no type cell; project_specific rests on lines 345-347, confidentiality_level restricted on line 303, conforms_to_standard on lines 149-166"
+- id: rule-25
+  verdict: followed
+  evidence: "raw_data_format is absent from all four raw_data_sources entries; the bundle describes release standards and does not state the form of the data before processing"
+- id: rule-26
+  verdict: followed
+  evidence: "only Eric S. Rosenthal is under principal_investigator, designated at line 468; the other five leadership-team members and the program manager (line 104) are recorded with the roles the sources give"
+- id: rule-27
+  verdict: followed
+  evidence: "known_limitations carries the two stated limitations with no scope_impact; the NIH preferred-terms line (line 481) fills keywords only, and all nine keywords are in it; the 100,000 and 9-modality figures are kept as anticipated"
+- id: rule-28
+  verdict: followed
+  evidence: "all 23 variables entries are rows of the printed table (lines 173-262); remarks about that table are in source_caveats, and the known_limitations and external_resources entries are members of their lists"
+- id: rule-29
+  verdict: followed
+  evidence: "errata and future_guarantees are absent; distribution_formats lists OMOP, WFDB and DICOM and no access route; prohibited_uses[0].prohibition_reason gives the stated reason (linkage, line 144); absent DOI and unnamed institutions are noted in source_caveats"
+- id: rule-30
+  verdict: followed
+  evidence: "scalar slots hold scalars throughout (grantor, page, license, version, external_resources[*].external_resources entries); the provenance validation block reports both records valid with no problems"
+notes: "The pack lists no gaps. The receipt join is by index because this path writes no phase-1 snapshot, and the pack has no receiptless or reshaped items, so those questions were not asked for this record. slot-023 is graded on one sampled entry; creators[1], [3], [4] and [5] rest on the same passage and would be graded alike. rule-01, rule-06, rule-07 and rule-22 are followed with a borderline case named in the evidence of each. Shared slots are identical in the full and core records."

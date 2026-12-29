@@ -1,0 +1,178 @@
+reviewer: d4d-review-record
+model: claude-opus-5-6
+reviewed_at: 2026-12-29T04:47:11Z
+pack_sha256: ed27979a23883cb783f1ca034e51b566e4f5bd42bc4e96ccb8dc0cda55891ad1
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: "lines 1-24 are the concatenation header (input directory, file count, manifest name) and a table of contents of ten source file names; no line states a fact about the dataset"
+- id: slot-002
+  verdict: supported
+  evidence: "line 98 \"contains data from 4048 participants\"; 1443 (each instance is an individual patient), 1448 (4048 instances), 1468 (all data available for a participant), 1473 (missing modalities and the three reasons), 1600 (no labels, so label false), 3375 (marijuana use not assessed in Alabama)"
+- id: slot-003
+  verdict: supported
+  evidence: "lines 5319-5321 (NIH GDS security standards), 5243-5247 (storage on institution servers or cloud with a HIPAA-approved BAA), 5398-5402 (applicable laws and regulations); each list entry restates one clause and nothing more"
+- id: slot-004
+  verdict: supported
+  evidence: "line 124 \"identifierValue\": \"10.60775/fairhub.5\"; the id is that DOI as a declared CURIE"
+- id: slot-005
+  verdict: supported
+  evidence: "line 223 \"titleValue\": \"Flagship Dataset of Type 2 Diabetes from the AI-READI Project\", identical to the value"
+- id: slot-006
+  verdict: supported
+  evidence: "line 104 lists \"text/csv\" among the FAIRhub dataset formats, beside the three media types recorded in the sibling entries"
+- id: slot-007
+  verdict: supported
+  evidence: "line 1488 (self-contained but relies on the documentation for provenance) and line 2654 (complements the landing page; reading it first is highly suggested)"
+- id: slot-008
+  verdict: supported
+  evidence: "lines 1254-1351: nine metadataFileList entries at the root, each with the description \"This is a metadata file based on the Clinical Dataset Structure (CDS)\""
+- id: slot-009
+  verdict: supported
+  evidence: "line 1369 names UAB as one of \"Three recording sites\"; lines 1955-1958 give its ROR 008s83205; lines 3280-3283 state the training by the data manager at UAB"
+- id: slot-010
+  verdict: supported
+  evidence: "line 773 \"directoryName\": \"retinal_octa\""
+- id: slot-011
+  verdict: supported
+  evidence: "lines 2513, 2519, 2525 and 2531 list releases 4.0.0, 3.0.0, 2.0.0 and 1.0.0"
+- id: slot-012
+  verdict: supported
+  evidence: "line 1539 answers the third-party distribution question with \"distributed and be available for public use\"; the licensee condition restates license clause 3.A, lines 5234-5241"
+- id: slot-013
+  verdict: supported
+  evidence: "lines 2225-2243 give this person as Study Principal Investigator with the ORCID and the UAB ROR; the email is at line 3031 and in the IRB protocol (line 5892)"
+- id: slot-014
+  verdict: supported
+  evidence: "line 1508 answers \"No\" for the public dataset and names the three data types held in the controlled access dataset; support only, the absence-as-entry question is judged under rule-29"
+- id: slot-015
+  verdict: supported
+  evidence: "line 1225 \"standardName\": \"Open mHealth\" for the wearable_blood_glucose directory"
+- id: slot-016
+  verdict: supported
+  evidence: "line 1162 \"size\": 69332309088, closing the wearable_activity_monitor directory block"
+- id: slot-017
+  verdict: supported
+  evidence: "lines 1290-1291 list healthsheet.md as a metadata file; format and media type are read from its .md extension"
+- id: slot-018
+  verdict: supported
+  evidence: "lines 2035-2055: Study Principal Investigator, ORCID 0000-0003-4533-9334, Stanford University with ROR 00f54p054"
+- id: slot-019
+  verdict: supported
+  evidence: "line 580 (OCT data from the Spectralis), lines 695, 722, 749 and 906 (IR images from the Spectralis, Heidelberg), line 1532 (HRA+OCT combines OCT with retinal angiography); the OCTA wording is limited to device directories"
+- id: slot-020
+  verdict: supported
+  evidence: "README split section, line 1814: per-participant sex and race/ethnicity are not included in this dataset and can be requested under a Data Use Agreement; false answers whether the subpopulations are identified in the data"
+- id: slot-021
+  verdict: supported
+  evidence: "line 1023 (wearable fitness tracker) and the seven modality directoryName values at lines 1032-1092, the same seven as the value lists"
+- id: slot-022
+  verdict: supported
+  evidence: "lines 2056-2075: Study Principal Investigator, ORCID 0000-0002-5271-7690, UC San Diego with ROR 0168r3w48; email at line 5919"
+- id: slot-023
+  verdict: supported
+  evidence: "line 72: the public version can only be used for type 2 diabetes related research, a plain restatement of disease_specific_research"
+- id: slot-024
+  verdict: supported
+  evidence: "line 2844, under the \"Removed\" heading of the [4.0.0] changelog entry (lines 2804-2842), so the version scope in the value is right"
+- id: slot-025
+  verdict: supported
+  evidence: "line 604 \"directoryName\": \"retinal_oct\""
+- id: slot-026
+  verdict: supported
+  evidence: "lines 4115-4118 (proprietary state to a standard model format before upload), 3878-3881 (DICOM conversion), and Table 4 at 4255-4273 (.fda and .sdt to DICOM) and 4298-4303 (.FIT to mHealth)"
+- id: rule-01
+  verdict: followed
+  evidence: "the values read against the bundle have a passage behind them; the unsupported at_risk_populations inference was removed in Phase 3 (report finding 1), variables is left empty, and per-device raw formats were not assigned from the flattened Table 4 (source_caveats)"
+- id: rule-02
+  verdict: violated
+  evidence: "three disagreements are settled silently. creators[2].principal_investigator.affiliation gives Washington University in St. Louis (lines 2014-2033) while the BMJ paper (2983 with 3025-3027) and the Nature Metabolism paper (5016 with 5080) place the same person at the University of Washington; sampling_strategies[0].source_data gives the BMJ encounter window (3220-3222) without the healthsheet window (1411); direct_collection[0].collection_details gives the BMJ visit length (3267-3268) without the IRB and Nature Metabolism one (5727, 4740). Other conflicts (release date, license name, version 2.0.0 DOI, de-identification) are represented"
+- id: rule-03
+  verdict: followed
+  evidence: "the \"Referent\" section of the reconciliation report names version 4.0.0 at doi 10.60775/fairhub.5 as the one referent, and both records carry id doi:10.60775/fairhub.5 and version 4.0.0"
+- id: rule-04
+  verdict: followed
+  evidence: "slots without evidence are empty (variables, errata, retention_limit, existing_uses, maintainers[].role) and the report states no target count or comparison with another run"
+- id: rule-05
+  verdict: followed
+  evidence: "one object per entity in creators (31), funders (3), grants (3), data_collectors (3), splits (3), related_datasets (4) and file_collections (10); subpopulations holds one entry per dimension, the form its class fields describe (\"identified by age groups, gender\", counts \"for each subgroup\")"
+- id: rule-06
+  verdict: followed
+  evidence: "informed_consent[0], license_and_use_terms.license_terms and external_resources[0] state the content beside the link they give, and no entry says that a value is pending; the false-valued entries answer a declared yes/no field and are judged under rule-29"
+- id: rule-07
+  verdict: followed
+  evidence: "access steps are in data_governance.access_review_process and not in distribution_formats, release history is in version_access and distribution_dates, and the no-update statement is in updates; the one doubtful placement, participant_privacy[0].data_linkage, is described in notes"
+- id: rule-08
+  verdict: followed
+  evidence: "declared fields carry the content: funders[0].grants[0] has id, name and grant_number, informed_consent[0] has type, documentation, scope and withdrawal, sampling_strategies[0] has its booleans and source_data; the missing affiliation on two Person objects is judged under rule-16"
+- id: rule-09
+  verdict: followed
+  evidence: "the uriorcurie slots hold CURIEs wherever a prefix is declared (ROR:, ORCID:, doi: in id, creators[].id, version_access.latest_version_doi); publisher http://fairhub.io/ and the NIH RePORTER grant URL have no declared prefix; external_resources[].external_resources is ranged string, so its doi.org link is outside the rule"
+- id: rule-10
+  verdict: followed
+  evidence: "every ROR and ORCID in id_slots with origin stated is in the bundle, for example ROR 01yc7t268 at line 2018 and ORCID 0000-0003-1994-7213 at line 2028; funders[1] and funders[2] and the 11 BMJ-only collaborators carry no identifier because the bundle states none"
+- id: rule-11
+  verdict: followed
+  evidence: "the 32 minted ids are all fragments on doi:10.60775/fairhub.5, the attested dataset DOI (line 124); none sits on an organization or a person identifier and no prefix is invented"
+- id: rule-12
+  verdict: followed
+  evidence: "a search of the full record for British forms finds none; the source spellings \"enrolment\", \"harmonised\" and \"programme\" (lines 3229, 3258, 3248) are written in American English"
+- id: rule-13
+  verdict: violated
+  evidence: "creators[2] (Cecilia Lee) states the rank 1 affiliation (line 2021) with no caveat that the rank 3 papers give the University of Washington (3025-3027, 5080), although creators[1] records the same disagreement for Aaron Lee. sampling_strategies[0].source_data states the rank 3 BMJ window \"between 2020 and 2025\" (3222) in place of the rank 1 healthsheet window \"within the past 2 years\" (1411), and direct_collection[0].collection_details states the rank 3 visit length of 2.5 to 4 hours (3267-3268) in place of the rank 2 IRB protocol length of 3-4 hours (5727); neither has a caveat"
+- id: rule-14
+  verdict: not_applicable
+  evidence: "all 32 minted ids in id_slots are forced by the schema (4 Person, 10 FileCollection, 18 File) and there is no constructed id, so no unforced fragment exists to judge"
+- id: rule-15
+  verdict: followed
+  evidence: "the receipt covers 25 of 25 chunks with a closed status each, bundle_md5 matches, and the recorded check has 592 of 592 slots with a receipt; the one nothing_relevant chunk has a reason and c017 names the chunks it repeats"
+- id: rule-16
+  verdict: violated
+  evidence: "creators[21].principal_investigator (Jeffrey C. Edberg) has only id and name although the evidence states the affiliation: line 2982 marks superscript 3 and lines 3019-3021 give University of Alabama at Birmingham, repeated at 5012 with 5081. creators[30].principal_investigator (Kadija Ferryman) likewise lacks Johns Hopkins University (superscript 2 at 5012 with 5079). The caveats on both entries explain the missing ORCID and not the missing affiliation"
+- id: rule-17
+  verdict: violated
+  evidence: "IRB protocol intentions written with \"will\" are restated in the present tense: informed_consent[0].description \"consent is performed ... in a private room by a study team member\" (line 6176 \"will be obtained in a private room\"), without attribution to the protocol; participant_privacy[0].privacy_techniques \"are kept on encrypted servers\" (6322 \"will be kept\"); participant_privacy[0].data_linkage \"are stored separately but a link is maintained\" (5881 \"will be stored ... will be maintained\"); informed_consent[0].consent_documentation (6203, 6214) and participant_compensation[0].description (5694). The run corrected the same defect in related_datasets[3].description (report finding 5) and left these"
+- id: rule-18
+  verdict: followed
+  evidence: "source_caveats labels the sums 704,813 files and 8,284,221,822,198 bytes as \"Record's own computation\", names the nine numberOfFiles and size values as inputs, gives the differences of 9 files and 630,366 bytes, and leaves total_file_count and total_size_bytes as stated; I recomputed both sums and they agree"
+- id: rule-19
+  verdict: followed
+  evidence: "the coverage receipt names a passage for each of creators[0] to creators[30] (c002, c006, c007, c016, c018), funders[0] to funders[2] and their grants (c002, c016, c018, c020), the ten file_collections and their files (c002 to c005)"
+- id: rule-20
+  verdict: followed
+  evidence: "all 16 persons listed with an ORCID in FAIRhub carry it as an ORCID: CURIE in id with the email in email; the four minted ids have the form doi:10.60775/fairhub.5#person-name, and no ORCID for those four persons is in the bundle"
+- id: rule-21
+  verdict: followed
+  evidence: "facts about versions 1.0.0 to 3.0.0 and the controlled-access set are entries in related_datasets or are scoped by version in version_access.version_details and distribution_dates; the manifest declares no related but distinct dataset"
+- id: rule-22
+  verdict: followed
+  evidence: "each list entry answers to one named thing: collection_mechanisms has one entry per device or instrument, prohibited_uses[4] keeps together what license clause 4.B(iv) states as one item (lines 5310-5312), and \"AI-READI team\" in maintainers[1] is the name the healthsheet uses for the maintainer"
+- id: rule-23
+  verdict: followed
+  evidence: "file_collections[*].id and file_collections[*].resources[*].id are stable labels on the record's own DOI CURIE because the bundle states no identifier for those parts; organizations and grants without a stated identifier have no id (funders[1], funders[2], grants[1], grants[2])"
+- id: rule-24
+  verdict: followed
+  evidence: "known_biases[1].bias_type rests on \"selection bias known as volunteer bias\" (3269-3270), known_limitations[1].limitation_type on \"may not provide a comprehensive representation of the population\" (1369), data_use_permission on line 72; bias_type, limitation_type, maintainers[].role and the nine directory collection_type values are left empty where no passage classifies"
+- id: rule-25
+  verdict: followed
+  evidence: "raw_data_sources[0] .xml and [1] .csv rest on \"exported in their raw format to local storage\" (3945, 4103-4105) and [2] .csv on lines 4107-4108; raw_data_sources[3] (REDCap) has no stated raw form and leaves raw_data_format empty"
+- id: rule-26
+  verdict: followed
+  evidence: "creators[1] to creators[16] have the role \"Study Principal Investigator\" in the FAIRhub study description (lines 1992-2329); creators[21], [28], [29] and [30] stand under the \"Principal Investigators\" heading of the 2024 paper (5004-5023) and each carries a caveat saying so; other BMJ collaborators are not promoted"
+- id: rule-27
+  verdict: followed
+  evidence: "known_limitations[0].scope_impact restates a consequence the healthsheet draws itself (\"Factors influencing the generalization of derived models\", line 1369); known_limitations[1] and [2] have no scope_impact because no passage draws one; subject terms from the metadata appear only in keywords"
+- id: rule-28
+  verdict: followed
+  evidence: "the entries under creators, funders, external_resources, file_collections and their resources are members of those lists; the remarks about flattened tables and omitted role lists are in source_caveats"
+- id: rule-29
+  verdict: violated
+  evidence: "content_warnings[0] (content_warnings_present false, \"answers No\") and confidential_elements[0] (confidential_elements_present false) are entries whose whole content is that the healthsheet reports none, and sensitive_elements[0] is false in the same way (line 1508); updates.update_details likewise records that there will be no update. The rule leaves such slots empty with the statement in source_caveats, which is where this record puts its other healthsheet absences (erratum, retention limit, extension mechanism, impact analysis, audit)"
+- id: rule-30
+  verdict: followed
+  evidence: "scalar-ranged slots hold strings: version_access.latest_version_doi, publisher, related_datasets[].target_dataset (three DOI CURIEs, and a name for the controlled access set, for which the bundle states no identifier)"
+- id: pair-01
+  verdict: consistent
+  evidence: "compared full file_collections[0..9] and their 18 resources with core distributions[0..27] by id: all 28 match and every shared field is equal (147 values), with total_bytes carried as bytes; file_count, file_type and collection_type are the only fields missing from the core and CoreDistribution declares none of them"
+notes: "The pack lists no gaps. The instruction was re-rendered from the recorded spec and its sha256 matches. rule-02 and rule-13 are violated by the same three values, so they are one group of defects counted under two rules. rule-17: sampling_strategies[0].why_not_representative repeats the protocol paper's present tense (\"the study is triple-balanced by recruiting ... in equal proportions\", lines 3198-3200), so it is not charged, but it reads against known_biases[0] and the healthsheet (line 1369), which say the dataset is not fully balanced. rule-07: participant_privacy[0].data_linkage describes the study's internal key between identifiers and study data, while the slot asks about linkage to other datasets; judged acceptable because the key is the linkage that could reveal identity. rule-29: the schema declares the boolean fields these entries fill, so the rule and the schema pull in different directions; the verdict follows the rule's text. The report lists the three false-valued entries as judgment calls left for the reviewer. Receipt observation, not a verdict: the receipts for content_warnings[0] and for one part of informed_consent[0].consent_scope quote the wording of the question and not the answer. The snippets are verbatim, so the validator passes them; the report discloses this class of snippet. A lead for a later edit: the BMJ collaborators also named in the Nature Metabolism staff list (for example creators[18], line 5029 with 5081-5082) have an affiliation there that creators[].affiliations does not carry."

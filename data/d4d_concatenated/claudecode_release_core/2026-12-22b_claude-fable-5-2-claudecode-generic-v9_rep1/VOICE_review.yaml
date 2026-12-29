@@ -1,0 +1,184 @@
+reviewer: d4d-review-record
+model: claude-opus-5-6
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+reviewed_at: 2026-12-29T04:46:56Z
+pack_sha256: d8c9feb645e3d5b6fda1240495c1fd215ea10d5b05f67d89dd8d6dc6133c11c3
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: "Bundle lines 1-24 are the concatenation preamble and the table of contents of the ten source files; no line states a fact about the dataset."
+- id: chunk-c016
+  verdict: confirmed
+  evidence: "Lines 4374-4443 hold the end of the article's reference list, the article's own data-availability statement (4382) and PMC navigation. That statement is about the article's data, not about this dataset."
+- id: chunk-c022
+  verdict: confirmed
+  evidence: "Lines 5734-5778 are closing clauses of the data transfer and use agreement template: IRB documentation on request (5735-5737), platform requirements (5739-5742), amendment (5744-5747), a labor clause (5749-5752), then an empty Attachment 3. They govern controlled raw-audio access; none states a fact about release 4.0.0 that the record lacks."
+- id: slot-004
+  verdict: supported
+  evidence: "Line 89 lists this name; creators[10] is the author at line 69+2*10 of the release page's author list."
+- id: slot-005
+  verdict: supported
+  evidence: "Line 5319, the MIT row of the protocol's study-team table, gives this person this role; creators[120] is the author at line 309, the same person."
+- id: slot-006
+  verdict: supported
+  evidence: "Line 219 lists this name in the release page's author list, the position of creators[75]."
+- id: slot-007
+  verdict: supported
+  evidence: "Line 2917 states the withdrawal rule before and after voice collection is completed; line 5183 states that data given before a later withdrawal is kept until completion of the study. The value attributes the second statement to the IRB protocol."
+- id: slot-008
+  verdict: supported
+  evidence: "Lines 1087, 1092-1093 and 1130-1134 state credentialed access, the signed agreement and no training; 2107-2108 state the credentialing review; 2096 states that raw audio is under controlled access through Synapse with review by the access office, and 2650-2656 separate the registered route from the controlled one. The value keeps the two routes apart."
+- id: slot-009
+  verdict: supported
+  evidence: "Line 415: \"Here we present Bridge2AI-Voice, a comprehensive collection of data derived from voice recordings\"."
+- id: slot-010
+  verdict: supported
+  evidence: "Lines 518-524: the task extent runs from task_start_s to task_end_s and \"is the part of the recording the review estimated to hold the requested task\"; variables[6] is task_start_s."
+- id: slot-011
+  verdict: supported
+  evidence: "Line 710 lists the file under phenotype/task in the release's tree; line 741 says each data file has a data dictionary with the same stem and a JSON suffix, which supports metadata_file."
+- id: slot-012
+  verdict: supported
+  evidence: "Line 655 lists the file under phenotype/enrollment in the release's tree; the format follows from the extension."
+- id: slot-013
+  verdict: supported
+  evidence: "Line 225 lists this name in the author list, the position of creators[78]."
+- id: slot-014
+  verdict: supported
+  evidence: "Line 257 lists this name in the author list, the position of creators[94]."
+- id: slot-015
+  verdict: supported
+  evidence: "Line 4177 gives this affiliation for the person at creators[32] (author line 133)."
+- id: slot-016
+  verdict: supported
+  evidence: "Line 666 lists the file under phenotype/questionnaire in the release's tree; line 741 supports reading a JSON file there as a data dictionary."
+- id: slot-017
+  verdict: supported
+  evidence: "Lines 499-500 state n=44,682, the EMA estimate from a deep learning model, dimension Tx12 and 50 frames per second for sparc_ema.parquet, which is file_collections[0].resources[4]."
+- id: slot-018
+  verdict: supported
+  evidence: "Line 2778 gives this affiliation for the person at creators[7] (author line 83). The other affiliation, at line 4177, is kept as affiliations[1] with a caveat."
+- id: slot-019
+  verdict: supported
+  evidence: "Lines 446-447 state the same parameters, the 60 Mel bins and the down-sampling, almost word for word."
+- id: slot-020
+  verdict: supported
+  evidence: "Lines 454-455 state the two tools and the three kinds of measure, almost word for word."
+- id: slot-021
+  verdict: supported
+  evidence: "Line 462 states that HIPAA Safe Harbor identifiers were removed and lists the same types. The value omits the line's qualifier \"While not all relevant to this dataset\", so it reads slightly wider than the source; the list itself is the source's."
+- id: slot-022
+  verdict: supported
+  evidence: "Line 537 names word_index as a column of the consensus transcripts."
+- id: slot-023
+  verdict: supported
+  evidence: "Line 2811 states both causes: optional questions and collection irregularities. The value attributes them to the Healthsheet."
+- id: slot-024
+  verdict: supported
+  evidence: "Line 1002 gives this title for project number 3OT2OD032720-01S1, the grant_number of the same entry; the spelling is the source's."
+- id: slot-025
+  verdict: supported
+  evidence: "Lines 4717-4719 and 4889 both place the person at creators[57] (author line 183) at this hospital."
+- id: slot-026
+  verdict: supported
+  evidence: "Line 253 lists this name in the author list, the position of creators[92]."
+- id: slot-027
+  verdict: supported
+  evidence: "Line 171 lists this name in the author list, the position of creators[51]."
+- id: slot-028
+  verdict: supported
+  evidence: "Line 165 lists this name in the author list, the position of creators[48]."
+- id: rule-01
+  verdict: followed
+  evidence: "I read the full record against the bundle: the counts (438, 518, 1822), access terms, grants and roster values each trace to a passage, and the grounding block reports 0 identifiers absent from the bundle. Slots without evidence (publisher, conforms_to, errata, splits, language) are empty, and top-level source_caveats explains publisher and conforms_to."
+- id: rule-02
+  verdict: followed
+  evidence: "Same-rank disagreements are represented and not silently settled: creators[7] keeps both affiliations with a caveat (2778, 4177); sampling_strategies[0].source_caveats keeps both definitions of a high volume expert clinic; collection_mechanisms[0] keeps the tablet, iPad and smartphone descriptions. Disagreements between ranks are judged under rule-13."
+- id: rule-03
+  verdict: followed
+  evidence: "The report's \"Referent\" section names the adult dataset and both records carry id doi:10.13026/37yb-1t42, the declared referent. The pediatric dataset appears as related_datasets[0]. One pediatric fact in a referent slot is judged under rule-21."
+- id: rule-04
+  verdict: followed
+  evidence: "The report gives sizes only as file facts and sets no target; empty slots are justified by missing evidence, not by a count."
+- id: rule-05
+  verdict: violated
+  evidence: "data_collectors[0] is one object for several groups the sources name separately: a trained research assistant (2162), student research teams, clinicians or doctors and hospital staff (2904), and the investigator with research coordinators or assistants (5286). The slot is multivalued. intended_uses[2] also joins four uses in one entry, though line 2774 states them in one sentence."
+- id: rule-06
+  verdict: violated
+  evidence: "collection_timeframes[0].timeframe_details ends with a statement that the sources give no collection start or end date for the recordings in version 4.0.0. That records an absence in a content slot; the phase dates before it (5053-5057) do answer the field."
+- id: rule-07
+  verdict: followed
+  evidence: "The values answer the field they sit in as the schema describes it: distribution_formats holds formats and not the access route, updates holds the release cadence, and future_use_impacts holds foreseeable benefits, which its Dataset-level description admits (\"including risks and benefits\"). confidential_elements[0] is judged under rule-29."
+- id: rule-08
+  verdict: violated
+  evidence: "Subpopulation declares distribution for counts per subgroup. subpopulations[4] and [5] leave it empty and put the counts (263 controls; 23 participants and 783 recordings in Spanish) in description only. data_collectors[0].role is likewise empty while collector_details states the roles."
+- id: rule-09
+  verdict: followed
+  evidence: "uriorcurie slots use CURIEs (doi:10.13026/37yb-1t42, doi:10.13026/mf9s-5r03 as target, doi:10.5281/zenodo.14989503, B2AI_TOPIC:36); the two GitHub software ids have no declared prefix. The doi.org URLs in external_resources[*].external_resources are in a slot whose range is string, which the rule exempts."
+- id: rule-10
+  verdict: followed
+  evidence: "Outside identifiers are stated in the bundle: the REDCap instrument DOI (1009), the pediatric project DOI, the article DOIs, the Synapse address (318) and the grant numbers (1002 and the NIH RePORTER source). No ROR or ORCID was added for a named organization or person."
+- id: rule-11
+  verdict: followed
+  evidence: "All 124 minted ids are fragments on the record's own id, a DOI the release page states. No prefix was invented and no fragment sits on an organization's identifier."
+- id: rule-12
+  verdict: followed
+  evidence: "The form block reports 0 British spellings, and I saw none in the prose. The unusual spelling in funders[0].grants[*].name is a quoted title."
+- id: rule-13
+  verdict: violated
+  evidence: "Top-level source_caveats lists many disagreements between the release page and the lower-ranked Healthsheet, but two are settled without a caveat. relationships[0] and [1] follow the release page (438, several sessions per participant) while line 2813 answers that instances are unrelated; use_repository[0] follows the release page's list of citing publications (1037) while line 2935 answers that there is no such repository. Neither the entries nor the report mentions the other answer."
+- id: rule-14
+  verdict: not_applicable
+  evidence: "The record's 124 minted ids are all on File, FileCollection, Person and Software objects, whose id the schema forces; there are 0 constructed ids and no unforced mint. The objects are real parts named in the sources, not labels made for structure."
+- id: rule-15
+  verdict: followed
+  evidence: "The coverage receipt has 22 of 22 chunks in order with an admitted status; 834 of 834 snippets are verified and 1019 of 1019 receiptable leaves have a receipt. The three nothing_relevant chunks hold (chunk-c001, chunk-c016, chunk-c022)."
+- id: rule-16
+  verdict: followed
+  evidence: "Class-ranged attributes hold objects: grants with grant_number, affiliations as Organization objects, creators[0] and [3].principal_investigator as Person objects with id, name, email and affiliation. The pack marks no reference attribute that should be a string."
+- id: rule-17
+  verdict: violated
+  evidence: "collection_mechanisms[1].mechanism_details states Healthsheet device facts (2839, 2845) as the current state of the dataset, with no attribution or release scope. The record itself says that Healthsheet was written for an earlier release of about 833 participants, and the 4.0.0 page says a headset was used \"when possible\" (438). labeling_strategies[0] (2875, 2880-2886) has the same missing scope; Phase 3 added it to other Healthsheet values."
+- id: rule-18
+  verdict: not_applicable
+  evidence: "I found no figure that the record computed: 1,370, 814, 556, 48,226, 5,752, 876 (2.0%), 25 and the compensation maximum are all stated by the sources."
+- id: rule-19
+  verdict: followed
+  evidence: "I checked the receipt paths: each of the 121 creators, 15 variables, 8 file collections, their 106 files, the funder and its 3 grants has its own receipt entry. The sampled ones (slot-004 to slot-028) cite the passage that states that entry."
+- id: rule-20
+  verdict: followed
+  evidence: "The only Person objects are the two principal investigators. Each has a fragment id on the record's own id and its address in email. The bundle states no ORCID for any person; its one mention of ORCID (2108) is generic account advice."
+- id: rule-21
+  verdict: violated
+  evidence: "raw_data_sources[1].source_description gives ReproSchema-UI as a source of this dataset's questionnaire data (from 2979, a passage covering both datasets). The bundle ties that tool to the pediatric collection (1548, 1824, 2163-2165, 2173, 2983), while the adult release page states a REDCap export (442). The fact belongs to the related dataset."
+- id: rule-22
+  verdict: violated
+  evidence: "data_collectors[0].name is \"Research teams\", a plural noun for a class of actors, and the entry merges the groups that lines 2162, 2904 and 5286 name separately. This is the same entry as rule-05. The rosters (creators, funders, file_collections, prohibited_uses) name one entity per entry."
+- id: rule-23
+  verdict: followed
+  evidence: "Forced ids take a stated identifier where there is one: the REDCap instrument DOI and the b2aiprep and senselab repository URLs. The other tools have only paper citations in the bundle, so their ids are minted on the record's own id. Organizations and grants without a stated id leave id empty."
+- id: rule-24
+  verdict: followed
+  evidence: "data_type, collection_type, bias_type and limitation_type are empty because no passage classifies those things. data_use_permission restates the agreement's any-research purpose (3399) and the credentialed-users limit (1087). relationship_type references restates the release page's pointer to the other dataset (320-321), and line 438 states that the pediatric group is a separate dataset."
+- id: rule-25
+  verdict: followed
+  evidence: "raw_data_format is empty in both raw_data_sources entries; Phase 3 removed it. The .wav remark in raw_data_sources[0].source_description is scoped to the documentation's audio dataset folder."
+- id: rule-26
+  verdict: followed
+  evidence: "principal_investigator is set for creators[0] and creators[3] only; line 2778 designates both as co-principal investigators. The other leads keep their stated roles in creators[*].description."
+- id: rule-27
+  verdict: followed
+  evidence: "No scope_impact is written. The one mitigation_strategy (2937) and the prohibition_reason values (2776) are drawn by their passages, and keywords come from the Topics list ending at 1103. Subpopulation names from headings each have a sentence behind them."
+- id: rule-28
+  verdict: followed
+  evidence: "Every entry in variables is a named column, every entry in funders a funder and every entry in file_collections[*].resources a file from the release's tree. Remarks about the lists are in description fields."
+- id: rule-29
+  verdict: violated
+  evidence: "confidential_elements[0] has one statement: some fields are available only in the controlled-access release and are not part of this release (849). That enters content the release lacks as an element of the dataset, while the documentation answers \"No\" on confidential data (2823-2824). The rule sends such a statement to source_caveats. errata, splits and data_protection_impacts are correctly empty."
+- id: rule-30
+  verdict: followed
+  evidence: "Scalar slots hold scalars in both records: target_dataset is a CURIE string, reviewing_organization a name and doi a bare DOI. Both records validate."
+- id: pair-01
+  verdict: consistent
+  evidence: "I compared file_collections with distributions by id: all 114 entries (8 collections, 106 files) are in both, with none unmatched, and every id, name, path, description, format and media_type the core carries equals the full record's. The core drops only file_type and the nesting of files under resources, which its distribution class flattens."
+notes: "Several adverse rules meet in the same entry: rule-05 and rule-22 both rest on data_collectors[0]. Minor points not counted as violations: known_limitations[3], known_limitations[4] and missing_data_documentation[3] name the Healthsheet but not the earlier release; discouraged_uses[0] uses the wording of line 2776 (non-research) while line 2939 says non-clinical, with no caveat; version_access.versions_available omits 1.0, which version_details describes; alternative_names[1] is mainly the project name, which the slot admits. No instrument defect found."
