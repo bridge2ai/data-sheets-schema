@@ -1,0 +1,205 @@
+reviewer: d4d-review-record
+model: claude-opus-5-6
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+reviewed_at: 2026-12-29T04:39:14Z
+pack_sha256: 4560083aba0c34f344cb420c0b69cc3c240be7cfaefeb9ac65c79cab1277c5a6
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: "lines 1-24 are the concatenation header and the list of ten source file names; no line states a dataset fact."
+- id: chunk-c004
+  verdict: confirmed
+  evidence: "lines 825-1224 are the Nature article's Methods for its own U2OS cell map (AP-MS, IF, SEC-MS, embedding, community detection); the record cites that article only at external_resources[0], and none of these lines is about a CM4AI release."
+- id: chunk-c005
+  verdict: confirmed
+  evidence: "lines 1225-1624 are the rest of the U2OS Methods, the data-availability statement naming NDEx, MassIVE, ProteomeXchange and ModelArchive for the article's own data, and references; the one reusable fact, the Cell Mapping Toolkit, is already in external_resources[0].description."
+- id: chunk-c006
+  verdict: confirmed
+  evidence: "lines 1625-2024 are bibliographic entries of works the article cites; none describes the dataset."
+- id: chunk-c009
+  verdict: confirmed
+  evidence: "lines 2825-2893 are the journal site's footer and newsletter banner."
+- id: chunk-c013
+  verdict: confirmed
+  evidence: "lines 4094-4182 are the preprint's references 33-45; no dataset statement."
+- id: chunk-c019
+  verdict: confirmed
+  evidence: "lines 5141-5361 are Dataverse dialogs and footer text for the March 2025 page; the only dataset statements, the CC BY-NC-SA 4.0 line and the community-norms text, are already carried by license, resources[0].license and license_and_use_terms.license_terms."
+- id: chunk-c022
+  verdict: confirmed
+  evidence: "lines 6162-6166 are contact-form buttons and a separator."
+- id: chunk-c025
+  verdict: confirmed
+  evidence: "lines 6967-7001 are publish dialogs, an empty curation-status table and the site footer of the October 2025 page."
+- id: chunk-c028
+  verdict: confirmed
+  evidence: "lines 7802-7866 are package-download and publish dialogs, an empty curation-status table and the site footer of the June 2026 page."
+- id: slot-011
+  verdict: supported
+  evidence: "lines 5640-5641 show the file with the folder line \"Images/vorinostat/\", which is the value of resources[1].file_collections[4].path."
+- id: slot-012
+  verdict: supported
+  evidence: "lines 5541-5548 give the name, folder Images/, ZIP Archive, 3.8 GB, Oct 22 2025, the MD5 and the 464-protein description that resources[1].file_collections[1].resources[0] carries."
+- id: slot-013
+  verdict: supported
+  evidence: "lines 7327-7328 \"Persistent Identifier / doi:10.18130/V3/HIGT4C\" is the identifier of the June 2026 release at resources[3].id."
+- id: slot-014
+  verdict: supported
+  evidence: "lines 7163-7168 list the file as ZIP Archive, 135.8 KB, Jun 17 2026, with the MD5; file_collections[0].resources[1] states the same."
+- id: slot-015
+  verdict: weak
+  evidence: "lines 3706-3711 are about a Code of Conduct that Bridge2AI Open House participants attest to before access; the value restates that faithfully, but the slot asks how an access request is reviewed and decided, and the passage names no request, reviewer, decision or criterion for this dataset."
+- id: slot-016
+  verdict: supported
+  evidence: "line 5416 states the revision, what it adds and what the Beta release includes; the c020 and c021 snippet \"Computed cell maps not included in this release\" carries the last clause of resources[1].description."
+- id: slot-017
+  verdict: supported
+  evidence: "line 6176 \"Source URL: https://dataverse.lib.virginia.edu/dataset.xhtml?persistentId=doi:10.18130/V3/K7TGEM\" is the landing page at resources[2].page."
+- id: slot-018
+  verdict: supported
+  evidence: "lines 7407-7408 list Nourreddine S with University of California San Diego and the ORCID follows in the same entry; creators[22] states all three."
+- id: slot-019
+  verdict: supported
+  evidence: "lines 4290-4291 \"Protein Interactions / 1,374\"; the label-then-value order holds for the neighboring pairs (4292-4293), so instances[1].counts 1374 is read against the right label."
+- id: slot-020
+  verdict: supported
+  evidence: "lines 7082-7083 give this address for the person named under \"Data Governance Committee\", the contact data_governance.committee_contact.email asks for."
+- id: slot-021
+  verdict: supported
+  evidence: "lines 4903-4910 give the name, folder, ZIP Archive, 2.8 GB, Mar 3 2025, the MD5 and the 563-protein vorinostat description in resources[0].file_collections[2].resources[2]."
+- id: slot-022
+  verdict: supported
+  evidence: "line 3213 names \"The KOLF2.1J (RRID:CVCL_B5P3) iPSCs cell line\", which is what raw_data_sources[1].name calls it."
+- id: slot-023
+  verdict: supported
+  evidence: "lines 7418-7419 list Pan E with University of California San Diego and no ORCID; creators[25] carries exactly that and mints no id."
+- id: slot-024
+  verdict: supported
+  evidence: "line 4201 \"Principal investigator: IDEKER, TREY\" designates this person with that title for the project behind the dataset; the given-name order comes from the publications."
+- id: slot-025
+  verdict: supported
+  evidence: "line 2974 \"affinity purification mass spectroscopy (AP-MS)\" names the mechanism collection_mechanisms[1].name carries."
+- id: slot-026
+  verdict: supported
+  evidence: "line 4953 is the Publication Date 2025-03-03 of the March 2025 release, the release distribution_dates[0] describes."
+- id: slot-027
+  verdict: supported
+  evidence: "lines 4442-4446 show \"June 2026 Data Release (Beta)\" with \"Released on: June 17, 2025\", and lines 7329-7330 give Publication Date 2026-06-17, as source_caveats states. The single snippet attests only that clause; I re-found the other clauses at 4433 (523 proteins), 4910 (563), 5548 (464), 4206 (2026-08-31), 7080-7081 (FDA Regulated: No) and 7092 (November 2026)."
+- id: slot-028
+  verdict: supported
+  evidence: "line 7099 \"Cellular process analysis\" stands in the list under \"This dataset is intended for:\" (line 7096), which is what intended_uses[2] asks for."
+- id: slot-029
+  verdict: supported
+  evidence: "lines 7487-7490 list Sali A with University of California San Diego and the ORCID, as creators[44] states; that other sources disagree on the affiliation is judged at rule-13."
+- id: slot-030
+  verdict: supported
+  evidence: "lines 7499-7501 name Ideker Trey as Point of Contact of the June 2026 record, and maintainers[0].maintainer_details states that role rather than a broader one."
+- id: slot-031
+  verdict: supported
+  evidence: "line 7498 gives https://orcid.org/0000-0002-1708-8454 for Ideker T; the value is the bare form of it."
+- id: slot-032
+  verdict: supported
+  evidence: "line 4429 describes the \"Curated datasets for TNBC cells\" on the data release page under the heading \"CM4AI's Flagship Datasets\"; subsets[1].name is a descriptive label made from those two lines."
+- id: slot-033
+  verdict: supported
+  evidence: "lines 6307-6313 give the name, ZIP Archive, 23.8 MB, Oct 31 2025, the MD5 and the SEC-MS description in resources[2].file_collections[0].resources[0]."
+- id: slot-034
+  verdict: supported
+  evidence: "lines 7338-7341 list Parker J with University of California, San Diego and the ORCID, as creators[1] states."
+- id: slot-035
+  verdict: supported
+  evidence: "line 6199 \"Version 2.1\" stands on the October 2025 record, directly under its title."
+- id: rule-01
+  verdict: followed
+  evidence: "unsupported slots are left empty: errata, labeling_strategies, raw_data_format, limitation_type and collection_type are absent, resources[3] states no image protein count, and every ORCID and the one ROR in the record is found in the bundle."
+- id: rule-02
+  verdict: followed
+  evidence: "source_caveats sets out both sides on the June 2026 release date, the project end (2026-08-31 and November 2026), the IF protein counts by release (563, 464, 523) and AP-MS availability. The two disagreements the record does not state are counted once, at rule-13."
+- id: rule-03
+  verdict: followed
+  evidence: "the reconciliation report states the referent as the CM4AI release series with id https://cm4ai.org/; id, name and resources agree with that choice in the full and the core record."
+- id: rule-04
+  verdict: followed
+  evidence: "no slot is filled to reach a count: slots with no evidence are omitted and the report gives reasons for omissions, without naming a target or another arm."
+- id: rule-05
+  verdict: followed
+  evidence: "creators holds 47 separate entries, known_limitations six, intended_uses four, distribution_dates four and resources one per release."
+- id: rule-06
+  verdict: followed
+  evidence: "no slot holds only a pointer or a \"pending\" statement: external_resources entries describe what each resource is, and the embargo at confidential_elements[0] is itself the content that slot asks for."
+- id: rule-07
+  verdict: violated
+  evidence: "existing_uses[0] says the initial datasets \"were made available at the project's CodeFest\"; the slot asks whether the dataset has been used for any task. Lines 3729-3733 state availability and tutorials, a distribution fact, and name no use."
+- id: rule-08
+  verdict: violated
+  evidence: "ethical_reviews[0] puts two people and their emails (lines 7084-7085) in review_details while the declared contact_person stays empty; funders[0].grants[0..2] leave the declared name empty and state the award names (line 4200 and the preprint's funding statement) in description. Less clear-cut: creators[0,2,18,23,42].affiliations[0].name is empty although lines 6471-6472 state it, with the name placed in source_caveats."
+- id: rule-09
+  verdict: followed
+  evidence: "uriorcurie slots use ORCID:, ROR: and doi: CURIEs (creators[*].id, affiliations[0].id, resources[*].id, version_access.latest_version_doi); URLs appear in uri-ranged or prose slots, and used_software[0].id is a URL no declared prefix covers."
+- id: rule-10
+  verdict: followed
+  evidence: "all 38 distinct ORCIDs, the ROR id and the DOIs in the record are present in the bundle; people without a stated ORCID (creators[3], [5], [9], [25]) carry no id, and institutions named without a registry id carry none."
+- id: rule-11
+  verdict: followed
+  evidence: "the 49 minted ids are all fragments on https://cm4ai.org/ and name parts of this dataset: subsets, file collections and files. None names a person or an organization, and no undeclared prefix is used."
+- id: rule-12
+  verdict: followed
+  evidence: "I found no British spelling in the record's own prose, and the provenance form block reports 0 for the pair; \"Bélisle-Pipon\" and quoted titles keep their source spelling."
+- id: rule-13
+  verdict: violated
+  evidence: "creators[44].affiliations[0].name is University of California San Diego (lines 7487-7488), while the preprint (lines 2933, 2936-2937) and the Nature affiliations (lines 2361-2364) place Andrej Sali at University of California San Francisco; no caveat records the disagreement or the preference. Likewise creators[28].id is ORCID 0009-0005-4217-2745 (line 7429) while the Nature author list gives Gege Qian 0000-0001-5068-0399 (line 81), if they are the same person as Qian G."
+- id: rule-14
+  verdict: not_applicable
+  evidence: "id_slots lists 49 minted ids and all are forced (subsets, file collections, files); there is no constructed id, and the stated ids fall under the evidence rules."
+- id: rule-15
+  verdict: followed
+  evidence: "the receipt covers 28 of 28 chunks in order with allowed statuses, and the pack reports 320 receipted slots and none without a receipt; bundle_md5 matches the bundle."
+- id: rule-16
+  verdict: followed
+  evidence: "class-ranged slots hold objects: grants[*] with grant_number, affiliations[*] as Organization objects, and principal_investigator and committee_contact as Person objects with id and name; reference_attributes is empty in the pack."
+- id: rule-17
+  verdict: followed
+  evidence: "plans and earlier states are dated: data_governance.description keeps the preprint's future tense, access_review_process says \"was developing\", version-specific facts sit under resources[0..3], and the U2OS figures appear only in external_resources[0]."
+- id: rule-18
+  verdict: not_applicable
+  evidence: "no figure is derived: total_file_count values 6, 21, 8 and 10 are stated by the pages (lines 4827, 5501, 6305, 7144) and the instance counts are read off the site."
+- id: rule-19
+  verdict: followed
+  evidence: "each of the 47 creators, both funders, the three grants and every file entry has its own snippet in the coverage receipt, each containing that entry's own name, number or file name."
+- id: rule-20
+  verdict: followed
+  evidence: "principal_investigator, committee_contact and both maintainers carry an ORCID CURIE that the release records state, with the address in email or in prose and never as an id; the identity readings behind Parker and Thaker are flagged in source_caveats."
+- id: rule-21
+  verdict: followed
+  evidence: "no related dataset is declared, and the referent's own slots rest on CM4AI passages; the U2OS article's data stay in external_resources[0], as source_caveats says."
+- id: rule-22
+  verdict: followed
+  evidence: "list entries name one thing each: the SEC-MS, AP-MS, IF and CRISPR mechanisms are separate, as are the two cell lines, the two laboratories in data_collectors and the two funders. \"Frederick Thomas Fund of the University of Virginia\" is one fund."
+- id: rule-23
+  verdict: followed
+  evidence: "resources[*].id use the stated DOIs as CURIEs; files and collections, for which no identifier is stated, get labels on the record's own id; grants and grantors without a stated identifier have no id."
+- id: rule-24
+  verdict: followed
+  evidence: "data_use_permission no_commercial_use rests on the license's NonCommercial term and instances[0].data_substrate B2AI_SUBSTRATE:56 (Immunofluorescence Image) on the label at line 4292; limitation_type, bias_type and collection_type stay empty."
+- id: rule-25
+  verdict: followed
+  evidence: "raw_data_format is absent from the record; RO-Crate and ZIP appear only in conforms_to, distribution_formats and the file entries, which describe the release."
+- id: rule-26
+  verdict: followed
+  evidence: "only creators[46] has a principal_investigator, and line 4201 gives that title; the point of contact and the program manager are recorded under maintainers with their stated roles."
+- id: rule-27
+  verdict: followed
+  evidence: "known_limitations repeats lines 7103-7106 and 7088-7089 and known_biases lines 7111-7112 without an added consequence, and scope_impact is empty; terms from the keyword line fill only keywords."
+- id: rule-28
+  verdict: followed
+  evidence: "file_collections[0].resources holds ten files and nothing else; that only 10 of 21 June 2025 files are listed is stated in resources[1].source_caveats, not as an entry."
+- id: rule-29
+  verdict: followed
+  evidence: "\"FDA Regulated: No\" is in source_caveats and regulatory slots stay empty, errata is absent, and distribution_formats names ZIP Archive and RO-Crate rather than an access route."
+- id: rule-30
+  verdict: followed
+  evidence: "scalar slots hold scalars: license, version, status, page, conforms_to, data_use_permission items and resources[*].doi are strings, and counts are integers."
+- id: pair-01
+  verdict: consistent
+  evidence: "full $.file_collections[0] and its ten resources against core $.distributions[0..10]: id, name and description match on all eleven, and format, media_type, compression and hash on the ten files. The core omits file_count, file_type and issued and flattens the nesting; no shared value differs."
+notes: "The pack lists no gaps. receipt_join is by index: this run kept no phase-1 snapshot, so receipt paths are read at the final record's positions. slot-027 is one long source_caveats value with a single receipted snippet; the evidence line says which clauses I re-found in the bundle. At rule-08 the empty affiliation names are the least certain part, because the June 2026 record gives only the ROR id for those authors. At rule-13 the ORCID disagreement rests on reading Qian G and Gege Qian as one person; the affiliation disagreement alone carries the verdict. The fit of data_governance.access_review_process is counted once, at slot-015, and not again at rule-07."
