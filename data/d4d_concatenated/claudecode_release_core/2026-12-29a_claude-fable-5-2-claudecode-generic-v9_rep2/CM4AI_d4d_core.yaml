@@ -467,8 +467,7 @@ prohibited_uses:
     intended for commercial advantage or monetary compensation.'
 distribution_formats:
 - format: ZIP Archive
-  description: All ten files of the June 2026 release are listed as ZIP Archive files on the
-    University of Virginia Dataverse record.
+  description: All ten files of the June 2026 release are listed as ZIP Archive files with public file access on the University of Virginia Dataverse record. The record states that the dataset is too large to download and asks users to select the files they need from the files table.
   access_urls:
   - https://dataverse.lib.virginia.edu/dataset.xhtml?persistentId=doi:10.18130/V3/HIGT4C
 - format: RO-Crate
@@ -568,7 +567,7 @@ data_governance:
   access_review_process: The May 2024 preprint describes a Code of Conduct that the Bridge2AI
     Data Sharing and Dissemination Working Group was developing, which outlines basic requirements
     for participants in the Bridge2AI Open House to access B2AI data (including CM4AI datasets),
-    who attest and commit to it prior to accessing the data.
+    who attest and commit to it prior to accessing the data. The June 2026 release record does not restate these requirements and lists all ten of its files with public file access.
   description: The May 2024 preprint stated, in the future tense, that a Data Access Committee
     will supervise ethical matters related to dataset distribution and potential dual licensing
     for commercial use; the release records name a Data Governance Committee.
@@ -988,7 +987,7 @@ description: 'CM4AI (Cell Maps for Artificial Intelligence) is the Functional Ge
   map is a hierarchical directed acyclic graph (DAG) in which each node represents an assembly
   of proteins in proximity at a given scale. The project site describes CM4AI as a coordinated
   effort involving three complementary mapping approaches (proteomic mass spectrometry, cellular
-  imaging, and genetic perturbation via CRISPR/Cas9), reports a data volume of 21.4 TB, and
+  imaging, and genetic perturbation via CRISPR/Cas9), reports figures for the project under "Data Insights", including a data volume of 21.4 TB (the sizes that the June 2026 release record lists for its ten files add up to 12.6 GB, a sum computed for this datasheet), and
   describes CM4AI as a collaboration of UCSD, UCSF, Stanford, UVA, Yale, UT Austin, UA Birmingham,
   Simon Fraser University, and the Hastings Center. The June 2026 release record gives the
   production location as University of California San Diego; University of California San

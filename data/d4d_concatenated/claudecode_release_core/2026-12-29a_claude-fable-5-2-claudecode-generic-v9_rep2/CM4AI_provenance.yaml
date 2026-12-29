@@ -261,11 +261,11 @@ inputs:
 outputs:
   full:
     path: data/d4d_concatenated/claudecode_release/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.yaml
-    bytes: 61039
+    bytes: 61483
     slots: 48
   core:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d_core.yaml
-    bytes: 53507
+    bytes: 53955
     slots: 47
   report:
     path: data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_reconciliation.md
@@ -329,10 +329,10 @@ pair_consistency:
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.yaml
-      md5: 018e0c14b41d27a4372cf20eb7dadda7
+      md5: 15e3e38f640aef628475a8f72712964e
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d_core.yaml
-      md5: 4b6692cd398d212f65b042c2a3050177
+      md5: 12c9d3078458858a503fbc8384da508b
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
@@ -346,7 +346,7 @@ pair_consistency:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 report_claims:
   checked: true
   findings: []
@@ -397,10 +397,10 @@ report_claims:
       md5: e4e04e50cb1ef3c7ebcd77791270f870
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.yaml
-      md5: 018e0c14b41d27a4372cf20eb7dadda7
+      md5: 15e3e38f640aef628475a8f72712964e
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d_core.yaml
-      md5: 4b6692cd398d212f65b042c2a3050177
+      md5: 12c9d3078458858a503fbc8384da508b
     phase1_snapshot: null
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
@@ -415,7 +415,7 @@ report_claims:
       path: src/data_sheets_schema/schema/data_sheets_schema_core_all.yaml
       sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   schema_selection_instrument: run-recorded-full-core-v1 (#4062)
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 grounding:
   checked: true
   instrument: 'v1 (#4090): external identifiers with ARKs, resolver-URL findings,
@@ -437,7 +437,7 @@ grounding:
     bundle:
       path: data/release_2026-12/CM4AI_preprocessed.txt
       md5: 984196af408e35a386d939f39778667c
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 form:
   checked: true
   records:
@@ -456,7 +456,7 @@ form:
     source: the run's schema, on disk
     path: src/data_sheets_schema/schema/data_sheets_schema_all.yaml
     sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
-  recorded_by: d4d provenance record
+  recorded_by: backfill_checks
 receipts:
   expected: true
   non_checks:
@@ -654,23 +654,23 @@ receipts:
       carried no measurement of its receipt: the receipt''s history was not read,
       so no snippet is classified'
     transcripts: []
-  recorded_by: d4d receipts check
+  recorded_by: backfill_checks
 validation:
   passed: true
   artifacts:
     full:
       path: data/d4d_concatenated/claudecode_release/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.yaml
-      md5: 018e0c14b41d27a4372cf20eb7dadda7
+      md5: 15e3e38f640aef628475a8f72712964e
     core:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d_core.yaml
-      md5: 4b6692cd398d212f65b042c2a3050177
+      md5: 12c9d3078458858a503fbc8384da508b
   schema:
     full_sha256: 3a819105c4ada1b90c2e1c82a925493a4f673a07d7a1d15e5b1aff491aa0ccb6
     core_sha256: a24d4fd3d1d8cc90a9c179e243b3f11e6aaf5fd725559b0a96c12574545bb1ba
   duplicate_keys:
     full: []
     core: []
-  recorded_by: d4d runs validate
+  recorded_by: d4d review disposition
 review:
   checked: true
   items_total: 66
@@ -736,3 +736,110 @@ canonical:
   selected_by: d4d runs select
   supersedes:
   - 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2
+dispositions:
+- finding:
+    issue: 7253
+    found_by: check of the content reviews against the sources, 2026-12-29
+  disposition: amend
+  note: The record left out the access level of the current release's files and what
+    the release says about downloading them. Added both (june_2026_dataverse_release,
+    processed text, line 41 for the download, lines 126 to 130 and the file entries
+    in lines 140 to 302 for the access level).
+  at: '2026-12-29T08:48:38+00:00'
+  recorded_by: d4d review disposition
+  path: distribution_formats[0].description
+  replace: are listed as ZIP Archive files on the University of Virginia Dataverse
+    record.
+  with: are listed as ZIP Archive files with public file access on the University
+    of Virginia Dataverse record. The record states that the dataset is too large
+    to download and asks users to select the files they need from the files table.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.yaml
+      sha256_before: 6c0da7afd04398f437fbd46b1c5c53e86480076684607f965941a7a6e18dc735
+      sha256_after: db9bdc9c0f7d17205736cf645c74d38eb7e65946acea7fccbeb060328aedde9b
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d_core.yaml
+      sha256_before: 4cfe9c758a280a3ba4411e3d24dbf604abdd22e3268f337560cd00ca07f307c0
+      sha256_after: 198839c1ef8f8aa7be558e8bb37a48274e1a54449a118ad40a39a39dbe40a760
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7253
+    found_by: check of the content reviews against the sources, 2026-12-29
+  disposition: amend
+  note: 'The slot gave only the 2024 preprint''s rule for participants in the Bridge2AI
+    Open House (biorxiv_preprint, processed text, lines 810 to 813), so the rule read
+    as the access review of this dataset. Added that the current release''s page does
+    not repeat the rule (june_2026_dataverse_release, processed text: no mention of
+    the Code of Conduct or the Open House) and lists its files as public (same text,
+    lines 127 to 130, and the file entries in lines 140 to 302).'
+  at: '2026-12-29T08:49:00+00:00'
+  recorded_by: d4d review disposition
+  path: data_governance.access_review_process
+  replace: who attest and commit to it prior to accessing the data.
+  with: who attest and commit to it prior to accessing the data. The June 2026 release
+    record does not restate these requirements and lists all ten of its files with
+    public file access.
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.yaml
+      sha256_before: db9bdc9c0f7d17205736cf645c74d38eb7e65946acea7fccbeb060328aedde9b
+      sha256_after: 08707f4f4b5dfdeaca986147426d3dcb5d62e81c45cb37f5c835897fbf29bba9
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d_core.yaml
+      sha256_before: 198839c1ef8f8aa7be558e8bb37a48274e1a54449a118ad40a39a39dbe40a760
+      sha256_after: 87d0ab3f9eaee0278a7370a25a010bb7a22daf3e36644f735529b712ae787327
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_review.yaml
+  validation_after: valid
+- finding:
+    issue: 7253
+    found_by: check of the content reviews against the sources, 2026-12-29
+  disposition: amend
+  note: The data volume of the project website read as the size of the dataset. Said
+    that the figures under "Data Insights" are for the project (project_documentation,
+    processed text, lines 44 to 56; the same block in data_release_documentation,
+    lines 43 to 54), and added the sum of the ten file sizes that the current release
+    lists (june_2026_dataverse_release, processed text, lines 142 to 295).
+  at: '2026-12-29T08:49:11+00:00'
+  recorded_by: d4d review disposition
+  path: description
+  replace: reports a data volume of 21.4 TB,
+  with: reports figures for the project under "Data Insights", including a data volume
+    of 21.4 TB (the sizes that the June 2026 release record lists for its ten files
+    add up to 12.6 GB, a sum computed for this datasheet),
+  files:
+    full:
+      path: data/d4d_concatenated/claudecode_release/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d.yaml
+      sha256_before: 08707f4f4b5dfdeaca986147426d3dcb5d62e81c45cb37f5c835897fbf29bba9
+      sha256_after: 80e63f00ac1558876e95e2094c4183e2ec0c6d31736eb7da0dec87c4720099c1
+    core:
+      path: data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_d4d_core.yaml
+      sha256_before: 87d0ab3f9eaee0278a7370a25a010bb7a22daf3e36644f735529b712ae787327
+      sha256_after: 90d30676789265c556c4eee32b02fe1786f8dd643cacd1392bf90c37d8e6961c
+  evaluations_predating:
+  - data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric10_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep2/rubric20_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric10_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  - data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scoring_rep3/rubric20_semantic/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json
+  reviews_predating:
+  - data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_review.yaml
+  validation_after: valid

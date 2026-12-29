@@ -26,12 +26,12 @@ The pick is the command's own rule: full and core both validate, then most popul
 - Run 2 leads by 6 slots. The command calls that a thin margin and reads it as "no reason to prefer another", not as "clearly best".
 - Run 2 also has the highest combined score and the highest mean on each rubric ("Rubric scores" below).
 - **On content alone the check of the reviews put run 1 first, run 3 close behind, and run 2, the run marked here, last.** Run 2 has
-  three points that can mislead a reader, run 1 none and run 3 one ("Content review findings" below). They are to be corrected in run 2
-  by logged corrections, in a pull request of their own.
+  three points that can mislead a reader, run 1 none and run 3 one ("Content review findings" below). They were corrected in run 2 by
+  logged corrections, in a pull request of their own.
 - The owner approved the mark on 2026-12-29, after seeing the slot counts, the scores (of run 3 five of six), the three points, their
   number in each run, the check's preference for run 1 and what run 1 did with its scratch folder. That the check put run 2 last was
   said in those words only later, with the question about merging this change. The owner's word also covers the preparation of the three
-  corrections. The record text is unchanged here.
+  corrections. The change that recorded the mark left the record text unchanged.
 
 **The command also demoted the previous mark.** The release-runtime mark on `2026-11-25c…_rep2` moved to that record's
 `canonical_history`, and it gained `canonical_superseded_by`. The agentic canonical (series 2026-11-22b) and the API canonical are
@@ -97,9 +97,24 @@ and it does not mislead there, "no" that the run does not have it:
   ruling (`notes/score_selection_policy_2026-11-26.md`). The owner was shown them and chose run 2 with all three corrected.
 - The other points in the issue concern slot fit, missing caveats and wording. The check found none of them misleading.
 
-## Not in this pull request
+**Corrected on 2026-12-29 (UTC), on the owner's decision (issue #7253).** Three logged edits in run 2 (`d4d review disposition`), each in
+the full and the core record:
 
-- HTML pages, and any edit of a record.
+1. `distribution_formats[0].description` (N3): the access level that the current release gives its files, and how it says they must be
+   downloaded;
+2. `data_governance.access_review_process` (P4): that the current release does not state the event's rule, and what its page states on
+   access instead;
+3. `description` (N1): that the totals are those of the project page, and what the files listed by the current release add up to. The sum
+   is computed for this datasheet and says so.
+
+The wording was drafted from the sources and checked by a second session, which changed edit 2. The old and the new wording are in the
+provenance record under `dispositions`. The scores and the review above describe the text before these corrections. After edit 3, one line
+of the run's reconciliation report and one item of its review, which say that the record derives no figure, no longer hold. The other
+points stay as they are. Runs 1 and 3 were not corrected. The selection does not change.
+
+## Not in the pull request that selected this record
+
+- HTML pages, and any edit of a record. The corrections listed above came later.
 - The launch and gate evidence itself, the scoring receipts and plans, and the wrappers that bind machine-local paths. They are
   kept outside the repository; `scoring_receipts_2026-12-29a.tsv` lists the receipts' hashes.
 - The report of the second check, which stays with the review files outside the repository.
