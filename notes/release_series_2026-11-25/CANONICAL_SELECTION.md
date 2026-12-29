@@ -317,9 +317,13 @@ These scores are not comparable with the semantic rubric scores above.
   the page, which were cut off at the right edge of their section, now scroll, and long words wrap where
   a table cannot scroll. In a window of 1,300 pixels text was cut off in four tables, on the AI_READI,
   CM4AI (two) and VOICE pages; at 375, 400, 500, 768 and 1,000 pixels it was on every page. At these six
-  widths no text of a table is cut off now (`scripts/adhoc/measure_page_tables_6506_20261229.py`, headless
-  Chrome; the printed page was not measured). Apart from those cells, the new style block and the line
-  "Generated on", each page is byte for byte as before
+  widths no text in the cells of a table is cut off now. At 375 and 400 pixels, where the cells of a row stand
+  below each other, 89 tables do not show their column names, before and after this change (issue 6506, item 5).
+  With the rules for printing, at the width of A4 and of Letter, eight and seven tables were cut off and three
+  are now (AI_READI one, CM4AI two). There 322 plain words break at the end of a line on A4, none before, in six
+  tables; 267 of them are in one CM4AI table of 13 columns
+  (`scripts/adhoc/measure_page_tables_6506_20261229.py`, headless Chrome). Apart from those cells, the new
+  style block and the line "Generated on", each page is byte for byte as before
   (`scripts/adhoc/compare_nested_table_cells_6506_20261229.py --pages`). No record, score,
   evaluation page or selection-record note changed. Checks as in the entry above, on all five pages:
   3,419 of 3,421 record values, the same two integers with separators; 0 table problems; copies equal to

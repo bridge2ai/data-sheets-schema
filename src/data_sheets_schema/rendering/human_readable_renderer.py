@@ -751,7 +751,7 @@ class HumanReadableRenderer:
                            'abstract', 'rationale', 'justification'}
 
     def _format_table_cell(self, value, key=None):
-        """Format a table cell; a value that holds a mapping or a list is laid out as in the funding table (#6506).
+        """Format a table cell; a value that holds a mapping or a list is laid out by _nested_cell (#6506).
 
         Record text (field names and values) is escaped, since the output later
         passes through Jinja's ``|safe`` filter; only the wrapper markup is trusted.
@@ -990,14 +990,16 @@ class HumanReadableRenderer:
     <link rel="stylesheet" href="{{ css_file }}">
     <style>
         /* A section hides what lies past its right edge, so a wide table scrolls, and long words wrap where it cannot
-           (#6506). In the page and not in the stylesheet: the site serves its own copy of that file, and a change to
-           that copy starts a publication outside the site (#6488). */
+           (#6506). On paper a column of a table with at most six keeps room for ordinary words. In the page and not in the
+           stylesheet: the site serves its own copy of that file, and a change to that copy starts a publication outside
+           the site (#6488). */
         .item-value { overflow-x: auto; }
         .nested-cell { min-width: min(20rem, 50vw); overflow-wrap: anywhere; }
         .nested-cell .formatted-list { margin: 0; padding-left: 1.1rem; }
         .nested-cell div > div { padding-left: 1.1rem; }
         .provenance td { overflow-wrap: anywhere; }
         @media print, (max-width: 480px) { .data-table td { overflow-wrap: anywhere; } }
+        @media print { .data-table:not(:has(th:nth-child(7))) td { min-width: 5rem; } }
         @media print { .item-value { overflow: visible; } .nested-cell { min-width: 0; } }
         @media (prefers-color-scheme: dark) { .item-value { scrollbar-color: #777 #2d2d2d; } }
     </style>
