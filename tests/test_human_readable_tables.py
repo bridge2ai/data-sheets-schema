@@ -880,3 +880,92 @@ def test_this_file_names_no_study():
     from tests.test_neutral_generation_schema import PATTERN
     found = PATTERN.search(Path(__file__).read_text(encoding="utf-8"))
     assert found is None, found.group(0)
+
+
+# The generic table: a list of like entries under any other slot. A cell whose value holds a
+# mapping or a list was printed as Python text, with its brackets and quotes (#6506).
+NESTED_CELLS = [
+    [{"id": "example:file-1", "name": "File one", "format": "CSV"}],
+    [{"name": "File one"}, {"name": "File two", "description": "Text about file two."}, "file three"],
+    [{"name": "Folder one", "resources": [{"name": "File one", "tags": ["first", "second"]}]}],
+    {"tool": {"name": "Tool one", "version": "1.0"}, "count": 3},
+    {"tools": ["Tool one", "Tool two"], "checked": True},
+    [["first", "second"], ["third"]],
+    [{"name": "Person A", "orcid": OID_1, "affiliations": [{"name": "Org A"}]}],
+]
+
+
+def generic_table(renderer, value):
+    markup = renderer.format_item("file_collections", [{"name": "Group A", "holds": value}, {"name": "Group B"}])
+    assert markup.startswith('<table class="data-table"><thead><tr><th>Holds</th><th>Name</th></tr></thead>')
+    return markup
+
+
+@pytest.mark.parametrize("value", NESTED_CELLS)
+def test_a_nested_value_in_a_generic_cell_is_laid_out_not_printed_as_python_text(renderer, value):
+    text = page_text(generic_table(renderer, value))
+    assert not re.search(r"[\[\]{}'\"]", text), text
+    for leaf in leaves(value):
+        assert leaf in text
+
+
+def line(label, content):
+    return f"<div><strong>{label}:</strong> {content}</div>"
+
+
+def nested_cell(content):
+    return f'<tbody><tr><td><div class="nested-cell">{content}</div></td><td>Group A</td></tr>'
+
+
+def test_a_generic_cell_lists_the_entries_it_holds_with_a_labelled_line_for_each_field(renderer):
+    markup = generic_table(renderer, [{"name": "File one", "tags": ["first", "second"]},
+                                      {"name": "File two", "size": 0, "path": None, "notes": []}])
+    assert nested_cell("<ul class='formatted-list'>"
+                       "<li>" + line("Name", "File one") + line("Tags", "first, second") + "</li>"
+                       "<li>" + line("Name", "File two") + line("Size", "0") + "</li></ul>") in markup
+
+
+def test_a_list_inside_an_entry_of_a_generic_cell_is_under_its_label(renderer):
+    markup = generic_table(renderer, {"name": "Folder one", "files": [{"name": "File one"}, "file two"]})
+    assert nested_cell(line("Name", "Folder one") + line("Files", "<ul class='formatted-list'><li>" + line("Name", "File one")
+                                                         + "</li><li>file two</li></ul>")) in markup
+
+
+def test_an_orcid_inside_a_generic_cell_is_linked_as_in_the_person_table(renderer):
+    markup = generic_table(renderer, [{"name": "Person A", "orcid": OID_1}])
+    assert line("Name", "Person A") + line("ORCID", orcid_link(OID_1, OID_1)) in markup
+
+
+@pytest.mark.parametrize("value", [[{}], [[]], {"a": {}}, [{"a": None}], [[" "]]])
+def test_a_generic_cell_whose_entries_hold_nothing_is_empty(renderer, value):
+    assert "<tbody><tr><td></td><td>Group A</td></tr>" in generic_table(renderer, value)
+
+
+def test_a_page_scrolls_a_wide_table_and_wraps_long_words_in_a_nested_cell(renderer):
+    # A section hides what lies past its right edge, so without the first rule a wide table's last columns cannot be read.
+    page = renderer.render_to_html({"file_collections": [{"name": "Group A"}, {"name": "Group B"}]}, "example dataset")
+    rules = re.search(r"<style>(.*?)</style>\s*<title>", page, re.DOTALL).group(1)
+    assert re.search(r"\.item-value \{ overflow-x: auto; \}", rules)
+    assert re.search(r"\.nested-cell \{[^}]*overflow-wrap: anywhere;", rules)
+
+
+def test_nested_text_in_a_generic_cell_is_escaped(renderer):
+    hostile = '<img src=x onerror="p()">'
+    markup = generic_table(renderer, [{hostile: hostile, "names": [hostile, {hostile: [hostile]}]}])
+    assert "<img" not in markup
+    assert markup.count("&lt;img") == 5
+
+
+@pytest.mark.parametrize("value, content", [
+    ("short text", "short text"),
+    (["first", "second", 3], "first, second, 3"),
+    ({"unit": "mm", "size": 5}, "<strong>Unit:</strong> mm<br><strong>Size:</strong> 5"),
+    (False, "False"),
+    (1500, "1500"),
+    ([], ""),
+    ({}, ""),
+    (None, ""),
+    ("x" * 81, '<div class="long-description">' + "x" * 81 + "</div>"),
+])
+def test_a_generic_cell_without_a_nested_value_is_as_it_was(renderer, value, content):
+    assert f"<tbody><tr><td>{content}</td><td>Group A</td></tr>" in generic_table(renderer, value)

@@ -751,17 +751,17 @@ class HumanReadableRenderer:
                            'abstract', 'rationale', 'justification'}
 
     def _format_table_cell(self, value, key=None):
-        """Format a single table cell value.
+        """Format a table cell; a value that holds a mapping or a list is laid out as in the funding table (#6506).
 
-        All user-derived text (keys and values from the input YAML) is escaped
-        with ``html.escape`` before being interpolated, since the rendered
-        output is later passed through Jinja's ``|safe`` filter. Only the
-        wrapper markup (``<strong>``, ``<br>``, ``<div class="...">``) is
-        treated as trusted.
+        Record text (field names and values) is escaped, since the output later
+        passes through Jinja's ``|safe`` filter; only the wrapper markup is trusted.
         """
         # Convert None to empty string for HTML table cells
         if value is None:
             return ""
+        children = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+        if any(isinstance(child, (dict, list)) for child in children):
+            return self._nested_cell(value, key)
         elif isinstance(value, dict):
             items = [
                 f"<strong>{html.escape(self._plain(self._humanize_key(k)))}:</strong> {html.escape(self._plain(v))}"
@@ -988,6 +988,13 @@ class HumanReadableRenderer:
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{ css_file }}">
+    <style>
+        /* In the page, not in the stylesheet, since a page is also served beside older copies of that file (#6506).
+           A section hides what lies past its right edge, so a table wider than the page has to scroll. */
+        .item-value { overflow-x: auto; }
+        .nested-cell { min-width: min(20rem, 50vw); overflow-wrap: anywhere; }
+        .nested-cell .formatted-list { margin: 0; padding-left: 1.1rem; }
+    </style>
     <title>{{ title }} - Datasheet for Dataset</title>
 </head>
 <body>
@@ -1123,6 +1130,30 @@ class HumanReadableRenderer:
             if re.sub(r'[\s,.;]', '', self._DISTRIBUTION_GROUP.sub('', data_part)):
                 return False
         return True
+
+    def _nested_cell(self, value, key=None):
+        """A generic table cell whose value holds a mapping or a list, laid out and not printed as Python text (#6506).
+
+        The page template gives such a cell a width that can be read and lets its long words wrap.
+        """
+        inner = self._nested_lines(value, key)
+        return f'<div class="nested-cell">{inner}</div>' if inner else ""
+
+    def _nested_lines(self, value, key=None):
+        """A mapping as one labelled line per field, a list of entries as a list, anything else as in Details.
+
+        More compact than the definition lists of _details_html, as a cell of the generic table may hold
+        dozens of entries. A field that holds nothing is left out, as there; text is escaped there or here.
+        """
+        if isinstance(value, dict):
+            lines = [(self._humanize_key(name), self._nested_lines(child, name)) for name, child in value.items()]
+            return "".join(f"<div><strong>{html.escape(self._plain(label))}:</strong> {inner}</div>"
+                           for label, inner in lines if inner)
+        if isinstance(value, list) and any(isinstance(child, (dict, list)) for child in value):
+            entries = [entry for entry in (self._nested_lines(child, key) for child in value) if entry]
+            return ("<ul class='formatted-list'>" + "".join(f"<li>{entry}</li>" for entry in entries) + "</ul>"
+                    if entries else "")
+        return self._details_html(value, key=key)
 
 
 def get_default_css_source():
