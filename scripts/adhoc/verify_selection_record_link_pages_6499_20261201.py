@@ -77,9 +77,14 @@ carry the release runtime's canonical mark in its provenance (record_is_marked_c
 that moved fails whatever the text says. The looser patterns also refuse some right text, for example
 a sentence that names a replicate "of the series" of another label, or an item "- VOICE: rep3 was
 corrected"; the output then shows no label for the project. Write such a sentence in another form.
+Changed on 2026-12-29, when the CM4AI page was rendered from the record of the one-dataset series
+2026-12-29a: RECORD_FOR names that series' record for it, read by the one-dataset rule. No page shows
+the 2026-11-25 series any more, so its record, the rule that read its table (selected_labels) and the
+comparison with a project's only per-label copy are gone from this script; the paragraphs above that
+describe them are history. Each page is compared with the copy under the label its record names.
 Inputs: the five pages and their per-label copies under data/d4d_html/concatenated/
-claudecode_release/; the CANONICAL_SELECTION.md of notes/release_series_2026-11-25/,
-2026-12-16q/, 2026-12-22b/ and 2026-12-24a/; --base, a
+claudecode_release/; the CANONICAL_SELECTION.md of notes/release_series_2026-12-16q/,
+2026-12-22b/, 2026-12-24a/ and 2026-12-29a/; --base, a
 git ref holding the pages before the notes (required); --project for one page;
 --allow-uncommitted for a run before committing; --rendered-after-base as above. Run from
 the repository root.
@@ -100,22 +105,18 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
-RECORD_PATH = 'notes/release_series_2026-11-25/CANONICAL_SELECTION.md'
-RECORD_URL = f'https://github.com/bridge2ai/data-sheets-schema/blob/main/{RECORD_PATH}'
 RECORD_PATH_16Q = 'notes/release_series_2026-12-16q/CANONICAL_SELECTION.md'
 RECORD_PATH_22B = 'notes/release_series_2026-12-22b/CANONICAL_SELECTION.md'
 RECORD_PATH_24A = 'notes/release_series_2026-12-24a/CANONICAL_SELECTION.md'
+RECORD_PATH_29A = 'notes/release_series_2026-12-29a/CANONICAL_SELECTION.md'
 RECORD_FOR = {'VOICE_PEDIATRIC': RECORD_PATH_16Q, 'AI_READI': RECORD_PATH_22B, 'VOICE': RECORD_PATH_22B,
-              'CHORUS': RECORD_PATH_24A}
+              'CHORUS': RECORD_PATH_24A, 'CM4AI': RECORD_PATH_29A}
 LINK_SCRIPT = 'scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py'
 RENDER_SCRIPT = 'scripts/adhoc/render_release_evaluation_pages_20261130.py'
 # The repository's narrower pattern for the 2026-11-2x and 2026-12 release labels, distinct from
 # page_label()'s broader label pattern (LABEL in RENDER_SCRIPT): 2026-11-2D or 2026-12-DD,
 # optional lower-case letters, then _<name>_rep<N>. Widened on 2026-12-20 to December labels.
 WATCHER = re.compile(r'2026-1(?:1-2[0-9]|2-[0-3][0-9])[a-z]*_[A-Za-z0-9.-]*_rep[0-9]')
-SERIES = re.compile(r'series\s+`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
-TABLE_ROW = re.compile(r'^\| ([A-Z][A-Z0-9_]*) \| `(20\d\d-\d\d-\d\d[a-z]?)_…_rep(\d)` \|', re.M)
-REPLICATE_ROW = re.compile(r'^\|[ \t*]*([A-Z][A-Z0-9_]*)[ \t*]*\|[^|\n]*rep\d', re.M)
 TITLE = re.compile(r'^# Canonical selection, ([A-Z][A-Z0-9_]*), ', re.M)
 PICK = re.compile(r'\bis\s+(?:rep(\d)|\*\*run\s+(\d)\s+\(rep(\d)\)\*\*)\s+of\s+the\s+series\s+'
                   r'`(20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+)`')
@@ -131,7 +132,7 @@ VOID = {'br', 'hr', 'img', 'meta', 'link', 'input'}
 
 
 def record_path(project):
-    return RECORD_FOR.get(project, RECORD_PATH)
+    return RECORD_FOR[project]
 
 
 def record_url(project):
@@ -175,22 +176,6 @@ def parse(data, address=None):
     return checker
 
 
-def selected_labels(record_text):
-    """Project -> full run label: the record's first "series `<label>`" plus each row's replicate.
-
-    A project is left out, so that its checks fail, when two rows of the table's form name
-    it, or when it does not begin exactly one row that has a replicate in its second cell."""
-    series = SERIES.search(record_text)
-    if not series:
-        return {}
-    rows = TABLE_ROW.findall(record_text)
-    names = [project for project, _, _ in rows]
-    loose = REPLICATE_ROW.findall(record_text)
-    return {project: f'{series.group(1)}_rep{replicate}' for project, prefix, replicate in rows
-            if names.count(project) == 1 and loose.count(project) == 1
-            and series.group(1).startswith(prefix + '_')}
-
-
 def record_series(path):
     """The series a selection record belongs to, from its directory: release_series_<S>/ gives <S>."""
     directory = Path(path).parent.name
@@ -198,7 +183,7 @@ def record_series(path):
 
 
 def selected_label_one_dataset(record_text, own_series):
-    """Project -> full run label in the record of a one-dataset series (2026-12-16q, 2026-12-24a).
+    """Project -> full run label in the record of a one-dataset series (2026-12-16q, 2026-12-24a, 2026-12-29a).
 
     The title names the project once, the text says once that the canonical datasheet "is
     rep<N> of the series `<label>`" or "is **run <N> (rep<N>)** of the series `<label>`" (the
@@ -240,10 +225,10 @@ def selected_labels_two_datasets(record_text, own_series):
 
 def selected_by_record(projects):
     """Project -> the run label its own record names, each record read by its own rule."""
-    rules = {RECORD_PATH: selected_labels,
-             RECORD_PATH_16Q: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_16Q)),
+    rules = {RECORD_PATH_16Q: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_16Q)),
              RECORD_PATH_22B: lambda text: selected_labels_two_datasets(text, record_series(RECORD_PATH_22B)),
-             RECORD_PATH_24A: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_24A))}
+             RECORD_PATH_24A: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_24A)),
+             RECORD_PATH_29A: lambda text: selected_label_one_dataset(text, record_series(RECORD_PATH_29A))}
     selected = {}
     for path in sorted({record_path(project) for project in projects}):
         if (ROOT / path).is_file():
@@ -314,8 +299,8 @@ def main():
         'checked_files_differing_from_head': differing,
         'options': {'allow_uncommitted': args.allow_uncommitted, 'rendered_after_base': args.rendered_after_base},
         'records': {project: record_path(project) for project in mark.PROJECTS},
-        'link_script_address_is_the_record_on_main': (mark.RECORD_URL == RECORD_URL and all(
-            mark.RECORD_URLS[project] == record_url(project) for project in mark.PROJECTS)),
+        'link_script_address_is_the_record_on_main': all(
+            mark.RECORD_URLS[project] == record_url(project) for project in mark.PROJECTS),
         'note_hrefs': {project: checker.hrefs for project, checker in checkers.items()},
         'note_well_formed': all(not checker.errors and not checker.stack for checker in checkers.values()),
         'note_has_no_label': all(not render.LABEL.search(block.decode()) and not WATCHER.search(block.decode())
@@ -339,11 +324,8 @@ def main():
         page = (ROOT / relative).read_bytes()
         copies = sorted(release.glob(f'*_rep[0-9]/{project}_d4d.html'))
         block, address = notes[project], record_url(project)
-        if record_path(project) == RECORD_PATH:
-            compared = copies[0] if len(copies) == 1 else None
-        else:
-            wanted = release / str(selected.get(project)) / f'{project}_d4d.html'
-            compared = wanted if project in selected and wanted in copies else None
+        wanted = release / str(selected.get(project)) / f'{project}_d4d.html'
+        compared = wanted if project in selected and wanted in copies else None
         without = page.replace(block, b'', 1)
         base = git('show', f'{args.base}:{relative}').stdout
         try:
