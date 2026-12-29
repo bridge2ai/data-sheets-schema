@@ -275,6 +275,11 @@
 <body>
     <div class="container">
         <h1>Rubric10-Semantic Evaluation Report</h1>
+<!-- corrected-after-scoring -->
+<aside role="note" style="background: #fff6e0; color: #2b2410; border: 1px solid #d9b45b; border-radius: 6px; padding: 12px 18px; margin: 16px 0 24px; font: 15px/1.5 system-ui, sans-serif;">
+  <p style="margin: 0;"><strong>Scored before later corrections.</strong> The text of this datasheet was corrected on 2026-12-29 (UTC), after this evaluation. The scores, findings and quotations here describe the earlier text, so some may not match the <a href="CM4AI_d4d.html" style="color: #174c77; text-decoration: underline;">current datasheet</a>. The corrections are described in the <a href="https://github.com/bridge2ai/data-sheets-schema/blob/main/notes/release_series_2026-12-29a/CANONICAL_SELECTION.md" style="color: #174c77; text-decoration: underline;">selection record</a>.</p>
+</aside>
+<!-- end-corrected-after-scoring -->
         <div class="metadata">
             <div class="metadata-grid">
                 <div class="metadata-item">
@@ -299,15 +304,15 @@
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluation Date</div>
-                    <div class="metadata-value">2026-11-25T00:00:00Z</div>
+                    <div class="metadata-value">2026-12-28T00:00:00-08:00</div>
                 </div>
-                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CM4AI_2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">Runtime temperature is not exposed; no deterministic-score guarantee.</div></div>
+                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric10_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">Not exposed by this runtime; no deterministic-score guarantee.</div></div>
             </div>
         </div>
 
         <div class="score-card">
-            <div class="score-large">Fixed: 32/50 (64.0%)</div>
-            <div class="score-subtitle">N/A-adjusted: 32/50 (64.0%)</div>
+            <div class="score-large">Fixed: 34/50 (68.0%)</div>
+            <div class="score-subtitle">N/A-adjusted: 34/50 (68.0%)</div>
             <p>Compare excluded items as well as denominators. Neither percentage alone establishes a quality difference.</p>
         </div>
 
@@ -328,11 +333,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The root provides project URI https://cm4ai.org/ and release DOI 10.18130/V3/HIGT4C.
+                    <span class="detail-label">Evidence:</span> The root id is https://cm4ai.org/.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The DOI has valid syntax and a plausible institutional repository prefix. The record explicitly distinguishes project identity from release identity.
+                    <span class="detail-label">Quality Note:</span> A syntactically valid, dataset-specific HTTPS URI identifies the release series. Child release DOIs are not substituted for the root identifier.
                 </div>
 
                 <div class="detail">
@@ -340,7 +345,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -354,11 +359,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The title identifies Cell Maps for Artificial Intelligence; the extensive description explains modalities, cell lines, treatments, release contents, objectives, and exclusions.
+                    <span class="detail-label">Evidence:</span> The title names Cell Maps for Artificial Intelligence; the description explains the release series, modalities, cell lines, perturbations, intended maps, and contributing institutions.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The description exceeds 200 characters and provides substantive scientific and release context.
+                    <span class="detail-label">Quality Note:</span> The description substantially exceeds 200 characters and clearly distinguishes measured input streams from the project&#x27;s intended cell maps.
                 </div>
 
                 <div class="detail">
@@ -366,7 +371,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -380,11 +385,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The 29 keywords cover functional genomics methods, cell lines, treatments, disease, and AI.
+                    <span class="detail-label">Evidence:</span> There are 29 keywords, including breast cancer, CRISPR/Cas9, SEC-MS, protein localization, iPSC, paclitaxel, and vorinostat.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The keyword list substantially exceeds the minimum and supports multiple useful search routes.
+                    <span class="detail-label">Quality Note:</span> Keywords cover biological systems, measurement methods, treatments, and computational uses.
                 </div>
 
                 <div class="detail">
@@ -392,7 +397,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -406,11 +411,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The root page is https://cm4ai.org/data-releases/.
+                    <span class="detail-label">Evidence:</span> The root page is https://cm4ai.org/ and resources lists four separately identified Dataverse releases.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> A specific release-discovery landing page is provided. Network accessibility was not tested.
+                    <span class="detail-label">Quality Note:</span> The landing page and release hierarchy provide concrete discovery routes. URL availability was not externally tested.
                 </div>
 
                 <div class="detail">
@@ -418,7 +423,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -432,11 +437,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> No parent_datasets or related_datasets relationships are supplied.
+                    <span class="detail-label">Evidence:</span> Neither parent_datasets nor related_datasets is provided.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> A release file inventory and version history do not establish typed relationships between datasets.
+                    <span class="detail-label">Quality Note:</span> Nested release resources and explanatory prose do not supply explicit typed dataset relationships.
                 </div>
 
                 <div class="detail">
@@ -444,7 +449,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -466,11 +471,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> CC BY-NC-SA 4.0 terms explain attribution, noncommercial use, share-alike obligations, copyright holders, and separate commercial licensing.
+                    <span class="detail-label">Evidence:</span> license_and_use_terms specifies CC BY-NC-SA 4.0, attribution, ShareAlike, citation expectations, and separate negotiation for commercial use; ip_restrictions identifies copyright holders.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The access and intellectual-property terms provide actionable reuse conditions.
+                    <span class="detail-label">Quality Note:</span> Users receive actionable reuse and intellectual-property conditions, with historical copyright statements explicitly scoped.
                 </div>
 
                 <div class="detail">
@@ -478,7 +483,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -492,11 +497,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The Data Governance Committee has a named contact, Jillian Parker, with an email address; source_caveats records the release statement FDA Regulated: No.
+                    <span class="detail-label">Evidence:</span> The record names Jillian Parker with an email as the governance contact, identifies temporarily embargoed perturb-seq datasets, and reports the release statement &#x27;FDA Regulated: No&#x27;.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The responsible governance contact and explicit regulatory-status statement provide meaningful governance information. HIPAA or GDPR compliance is not inferred.
+                    <span class="detail-label">Quality Note:</span> A responsible contact, concrete access classification, and a bounded regulatory-status statement are documented. These statements do not establish compliance with unmentioned regulatory frameworks.
                 </div>
 
                 <div class="detail">
@@ -504,7 +509,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> regulated_access is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> regulated_access is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -518,11 +523,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> distribution_formats supplies the DOI-specific Dataverse access URL and instructs users to select individual files because the dataset is too large for a whole-dataset download.
+                    <span class="detail-label">Evidence:</span> distribution_formats[0].access_urls supplies the Dataverse dataset URL for doi:10.18130/V3/HIGT4C.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> These explicit platform access instructions satisfy the access purpose despite the absence of a top-level download_url.
+                    <span class="detail-label">Quality Note:</span> The root record provides a concrete platform access link even though the download_url slot is absent.
                 </div>
 
                 <div class="detail">
@@ -530,7 +535,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -544,11 +549,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The distribution and all ten listed files specify ZIP with MIME type application/zip.
+                    <span class="detail-label">Evidence:</span> Distribution metadata specifies ZIP Archive and RO-Crate; each of the ten current-release files has format ZIP and media_type application/zip.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The downloadable container format is consistently identified. This does not establish the formats of the data inside the archives.
+                    <span class="detail-label">Quality Note:</span> Archive formats, MIME types, compression, and file roles are explicitly identified.
                 </div>
 
                 <div class="detail">
@@ -556,7 +561,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -570,11 +575,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> external_resources links the CM4AI methods preprint and the iPSC perturbation atlas publication through DOIs.
+                    <span class="detail-label">Evidence:</span> external_resources links the CM4AI project preprint, the perturbation atlas preprint, and a related Nature article through DOI URLs.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The publication links provide useful external documentation. Several additional repository entries identify resources but explicitly lack target URLs.
+                    <span class="detail-label">Quality Note:</span> Specific external documentation is linked. The separate U2OS study is explicitly distinguished from this dataset.
                 </div>
 
                 <div class="detail">
@@ -582,7 +587,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -592,7 +597,7 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 3: Data Reuse and Interoperability</div>
-                <div class="element-score score-low">Fixed: 2/5 (40.0%)<br>N/A-adjusted: 2/5 (40.0%)</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -604,11 +609,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> license_and_use_terms explains CC BY-NC-SA 4.0 and its attribution, noncommercial, and share-alike conditions.
+                    <span class="detail-label">Evidence:</span> license_and_use_terms explicitly permits reuse under CC BY-NC-SA 4.0 and explains attribution, ShareAlike, and commercial-license conditions.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Permitted reuse and its limits are explicit; a noncommercial restriction does not negate documented reuse permission.
+                    <span class="detail-label">Quality Note:</span> The license permits reuse subject to clear conditions; noncommercial restrictions do not negate the reuse permission.
                 </div>
 
                 <div class="detail">
@@ -616,7 +621,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -624,17 +629,17 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Data Formats Are Standardized (encoding, format)
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The current release identifies ZIP containers but does not identify the underlying measurement-file formats or applicable encodings.
+                    <span class="detail-label">Evidence:</span> The root distribution metadata identifies standardized ZIP archives and RO-Crate packaging.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> ZIP is a standard archive format, but container information alone does not describe how the biological data can be parsed or harmonized. Historical RO-Crate packaging does not resolve the current payload formats.
+                    <span class="detail-label">Quality Note:</span> Standard distribution and metadata packaging formats are disclosed. Assay-level payload formats and character encodings are less detailed.
                 </div>
 
                 <div class="detail">
@@ -642,7 +647,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -650,17 +655,17 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Schema or Ontology Conformance Stated
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> Neither conforms_to nor conforms_to_schema is supplied. RO-Crate packaging is described as historical project practice, with an explicit caveat about the June 2026 files.
+                    <span class="detail-label">Evidence:</span> conforms_to is RO-Crate, supported by a FAIRSCAPE packaging description and a caveat identifying the releases and publication supporting this statement.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The record does not establish a schema or ontology conformance claim for the current distributed data.
+                    <span class="detail-label">Quality Note:</span> A concrete metadata standard is named. The record appropriately limits the provenance of its conformance assertion.
                 </div>
 
                 <div class="detail">
@@ -668,7 +673,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -682,11 +687,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> No variables metadata or variable-level identifier dictionary is provided.
+                    <span class="detail-label">Evidence:</span> No variables list or variable-level identifiers and descriptions are supplied.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Modality names, substrate identifiers, and gene-target totals do not define individual measured variables or their identifiers.
+                    <span class="detail-label">Quality Note:</span> Counts of proteins and genes and descriptions of image channels do not constitute a reusable variable dictionary.
                 </div>
 
                 <div class="detail">
@@ -694,7 +699,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -708,11 +713,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> Intended uses include functional genomics research, AI training, and cellular-process analysis. Clinical decision-making and patient care require appropriate regulatory oversight and approval.
+                    <span class="detail-label">Evidence:</span> Intended uses include functional-genomics research, AI training, and cellular-process analysis; prohibited uses cover unauthorized commercial use and patient-care applications without appropriate approval.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The guidance clearly distinguishes supported research uses from restricted clinical applications.
+                    <span class="detail-label">Quality Note:</span> The guidance distinguishes research uses from concrete licensing and clinical-use restrictions.
                 </div>
 
                 <div class="detail">
@@ -720,7 +725,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -742,11 +747,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> ethical_reviews names two contacts but explicitly states that no review process, reviewing body, or outcome is described. human_subject_research.involves_human_subjects is false.
+                    <span class="detail-label">Evidence:</span> ethical_reviews lists two named contacts. human_subject_research.involves_human_subjects is false, but no review decision, applicable waiver, or protection-impact assessment is documented.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Contacts and the non-human-subjects flag do not document an actual review, waiver, oversight decision, or impact assessment. The record&#x27;s flag cannot supply caller applicability.
+                    <span class="detail-label">Quality Note:</span> Named reviewers and governance contacts identify responsibility but do not establish that a review or assessment occurred. The false human-subject flag is populated evidence, not an independent applicability declaration.
                 </div>
 
                 <div class="detail">
@@ -754,7 +759,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> human_subjects OR regulated_access is unknown because neither predicate was declared; the item remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> Neither human_subjects nor regulated_access is declared by the caller; their OR condition is unknown and remains in the denominator.
                 </div>
 
             </div>
@@ -768,11 +773,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> is_deidentified says the tissue-culture data are considered de-identified because they cannot currently be matched to a human subject.
+                    <span class="detail-label">Evidence:</span> is_deidentified reports &#x27;De-identified Samples: Yes&#x27; and explains that tissue-culture data are considered unmatchable to a human subject with current knowledge.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> This explains a classification claim but does not identify a deidentification procedure or a documented assessment method. The record does not claim particular identifiers were removed.
+                    <span class="detail-label">Quality Note:</span> This explains the asserted status but does not identify a deidentification procedure, source anonymization method, or documented determination method.
                 </div>
 
                 <div class="detail">
@@ -780,7 +785,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> human_subjects OR regulated_access is unknown because neither predicate was declared; the item remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> Neither human_subjects nor regulated_access is declared by the caller; their OR condition is unknown and remains in the denominator.
                 </div>
 
             </div>
@@ -794,11 +799,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> participant_privacy is absent. The deidentification narrative asserts that matching to a human subject is not currently possible.
+                    <span class="detail-label">Evidence:</span> participant_privacy is absent. The deidentification narrative states that matching to a subject is not currently possible but provides no substantive risk assessment or mitigation procedures.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The broad assertion does not provide a substantive risk assessment, describe its assumptions, or identify privacy safeguards and mitigations.
+                    <span class="detail-label">Quality Note:</span> The assertion does not document how linkage risks were assessed or how potentially identifying source information is protected.
                 </div>
 
                 <div class="detail">
@@ -806,7 +811,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> human_subjects is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects is not declared by the caller; the item remains in the denominator despite the record&#x27;s own false human-subject flag.
                 </div>
 
             </div>
@@ -820,11 +825,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> No informed_consent documentation is supplied; sampling_strategies describes the cell lines as ethically sourced.
+                    <span class="detail-label">Evidence:</span> informed_consent is absent; source descriptions identify established cell lines and an MTA access route.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Ethically sourced does not specify donor consent, permitted reuse, withdrawal arrangements, or an applicable consent waiver. This is a documentation score, not a finding of improper consent.
+                    <span class="detail-label">Quality Note:</span> An MTA is not donor consent documentation. No consent provenance, applicable consent waiver, or withdrawal arrangements are explained.
                 </div>
 
                 <div class="detail">
@@ -832,7 +837,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> human_subjects is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -846,11 +851,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> Neither at_risk_populations nor participant_compensation is documented.
+                    <span class="detail-label">Evidence:</span> Neither at_risk_populations nor participant_compensation is supplied.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Cell-line donor demographics do not document vulnerability protections or compensation arrangements. Unknown caller applicability prevents exclusion.
+                    <span class="detail-label">Quality Note:</span> Cell-line donor descriptions do not address protections for at-risk populations or compensation arrangements.
                 </div>
 
                 <div class="detail">
@@ -858,7 +863,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> human_subjects is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> human_subjects is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -868,7 +873,7 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 5: Data Composition and Structure</div>
-                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
+                <div class="element-score score-medium">Fixed: 3/5 (60.0%)<br>N/A-adjusted: 3/5 (60.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -880,11 +885,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> sampling_strategies describes the MDA-MB-468 donor&#x27;s age, sex, ancestry description, disease, and tissue source, and the KOLF2.1J donor&#x27;s health, sex, and ancestry description. It also identifies treatment and differentiation groups.
+                    <span class="detail-label">Evidence:</span> subpopulations identifies MDA-MB-468 cells by treatment and KOLF2.1J iPSCs by differentiation state; raw_data_sources adds donor and cell-line provenance.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> These root-level descriptions meaningfully characterize the biological populations and experimental groups even without a dedicated subpopulations list.
+                    <span class="detail-label">Quality Note:</span> The biological populations and experimental subdivisions are clearly distinguished.
                 </div>
 
                 <div class="detail">
@@ -892,7 +897,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -906,11 +911,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The root description reports 53,788 immunofluorescent images and other project totals; source_caveats explicitly says these figures are not broken down by release.
+                    <span class="detail-label">Evidence:</span> instances reports 53,788 immunofluorescent images, 1,374 protein interactions, 7,023 investigated proteins, and 11,739 targeted genes.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> A concrete image-instance count is reported for the project described by the root record. It is not treated as a count of images in the June 2026 release, nor are file or modality counts substituted for sample counts.
+                    <span class="detail-label">Quality Note:</span> Specific counts are supplied for meaningful instance categories. Their undated project-level coverage is explicitly disclosed and should not be mistaken for June 2026-only totals.
                 </div>
 
                 <div class="detail">
@@ -918,7 +923,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -932,11 +937,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> variables, is_tabular, and subset split or subpopulation flags are absent.
+                    <span class="detail-label">Evidence:</span> variables and is_tabular are absent. The two flagship subsets have descriptions but no is_data_split or is_subpopulation flags.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The modality descriptions do not define columns, variable semantics, tabular organization, or the roles of dataset subsets.
+                    <span class="detail-label">Quality Note:</span> The record does not provide a data dictionary or explicit structural roles for its subsets.
                 </div>
 
                 <div class="detail">
@@ -944,7 +949,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -958,11 +963,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> instances identifies Perturb-seq, SEC-MS, AP-MS, and IF images, with cell types, treatments, and differentiation conditions.
+                    <span class="detail-label">Evidence:</span> instances identifies imaging, protein interactions, investigated proteins, and targeted genes; the root description and subsets connect these topics to breast cancer, iPSC differentiation, and treatment conditions.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The represented biological conditions and measurement modalities are concrete and interpretable.
+                    <span class="detail-label">Quality Note:</span> The assay topics and biological conditions are sufficiently clear to understand dataset coverage.
                 </div>
 
                 <div class="detail">
@@ -970,7 +975,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -978,17 +983,17 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Data Quality, Anomalies, and Missing Data Documented
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> sampling_strategies specifies the selected cancer and iPSC cell lines, their suppliers and origins, and treatment or differentiation conditions.
+                    <span class="detail-label">Evidence:</span> anomalies, sampling_strategies, and missing_data_documentation are absent.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The sampling-method component is meaningfully documented and supports interpretation of coverage. This does not establish missing-value handling or an anomaly audit.
+                    <span class="detail-label">Quality Note:</span> Incomplete protein overlap and release limitations identify coverage constraints, but do not document data-quality findings, sampling procedures, missing-value patterns, or handling strategies.
                 </div>
 
                 <div class="detail">
@@ -996,7 +1001,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1018,11 +1023,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The root version is June 2026 Data Release (Beta), and root version_access identifies that release as Dataverse version 2.0.
+                    <span class="detail-label">Evidence:</span> The root version is June 2026 Data Release (Beta).
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The release label and explicit repository version identify the documented version without promoting a component&#x27;s version into the root.
+                    <span class="detail-label">Quality Note:</span> The dated release designation identifies the documented version meaningfully, although it is not a semantic-version number. Numeric child versions are not promoted to the root.
                 </div>
 
                 <div class="detail">
@@ -1030,7 +1035,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1044,11 +1049,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> version_access gives the latest DOI and distinct DOIs, repository versions, and publication dates for several archived releases.
+                    <span class="detail-label">Evidence:</span> version_access identifies the latest DOI, lists five releases, and explains that earlier releases appear in the release-page archive.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Users can identify and retrieve specific releases through their persistent identifiers and the release archive.
+                    <span class="detail-label">Quality Note:</span> Users can identify the latest release and the route to earlier releases. The uncertain relationship between the preprint deposit and the May 2024 release is explicitly preserved.
                 </div>
 
                 <div class="detail">
@@ -1056,7 +1061,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1064,17 +1069,17 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Change Descriptions and Errata Provided
-                    <span class="sub-element-score score-1">1/1</span>
+                    <span class="sub-element-score score-0">0/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> version_access.version_details describes additions and corrections, including RGB immunofluorescent images, RO-Crate metadata corrections, and naming-convention changes in the revised June 2025 release.
+                    <span class="detail-label">Evidence:</span> updates describes planned quarterly augmentation, repository review, and future software version references; errata is absent.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The root contains substantive release-change information, although it is located in version_access rather than a dedicated errata list.
+                    <span class="detail-label">Quality Note:</span> A maintenance plan does not explain changes in the current root release. The June 2025 child&#x27;s revision description remains scoped to that historical resource.
                 </div>
 
                 <div class="detail">
@@ -1082,7 +1087,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1096,11 +1101,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> updates specifies Quarterly and describes maintenance through November 2026.
+                    <span class="detail-label">Evidence:</span> updates.frequency is Quarterly, with an explicitly stated maintenance horizon through November 2026.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> An explicit update cadence and maintenance horizon are provided.
+                    <span class="detail-label">Quality Note:</span> The update cadence and planned endpoint are concrete. The award end date is separately caveated rather than conflated with the maintenance plan.
                 </div>
 
                 <div class="detail">
@@ -1108,7 +1113,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1116,17 +1121,17 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Provenance, Source Derivation, and Raw Data Sources
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> updates describes scheduling and possible repository modification. Historical laboratory archives and cell-line suppliers are named elsewhere, but no current-release raw-input identifiers or derivation account is supplied.
+                    <span class="detail-label">Evidence:</span> raw_data_sources identifies MDA-MB-468 and KOLF2.1J, their cell-line accessions, donor origins, experimental use, and ATCC or HipSci access routes.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> General biological sourcing and historical laboratory attribution do not adequately trace the June 2026 distributed measurements to their raw inputs and transformations.
+                    <span class="detail-label">Quality Note:</span> The original biological sources are described with meaningful provenance and access information.
                 </div>
 
                 <div class="detail">
@@ -1134,7 +1139,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1156,11 +1161,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> purposes explains ethical AI-ready cell-architecture datasets and interpretable genotype-phenotype learning; addressing_gaps identifies black-box genomic prediction.
+                    <span class="detail-label">Evidence:</span> purposes describes ethical AI-ready cell-architecture data, disease-relevant multimodal interrogation, and interpretable genotype-phenotype learning.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The scientific rationale is specific and connects the measurements to an explicit research gap.
+                    <span class="detail-label">Quality Note:</span> The scientific motivation is specific and explains why the dataset is being created.
                 </div>
 
                 <div class="detail">
@@ -1168,7 +1173,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1182,11 +1187,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> tasks identifies research and development in visible machine learning informed by multi-scale cell and tissue architecture.
+                    <span class="detail-label">Evidence:</span> tasks identifies creation of visible machine-learning systems built directly on cell and tissue architecture knowledge maps.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> This is a recognizable modeling objective aligned with the stated genotype-phenotype research purpose.
+                    <span class="detail-label">Quality Note:</span> A concrete modeling objective is identified and aligns with the scientific motivation.
                 </div>
 
                 <div class="detail">
@@ -1194,7 +1199,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1208,11 +1213,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> funders identifies NIH Bridge2AI/Common Fund support, structured awards, and the Frederick Thomas Fund of the University of Virginia.
+                    <span class="detail-label">Evidence:</span> funders names the National Institutes of Health and the Frederick Thomas Fund of the University of Virginia, with descriptions of awards and acknowledged support.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Funding mechanisms are named, and support documented only in the historical preprint is explicitly qualified.
+                    <span class="detail-label">Quality Note:</span> Funding organizations and mechanisms are clearly attributable. The institutional fund is not incorrectly required to have an NIH-style grant identifier.
                 </div>
 
                 <div class="detail">
@@ -1220,7 +1225,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1234,11 +1239,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> The NIH awards include 1OT2OD032742-01, 3OT2OD032742-01S2, and 5U54HG012513-02.
+                    <span class="detail-label">Evidence:</span> The NIH entries include 1OT2OD032742-01, 5U54HG012513-02, and 3OT2OD032742-01S2.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> These follow plausible NIH application-type, activity-code, institute, serial-number, and support-year conventions. Award existence was not externally verified.
+                    <span class="detail-label">Quality Note:</span> The identifiers have plausible NIH activity, institute, serial, support-year, and supplement components, and their project roles are explained.
                 </div>
 
                 <div class="detail">
@@ -1246,7 +1251,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1260,11 +1265,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> creators lists contributors with institutional affiliations and many ORCIDs; funders records institutional and award support.
+                    <span class="detail-label">Evidence:</span> creators lists named contributors with affiliations and many ORCIDs; funders records institutional and grant support.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Authorship and support are extensively documented, with explicit caveats for source disagreements and inferred identity links.
+                    <span class="detail-label">Quality Note:</span> Authorship and institutional attribution are detailed, and inferred identity associations are explicitly caveated.
                 </div>
 
                 <div class="detail">
@@ -1272,7 +1277,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1294,11 +1299,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> collection_mechanisms describes IF microscopy, AP-MS on endogenously tagged lines, SEC-MS complex mapping, and single-cell CRISPR perturbation screens.
+                    <span class="detail-label">Evidence:</span> collection_mechanisms describes ICC-IF staining channels and confocal microscopy, AP-MS, SEC-MS, and CRISPR perturb-seq with guide-library and kit details.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The procedures and biological settings are sufficiently specific to understand how the modalities were generated, with historical source scope identified.
+                    <span class="detail-label">Quality Note:</span> The four collection modalities have meaningful procedural descriptions, although the record is not a complete laboratory protocol.
                 </div>
 
                 <div class="detail">
@@ -1306,7 +1311,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> data_collection is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> data_collection is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1320,11 +1325,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> collection_mechanisms identifies ICC-IF and confocal microscopy with channel-specific stains, affinity-purification and size-exclusion mass spectrometry, and single-cell CRISPR perturbation acquisition.
+                    <span class="detail-label">Evidence:</span> The root collection descriptions name confocal microscopy, affinity-purification and size-exclusion mass spectrometry, and the 10x Genomics 3&#x27;HT kit; raw_data_sources identifies the measured cell lines.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The root describes actual capture methods and measurement technologies, rather than only naming sources. The evidence is located in collection_mechanisms.
+                    <span class="detail-label">Quality Note:</span> Specific data-capture methods are disclosed at the root despite the absent acquisition_methods slot. Source names alone were not used to award this point.
                 </div>
 
                 <div class="detail">
@@ -1332,7 +1337,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> data_collection is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> data_collection is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1346,11 +1351,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> preprocessing_strategies describes FAIRSCAPE creating and registering RO-Crate packages, metadata, references, and ARK identifiers.
+                    <span class="detail-label">Evidence:</span> preprocessing_strategies describes MuSIC integration into cell maps that are excluded from this release, and FAIRSCAPE packaging. No cleaning, labeling, annotation-quality, or imputation procedures for the distributed input streams are supplied.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> This documents release packaging rather than preprocessing of measurements, cleaning, labeling, annotation quality, or missing-value handling. Its applicability to the current release is also explicitly uncertain.
+                    <span class="detail-label">Quality Note:</span> The project integration workflow and packaging description do not establish how the released assay data were processed into their distributed form.
                 </div>
 
                 <div class="detail">
@@ -1358,7 +1363,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> data_processing is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> data_processing is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1372,11 +1377,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> preprocessing_strategies.used_software names FAIRSCAPE for packaging and identifier registration. The description names MuSIC for integrated cell maps, while the release explicitly excludes computed maps.
+                    <span class="detail-label">Evidence:</span> preprocessing_strategies names MuSIC, node2vec, a Human Protein Atlas model, and FAIRSCAPE. external_resources describes a Cell Mapping Toolkit for the separate U2OS study.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> FAIRSCAPE has excluded role (c), packaging and metadata production. MuSIC has excluded role (e), a pipeline whose outputs are absent from this release. No software is named as producing or transforming the distributed measurements.
+                    <span class="detail-label">Quality Note:</span> FAIRSCAPE has excluded role (c), packaging and metadata production. MuSIC and its models have excluded role (e), producing maps absent from this release. The external toolkit is not attributed to processing these released data.
                 </div>
 
                 <div class="detail">
@@ -1384,7 +1389,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> processing_software is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> processing_software is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1398,11 +1403,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> external_resources provides DOI links and descriptions for the CM4AI methods preprint and iPSC perturbation atlas publication.
+                    <span class="detail-label">Evidence:</span> external_resources provides project and perturbation-atlas publications with DOI links; conforms_to identifies RO-Crate.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The linked scientific documentation meaningfully satisfies the external-resources component. No imputation procedure or explicit statement of no imputation is documented.
+                    <span class="detail-label">Quality Note:</span> Specific external methods documentation and a community packaging standard are provided. Whether imputation was used is not documented.
                 </div>
 
                 <div class="detail">
@@ -1410,7 +1415,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1432,11 +1437,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> known_limitations identifies interim status, missing computed maps, domain-expertise requirements, embargoes, individual-dataset analysis suitability, and incomplete protein-set overlap.
+                    <span class="detail-label">Evidence:</span> known_limitations describes the interim release, absent predicted maps, domain-expertise requirements, embargoes, individual-dataset analysis suitability, and incomplete protein overlap.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The limitations are specific and materially inform appropriate analysis and expectations.
+                    <span class="detail-label">Quality Note:</span> The limitations are specific and materially inform appropriate use and integration expectations.
                 </div>
 
                 <div class="detail">
@@ -1444,7 +1449,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1458,11 +1463,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> known_biases states that the commercially available cell lines do not represent all biological variants in the broader population.
+                    <span class="detail-label">Evidence:</span> known_biases identifies derivation from commercially available deidentified cell lines and states that the data do not represent all biological variants in the population.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> This identifies a concrete representativeness limitation, satisfying the semantic bias category without requiring a literal taxonomy code.
+                    <span class="detail-label">Quality Note:</span> This identifies a concrete representativeness limitation, satisfying the semantic bias-category threshold without requiring a populated taxonomy enum.
                 </div>
 
                 <div class="detail">
@@ -1470,7 +1475,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1484,11 +1489,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> No anomalies documentation is supplied. Existing caveats concern source disagreements, access, and modality coverage.
+                    <span class="detail-label">Evidence:</span> anomalies is absent. source_caveats records documentation disagreements, while known_limitations describes coverage and release constraints.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Those caveats do not document measurement anomalies, outliers, quality-control findings, or an explicit finding that no anomalies were detected.
+                    <span class="detail-label">Quality Note:</span> Source-document discrepancies are not an assessment of assay artifacts, outliers, erroneous measurements, or other data anomalies.
                 </div>
 
                 <div class="detail">
@@ -1496,7 +1501,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1510,11 +1515,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> Neither sensitive_elements nor content_warnings is present.
+                    <span class="detail-label">Evidence:</span> sensitive_elements and content_warnings are absent; confidential_elements describes pre-publication embargoes.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Deidentification claims and clinical-use restrictions do not explicitly characterize sensitive content or document its absence.
+                    <span class="detail-label">Quality Note:</span> Embargo status does not describe sensitive content or establish that a content-sensitivity assessment was performed.
                 </div>
 
                 <div class="detail">
@@ -1522,7 +1527,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1536,11 +1541,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> ethical_reviews contains contacts with explicit caveats that review processes and outcomes are unspecified; future_use_impacts is absent.
+                    <span class="detail-label">Evidence:</span> ethical_reviews lists two contacts, and future_use_impacts is absent.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Governance contacts and a clinical-use restriction do not establish an ethical review or an analysis of downstream social impacts and mitigations.
+                    <span class="detail-label">Quality Note:</span> The record does not describe review findings, conflicts of interest, anticipated social impacts, or associated mitigations. Use prohibitions alone do not supply that analysis.
                 </div>
 
                 <div class="detail">
@@ -1548,7 +1553,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> Always applicable.
+                    <span class="detail-label">Applicability Evidence:</span> This item applies to every dataset.
                 </div>
 
             </div>
@@ -1558,7 +1563,7 @@
         <div class="element">
             <div class="element-header">
                 <div class="element-title">Element 10: Cross-Platform and Community Integration</div>
-                <div class="element-score score-medium">Fixed: 3/5 (60.0%)<br>N/A-adjusted: 3/5 (60.0%)</div>
+                <div class="element-score score-high">Fixed: 4/5 (80.0%)<br>N/A-adjusted: 4/5 (80.0%)</div>
             </div>
 
             <div class="sub-element">
@@ -1570,11 +1575,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> publisher identifies the University of Virginia Dataverse; retention_limit describes institutional support for long-term preservation there.
+                    <span class="detail-label">Evidence:</span> The root citation names University of Virginia Dataverse, distribution metadata supplies its dataset URL, and retention_limit describes institutionally supported preservation there.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The record names an appropriate institutional repository and preservation route.
+                    <span class="detail-label">Quality Note:</span> A recognized hosting and preservation route is explicitly documented at the root despite the absent publisher slot.
                 </div>
 
                 <div class="detail">
@@ -1582,7 +1587,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1596,11 +1601,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> citation supplies authors, year, release title, DOI, repository, and V2; doi supplies 10.18130/V3/HIGT4C.
+                    <span class="detail-label">Evidence:</span> citation supplies authors, year, release title, University of Virginia Dataverse, V2, and https://doi.org/10.18130/V3/HIGT4C.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The recommended citation is substantive and consistent with the root release DOI.
+                    <span class="detail-label">Quality Note:</span> The recommended citation supports unambiguous cross-referencing of the current release. Its DOI has valid syntax and a plausible repository prefix.
                 </div>
 
                 <div class="detail">
@@ -1608,7 +1613,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1616,17 +1621,17 @@
             <div class="sub-element">
                 <div class="sub-element-name">
                     Community Standards or Schema Conformance
-                    <span class="sub-element-score score-0">0/1</span>
+                    <span class="sub-element-score score-1">1/1</span>
                 </div>
                 <div class="detail">
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> conforms_to is absent. The RO-Crate discussion is explicitly scoped to historical project practice rather than confirmed June 2026 packaging.
+                    <span class="detail-label">Evidence:</span> conforms_to explicitly names RO-Crate, with supporting packaging descriptions.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The record does not provide a sufficiently grounded current-release community-standard conformance statement.
+                    <span class="detail-label">Quality Note:</span> The record connects its metadata packaging to a recognized community standard and discloses the historical source of that assertion.
                 </div>
 
                 <div class="detail">
@@ -1634,7 +1639,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1648,11 +1653,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> page links the project data-release documentation; external_resources links methodological and atlas publications.
+                    <span class="detail-label">Evidence:</span> page provides the project website, external_resources links technical publications, and existing_uses describes CodeFest tutorials.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> Users have concrete routes to project documentation and scientific explanations.
+                    <span class="detail-label">Quality Note:</span> The project landing page and linked publications provide concrete documentation routes; the outreach event supplies additional context.
                 </div>
 
                 <div class="detail">
@@ -1660,7 +1665,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1674,11 +1679,11 @@
                     <span class="detail-label">Fields:</span> 
                 </div>
                 <div class="detail">
-                    <span class="detail-label">Evidence:</span> related_datasets is absent; version_access and external_resources provide narrative associations without typed dataset relationships.
+                    <span class="detail-label">Evidence:</span> related_datasets is absent.
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Quality Note:</span> The record does not encode how related datasets supplement, derive from, or version one another.
+                    <span class="detail-label">Quality Note:</span> Release resources and external publications are documented, but explicit typed relationships such as is-version-of or derives-from are not supplied.
                 </div>
 
                 <div class="detail">
@@ -1686,7 +1691,7 @@
                 </div>
 
                 <div class="detail">
-                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared; unknown remains in the denominator.
+                    <span class="detail-label">Applicability Evidence:</span> shared_dataset is not declared by the caller; the item remains in the denominator.
                 </div>
 
             </div>
@@ -1698,100 +1703,93 @@
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> completeness</div>
 <div class="detail"><span class="detail-label">Severity:</span> medium</div>
-<div class="detail"><span class="detail-label">Field(s):</span> parent_datasets, related_datasets, version_access, external_resources</div>
-<div class="detail"><span class="detail-label">Description:</span> Release histories and external-resource names do not establish explicit parent or typed related-dataset relationships.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Document supported relationships to other datasets using persistent target identifiers and explicit relationship types.</div>
-</div>
-<div class="semantic-issue">
-<div class="detail"><span class="detail-label">Type:</span> completeness</div>
-<div class="detail"><span class="detail-label">Severity:</span> medium</div>
-<div class="detail"><span class="detail-label">Field(s):</span> distribution_formats, file_collections, preprocessing_strategies</div>
-<div class="detail"><span class="detail-label">Description:</span> Only ZIP container formats are specified for current release files; underlying measurement formats and relevant encodings are undocumented.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Identify the data formats inside each archive, including relevant format versions and text encodings.</div>
-</div>
-<div class="semantic-issue">
-<div class="detail"><span class="detail-label">Type:</span> completeness</div>
-<div class="detail"><span class="detail-label">Severity:</span> medium</div>
-<div class="detail"><span class="detail-label">Field(s):</span> conforms_to, conforms_to_schema, preprocessing_strategies, version_access</div>
-<div class="detail"><span class="detail-label">Description:</span> Historical RO-Crate packaging information does not establish schema or community-standard conformance for the June 2026 release.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> State which schemas and community standards the current release conforms to, with versions and the scope of each claim.</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /parent_datasets, /related_datasets, /resources</div>
+<div class="detail"><span class="detail-label">Description:</span> The record organizes releases as resources but does not declare parent or typed related-dataset relationships.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Add explicit dataset relationships with target identifiers and appropriate relationship types while preserving each release&#x27;s scope.</div>
 </div>
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> completeness</div>
 <div class="detail"><span class="detail-label">Severity:</span> high</div>
-<div class="detail"><span class="detail-label">Field(s):</span> variables, is_tabular, subsets, instances</div>
-<div class="detail"><span class="detail-label">Description:</span> The record lacks variable-level identifiers and descriptions, tabular organization metadata, and explicit split or subpopulation subset roles.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Provide a modality-specific data dictionary and explicitly document whether tabular structures, data splits, and subpopulation subsets exist.</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /variables, /is_tabular, /subsets</div>
+<div class="detail"><span class="detail-label">Description:</span> Variable definitions, identifiers, tabular status, and explicit split or subpopulation flags are missing.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Provide modality-specific variable dictionaries and explicitly identify whether each subset is a data split or biological subpopulation.</div>
 </div>
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> completeness</div>
-<div class="detail"><span class="detail-label">Severity:</span> medium</div>
-<div class="detail"><span class="detail-label">Field(s):</span> ethical_reviews, human_subject_research, data_governance, data_protection_impacts, future_use_impacts</div>
-<div class="detail"><span class="detail-label">Description:</span> The ethics entries explicitly provide contacts without review procedures, reviewing bodies, or outcomes. No substantive downstream social-impact analysis is supplied.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Document the applicable oversight decision or waiver and its basis, and describe anticipated downstream social impacts and mitigations.</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /ethical_reviews, /human_subject_research, /data_governance/committee_contact, /data_protection_impacts, /future_use_impacts</div>
+<div class="detail"><span class="detail-label">Description:</span> Ethics entries identify contacts without documenting a review decision, applicable waiver, impact assessment, or downstream social-impact analysis.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document the applicable oversight determination and its scope, together with review findings, anticipated downstream impacts, and mitigations.</div>
 </div>
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> consistency</div>
 <div class="detail"><span class="detail-label">Severity:</span> medium</div>
-<div class="detail"><span class="detail-label">Field(s):</span> is_deidentified, sampling_strategies, human_subject_research</div>
-<div class="detail"><span class="detail-label">Description:</span> The record claims deidentified status but does not describe a specific deidentification or assessment method.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Document the method or source assessment supporting the deidentified classification, including whether the project performed any additional deidentification.</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /is_deidentified</div>
+<div class="detail"><span class="detail-label">Description:</span> The affirmative deidentification assertion lacks a specific method or documented determination procedure.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Explain how the source materials or distributed data were deidentified, or document the specific basis and process for the deidentification determination.</div>
 </div>
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> completeness</div>
 <div class="detail"><span class="detail-label">Severity:</span> medium</div>
-<div class="detail"><span class="detail-label">Field(s):</span> participant_privacy, is_deidentified, data_governance</div>
-<div class="detail"><span class="detail-label">Description:</span> The assertion that cell-culture data cannot currently be matched to a subject lacks a substantive risk assessment, stated assumptions, and documented privacy safeguards.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Describe the assessed re-identification risks, assumptions, and applicable protections, or document the basis for a supported finding of negligible risk.</div>
-</div>
-<div class="semantic-issue">
-<div class="detail"><span class="detail-label">Type:</span> completeness</div>
-<div class="detail"><span class="detail-label">Severity:</span> low</div>
-<div class="detail"><span class="detail-label">Field(s):</span> informed_consent, at_risk_populations, participant_compensation, human_subject_research, sampling_strategies</div>
-<div class="detail"><span class="detail-label">Description:</span> Consent, vulnerability protections, and compensation are undocumented. All remain scored because caller applicability is unknown; the record&#x27;s non-human-subjects statement cannot authorize exclusion.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Document available source-donor consent and reuse conditions and any applicable protections or compensation information. Applicability exclusions require independently supplied caller declarations.</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /participant_privacy, /is_deidentified, /raw_data_sources</div>
+<div class="detail"><span class="detail-label">Description:</span> The statement that tissue-culture data cannot currently be matched to a subject is not accompanied by a developed linkage-risk assessment or protection procedures.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document the relevant privacy protections, the basis of the reidentification-risk assessment, and any mitigation measures.</div>
 </div>
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> completeness</div>
 <div class="detail"><span class="detail-label">Severity:</span> medium</div>
-<div class="detail"><span class="detail-label">Field(s):</span> was_derived_from, raw_data_sources, updates, data_collectors, preprocessing_strategies, external_resources</div>
-<div class="detail"><span class="detail-label">Description:</span> Cell-line suppliers and historical laboratory archives provide general sourcing, but the record does not trace current-release outputs to specific raw inputs or derivation steps.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Link current-release outputs to raw-data accessions or archive identifiers and describe the derivation steps, their dates, and responsible agents.</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /informed_consent, /raw_data_sources, /human_subject_research</div>
+<div class="detail"><span class="detail-label">Description:</span> Consent provenance or an applicable consent determination is not documented. The cell-line MTA access statement does not provide donor consent information.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> State the applicable consent provenance and reuse scope for the source materials, including any relevant waiver or documented non-requirement.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /at_risk_populations, /participant_compensation</div>
+<div class="detail"><span class="detail-label">Description:</span> At-risk-population protections and compensation are not addressed. Unknown caller applicability keeps this item scored.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document the relevant protections and compensation arrangements, or explicitly explain their relationship to this established-cell-line dataset.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> high</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /anomalies, /sampling_strategies, /missing_data_documentation, /known_limitations, /source_caveats</div>
+<div class="detail"><span class="detail-label">Description:</span> Coverage limitations and source disagreements are described, but assay anomalies, sampling procedures, missing-data patterns, and handling strategies are not.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Report modality-specific quality findings, missingness and handling procedures, sampling choices, and any assessed absence of anomalies.</div>
+</div>
+<div class="semantic-issue">
+<div class="detail"><span class="detail-label">Type:</span> completeness</div>
+<div class="detail"><span class="detail-label">Severity:</span> medium</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /updates, /errata, /resources/1/description</div>
+<div class="detail"><span class="detail-label">Description:</span> The root updates block provides a maintenance plan rather than a current-release change log or errata. Historical child revision details do not supply that missing root documentation.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Document additions, removals, corrections, and known errata for the current root release, retaining historical changes under their own releases.</div>
 </div>
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> semantic_understanding</div>
 <div class="detail"><span class="detail-label">Severity:</span> high</div>
-<div class="detail"><span class="detail-label">Field(s):</span> preprocessing_strategies, cleaning_strategies, labeling_strategies, annotation_analyses, machine_annotation_tools, imputation_protocols, description, known_limitations, external_resources</div>
-<div class="detail"><span class="detail-label">Description:</span> The preprocessing entry documents FAIRSCAPE packaging and metadata production rather than transformations of distributed measurements. MuSIC is associated with computed maps that are excluded from the release.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Describe the actual measurement-processing workflows and name the software used to generate, convert, clean, label, annotate, or integrate the data included in this release.</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /preprocessing_strategies, /preprocessing_strategies/1/used_software, /external_resources, /known_limitations</div>
+<div class="detail"><span class="detail-label">Description:</span> MuSIC produces cell maps excluded from this release, FAIRSCAPE packages data and metadata, and the external Cell Mapping Toolkit concerns another study. These entries do not disclose processing of the distributed assay data.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> For each released modality, describe the transformations from raw measurements to distributed files and name the software that performed them.</div>
 </div>
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> completeness</div>
 <div class="detail"><span class="detail-label">Severity:</span> medium</div>
-<div class="detail"><span class="detail-label">Field(s):</span> anomalies, known_limitations, source_caveats, instances</div>
-<div class="detail"><span class="detail-label">Description:</span> The record documents limitations and source discrepancies but no measurement-level anomaly or quality-control findings.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Report known artifacts, outliers, failed samples, and quality-control results, or explicitly document an assessed absence of such findings.</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /sensitive_elements, /content_warnings, /confidential_elements</div>
+<div class="detail"><span class="detail-label">Description:</span> The record does not document sensitive content or content warnings; pre-publication embargoes address access timing rather than content sensitivity.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> State the outcome of a content-sensitivity assessment and identify any warnings or explicitly assessed absence of sensitive content.</div>
 </div>
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> completeness</div>
 <div class="detail"><span class="detail-label">Severity:</span> low</div>
-<div class="detail"><span class="detail-label">Field(s):</span> sensitive_elements, content_warnings, is_deidentified, prohibited_uses</div>
-<div class="detail"><span class="detail-label">Description:</span> Sensitive content and content warnings are not explicitly characterized; deidentification and clinical-use restrictions answer different questions.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> State whether sensitive content is present and provide appropriate warnings or an explicit supported absence statement.</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /instances, /description, /source_caveats</div>
+<div class="detail"><span class="detail-label">Description:</span> Project-level instance counts and the reported 21.4 TB volume have no stated as-of date or exact release coverage. The record explicitly preserves this limitation.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> When supported by source evidence, attach dates and release coverage to aggregate counts and volume estimates.</div>
 </div>
 <div class="semantic-issue">
 <div class="detail"><span class="detail-label">Type:</span> consistency</div>
 <div class="detail"><span class="detail-label">Severity:</span> low</div>
-<div class="detail"><span class="detail-label">Field(s):</span> source_caveats, issued, version_access, distribution_dates</div>
-<div class="detail"><span class="detail-label">Description:</span> The record acknowledges conflicting release dates between the project page and Dataverse and explains why it selects 2026-06-17. This is a disclosed source disagreement rather than an unqualified contradictory date assignment.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Retain the source distinction and document any later authoritative correction.</div>
-</div>
-<div class="semantic-issue">
-<div class="detail"><span class="detail-label">Type:</span> consistency</div>
-<div class="detail"><span class="detail-label">Severity:</span> medium</div>
-<div class="detail"><span class="detail-label">Field(s):</span> description, instances, known_limitations, file_collections, external_resources</div>
-<div class="detail"><span class="detail-label">Description:</span> Perturb-seq is described as included, while external links are described as embargoed and the file inventory names KOLF2 perturb-seq archives only. The record exposes this uncertainty but does not resolve the effective availability of each component.</div>
-<div class="detail"><span class="detail-label">Recommendation:</span> Clarify component-level availability, distinguishing public metadata archives, accessible measurements, and embargoed underlying data.</div>
+<div class="detail"><span class="detail-label">Field(s):</span> /source_caveats, /distribution_formats/1/source_caveats, /updates, /funders</div>
+<div class="detail"><span class="detail-label">Description:</span> The record reports conflicting source dates and protein counts, differing project-end statements, and historical limits on the RO-Crate assertion. These are explicitly scoped or adjudicated rather than silently combined.</div>
+<div class="detail"><span class="detail-label">Recommendation:</span> Retain the source-specific caveats and update them when authoritative release-specific clarifications become available.</div>
 </div>
 
         <h2>Recommendations</h2>
@@ -1799,15 +1797,15 @@
         <div class="recommendation-section">
             <h3>Recommendations</h3>
 
-            <div class="recommendation-item">Document current-release payload formats, schemas, variable dictionaries, and subset roles.</div>
+            <div class="recommendation-item">Add variable dictionaries, measurement identifiers, units, and explicit subset-role flags.</div>
 
-            <div class="recommendation-item">Provide current-release raw-data identifiers, derivation workflows, and software that transformed the distributed measurements.</div>
+            <div class="recommendation-item">Describe preprocessing and name transformation software for each released assay stream.</div>
 
-            <div class="recommendation-item">Replace ethics contact-only entries with documented oversight decisions and substantive privacy and social-impact assessments where supported.</div>
+            <div class="recommendation-item">Document the applicable ethics determination, consent provenance, deidentification method, and privacy-risk assessment.</div>
 
-            <div class="recommendation-item">Add explicit anomaly and sensitive-content findings and typed links to related datasets.</div>
+            <div class="recommendation-item">Provide quality findings, missing-data handling, anomaly assessments, and content-sensitivity documentation.</div>
 
-            <div class="recommendation-item">Clarify component-level access and retain the distinction between project-wide counts, historical practices, and current-release coverage.</div>
+            <div class="recommendation-item">Add a current-release change log and typed relationships among the release series and related datasets.</div>
 
         </div>
 

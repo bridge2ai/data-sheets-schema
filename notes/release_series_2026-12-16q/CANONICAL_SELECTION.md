@@ -41,8 +41,8 @@ this series, so the site's page and the canonical record are now the same record
   per-label copy is kept as it was.
 - The flat page's selection-record note links to this record on main, in words written for a
   one-dataset series of three replicates. The notes of the other four pages, which then linked to
-  `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`, were unchanged (since 2026-12-28 only
-  CM4AI's links there).
+  `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`, were unchanged (since 2026-12-29
+  none links there).
 - `VOICE_PEDIATRIC_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html`
   show scoring 1 of rep1, the root-scope v6 evaluations in `data/evaluation_llm/`.
 
@@ -58,7 +58,7 @@ python scripts/adhoc/render_release_evaluation_pages_20261130.py --project VOICE
 
 The link script, its verifier and the verifier's negative cases were changed in place for this
 page, each with a dated paragraph in its docstring: the page is checked against this record, the
-other four against the 2026-11-25 record (since 2026-12-28 only CM4AI). `find_pins_of_release_pages_6502_20261201.sh` now
+other four against the 2026-11-25 record (since 2026-12-29 none). `find_pins_of_release_pages_6502_20261201.sh` now
 exits 2 only when it finds fewer than ten files, since the per-label copy added here is an
 eleventh (a dated comment says so). It checks that at least ten files are found, not which.
 
@@ -212,7 +212,7 @@ The site's VOICE_PEDIATRIC page and its three evaluation pages were rendered aga
 record on 2026-12-29 UTC (the page's own line "Generated on" gives the local date, 2026-12-28). A note
 at the top of each evaluation page says that its scores predate the corrections. The commands are those
 above, and then `python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py`. The
-checks are in the entry of 2026-12-29 under "HTML" in
+checks are in the first entry of 2026-12-29 under "HTML" in
 `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
 
 ## Not in this change

@@ -37,6 +37,10 @@ they say that the corrections were made after scoring. Only the CM4AI note still
 2026-11-25 record; the CM4AI and VOICE_PEDIATRIC notes are byte for byte as before.
 Changed on 2026-12-29: the VOICE_PEDIATRIC record was corrected after scoring too (issue 7249), and
 its note says so in the words that the VOICE note uses. The other four notes are byte for byte as before.
+Changed on 2026-12-29 again: the CM4AI page is rendered from run 2 of the series 2026-12-29a, made for
+that dataset alone, with its logged corrections (issue 7253), and its note links to that series' record.
+No page shows the 2026-11-25 series any more, so its address (RECORD_URL) and words are gone from this
+script; the other four notes are byte for byte as before.
 Serves: issue 6499. Date: 2026-12-01.
 """
 import argparse
@@ -46,17 +50,11 @@ ROOT = Path(__file__).resolve().parents[2]
 RELEASE = 'data/d4d_html/concatenated/claudecode_release'
 PROJECTS = ('AI_READI', 'CHORUS', 'CM4AI', 'VOICE', 'VOICE_PEDIATRIC')
 TARGETS = tuple(f'{RELEASE}/{project}_d4d.html' for project in PROJECTS)
-RECORD_URL = ('https://github.com/bridge2ai/data-sheets-schema/blob/main/'
-              'notes/release_series_2026-11-25/CANONICAL_SELECTION.md')
-RECORD_URLS = {project: RECORD_URL for project in PROJECTS}
-RECORD_URLS['VOICE_PEDIATRIC'] = ('https://github.com/bridge2ai/data-sheets-schema/blob/main/'
-                                  'notes/release_series_2026-12-16q/CANONICAL_SELECTION.md')
-for _project, _series in (('AI_READI', '2026-12-22b'), ('VOICE', '2026-12-22b'), ('CHORUS', '2026-12-24a')):
-    RECORD_URLS[_project] = ('https://github.com/bridge2ai/data-sheets-schema/blob/main/'
-                             f'notes/release_series_{_series}/CANONICAL_SELECTION.md')
-WORDING = {project: ('How this datasheet was selected from three generated replicates. The record also '
-                     'gives the scores of all 15 replicates in the series (three per dataset), the content '
-                     'reviews and caveats') for project in PROJECTS}
+SERIES = {'AI_READI': '2026-12-22b', 'CHORUS': '2026-12-24a', 'CM4AI': '2026-12-29a', 'VOICE': '2026-12-22b',
+          'VOICE_PEDIATRIC': '2026-12-16q'}
+RECORD_URLS = {project: ('https://github.com/bridge2ai/data-sheets-schema/blob/main/'
+                         f'notes/release_series_{SERIES[project]}/CANONICAL_SELECTION.md') for project in PROJECTS}
+WORDING = {}
 WORDING['VOICE_PEDIATRIC'] = ('How this datasheet was selected from three generated replicates, in a series '
                               'made for this dataset alone. The record also gives the scores of the three '
                               'replicates, their content reviews, the dispositions of the selected '
@@ -69,6 +67,9 @@ for _project in ('AI_READI', 'VOICE'):
 WORDING['CHORUS'] = ('How this datasheet was selected from four generated runs, in a series made for this dataset '
                      'alone. The record also gives the scores of the three scored runs, the selected run\'s '
                      'content review findings and the corrections made to its text after scoring')
+WORDING['CM4AI'] = ('How this datasheet was selected from three generated replicates, in a series made for this '
+                    'dataset alone. The record also gives the scores of the three replicates, their content review '
+                    'findings and the corrections made to its text after scoring')
 START = b'<!-- selection-record-link-6499 -->'
 END = b'<!-- end-selection-record-link-6499 -->'
 ANCHOR = b'<p class="subtitle">Datasheet for Dataset - Human Readable Format</p>\n    </div>'

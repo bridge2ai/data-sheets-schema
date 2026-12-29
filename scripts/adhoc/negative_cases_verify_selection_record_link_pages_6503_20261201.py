@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Negative cases for verify_selection_record_link_pages_6499_20261201.py (issue 6503), 2026-12-01.
 
-Purpose: show that the verify script fails when the CM4AI page (the VOICE page until 2026-12-28,
-see below) or its selection record is broken in nine ways. Each case changes one file in the working tree (one VOICE_PEDIATRIC
+Purpose: show that the verify script fails when a release datasheet page or its selection record is
+broken. It began with nine cases on the VOICE page (the CM4AI page on 2026-12-28); the paragraphs
+below say what each change added. Each case changes one file in the working tree (one VOICE_PEDIATRIC
 case of 2026-12-20 changes two, see below), runs the verify script for that project with
 --allow-uncommitted, records its exit status and the checks that are false, and puts the
 file's bytes back. The unbroken tree is verified first, without that
@@ -53,6 +54,10 @@ two kinds gained cases for a statement in another form (a second selection sente
 replicate in bold; a second list item in bold; a row with only its replicate in bold; the list item
 inside an HTML comment), and every project a case that takes the canonical mark out of the record's
 provenance.
+Changed on 2026-12-29, when the CM4AI page was rendered from run 2 of the one-dataset series
+2026-12-29a: the cases of the 2026-11-25 table are gone, as no page shows that series any more, and
+CM4AI has the cases of a one-dataset record instead, the same fifteen as CHORUS. Where a case puts
+another project's note, or another project's name in the title, it takes CM4AI, and for CM4AI itself CHORUS.
 Serves: issue 6503 (finding P3-4 of review 2; findings 6 and 7 of review 3). Date: 2026-12-01.
 """
 import argparse
@@ -67,14 +72,19 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
 VERIFY = 'scripts/adhoc/verify_selection_record_link_pages_6499_20261201.py'
 LINK = 'scripts/adhoc/link_selection_record_from_release_pages_6499_20261201.py'
-PROJECT = 'CM4AI'
 PROJECTS = ('CM4AI', 'VOICE_PEDIATRIC', 'CHORUS', 'VOICE', 'AI_READI')
 KEPT_SERIES = '2026-11-25c_claude-fable-5-2-claudecode-generic-v9'
-KEPT_REPLICATE = {'VOICE_PEDIATRIC': '2', 'CHORUS': '2', 'VOICE': '2', 'AI_READI': '1'}
-SERIES_OF = {'VOICE_PEDIATRIC': '2026-12-16q_claude-fable-5-2-claudecode-generic-v9',
+KEPT_REPLICATE = {'CM4AI': '2', 'VOICE_PEDIATRIC': '2', 'CHORUS': '2', 'VOICE': '2', 'AI_READI': '1'}
+SERIES_OF = {'CM4AI': '2026-12-29a_claude-fable-5-2-claudecode-generic-v9',
+             'VOICE_PEDIATRIC': '2026-12-16q_claude-fable-5-2-claudecode-generic-v9',
              'CHORUS': '2026-12-24a_claude-fable-5-2-claudecode-generic-v9',
              'VOICE': '2026-12-22b_claude-fable-5-2-claudecode-generic-v9',
              'AI_READI': '2026-12-22b_claude-fable-5-2-claudecode-generic-v9'}
+
+
+def another(project):
+    """A project whose page links to another selection record."""
+    return 'CHORUS' if project == 'CM4AI' else 'CM4AI'
 
 
 def load(relative, name):
@@ -157,33 +167,6 @@ def main():
              {key('record_is_marked_canonical')}),
         ]
 
-    def table_cases():
-        record = records[PROJECT]
-        row = f'| {PROJECT} | `2026-11-25c_…_rep2`'.encode()
-
-        def another_replicate(data):
-            return data.replace(row, row.replace(b'_rep2', b'_rep3'), 1)
-
-        def second_row(data):
-            return data + b'\n' + row.replace(b'_rep2', b'_rep3') + b' |\n'
-
-        def row_in_another_form(data):
-            # the table's own row names rep3 with its label in bold; a row of the table's form is added
-            bold = row.replace(b'`2026-11-25c', b'**`2026-11-25c').replace(b'_rep2`', b'_rep3`**')
-            return data.replace(row, bold, 1) + b'\n' + row + b' |\n'
-
-        key = f'{PROJECT}.page_label_matches_selection_table'
-        other_label = b'<!-- 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep3 -->\n'
-        return page_cases(PROJECT, other_label) + [
-            ('selection table names another replicate', record, another_replicate, {key}),
-            ('a second table row for the project', record, second_row,
-             {'selection_table_names_every_project_once', key}),
-            ('the table row in another form names another replicate, and a row is added', record,
-             row_in_another_form, {'selection_table_names_every_project_once', key}),
-            ('record absent from the working tree', record, None,
-             {'record_exists_in_working_tree', 'selection_table_names_every_project_once'}),
-        ]
-
     def page_from_the_kept_copy(project):
         # the flat page republished from the kept per-label copy, with this page's note
         kept = ROOT / mark.RELEASE / f'{KEPT_SERIES}_rep{KEPT_REPLICATE[project]}' / f'{project}_d4d.html'
@@ -192,11 +175,11 @@ def main():
     def shared_cases(project, other):
         """The page cases and another record's note, for a project with a record of its own series."""
         def note_of_the_other_record(data):
-            return data.replace(mark.note(project), mark.note(PROJECT), 1)
+            return data.replace(mark.note(project), mark.note(another(project)), 1)
 
         other_label = f'<!-- {SERIES_OF[project]}_rep{other} -->\n'.encode()
         return page_cases(project, other_label) + [
-            ('the note of the 2026-11-25 record in place of its own', pages[project], note_of_the_other_record,
+            ("another project's note in place of its own", pages[project], note_of_the_other_record,
              {f'{project}.one_note_after_header', f'{project}.one_record_link_on_page',
               f'{project}.record_link_in_body_inside_the_note'})]
 
@@ -215,7 +198,8 @@ def main():
             return data.replace(bold, other_bold, 1)
 
         def title(data):
-            return data.replace(f'# Canonical selection, {project},'.encode(), b'# Canonical selection, CM4AI,', 1)
+            return data.replace(f'# Canonical selection, {project},'.encode(),
+                                f'# Canonical selection, {another(project)},'.encode(), 1)
 
         def record_names_the_kept_series(data):
             # the selection sentence and the bold rows name the kept replicate of the 2026-11-25c series
@@ -292,7 +276,7 @@ def main():
     results = {'by_project': {}}
     ok = True
     for project, cases in (
-            (PROJECT, table_cases()),
+            ('CM4AI', one_dataset_cases('CM4AI', 'is **run 2 (rep2)** of the series', '2', '3')),
             ('VOICE_PEDIATRIC', one_dataset_cases('VOICE_PEDIATRIC', 'is rep1 of the series', '1', '3')),
             ('CHORUS', one_dataset_cases('CHORUS', 'is **run 2 (rep2)** of the series', '2', '4')),
             ('VOICE', two_dataset_cases('VOICE', '3', '1')),
