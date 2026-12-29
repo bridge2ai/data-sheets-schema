@@ -42,11 +42,12 @@ rules:
 | VOICE rep2 | rule-05, rule-07, rule-08, rule-16, rule-17, rule-22, rule-25 |
 
 **The counts are not a ranking of the records.** Each review was made on its own. In six places (AI_READI 2, VOICE 4) the same or nearly
-the same text was charged in one record and passed in another, in both directions, and one defect can carry several verdicts: the six of
-AI_READI rep1 are four defects by the review's own notes. The review of the pull request that added these reviews read a sample of their
-verdicts against the records and the sources: none of the adverse ones is plainly wrong, and one passed verdict (VOICE rep2, rule-21) is
-contradicted by the record. The rest are untested, unlike those of the two picks. They do not change the marks: review counts are
-reported and do not select a record (issue #835).
+the same text was charged in one record and not in another, in both directions, and one defect can carry several verdicts: the six of
+AI_READI rep1 are four defects by the review's own notes. The review of the pull request that added these reviews read 8 of the 26 adverse
+verdicts and 8 "supported" ones against the records and the sources (issue #7252): none of the adverse ones is plainly wrong, and the 8
+others are right. One more verdict, VOICE rep2's "followed" for rule-21, is contradicted by the record. The rest are untested; of the two
+picks' reviews most adverse verdicts were tested (below). They do not change the marks: review counts are reported and do not select a
+record (issue #835).
 
 **The command also demoted the previous marks.** The release-runtime marks on `2026-11-25c…_rep1` (AI_READI) and
 `2026-11-25c…_rep2` (VOICE) moved to those records' `canonical_history`, and each gained `canonical_superseded_by`. The

@@ -38,10 +38,10 @@ first, and the score rule kept run 2.
 **Runs 1 and 4 were reviewed on 2026-12-29**, with the same instrument, for the final release (issue #7248): 56 of 56 items
 answered in each, none "cannot tell". Run 1 has three adverse verdicts (slot-011, rule-08, rule-22) and so has run 4 (slot-023,
 rule-08, rule-13); run 2 has two. **These counts are not a ranking.** Each review was made on its own, and in three places the same or
-nearly the same text was charged in one run and passed in another; one of them is point R2 of the table below, which run 4 shares with
-run 2 and which run 4's review passes. The review of the pull request that added the two reviews read a sample of their verdicts against
-the record and the sources: none of the adverse ones is plainly wrong, and one is arguable (run 4, slot-023). The rest are untested. They
-do not change the mark: review counts are reported and do not select a record (issue #835). Run 3 failed a gate and was not reviewed, so
+nearly the same text was charged in one run and not in another; one of them is point R2 of the table below, which run 4 shares with
+run 2 and which run 4's review passes. The review of the pull request that added the two reviews read 3 of the 6 adverse verdicts and 2 "supported"
+ones against the records and the sources (issue #7252): none of the adverse ones is plainly wrong, one is arguable (run 4, slot-023), and
+the 2 others are right. The rest are untested. They do not change the mark: review counts are reported and do not select a record (issue #835). Run 3 failed a gate and was not reviewed, so
 its count is unknown.
 
 **The command also demoted the previous mark.** The release-runtime mark on `2026-11-25c…_rep2` moved to that record's

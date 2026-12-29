@@ -243,8 +243,8 @@ they saw of other runs is directory names. The limits:
 
 - A foreign value shorter than 40 characters printed by a tool would not be counted.
 - Lines are compared with the files as they are now. The gate step added to the provenance records of
-  rep1, rep2 and rep4 after the runs, the content review and the canonical mark later changed rep2's, and
-  the content reviews of 2026-12-29 changed rep1's and rep4's (see "Added after the runs"). The one tracked file the mark changed is compared in both forms. Earlier
+  rep1, rep2 and rep4 after the runs, the content review, the canonical mark and the corrections of 2026-12-27 later changed rep2's (the
+  corrections changed its full and core records too), and the content reviews of 2026-12-29 changed rep1's and rep4's (see "Added after the runs"). The one tracked file the mark changed is compared in both forms. Earlier
   states of the runs' own files are not on disk, and neither are the four scratch files rep1 deleted.
   Those were its rendered playbook and schema digest and the error output of the two commands.
 - Masking. Text read from another run and then copied into the run's own record would show only in the
@@ -292,6 +292,8 @@ they saw of other runs is directory names. The limits:
 - The canonical mark then added a `canonical` block to rep2's provenance record. The previous mark, on
   `2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2`, moved to that record's `canonical_history`,
   and that record gained `canonical_superseded_by`.
+- On 2026-12-27 logged corrections changed rep2's full and core records and added entries under
+  `dispositions` to its provenance record (`CANONICAL_SELECTION.md`).
 - On 2026-12-29 content reviews of rep1 and rep4 added the same three files and the same `review` block to
   theirs. Rep3 has no review.
 

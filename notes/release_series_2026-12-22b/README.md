@@ -230,7 +230,8 @@ sessions. What they saw of other runs is file and directory names, sizes and tim
 - A foreign value shorter than 40 characters printed by a tool would not be counted.
 - Lines are compared with the files as they are now. The gate step added to all six provenance
   records after the runs, the content review added a `review` block to AI_READI rep2 and VOICE
-  rep3, the canonical marks later changed the same two, and the content reviews of 2026-12-29 added
+  rep3, the canonical marks and the corrections of 2026-12-27 later changed the same two (the
+  corrections changed their full and core records too), and the content reviews of 2026-12-29 added
   a `review` block to the other four. The two tracked 2026-11-25c
   provenance records the marks changed are compared in both forms. Earlier states of the runs' own files are not on
   disk, and neither are the scratch files AI_READI rep2 deleted.
