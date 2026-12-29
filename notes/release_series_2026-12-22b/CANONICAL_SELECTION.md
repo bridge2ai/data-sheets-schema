@@ -154,9 +154,23 @@ The other two runs leave these out too: neither states the duty, and rep1 states
 The old and the new wording are in the provenance record under `dispositions`. The rubric scores and the review above describe the
 text before these corrections. The selection does not change.
 
+**Corrected again on 2026-12-29 (UTC), issues #7236 and #7249.** The owner approved 6 and 7. Numbers 8 to 10 close gaps of the same kind
+that were found while those were prepared and checked against the sources. All are in the full and the core record:
+
+6. `ip_restrictions.restrictions[1]` and `[2]` (two logged edits): both conditions come from the documentation site and are not in the
+   agreement for this release. Each entry now says so, and says what that agreement states on the point;
+7. `retention_limit.retention_details`: the exceptions that the agreement for this release permits to the duty to destroy the data;
+8. the same slot: the corresponding exceptions in the form of the controlled-access agreement;
+9. `prohibited_uses[3].description`: one more duty in the data-transfer rule, and the full conditions of its exceptions (correction 3 had
+   given them in part);
+10. `data_governance.access_review_process`: two more requirements of the controlled-access form (correction 2 had given two others).
+
+The other two runs were not corrected. The scores and the review describe the text before all ten corrections.
+
 ## HTML
 
-Rendered on 2026-12-28 UTC from the canonical records, after the corrections above:
+Rendered on 2026-12-28 UTC from the canonical records, after corrections 1 to 5. The VOICE page and its three evaluation pages were
+rendered again on 2026-12-29 UTC, after corrections 6 to 10 (the page's own line "Generated on" gives the local date, 2026-12-28):
 
 - `data/d4d_html/concatenated/claudecode_release/2026-12-22b_claude-fable-5-2-claudecode-generic-v9_rep2/AI_READI_d4d.html` and
   `…_rep3/VOICE_d4d.html` are the pages as rendered. The flat `AI_READI_d4d.html` and `VOICE_d4d.html` in `claudecode_release/`
