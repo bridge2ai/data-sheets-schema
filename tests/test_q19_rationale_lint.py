@@ -1841,6 +1841,9 @@ def test_every_empty_slot_reason_in_the_committed_ratings_is_said_to_be_empty():
     Extended 2026-12-26: the three root-scope v6 ratings of the 2026-12-24a
     CHORUS release series make 190; the 90 reasons and eleven neighboring
     lists are unchanged (notes/q19_chorus_24a_corpus_20261226.md).
+    Extended 2026-12-29: the three root-scope v6 ratings of the 2026-12-29a
+    CM4AI release series make 193; the 90 reasons and eleven neighboring
+    lists are unchanged (notes/q19_cm4ai_29a_corpus_20261229.md).
     The module docstring's figures describe the historical 2026-09-30
     measurement (133 ratings, 88 reasons, ten neighboring lists)."""
     listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "data/evaluation_llm"],
@@ -1848,7 +1851,7 @@ def test_every_empty_slot_reason_in_the_committed_ratings_is_said_to_be_empty():
     ratings = [ROOT / f for f in listed if f.endswith("_evaluation.json")
                and json.loads((ROOT / f).read_text(encoding="utf-8")).get("rubric")
                == "rubric20-semantic"]
-    assert len(ratings) == 190
+    assert len(ratings) == 193
     empty = re.compile(r"\b(?:empty|absent|unpopulated|unused|no|not|none|nor|neither|lacks?"
                        r"|lacking|missing|without|null)\b", re.I)
     base = ROOT / "data/evaluation_llm/rubric20_semantic"
@@ -2338,6 +2341,12 @@ def test_the_absence_vocabulary_recall_measured_on_the_committed_text():
     outside sentences, each carrying an `_EMPTINESS` word (1196 outside, 910
     marked). No recommendation, other unmarked sentence or classification
     pin is added (notes/q19_chorus_24a_corpus_20261226.md).
+    Extended 2026-12-29: the six root-scope v6 evaluations of the 2026-12-29a
+    CM4AI release series (three of them rubric20 ratings) make 193 ratings;
+    the 127 Q19 slot sentences (two unmarked) are unchanged. They add one
+    outside sentence, which carries an `_EMPTINESS` word (1197 outside, 911
+    marked). No recommendation, other unmarked sentence or classification
+    pin is added (notes/q19_cm4ai_29a_corpus_20261229.md).
     The module docstring's figures remain the historical 2026-09-30
     measurement; the current dated extension is measured here."""
     from data_sheets_schema import q19_rationale_lint as lint
@@ -2352,7 +2361,7 @@ def test_the_absence_vocabulary_recall_measured_on_the_committed_text():
                 continue
     slot = lint.REPRESENTATION_CONCERNS["empty_slot"]
     ratings = [d for d in documents if isinstance(d, dict) and d.get("rubric") == "rubric20-semantic"]
-    assert len(ratings) == 190
+    assert len(ratings) == 193
     q19 = [s for d in ratings for _, s in lint._sentences(q19_item(d)) if slot.search(s)]
     unmarked = [s for s in q19 if not lint._EMPTINESS.search(s)]
     assert (len(q19), len(unmarked)) == (127, 2)
@@ -2381,7 +2390,7 @@ def test_the_absence_vocabulary_recall_measured_on_the_committed_text():
     marked = [s for s in outside if lint._EMPTINESS.search(s)]
     rest = [s for s in outside if not lint._EMPTINESS.search(s)]
     recommendations = [s for s in rest if recommendation.match(s)]
-    assert (len(outside), len(marked), len(recommendations)) == (1196, 910, 128)
+    assert (len(outside), len(marked), len(recommendations)) == (1197, 911, 128)
     read = [s for s in rest if not recommendation.match(s)]
     assert len(read) == 158
     # The regex sorts by the first word only; the 128 (the historical 122,
