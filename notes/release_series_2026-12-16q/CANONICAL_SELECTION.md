@@ -181,9 +181,43 @@ would split an entry, rule 08 would add slots the record lacks, and rule 10 woul
 value. Each `retain` documents the finding and leaves the record as generated. Correcting
 any of them would need another recorded route; that is the owner's call.
 
+## Corrections of 2026-12-29
+
+The corrections made to the VOICE record on 2026-12-27 had not been checked against this record,
+which uses the same kind of agreements. A check on 2026-12-29 found most of the same gaps, and one
+more that VOICE also had (issue #7249).
+On the owner's word, five logged corrections (`d4d review disposition`, UTC dates) were made in
+rep1, each in the full and the core record:
+
+1. `license_and_use_terms.license_terms`: what publications may not contain about participants, and
+   the duty to obtain and keep the approvals that the data provider requires;
+2. `prohibited_uses[3].description`: the exceptions to the data-transfer rule, with their conditions;
+3. `raw_sources[0].source_caveats`: the date and status of the controlled-access form;
+4. `raw_sources[0].raw_data_details`: the conditions of that form on persons and project, and on the
+   ethics review and its proof;
+5. `license_and_use_terms.license_terms` again: the permitted exceptions to the duty to destroy the
+   data.
+
+The old and the new wording are in rep1's provenance record under `dispositions`. The rubric scores
+and the review findings on this page describe the text before these corrections. The selection does
+not change. Rep2 and rep3 have some of the same gaps and were not corrected; they are not shown on
+the site. One statement on missing data was left as it is, because its source contradicts itself.
+The VOICE record states more of the same controlled-access form than this record does. At least five
+points were left out here: what happens to the data when the agreement ends; that the date on the form
+is more than a year before the release; and the terms that VOICE gives in
+`third_party_sharing[0].description`, in `confidential_elements[1].confidentiality_details` and, as one
+clause, in `data_governance.access_review_process`.
+
+The site's VOICE_PEDIATRIC page and its three evaluation pages were rendered again from the corrected
+record on 2026-12-29 UTC (the page's own line "Generated on" gives the local date, 2026-12-28). A note
+at the top of each evaluation page says that its scores predate the corrections. The commands are those
+above, and then `python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py`. The
+checks are in the entry of 2026-12-29 under "HTML" in
+`notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
+
 ## Not in this change
 
-- HTML pages: rendered by a later change (see above).
+- HTML pages, and any edit of a record: made by later changes (see above).
 - The launch and gate evidence itself (transcripts, gate files, launch records, driver logs).
   `README.md` here summarizes it, with each gate's exit lines and an evidence-boundary
   statement for rep2 and rep3. The files carry machine-local paths and stay outside the

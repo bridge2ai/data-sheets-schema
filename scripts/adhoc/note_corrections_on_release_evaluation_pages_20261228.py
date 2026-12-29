@@ -20,7 +20,8 @@ is on a page that needs none, and a page without its one heading, are refused wi
 is written: render the page again first. Rendering a page removes its note, so
 rerun this script after render_release_evaluation_pages_20261130.py; the evaluation-page verifier
 (verify_release_evaluation_pages_6484_20261130.py) checks the notes. Run from the repository root.
-Serves: the December 2026 AI_READI, VOICE and CHORUS pages. Date: 2026-12-28.
+Serves: the December 2026 AI_READI, VOICE and CHORUS pages, and VOICE_PEDIATRIC since its
+corrections of 2026-12-29 (issue 7249). Date: 2026-12-28.
 """
 import argparse
 import hashlib

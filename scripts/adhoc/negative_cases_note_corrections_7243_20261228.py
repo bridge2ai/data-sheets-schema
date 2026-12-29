@@ -6,7 +6,8 @@ scored to the present record. The real dispositions of each page that carries a 
 memory, one way at a time; no file is changed.
 Inputs: what the note script reads. Run from the repository root.
 Outputs: JSON on stdout; exit 0 when the unbroken entries give dates and every case is refused.
-Serves: the December 2026 AI_READI, VOICE and CHORUS pages. Date: 2026-12-28.
+Serves: the December 2026 AI_READI, VOICE and CHORUS pages, and VOICE_PEDIATRIC since its
+corrections of 2026-12-29 (issue 7249). Date: 2026-12-28.
 """
 import copy
 import hashlib

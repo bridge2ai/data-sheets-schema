@@ -282,6 +282,16 @@ These scores are not comparable with the semantic rubric scores above.
   negative cases now read each of the four selection records by its own form and look for the
   canonical mark in each record's provenance (issue 7243), and the evaluation-page verifier no longer
   fails on an issue type that holds an underscore (issue 7242).
+- On 2026-12-29 UTC the VOICE and VOICE_PEDIATRIC pages, their two per-label copies and their six
+  evaluation pages were rendered again from the same labels, after the corrections of that date (issues
+  7236 and 7249; the two series' own records list them). The VOICE_PEDIATRIC selection-record note now
+  mentions the corrections, and its three evaluation pages now say that their scores predate them. The
+  other three projects' pages are byte for byte as before. The two pages' own line "Generated on" reads
+  2026-12-28, the local date. Checks as in the entry above, on all five pages: 3,118 of 3,120 record
+  values, the same two integers with separators; 0 table problems; copies equal to a render made now
+  5 of 5; notes 5 of 5 and negative cases 75 of 75; evaluation pages 15 of 15, 6,275 checks; broken
+  chains of logged corrections refused 42 of 42; no tracked file names a digest of the pages as they
+  were.
 
 ## Questions of 2026-12-01
 
