@@ -230,7 +230,8 @@ sessions. What they saw of other runs is file and directory names, sizes and tim
 - A foreign value shorter than 40 characters printed by a tool would not be counted.
 - Lines are compared with the files as they are now. The gate step added to all six provenance
   records after the runs, the content review added a `review` block to AI_READI rep2 and VOICE
-  rep3, and the canonical marks later changed the same two. The two tracked 2026-11-25c
+  rep3, the canonical marks later changed the same two, and the content reviews of 2026-12-29 added
+  a `review` block to the other four. The two tracked 2026-11-25c
   provenance records the marks changed are compared in both forms. Earlier states of the runs' own files are not on
   disk, and neither are the scratch files AI_READI rep2 deleted.
 - Masking. An output line counts only if it occurs in no file the run was allowed to read, and
@@ -259,6 +260,7 @@ sessions. What they saw of other runs is file and directory names, sizes and tim
   and the content reviews.
 - The content reviews of the other four records, made on 2026-12-29, are beside their core records (`<PROJECT>_review.yaml`,
   its pack and its instruction). They added a `review` block to those four provenance records and changed nothing else.
+  `scripts/adhoc/count_review_verdicts_20261229.py` prints the counts and ids in the notes from these files.
 - `rubric_scores_root_scope_v6.tsv`: one row per evaluation file (36), with its sha256.
 - `scoring_receipts_2026-12-22b.tsv`: one row per scoring run (37), read from the scoring receipts:
   the run's status, exit codes, model, effort, CLI version and times, and the sha256 of its output,
@@ -267,7 +269,7 @@ sessions. What they saw of other runs is file and directory names, sizes and tim
   `scripts/adhoc/release_22b_data_pr_tables_20261225.py`, which also writes
   `data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scorings_2026-12-22b.tsv`.
 
-**Not committed:** the transcripts, gate files, launch records, instructions, rendering
-specifications, preflight files and driver logs. They name machine-local paths: the session
+**Not committed:** the transcripts, gate files, launch records, instructions (except as the content
+reviews saved them, `<PROJECT>_review_instruction.md`), rendering specifications, preflight files and driver logs. They name machine-local paths: the session
 directory, the path of the `claude` binary and the launch checkout. They are kept with the run
 evidence outside the repository. The figures and exit lines above come from them.
