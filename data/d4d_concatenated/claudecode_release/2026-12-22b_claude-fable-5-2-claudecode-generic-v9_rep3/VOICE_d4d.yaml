@@ -1204,7 +1204,7 @@ prohibited_uses:
     stigmatization.
 - description: Attempting to contact or communicate with the research participants.
 - description: >-
-    Transferring or disclosing the data to third parties outside of the authorized researcher's research team. The Bridge2AI Voice Registered Access Agreement allows exceptions for external collaborators who have first completed a Data Access Agreement authorizing them to access and use the data, for disclosure to third parties to ensure compliance with the monitoring and audit requirements of research funding agencies, sponsors, and regulators, or with binding public law, and for service providers whose services are integral to the research. In all cases, the authorized researcher must bind the receiving third parties to standards of confidentiality and security equivalent to those in the agreement.
+    Transferring or disclosing the data to third parties outside of the authorized researcher's research team. The Bridge2AI Voice Registered Access Agreement allows exceptions. If the authorized researcher wishes to share the data with external collaborators, the collaborators must first complete a Data Access Agreement authorizing them to access and use the data, and the authorized researcher is responsible for ensuring this authorization before transferring the data to them. The data can be transferred or disclosed to third parties for the purpose of ensuring compliance with the monitoring and audit requirements that research funding agencies, sponsors, and regulators impose, or with binding public law. The authorized researcher may also disclose the data to third-party service providers whose services are integral to the performance of the research activities described in the agreement. In all cases, the authorized researcher must bind the receiving third parties to standards of confidentiality and security equivalent to those in the agreement.
 discouraged_uses:
 - discouragement_details: >-
     The dataset should not be used for non-research or non-clinical applications such as hiring
@@ -1226,8 +1226,8 @@ ip_restrictions:
     Users agree not to use intellectual property protection, database rights, or related rights in
     a way that could prevent or limit access to, or use of, any element of the data or research
     conclusion derived from it.
-  - Sale of all or part of the data on any media is not permitted.
-  - Users agree not to make intellectual property claims on the data.
+  - The project documentation site states that sale of all or part of the data on any media is not permitted. It repeats this term, for informational purposes only, from the registered access agreement and does not state the version of that agreement. The registered access agreement for version 4.0.0 of the dataset does not state this term, but under it users agree not to transfer or disclose the data to third parties outside of their research team, apart from the exceptions it allows.
+  - The project documentation site states that users agree not to make intellectual property claims on the data. It repeats this term, for informational purposes only, from the registered access agreement and does not state the version of that agreement. The registered access agreement for version 4.0.0 of the dataset does not state this term, but states that nothing in it transfers to users any intellectual property rights in or relating to the data.
   - >-
     The data provider and the consortium provide no guarantees that the data is free of
     third-party intellectual property rights, database rights, and other related rights.
@@ -1264,7 +1264,7 @@ data_governance:
     Access Compliance Office for review and, upon approval, ensure that a Data Use and Transfer
     Agreement is signed by an authorized official at their institution. The agreement is effective
     only upon review and approval by the DACO, collaborators at other research organizations must
-    apply independently and sign their own agreement, and recipients also agree to adhere to the specific requirements of PhysioNet. The agreement form, marked as approved for use through August 31, 2025, limits use of the data to the project described in the agreement, and to the recipient scientist and the approved recipient personnel listed there. By signing, the recipient gives assurance that any IRB review or approval that may be required before its use of the data has been completed. On written request from the provider, the recipient must provide documentation of its IRB-approved protocol. The PhysioNet page gives DACO@b2ai-voice.org as the contact
+    apply independently and sign their own agreement, and recipients also agree to adhere to the specific requirements of PhysioNet. The agreement form, marked as approved for use through August 31, 2025, limits use of the data to the project described in the agreement. It also limits use to the recipient scientist and to approved recipient personnel who are listed in the agreement, who need to use the data or provide a service with respect to it in connection with the project, and whose obligations of use are consistent with the agreement. By signing, the recipient gives assurance that any IRB review or approval that may be required before its use of the data has been completed. On written request from the provider, the recipient must provide documentation of its IRB-approved protocol. The PhysioNet page gives DACO@b2ai-voice.org as the contact
     of the access committee for raw audio, which requires institutional sign off.
   access_decision_timeframe: >-
     PhysioNet credentialing usually takes 1–2 weeks.
@@ -1280,12 +1280,9 @@ retention_limit:
     IRB requires de-identified study data and original consent forms to be stored for a minimum of
     5 years after the completion of the study, and that identifiable data and the datasheets
     linking participant numbers to participant information will be kept at each institution for a
-    maximum of 10 years after study completion and then destroyed. Data users agree to destroy the
-    data once it is no longer useful for their research, upon termination of the agreement, or
-    immediately upon request of the data provider; under the Data Transfer and Use Agreement,
+    maximum of 10 years after study completion and then destroyed. Under the registered access agreement for version 4.0.0 of the dataset, data users agree to destroy the data once it is no longer useful for their research, upon termination of the agreement, or immediately upon request of the data provider, whichever comes first. They also agree not to retain any copies of the data, except as required to ensure compliance with applicable legal requirements, to ensure compliance with data retention or audit requirements, or to preserve study integrity. Under the Data Transfer and Use Agreement,
     controlled-access data is destroyed two years after the start date, upon completion of the
-    project, upon termination, or upon expiration of the applicable ethics approval, whichever
-    occurs first.
+    project, upon termination, or upon expiration of the applicable ethics approval, whichever occurs first. Under the same agreement, the recipient may retain one copy of the data to the extent necessary to comply with records retention requirements, both those under any law, regulation, or recipient institutional policy and those for the purposes of research integrity and verification. The restrictions of the agreement, as applicable, continue to apply to that copy as long as the recipient holds it.
 updates:
   frequency: >-
     The project documentation states that further versions will be released on a semi-annual

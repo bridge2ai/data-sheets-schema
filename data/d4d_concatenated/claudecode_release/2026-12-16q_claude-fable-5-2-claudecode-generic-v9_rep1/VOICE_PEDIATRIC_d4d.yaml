@@ -515,13 +515,12 @@ raw_sources:
     independently, ends two years after the start date, upon completion of
     the project, upon expiration of the applicable ethics approval, or upon
     termination by the Provider Institution, whichever occurs first, and
-    marks the data as covered under a Certificate of Confidentiality.
+    marks the data as covered under a Certificate of Confidentiality. The template limits use of the data to the project described in the agreement. It also limits use to the recipient scientist and to approved recipient personnel who are listed in the agreement, who need to use the data or provide a service with respect to it in connection with the project, and whose obligations of use are consistent with the agreement. By signing, the recipient gives assurance that any IRB review or approval that may be required before its use of the data has been completed. On written request from the provider, the recipient must provide documentation of its IRB-approved protocol.
   source_caveats: >-
     The Data Transfer and Use Agreement template describes its data only as
     the Bridge2AI-Voice dataset. Its terms are placed here because the
     project documentation lists a Data Use and Transfer Agreement as a step
-    of controlled access to raw audio and the template requires approval by
-    the Data Access Compliance Office.
+    of controlled access to raw audio and the template requires approval by the Data Access Compliance Office. The template is an unsigned form, marked as approved for use through August 31, 2025, with the recipient and the project title left blank.
 preprocessing_strategies:
 - name: Export, organization and bundling with b2aiprep
   preprocessing_details: >-
@@ -748,8 +747,7 @@ license_and_use_terms:
     state-of-the-art security measures, to give immediate notice of a data
     breach, a breach of confidentiality or an instance of individual
     re-identification, and to destroy the data once it is no longer useful
-    for their research, upon termination of the agreement, or immediately
-    upon request of the Data Provider, whichever comes first.
+    for their research, upon termination of the agreement, or immediately upon request of the Data Provider, whichever comes first. Users agree not to retain any copies of the data, except as required to ensure compliance with applicable legal requirements, to ensure compliance with data retention or audit requirements, or to preserve study integrity. Users agree that the publications arising from their research will not contain the personal data of research participants, or information that could reasonably be expected to cause a research participant to experience harm or stigmatization. Users also agree to obtain all approvals and authorizations that the Data Provider requires them to hold, and to maintain those approvals and authorizations throughout the entire period of data use and data retention.
   data_use_permission:
   - no_commercial_use
 data_governance:
@@ -835,8 +833,7 @@ prohibited_uses:
     stigmatization.
 - name: Transfer to third parties outside the research team
   description: >-
-    Users agree not to transfer or to disclose the data to third parties
-    outside of their research team.
+    Users agree not to transfer or to disclose the data to third parties outside of their research team. The Bridge2AI Voice Registered Access Non-Commercial Agreement allows exceptions. If users wish to share the data with external collaborators, the collaborators must first complete a Data Access Agreement authorizing them to access and use the data, and users are responsible for ensuring this authorization before transferring the data to them. The data can be transferred or disclosed to third parties for the purpose of ensuring compliance with the monitoring and audit requirements that research funding agencies, sponsors, and regulators impose, or with binding public law. Users may also disclose the data to third-party service providers whose services are integral to the performance of the research activities described in the agreement. In all cases, users must bind recipient third parties to hold the data according to standards of confidentiality and security equivalent to those described in the agreement.
 - name: Use other than non-commercial research
   description: >-
     Users agree to use the data exclusively for non-commercial research

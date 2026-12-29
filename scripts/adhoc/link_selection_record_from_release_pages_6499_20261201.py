@@ -35,6 +35,8 @@ each; series 2026-12-24a, CHORUS alone, four runs of which three were scored), w
 corrections. Their notes now link to the selection records of those series, in words true of each;
 they say that the corrections were made after scoring. Only the CM4AI note still links to the
 2026-11-25 record; the CM4AI and VOICE_PEDIATRIC notes are byte for byte as before.
+Changed on 2026-12-29: the VOICE_PEDIATRIC record was corrected after scoring too (issue 7249), and
+its note says so in the words that the VOICE note uses. The other four notes are byte for byte as before.
 Serves: issue 6499. Date: 2026-12-01.
 """
 import argparse
@@ -57,8 +59,8 @@ WORDING = {project: ('How this datasheet was selected from three generated repli
                      'reviews and caveats') for project in PROJECTS}
 WORDING['VOICE_PEDIATRIC'] = ('How this datasheet was selected from three generated replicates, in a series '
                               'made for this dataset alone. The record also gives the scores of the three '
-                              'replicates, their content reviews and the dispositions of the selected '
-                              "replicate's review findings")
+                              'replicates, their content reviews, the dispositions of the selected '
+                              "replicate's review findings and the corrections made to its text after scoring")
 for _project in ('AI_READI', 'VOICE'):
     WORDING[_project] = ('How this datasheet was selected from three generated replicates, in a series made for '
                          'two datasets (AI_READI and VOICE). The record also gives the scores of the six '
