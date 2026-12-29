@@ -9,7 +9,7 @@ Claude Code; reasoning effort recorded as high, asserted by the launcher and not
 |---|---|---|---|---|
 | AI_READI | `2026-11-25c_…_rep1` | 69 / 69 / 65 | 0, the label broke the tie with rep2; marked until 2026-12-25 (below) | 414 of 453 |
 | CHORUS | `2026-11-25c_…_rep2` | 30 / 33 / 27 | 3; marked until 2026-12-26 (below) | 99 of 99 |
-| CM4AI | `2026-11-25c_…_rep2` | 39 / 43 / 32 | 4 | 342 of 342 |
+| CM4AI | `2026-11-25c_…_rep2` | 39 / 43 / 32 | 4; marked until 2026-12-29 (below) | 342 of 342 |
 | VOICE | `2026-11-25c_…_rep2` | 65 / 70 / 70 | 0, the label broke the tie with rep3; marked until 2026-12-25 (below) | 914 of 914 |
 | VOICE_PEDIATRIC | `2026-11-25c_…_rep2`, until 2026-12-17 (below) | 43 / 44 / 44 | 0, the label broke the tie with rep3 | 378 of 378 |
 
@@ -31,7 +31,13 @@ unchanged by it.
 `2026-12-24a_claude-fable-5-2-claudecode-generic-v9`, a series generated from the 2026-12 CHORUS
 release bundle. The 2026-11-25c rep2 record keeps its mark under `canonical_history` and names the
 new record in `canonical_superseded_by`. See `notes/release_series_2026-12-24a/CANONICAL_SELECTION.md`.
-The CM4AI mark is unchanged.
+The CM4AI mark was unchanged by it.
+
+**CM4AI, 2026-12-29:** the release-runtime mark moved to rep2 of
+`2026-12-29a_claude-fable-5-2-claudecode-generic-v9`, a series generated from the 2026-12 CM4AI
+bundle. The 2026-11-25c rep2 record keeps its mark under `canonical_history` and names the new
+record in `canonical_superseded_by`. See `notes/release_series_2026-12-29a/CANONICAL_SELECTION.md`.
+No record of this series is marked now.
 
 ## How it was chosen
 
@@ -110,7 +116,9 @@ its sha256. Rubric10 is out of 50, rubric20 out of 88. The canonical record is i
   project's highest mean. CM4AI rep2 is not: rep1's mean is 67.3 against 66.0, and rep1 is at
   least equal on each rubric's mean, but the gap of 1.3 is below the threshold, so the rule
   keeps rep2. No registered rule moves any of the five picks.
-- CM4AI rep1 and rep3 list component `resources`; rep2, the canonical, does not.
+- CM4AI rep1 and rep3 list component `resources`; rep2, the canonical until 2026-12-29, does not.
+
+The statements above on canonical records describe the marks of 2026-11-26. All five have moved since (see the entries under the table).
 
 ## Content reviews (after the marks)
 

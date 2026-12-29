@@ -1,0 +1,202 @@
+reviewer: d4d-review-record
+model: claude-opus-5-6
+reviewed_at: "2026-12-29T04:37:52Z"
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+pack_sha256: c4cbe688a89c778c25d0345c2907508f893029b26f0c6cbb7e0162c112d77d92
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: 'lines 1-24 are the bundle table of contents and file headers; no dataset fact is stated there'
+- id: chunk-c003
+  verdict: confirmed
+  evidence: 'lines 425-824 are the Nature article''s results on the U2OS cell map (757 its visualization portal, 770 its own pipeline repository); the subject is that map, not a CM4AI release, and external_resources[9] already records the article'
+- id: chunk-c004
+  verdict: confirmed
+  evidence: 'lines 825-1224 are the Nature article''s methods on U2OS cultures (833 AP-MS, 859 IF, 875 SEC-MS); none describes how a CM4AI release was collected'
+- id: chunk-c006
+  verdict: confirmed
+  evidence: 'lines 1625-2024 are entries of the Nature article''s reference list (e.g. 1631-1632)'
+- id: chunk-c009
+  verdict: confirmed
+  evidence: 'lines 2825-2893 are the journal site footer (e.g. 2829-2832, 2889)'
+- id: chunk-c013
+  verdict: confirmed
+  evidence: 'lines 4094-4182 are the preprint''s references 33-45 (e.g. 4100-4102)'
+- id: chunk-c019
+  verdict: confirmed
+  evidence: 'lines 5141-5361 are Dataverse interface dialogs, the per-file download limit (5200) and guestbook text; the license label repeated there is already in license and resources[1].license'
+- id: chunk-c022
+  verdict: confirmed
+  evidence: 'lines 6162-6166 are the word "Cancel" and a file separator'
+- id: chunk-c025
+  verdict: confirmed
+  evidence: 'lines 6967-7001 are the end of a Dataverse dialog and the site footer'
+- id: chunk-c028
+  verdict: confirmed
+  evidence: 'lines 7802-7866 are Dataverse download dialogs (7803-7808) and the site footer'
+- id: slot-011
+  verdict: supported
+  evidence: 'lines 4439-4451: the page heads the June 2026 release "Our latest data release" and lists the four earlier releases under "Archive", as the value says; it answers where older versions are listed'
+- id: slot-012
+  verdict: supported
+  evidence: 'lines 6396-6403 give the name, folder, type, size, publication date and MD5 of this file, and the description carried in the entry'
+- id: slot-013
+  verdict: supported
+  evidence: 'lines 7410-7413 give the author, the ROR URL and the ORCID that the entry writes as CURIEs'
+- id: slot-014
+  verdict: supported
+  evidence: 'lines 6325-6331 give the name, type, size, date, MD5 and description of this file'
+- id: slot-015
+  verdict: supported
+  evidence: 'line 7099, listed under "Intended Use" of the June 2026 release (7095-7096)'
+- id: slot-016
+  verdict: supported
+  evidence: 'lines 7397-7400 give the author, the affiliation and the ORCID'
+- id: slot-017
+  verdict: supported
+  evidence: 'line 5501 "1 to 10 of 21 Files" and line 5493 "Public (21)"'
+- id: slot-018
+  verdict: supported
+  evidence: 'line 4405 says the project "will deliver" these maps and the quarterly releases; the value keeps that as a statement of what will be delivered'
+- id: slot-019
+  verdict: supported
+  evidence: 'lines 6198-6199: the title of the October 2025 release followed by "Version 2.1"'
+- id: slot-020
+  verdict: supported
+  evidence: 'lines 6379-6384 give the name, type, size, publication date (Dec 22, 2025) and MD5; the entry''s issued date is that date, not the release date'
+- id: slot-021
+  verdict: supported
+  evidence: 'lines 5661-5669 give the name, folder, type, size, date, MD5 and viewing note of this file'
+- id: slot-022
+  verdict: supported
+  evidence: 'lines 3768-3773 (license, attribution, citation, separate commercial license), 4613-4615 (NonCommercial) and 7657-7661 (community norms, CC BY-NC-SA 4.0) support the terms and the no_commercial_use permission'
+- id: slot-023
+  verdict: supported
+  evidence: 'lines 7120-7121 give the license of the current release'
+- id: slot-024
+  verdict: supported
+  evidence: 'lines 7327-7332 give the DOI, publication date and title, and lines 7033-7034 the version 2.0'
+- id: slot-025
+  verdict: supported
+  evidence: 'lines 7401-7404 run across the c026/c027 boundary: name, affiliation, ORCID in the order used for every author; the entry''s caveat states the join'
+- id: slot-026
+  verdict: supported
+  evidence: 'lines 6343-6349 give the name, type, size, date, MD5 and description of this file'
+- id: slot-027
+  verdict: supported
+  evidence: 'line 5371 states the source URL of the June 2025 release page'
+- id: slot-028
+  verdict: supported
+  evidence: 'lines 7033 and 7332 give the release title; the value is that title plus "files", a label for the file listing at 7136-7144'
+- id: slot-029
+  verdict: supported
+  evidence: 'lines 5471-5472 give the license of the June 2025 release'
+- id: slot-030
+  verdict: supported
+  evidence: 'lines 4774-4776 are the citation printed on the March 2025 release page, including "V1"'
+- id: slot-031
+  verdict: supported
+  evidence: 'lines 7646-7647 "Data Creation Date 2025-02-27"; resources[4].source_caveats notes that the earlier releases print the same date'
+- id: slot-032
+  verdict: supported
+  evidence: 'lines 7365-7366 give the author and the affiliation as written; no ORCID is printed and none is recorded'
+- id: slot-033
+  verdict: supported
+  evidence: 'lines 7334-7337 give the author, the ROR URL and the ORCID that the entry writes as CURIEs'
+- id: slot-034
+  verdict: supported
+  evidence: 'lines 6464-6469 give the DOI, publication date and title of the October 2025 release'
+- id: slot-035
+  verdict: supported
+  evidence: 'line 7105, listed under "Limitations" of the June 2026 release'
+- id: rule-01
+  verdict: followed
+  evidence: 'no unsupported value found on reading the full record against the bundle: every ORCID, ROR, DOI, RRID, MD5 and grant number is printed in it; raw_data_format, data_topic, bytes and the limitation, bias and maintainer categories are left empty where no passage states them; the registry labels of instances[*].data_substrate (64, 59, 58, 56) match the four data types the release names'
+- id: rule-02
+  verdict: followed
+  evidence: 'distribution_dates[3].source_caveats, updates.source_caveats, data_governance.source_caveats, resources[1].source_caveats (Version 1.4 against V1) and source_caveats items (1)-(3) state each disagreement; Data Governance Committee and Data Access Committee are not merged'
+- id: rule-03
+  verdict: followed
+  evidence: 'id is https://cm4ai.org/ in both the full and the core record, source_caveats opens with "Referent:", and the report states the same choice; releases sit under resources'
+- id: rule-04
+  verdict: followed
+  evidence: 'neither the record nor the report argues from a target count; slots without evidence are omitted (e.g. tasks has 2 entries, file_collections is absent at the top level)'
+- id: rule-05
+  verdict: followed
+  evidence: 'creators has 47 entries for 47 listed authors, intended_uses 4 for the 4 source bullets (7097-7100), funders and grants one object each, distribution_dates one per release with a printed publication date'
+- id: rule-06
+  verdict: followed
+  evidence: 'data_governance, license_and_use_terms and updates hold the content rather than a link to it; external_resources[0-6] name the linked data the slot asks for, and ethical_reviews[0-1] fill contact_person and say that no procedure is described'
+- id: rule-07
+  verdict: violated
+  evidence: 'existing_uses[0].description (record lines 558-561) says the first release was made available at a CodeFest with tutorials (bundle 3731-3733); that is a distribution and training event, while the slot asks for tasks the dataset has already been used for. Weaker instance of the same kind: preprocessing_strategies[0] holds release packaging, not a processing step on the data'
+- id: rule-08
+  verdict: followed
+  evidence: 'grants carry grant_number and name, contact persons carry id, name, orcid, email and affiliation, used_software[0] carries url and license; funders[0].grants[1].description holds award facts for which Grant declares no field; bytes is empty because only rounded sizes are printed (report line 84)'
+- id: rule-09
+  verdict: followed
+  evidence: 'ids and version_access.latest_version_doi use the ORCID, ROR and doi CURIEs; no resolver URL stands in a uriorcurie slot. The doi.org URLs in external_resources[7-9].external_resources are in a string range, which the rule exempts'
+- id: rule-10
+  verdict: followed
+  evidence: 'all 39 ORCIDs, the one ROR (7335), the RRIDs (3184, 3213), the DOIs (e.g. DXWOS5 at 3802) and the grant numbers are printed in the bundle; organizations without a printed identifier carry a name only'
+- id: rule-11
+  verdict: followed
+  evidence: 'fragments are minted only on https://cm4ai.org/, for subsets, file collections and files of this dataset; none is appended to an identifier of a person or an organization'
+- id: rule-12
+  verdict: followed
+  evidence: 'a search of the full record for British forms (-ise, -our, -lled, -tre, -ogue, tumour, neighbour) found none in its prose; "acknowledgements" (record lines 340, 344, 709, 718) is an accepted variant and the heading the sources use'
+- id: rule-13
+  verdict: followed
+  evidence: 'distribution_dates[3] prefers the tier 1 Dataverse date and records the tier 2 page''s date; creators[28] (ORCID) and creators[44] (affiliation) prefer Dataverse over tier 3 sources and record both values'
+- id: rule-14
+  verdict: not_applicable
+  evidence: 'every id with origin minted in id_slots is forced by its class (subsets, FileCollection, File), and there are no constructed entries; the two subset objects carry content of their own and are not noise'
+- id: rule-15
+  verdict: followed
+  evidence: 'the coverage receipt has 28 entries in manifest order with valid statuses, the bundle_md5 of the pack, and 298 snippets; the pack lists 0 receiptless slots. The agentic protocol writes it as a separate file instead of after a separator line'
+- id: rule-16
+  verdict: followed
+  evidence: 'class-ranged slots hold objects throughout (funders[*].grants, creators[*].affiliations, creators[46].principal_investigator, data_governance.committee_contact); pack.reference_attributes is empty, so no string form was due'
+- id: rule-17
+  verdict: violated
+  evidence: 'data_collectors[0].collector_details and data_collectors[1].collector_details (record lines 450-456) take how the images and SEC-MS data were produced, and by whom, from file descriptions of the October 2025 release (bundle 6403, 6313), an earlier release, without saying so. The June 2026 page has no file descriptions, source_caveats item (5) says such facts are "each marked where used", and collection_mechanisms[0], [1] and [3] do mark them. The laboratories themselves are also named in the preprint, so what is missing is the release scope, not the support'
+- id: rule-18
+  verdict: followed
+  evidence: 'the one derived figure, the 11 files not listed for June 2025, stands beside its inputs (10 shown, 21 stated) in resources[2].file_collections[0].source_caveats; the other counts are stated by the pages (4827, 5501, 6305, 7144)'
+- id: rule-19
+  verdict: followed
+  evidence: 'a comparison of the receipt with the record finds an own receipt for each entry of creators (47), funders, grants, resources, file collections and files (34); only affiliations nested in a receipted person entry have none of their own'
+- id: rule-20
+  verdict: followed
+  evidence: 'the four Person objects (creators[46].principal_investigator, ethical_reviews[0-1].contact_person, data_governance.committee_contact) use the ORCID printed in the release''s author list; addresses are in email'
+- id: rule-21
+  verdict: followed
+  evidence: 'facts of the Nature article on U2OS appear only in external_resources[9], whose caveat says that no passage makes them part of a CM4AI release; its data are not in instances, collection_mechanisms or resources'
+- id: rule-22
+  verdict: followed
+  evidence: 'creators, funders, grants, affiliations, external_resources and data_collectors each name one entity; resources[2].errata[0] reports one revision as the page states it (5416), with its additions and naming changes in the same sentence'
+- id: rule-23
+  verdict: followed
+  evidence: 'resources[*].id use the stated DOIs, used_software[0].id the stated URL (3853), persons their ORCIDs; files have no DOI or URL of their own in the bundle, so they carry labels on the record''s own id, and creators without an ORCID have no id'
+- id: rule-24
+  verdict: followed
+  evidence: 'limitation_type, bias_type, maintainer role and collection_type are empty; data_use_permission rests on 4613-4615 and conforms_to_standard on the RO-Crate statements for resources[0-2]; file_type and format are read from the file names, which the rule exempts'
+- id: rule-25
+  verdict: followed
+  evidence: 'raw_data_format is left empty in raw_data_sources[0-1]; no passage states the form of the data before processing'
+- id: rule-26
+  verdict: followed
+  evidence: 'creators[46].principal_investigator is Trey Ideker, designated at line 4201 "Principal investigator: IDEKER, TREY"; the point of contact is recorded under maintainers and no other person is given the title'
+- id: rule-27
+  verdict: followed
+  evidence: 'known_limitations and known_biases repeat the page''s statements and leave scope_impact and mitigation empty; keywords is the only slot filled from the keyword line (7117)'
+- id: rule-28
+  verdict: followed
+  evidence: 'the remark that 11 files are not shown is in resources[2].file_collections[0].source_caveats, not in an entry; every entry of the file lists is a file'
+- id: rule-29
+  verdict: followed
+  evidence: 'errata holds a stated correction (5416), not an absence; distribution_formats names ZIP and RO-Crate as formats and gives the access route in access_urls and description; no slot records a missing thing as an entry'
+- id: rule-30
+  verdict: followed
+  evidence: 'scalar slots hold scalars throughout, e.g. license, funders[*].grantor, version_access.latest_version_doi and conforms_to; the report records schema validation without problems (line 93)'
+notes: 'retention_limit.retention_details holds a long-term preservation statement (7094); the Dataset slot description covers how long the dataset stays available, so it was not counted under rule-07, although RetentionLimits itself asks for limits on keeping people''s data. is_deidentified.identifiable_elements_present is empty although 3088-3089 come close to answering it; the hedged wording there makes the omission defensible. creators[20].source_caveats cites internal chunk ids (c026, c027), and resources[3].source_caveats cites the source manifest''s superseded marking; both are pipeline facts, not source facts. The source text for the untreated image archive reads "treated as imaged" (5567, 6422); the record drops the stray word without saying so. ethical_reviews[0] pairs an email at one institution with an affiliation at another; its caveat gives the origin of the affiliation but does not remark on the difference. distribution_formats[0] gives format "ZIP Archive" and leaves media_type empty, while the file entries carry application/zip. Report line 117 says that values taken from the October 2025 file descriptions say so in the value; the data_collectors entries under rule-17 do not.'

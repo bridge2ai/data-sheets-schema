@@ -1,0 +1,202 @@
+reviewer: d4d-review-record
+model: claude-opus-5-6
+reviewed_at: 2026-12-29T04:39:51Z
+instrument_sha256: 6a5f4a29a53b593201eb8c0a251d78d289276665e53e43153f42e972cd33a7e3
+pack_sha256: 6b94bd527c9b3228138c6c771f84082f56bf0249a58e6eca412a49a022f3ee19
+items:
+- id: chunk-c001
+  verdict: confirmed
+  evidence: "Lines 1-24 hold only the concatenation header (input directory, file count) and the table of contents of source file names; no statement about the dataset."
+- id: chunk-c003
+  verdict: confirmed
+  evidence: "Lines 425-824 report the U2OS cell map of the journal article's own study (assembly validation, structure models, cancer analysis); the portal and toolkit link at 769-771 belongs to that study. No CM4AI release fact is stated, and the article itself is already in external_resources (last entry)."
+- id: chunk-c004
+  verdict: confirmed
+  evidence: "Lines 825-1224 are the methods of the U2OS study (AP-MS, immunofluorescence, SEC-MS, embedding, community detection). The subject is that study and not the CM4AI releases, so nothing here fills or contradicts a slot."
+- id: chunk-c006
+  verdict: confirmed
+  evidence: "Lines 1625-2024 are entries of the article's reference list (authors, journals, link labels); none states a fact about the CM4AI dataset."
+- id: chunk-c009
+  verdict: confirmed
+  evidence: "Lines 2825-2893 are the publisher site footer, privacy links and newsletter form; no dataset fact."
+- id: chunk-c013
+  verdict: confirmed
+  evidence: "Lines 4094-4182 are references 33-45 of the preprint plus page headers with the preprint's own license line, which covers the article and not the data; no datasheet slot is answered."
+- id: chunk-c019
+  verdict: confirmed
+  evidence: "Lines 5141-5361 are Dataverse dialog texts and the site footer of the March 2025 page. The only release-specific string is the license label repeated at 5292, already in resources[1].license."
+- id: chunk-c022
+  verdict: confirmed
+  evidence: "Lines 6162-6166 hold one button label ('Cancel') and the file separator."
+- id: chunk-c025
+  verdict: confirmed
+  evidence: "Lines 6967-7001 are publishing dialogs, the footer and the support form of the October 2025 page; no release fact."
+- id: chunk-c028
+  verdict: confirmed
+  evidence: "Lines 7802-7866 are dialogs, the footer and the support form of the June 2026 page; no release fact."
+- id: slot-011
+  verdict: supported
+  evidence: "Lines 7442-7443 list 'Zhang Y' followed by 'University of California San Diego' in the June 2026 author list; no ORCID is given there and none is recorded."
+- id: slot-012
+  verdict: supported
+  evidence: "Lines 3865-3868 (preprint acknowledgements) name the Frederick Thomas Fund of the University of Virginia as a funder of the work presented; funders[1].description keeps that scope."
+- id: slot-013
+  verdict: supported
+  evidence: "Lines 6343-6349 list the file name, ZIP type, publication date Oct 31, 2025 and MD5 that the entry records."
+- id: slot-014
+  verdict: supported
+  evidence: "Lines 5661-5669 give the file name, folder path, HTML type, publication date Jul 1, 2025, MD5 and description that the entry records."
+- id: slot-015
+  verdict: supported
+  evidence: "Lines 4847-4854 are the file description that the value repeats, including the 11,739 targeted genes."
+- id: slot-016
+  verdict: supported
+  evidence: "Line 4792 'This Beta release includes' and the title at 4773 '(Beta)' both state the status of the March 2025 release, which is the subject of resources[1]."
+- id: slot-017
+  verdict: supported
+  evidence: "Lines 7487-7490 give 'Sali A', 'University of California San Diego' and the ORCID; the value reads the cited passage correctly. The bundle's other sources give a different institution for this person; that is judged under rule-13."
+- id: slot-018
+  verdict: supported
+  evidence: "Lines 7452-7455 give 'Chen JY', 'The University of Alabama at Birmingham' and the recorded ORCID."
+- id: slot-019
+  verdict: supported
+  evidence: "Lines 7420-7421 give 'Polacco B' and 'University of California San Francisco'."
+- id: slot-020
+  verdict: supported
+  evidence: "The four Publication Date fields read 2025-03-03 (4952-4953), 2025-07-01 (5724-5725), 2025-10-31 (6466-6467) and 2026-06-17 (7329-7330), in the order the description names."
+- id: slot-021
+  verdict: supported
+  evidence: "Line 7092 states updates through the end of the project in November 2026; line 4454 states quarterly releases. Each half of the value names its own source."
+- id: slot-022
+  verdict: supported
+  evidence: "Lines 6379-6384 give the file name, ZIP type, publication date Dec 22, 2025 and MD5; the later file date is kept as the page states it."
+- id: slot-023
+  verdict: supported
+  evidence: "Lines 3801-3803 print the citation as recorded, including its unpaired quotation mark, which resources[0].source_caveats discloses."
+- id: slot-024
+  verdict: supported
+  evidence: "Lines 7096-7097 'This dataset is intended for: AI-ready datasets to support research in functional genomics'."
+- id: slot-025
+  verdict: weak
+  evidence: "Lines 4439-4451 do show the latest release and the names under 'Archive', as the value says. The slot's description asks for version support policy, how long older versions stay hosted and how consumers are told of obsolescence; neither the passage nor the value answers that. The release names are already in versions_available."
+- id: slot-026
+  verdict: supported
+  evidence: "Lines 7472-7474 give 'Mali P', 'University of California San Diego' and the recorded ORCID."
+- id: slot-027
+  verdict: supported
+  evidence: "Lines 4227-4231 of the NIH project record state the resource of matched data and tools and the \"visible\" machine learning aim; the value keeps the future tense and attributes the statement."
+- id: slot-028
+  verdict: supported
+  evidence: "Lines 4872, 4891 and 4910 describe the three image archives (untreated, paclitaxel, vorinostat) with the same staining, imaging method and laboratory that the collection description states."
+- id: slot-029
+  verdict: supported
+  evidence: "Lines 7460-7463 give 'Fodeh S', 'Yale University' and the recorded ORCID."
+- id: slot-030
+  verdict: supported
+  evidence: "Line 7087 'These data are not yet in completed final form' and line 7103 'This is an interim release'."
+- id: slot-031
+  verdict: supported
+  evidence: "Lines 4421-4428 describe the curated iPSC dataset with Perturb-seq of more than 11,000 genes, SEC-MS of about 7,000 proteins and IF images marked as coming soon; the value repeats these and keeps the pending status."
+- id: slot-032
+  verdict: weak
+  evidence: "Line 5510 is the preview label of one file (release-ro-crate-datasheet.html). It shows that the file exists but does not state the collection name 'Release-level files'; that name is the record's own label for the files that carry no folder path."
+- id: slot-033
+  verdict: supported
+  evidence: "Lines 6307-6313 give the file name, ZIP type, publication date Oct 31, 2025 and MD5 that the entry records."
+- id: slot-034
+  verdict: supported
+  evidence: "Lines 7338-7341 give this ORCID for author 'Parker J' at University of California, San Diego; line 7083 names Jillian Parker with a UCSD address as the committee contact. The identity is read from surname, initial and institution, and committee_contact.source_caveats says so."
+- id: slot-035
+  verdict: supported
+  evidence: "Lines 7491-7494 give 'Schulz W', 'Yale University' and the recorded ORCID."
+- id: rule-01
+  verdict: followed
+  evidence: "No value read in the full record lacks a supporting passage: for example human_subject_research and is_deidentified rest on 7076-7079 and maintainers on 7094, and slots without evidence (splits, sampling_strategies, variables) are absent."
+- id: rule-02
+  verdict: followed
+  evidence: "Disagreements are shown and not selected silently in updates.source_caveats (project end), subsets[1].source_caveats (523, 464 and 563 proteins), resources[4].source_caveats (release date) and the root source_caveats (institutions). One undisclosed disagreement, creators[44].affiliations, is charged under rule-13, which governs sources of different rank."
+- id: rule-03
+  verdict: followed
+  evidence: "CM4AI_reconciliation.md '## Referent' states the choice; the id is https://cm4ai.org/ in both the full and the core record, and the releases are kept as resources of that one dataset."
+- id: rule-04
+  verdict: followed
+  evidence: "Slot use follows the evidence: 47 creators because the page lists 47, one addressing_gaps entry because one is stated; the report claims no target count or density."
+- id: rule-05
+  verdict: followed
+  evidence: "One object per entity in creators (47), funders (2), funders[0].grants (3), intended_uses (4), known_limitations (6), ethical_reviews (2) and collection_mechanisms (4)."
+- id: rule-06
+  verdict: followed
+  evidence: "Values answer their slots directly. The embargoed entries in external_resources are resources with a stated restriction, and the pending items in subsets sit inside descriptions that carry content of their own."
+- id: rule-07
+  verdict: violated
+  evidence: "existing_uses[0].description records that the first data were made available at a CodeFest with tutorials (bundle 3731-3732). The slot asks for tasks or applications the dataset has already been used for; the passage describes release and training, a neighboring question, and names no use. Second instance, smaller: version_access.version_details answers which release is latest and not the support policy its description asks for (see slot-025)."
+- id: rule-08
+  verdict: followed
+  evidence: "Class-ranged values fill the declared fields: creators carry name, id and affiliations; grants carry grant_number; files carry path, format, media_type, md5 and issued; committee_contact carries id, orcid and email. The award dates and amount stay in funders[0].grants[1].description because Grant declares no field for them."
+- id: rule-09
+  verdict: followed
+  evidence: "ORCID: CURIEs on creators and contacts, ROR:0153tk833 on affiliations, doi: CURIEs on resources and version_access.latest_version_doi. Resolver URLs occur only in uri or string slots (access_urls, external_resources[].external_resources), in citations and in prose."
+- id: rule-10
+  verdict: followed
+  evidence: "The one organization identifier, ROR:0153tk833, is stated in the June 2026 author list; ORCIDs and DOIs are likewise printed in the bundle (7338-7494). Institutions without a stated identifier carry a name only."
+- id: rule-11
+  verdict: followed
+  evidence: "Minted ids (subsets, file collections, files) are fragments on https://cm4ai.org/, the attested id of this dataset; no person or organization has a minted id and no prefix is invented."
+- id: rule-12
+  verdict: followed
+  evidence: "No British spelling was found in the prose of the record ('license' is used as the noun throughout, e.g. license_and_use_terms), and the form block of the provenance record counts 0 British spellings. Source titles and names keep their own spelling."
+- id: rule-13
+  verdict: violated
+  evidence: "creators[44].affiliations gives University of California San Diego, from the June 2026 Dataverse list (7487-7488). The preprint lists the same person, Andrej Sali, with affiliation 3, University of California San Francisco (2933, 2936-2937), and the journal article agrees with the preprint (2349-2350, 2361-2364). Preferring the higher-ranked source is right, but no source_caveats on the entry or at the root records that the sources disagree, what each says and which was preferred."
+- id: rule-14
+  verdict: not_applicable
+  evidence: "Every minted id in the pack id_slots block is forced (DataSubset, FileCollection, File), and there is no constructed id, so the situation of an optional fragment does not arise. The objects themselves carry stated content."
+- id: rule-15
+  verdict: followed
+  evidence: "The coverage receipt has 28 entries for 28 chunks with 340 verbatim snippets; the receipts block verifies 340 of 340 and shows 620 of 620 slots with a receipt. The report discloses that the entry for c017 was written after c018 had been read."
+- id: rule-16
+  verdict: followed
+  evidence: "Affiliations are Organization objects, grants are Grant objects, and principal_investigator, committee_contact and contact_person are Person objects; pack reference_attributes lists no reference slot."
+- id: rule-17
+  verdict: followed
+  evidence: "Plans keep their tense (known_limitations[2] on predicted cell maps, updates.update_details) and preprint statements are dated in the text (data_governance.description, raw_data_sources). Facts of one release sit under that release in resources[]."
+- id: rule-18
+  verdict: followed
+  evidence: "The only derived figure found is the 11 files not shown, in resources[2].source_caveats, with its inputs 10 and 21 beside it (line 5501). The total_file_count values 6, 21, 8 and 10 are printed on the pages (4827, 5501, 6305, 7144)."
+- id: rule-19
+  verdict: followed
+  evidence: "The coverage receipt has an entry-level receipt for each of the 47 creators, both funders, all 10 external_resources, both subsets, all 10 file collections and all 34 files."
+- id: rule-20
+  verdict: followed
+  evidence: "The four Person objects (creators[46].principal_investigator, two ethical_reviews contacts, data_governance.committee_contact) have ORCID: CURIEs as ids, and stated addresses are in email."
+- id: rule-21
+  verdict: followed
+  evidence: "Passages about the journal article's U2OS study support only the external_resources entry for that article; the root source_caveats states this. The scope declares no related but distinct dataset."
+- id: rule-22
+  verdict: followed
+  evidence: "Each entry names one entity: each creator, funder, grant, cell line (raw_data_sources) and laboratory (data_collectors) stands alone; no joined or collective names were found."
+- id: rule-23
+  verdict: followed
+  evidence: "Component datasets under resources take the stated DOIs as doi: CURIEs; files, collections and subsets without a stated identifier are labeled on the record id https://cm4ai.org/; persons use stated ORCIDs; creators without one have no id."
+- id: rule-24
+  verdict: followed
+  evidence: "data_use_permission no_commercial_use rests on the license deed (4613-4616) and the RO-Crate standard on resources[1] on line 4792. No collection_type is recorded, since no passage states one; file types follow the file names."
+- id: rule-25
+  verdict: followed
+  evidence: "raw_data_format is absent in both records; the documents describe released files and state no format of the data before processing."
+- id: rule-26
+  verdict: followed
+  evidence: "creators[46].principal_investigator is the person the NIH project record designates (line 4201 'Principal investigator: IDEKER, TREY'); the corresponding author and contact roles of others are not promoted."
+- id: rule-27
+  verdict: followed
+  evidence: "known_limitations carry the stated limitations with no added consequence and scope_impact is unused. The four instances entries are label and figure pairs from the 'Data Insights' block (4407-4416), and the root source_caveats discloses that no date or release is given for them."
+- id: rule-28
+  verdict: followed
+  evidence: "List entries are members of their lists; the remark that the June 2025 page shows only 10 of 21 files is in resources[2].source_caveats and not among the files."
+- id: rule-29
+  verdict: followed
+  evidence: "resources[2].errata holds a stated correction and not an absence; 'FDA Regulated: No' is kept in source_caveats with no regulatory entry; distribution_formats[0] states ZIP and application/zip, and access terms are in its description only; future_guarantees is absent."
+- id: rule-30
+  verdict: followed
+  evidence: "No object sits in a scalar-ranged slot; identifiers in scalar slots are plain values (doi, orcid, latest_version_doi), and the recorded validation of both artifacts passed."
+notes: "The run wrote no phase-1 snapshot, so the receipt join is by index and the pack holds no receiptless or reshaped items. rule-13 is charged once, for creators[44]; rule-02 points to it and is not charged for the same value. The receipt validator counts slot-025 and slot-032 as verified because their snippets are verbatim; whether a snippet answers its slot is outside that check."

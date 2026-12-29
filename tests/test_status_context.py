@@ -2209,8 +2209,11 @@ def test_the_committed_corpus_locates_every_snippet_and_names_the_five_joined_on
     # The 4 release-runtime CHORUS receipts of series 2026-12-24a (2026-12-26)
     # add 878 more (199 + 221 + 238 + 220), every one located and verified
     # (26200 -> 27078, 25728 -> 26606).
+    # The 3 release-runtime CM4AI receipts of series 2026-12-29a (2026-12-29)
+    # add 1,047 more (298 + 409 + 340), every one located and verified
+    # (27078 -> 28125, 26606 -> 27653).
     assert (t["snippets"], t["located"], t["not_verified"], t["value_unresolved"], t["malformed_entries"]) == (
-        27078, 26606, 466, 6, 0)
+        28125, 27653, 466, 6, 0)
     joined = sorted((u["receipt"].split("/")[0][:-len("_core")], u["receipt"].split("/")[1],
                      u["receipt"].split("/")[2][:-len("_coverage_receipt.yaml")])
                     for p in out["projects"].values() for u in p["form_located_snippets"])
