@@ -390,9 +390,12 @@ def test_all_report_measurements_reproduce_with_the_registered_aggregate():
     # 2026-12-26: the 4 release-runtime generic-v9 records of series
     # 2026-12-24a (CHORUS, runs 1-4) add 4 such blocks: no findings, 6 claims,
     # no prose-retention claims (40 -> 44, 56 -> 62, 9 unchanged).
-    assert len(recorded_v8_blocks) == 44
+    # 2026-12-29: the 3 release-runtime generic-v9 records of series
+    # 2026-12-29a (CM4AI, runs 1-3) add 3 such blocks: no findings, 7 claims,
+    # 1 prose-retention claim (44 -> 47, 62 -> 69, 9 -> 10).
+    assert len(recorded_v8_blocks) == 47
     assert Counter(f["kind"] for b in recorded_v8_blocks for f in b["findings"]) == {}
-    assert sum(b["claims_checked"] for b in recorded_v8_blocks) == 62
-    assert sum(b["prose_retention_claims"] for b in recorded_v8_blocks) == 9
+    assert sum(b["claims_checked"] for b in recorded_v8_blocks) == 69
+    assert sum(b["prose_retention_claims"] for b in recorded_v8_blocks) == 10
     assert sum(b.get("removals_unrecorded_count") or 0 for b in recorded_v8_blocks) == 0
     assert sum(b["snapshot_checked"] for b in recorded_v8_blocks) == 0

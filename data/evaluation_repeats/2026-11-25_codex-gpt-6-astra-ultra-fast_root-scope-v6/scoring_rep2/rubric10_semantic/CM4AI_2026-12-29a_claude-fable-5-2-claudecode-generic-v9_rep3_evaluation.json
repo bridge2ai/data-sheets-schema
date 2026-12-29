@@ -1,0 +1,2167 @@
+{
+  "applicability_context": {},
+  "d4d_file": "data/d4d_concatenated/claudecode_release/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep3/CM4AI_d4d.yaml",
+  "elements": [
+    {
+      "description": "Can a user or system discover and uniquely identify this dataset?",
+      "element_max": 5,
+      "element_score": 4,
+      "id": 1,
+      "name": "Dataset Discovery and Identification",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The root id is https://cm4ai.org/.",
+          "item_id": "E1.1",
+          "name": "Persistent Identifier (DOI, RRID, or URI)",
+          "quality_note": "A well-formed, project-specific HTTPS URI identifies the submitted release series. Child release DOIs are not substituted for the root identifier.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/id",
+                  "quote": "https://cm4ai.org/"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The root dataset has the identifier https://cm4ai.org/.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The title is Cell Maps for Artificial Intelligence; the description explains modalities, cell lines, treatment conditions, release organization, intended outputs, and participating institutions.",
+          "item_id": "E1.2",
+          "name": "Dataset Title and Description Completeness",
+          "quality_note": "The description substantially exceeds 200 characters and provides specific scientific and distribution context.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/title",
+                  "quote": "Cell Maps for Artificial Intelligence"
+                },
+                {
+                  "path": "/description"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "A clear title accompanies a detailed description of the dataset's purpose, contents, and release series.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The 29 keywords cover AI, breast cancer, cell lines, differentiation, treatments, imaging, mass spectrometry, and perturbation sequencing.",
+          "item_id": "E1.3",
+          "name": "Keywords or Tags for Searchability",
+          "quality_note": "The keywords exceed the five-keyword threshold and cover relevant domains, methods, and conditions.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/keywords"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 29,
+                  "path": "/keywords"
+                }
+              ],
+              "evidence": "The keyword list contains 29 relevant entries.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The page is https://cm4ai.org/ and resources contains five release records with identifiers and, where available, file inventories.",
+          "item_id": "E1.4",
+          "name": "Landing Page and Resources (page, hierarchical resources)",
+          "quality_note": "The landing-page URL and release hierarchy provide useful discovery routes. Live accessibility was not tested.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/page"
+                },
+                {
+                  "path": "/resources"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 5,
+                  "path": "/resources"
+                }
+              ],
+              "evidence": "A project landing page and five nested release resources are documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "Neither parent_datasets nor related_datasets is populated.",
+          "item_id": "E1.5",
+          "name": "Hierarchical Structure (parent datasets, relationships)",
+          "quality_note": "The release inventory supplies containment, but it does not document the parent or typed dataset relationships requested by this item.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/parent_datasets"
+                },
+                {
+                  "path": "/related_datasets"
+                }
+              ],
+              "cited": [],
+              "considered": [
+                "/resources",
+                "/version_access"
+              ],
+              "counts": [],
+              "evidence": "The root lacks parent-dataset links and typed related-dataset relationships.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can the dataset and its associated resources be located, accessed, and downloaded?",
+      "element_max": 5,
+      "element_score": 4,
+      "id": 2,
+      "name": "Dataset Access and Retrieval",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "license_and_use_terms explains CC BY-NC-SA 4.0, attribution, share-alike, noncommercial use, and separate commercial licensing; ip_restrictions identifies copyright holders.",
+          "item_id": "E2.1",
+          "name": "Access Policy and IP Restrictions Defined",
+          "quality_note": "The terms clearly distinguish reuse permissions, commercial restrictions, and ownership.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/license_and_use_terms"
+                },
+                {
+                  "path": "/ip_restrictions"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Specific license conditions and copyright ownership are documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "regulated_access: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "data_governance.committee_contact identifies Jillian Parker with an email address, and source_caveats records the release's FDA Regulated: No statement.",
+          "item_id": "E2.2",
+          "name": "Regulatory Compliance and Confidentiality Classification",
+          "quality_note": "The responsible governance contact is actionable, and the record explicitly reports the stated regulatory status without claiming unsupported HIPAA or GDPR compliance.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/data_governance/committee_contact"
+                },
+                {
+                  "path": "/source_caveats",
+                  "quote": "The June 2026 release states 'FDA Regulated: No'; no regulatory restriction is recorded."
+                }
+              ],
+              "considered": [
+                "/human_subject_research",
+                "/data_governance/description"
+              ],
+              "counts": [],
+              "evidence": "A named governance contact and an explicitly attributed regulatory-status statement are present.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "download_url is absent. A latest-release DOI and file-selection instructions instead appear in distribution_formats.",
+          "item_id": "E2.3",
+          "name": "Download URL or Platform Link Available",
+          "quality_note": "The record provides useful access context, but the rubric-designated download_url field is not populated.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/download_url"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/distribution_formats/0/access_urls"
+                },
+                {
+                  "path": "/distribution_formats/0/description"
+                }
+              ],
+              "considered": [
+                "/page",
+                "/version_access"
+              ],
+              "counts": [],
+              "evidence": "No root download_url is supplied; the alternative distribution entry points to the latest release and describes individual-file selection.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "distribution_formats identifies ZIP archives with media_type application/zip and describes the ten files in the current release.",
+          "item_id": "E2.4",
+          "name": "Distribution Formats and File Types Specified",
+          "quality_note": "The current distribution format and MIME type are explicit and mutually consistent.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/distribution_formats"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The root distribution entry specifies ZIP archives and application/zip.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "external_resources includes DOI links to the CM4AI preprint, the perturbation atlas paper, and a related Nature article.",
+          "item_id": "E2.5",
+          "name": "Related Datasets and External Resources Linked",
+          "quality_note": "The linked publications provide meaningful external documentation. Several repository entries name platforms without direct resource URLs, but the linked-documentation alternative is satisfied.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/external_resources"
+                },
+                {
+                  "path": "/external_resources/7/external_resources"
+                },
+                {
+                  "path": "/external_resources/8/external_resources"
+                },
+                {
+                  "path": "/external_resources/9/external_resources"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 10,
+                  "path": "/external_resources"
+                }
+              ],
+              "evidence": "The external-resource list includes three explicitly linked publications.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Is sufficient information provided to reuse and integrate the dataset with others?",
+      "element_max": 5,
+      "element_score": 3,
+      "id": 3,
+      "name": "Data Reuse and Interoperability",
+      "sub_elements": [
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "license_and_use_terms permits sharing and adaptation with attribution, noncommercial use, and share-alike requirements.",
+          "item_id": "E3.1",
+          "name": "License Terms Allow Reuse",
+          "quality_note": "Reuse permissions and their conditions are clearly stated; commercial restrictions do not negate permitted noncommercial reuse.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/license_and_use_terms"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "CC BY-NC-SA 4.0 reuse permissions and restrictions are explained.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The root distribution_formats entry documents ZIP and application/zip.",
+          "item_id": "E3.2",
+          "name": "Data Formats Are Standardized (encoding, format)",
+          "quality_note": "ZIP is a standard archive format and satisfies format disclosure. Internal payload formats and character encodings remain less well documented at the root.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/distribution_formats"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "A standard distribution format is explicitly documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Root conforms_to and conforms_to_schema are absent. source_caveats expressly limits RO-Crate conformance to the March 2025 release rather than the series.",
+          "item_id": "E3.3",
+          "name": "Schema or Ontology Conformance Stated",
+          "quality_note": "A historical release's conformance cannot be promoted to a root-series assertion, especially where the record explicitly disclaims that scope.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/conforms_to"
+                },
+                {
+                  "path": "/conforms_to_schema"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/source_caveats",
+                  "quote": "the conformance is recorded on the March 2025 release and not for the series as a whole."
+                }
+              ],
+              "considered": [
+                "/description",
+                "/resources/1/conforms_to",
+                "/resources/1/conforms_to_standard"
+              ],
+              "counts": [],
+              "evidence": "No schema or ontology conformance is asserted for the root dataset.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "variables is absent.",
+          "item_id": "E3.4",
+          "name": "Variable Metadata with Identifiers Defined",
+          "quality_note": "Counts and assay descriptions do not provide variable identifiers, definitions, units, or a data dictionary for integration.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/variables"
+                }
+              ],
+              "cited": [],
+              "considered": [
+                "/instances",
+                "/collection_mechanisms"
+              ],
+              "counts": [],
+              "evidence": "No variable-level metadata is supplied.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "intended_uses names functional genomics, AI model training, cellular-process analysis, and treatment or perturbation analysis; prohibited_uses addresses clinical decision-making and patient care.",
+          "item_id": "E3.5",
+          "name": "Use Guidance Provided (intended, prohibited uses)",
+          "quality_note": "The guidance distinguishes intended research applications from clinical uses requiring oversight and approval.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/intended_uses"
+                },
+                {
+                  "path": "/prohibited_uses"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 4,
+                  "path": "/intended_uses"
+                }
+              ],
+              "evidence": "Four intended uses and a specific clinical-use restriction are documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the dataset document the ethical oversight, privacy, consent and safeguards that apply to its subjects and governance context? Equivalent local ethics and regulatory frameworks are accepted; HIPAA or an IRB is not a universal requirement.",
+      "element_max": 5,
+      "element_score": 0,
+      "id": 4,
+      "name": "Ethical Use and Privacy Safeguards",
+      "sub_elements": [
+        {
+          "applicability_evidence": "human_subjects OR regulated_access: neither predicate is declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "ethical_reviews lists two contacts and explicitly states that no outcome, date, or reviewing body is provided. human_subject_research.involves_human_subjects is false.",
+          "item_id": "E4.1",
+          "name": "IRB or Ethics Review and Data Protection Impact",
+          "quality_note": "Contacts and a non-human-subjects declaration do not document an ethics review, waiver, oversight decision, or impact assessment. The record's false flag does not establish caller-declared non-applicability.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/data_protection_impacts"
+                },
+                {
+                  "path": "/human_subject_research/irb_approval"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/ethical_reviews"
+                },
+                {
+                  "path": "/human_subject_research"
+                },
+                {
+                  "path": "/data_governance/committee_contact"
+                }
+              ],
+              "considered": [
+                "/data_governance/description"
+              ],
+              "counts": [
+                {
+                  "claimed": 2,
+                  "path": "/ethical_reviews"
+                }
+              ],
+              "evidence": "Ethics contacts are present, but a review outcome, applicable waiver, or protection-impact assessment is not documented.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects OR regulated_access: neither predicate is declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "is_deidentified states that identifiable elements are absent and that tissue-culture data cannot currently be matched to a human subject; no method is specified.",
+          "item_id": "E4.2",
+          "name": "Deidentification Method Described",
+          "quality_note": "This explains the asserted status but does not identify a deidentification procedure or a documented source-level method.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/is_deidentified/method"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/is_deidentified"
+                }
+              ],
+              "considered": [
+                "/raw_data_sources"
+              ],
+              "counts": [],
+              "evidence": "Deidentification is asserted without a specific method.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "participant_privacy is absent. The deidentification text makes an unlinkability assertion but provides no explicit risk assessment or mitigation measures.",
+          "item_id": "E4.3",
+          "name": "Privacy Protections and Re-identification Risk Assessment",
+          "quality_note": "The record does not supply the privacy safeguards and re-identification assessment required by this item.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/participant_privacy"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/is_deidentified/deidentification_details"
+                }
+              ],
+              "considered": [
+                "/human_subject_research",
+                "/raw_data_sources"
+              ],
+              "counts": [],
+              "evidence": "No participant-privacy assessment or mitigation documentation is provided.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "informed_consent is absent. The KOLF2.1J access description mentions an MTA, and governance prose mentions data-user conduct commitments.",
+          "item_id": "E4.4",
+          "name": "Informed Consent Obtained from Participants",
+          "quality_note": "Material-transfer terms and data-user commitments do not document donor informed consent, a consent waiver, or withdrawal conditions.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/informed_consent"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/raw_data_sources/1/access_details"
+                },
+                {
+                  "path": "/data_governance/description"
+                }
+              ],
+              "considered": [
+                "/human_subject_research"
+              ],
+              "counts": [],
+              "evidence": "No informed-consent documentation is supplied.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "at_risk_populations and participant_compensation are absent.",
+          "item_id": "E4.5",
+          "name": "Vulnerable Populations and Compensation Documented",
+          "quality_note": "No vulnerability safeguards or compensation documentation is provided. The empty caller context prevents exclusion, despite the record's non-human-subjects statement.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/at_risk_populations"
+                },
+                {
+                  "path": "/participant_compensation"
+                }
+              ],
+              "cited": [],
+              "considered": [
+                "/human_subject_research",
+                "/raw_data_sources"
+              ],
+              "counts": [],
+              "evidence": "The record does not document at-risk-population protections or participant compensation.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can the dataset's structure, modality, and population be understood from metadata?",
+      "element_max": 5,
+      "element_score": 2,
+      "id": 5,
+      "name": "Data Composition and Structure",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "subpopulations is absent and neither subset has is_subpopulation. Donor origins are described under raw_data_sources, while subsets describes curated assay packages.",
+          "item_id": "E5.1",
+          "name": "Cohort or Subpopulations Characteristics Described",
+          "quality_note": "The source-line backgrounds are useful, but the rubric-designated subpopulation documentation and subset-role declarations are absent.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/subpopulations"
+                },
+                {
+                  "path": "/subsets/0/is_subpopulation"
+                },
+                {
+                  "path": "/subsets/1/is_subpopulation"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/raw_data_sources"
+                },
+                {
+                  "path": "/subsets"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "No subpopulations entry or explicitly identified subpopulation subset is supplied.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "instances reports 1,374 protein interactions, 53,788 immunofluorescent images, 7,023 proteins investigated, and 11,739 genes targeted.",
+          "item_id": "E5.2",
+          "name": "Number of Instances or Samples Reported",
+          "quality_note": "Specific counts and their units are provided. The record appropriately notes that their as-of date and release coverage are unspecified.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/instances"
+                },
+                {
+                  "path": "/source_caveats"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 4,
+                  "path": "/instances"
+                }
+              ],
+              "evidence": "Four typed instance-count entries provide concrete dataset scale information.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "variables and is_tabular are absent; both subsets lack is_data_split and is_subpopulation.",
+          "item_id": "E5.3",
+          "name": "Variable-Level Metadata, Tabular Flag, and Data Splits",
+          "quality_note": "The record does not provide a data dictionary or explicit structural flags identifying tabularity and subset roles.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/variables"
+                },
+                {
+                  "path": "/is_tabular"
+                },
+                {
+                  "path": "/subsets/0/is_data_split"
+                },
+                {
+                  "path": "/subsets/1/is_data_split"
+                },
+                {
+                  "path": "/subsets/0/is_subpopulation"
+                },
+                {
+                  "path": "/subsets/1/is_subpopulation"
+                }
+              ],
+              "cited": [],
+              "considered": [
+                "/subsets",
+                "/instances"
+              ],
+              "counts": [],
+              "evidence": "Variable metadata, a tabular indicator, and split/subpopulation flags are missing.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "instances identifies protein interactions, immunofluorescent images, proteins, and targeted genes. The description specifies breast cancer cells, iPSCs, drug treatment, and differentiation.",
+          "item_id": "E5.4",
+          "name": "Data Topics or Conditions Represented",
+          "quality_note": "The represented molecular topics and experimental conditions are understandable.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/instances"
+                },
+                {
+                  "path": "/description"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Instance types identify the molecular data topics, supplemented by explicit cell-line and condition descriptions.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "anomalies, sampling_strategies, and missing_data_documentation are absent.",
+          "item_id": "E5.5",
+          "name": "Data Quality, Anomalies, and Missing Data Documented",
+          "quality_note": "Incomplete overlap between modalities and release limitations are disclosed, but sampling procedures, observed data anomalies, and missing-value patterns or handling are not documented.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/anomalies"
+                },
+                {
+                  "path": "/sampling_strategies"
+                },
+                {
+                  "path": "/missing_data_documentation"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/known_limitations/1"
+                }
+              ],
+              "considered": [
+                "/source_caveats",
+                "/known_limitations"
+              ],
+              "counts": [],
+              "evidence": "The record lacks sampling, anomaly, and missing-data documentation.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can a user determine dataset versions, update history, and provenance?",
+      "element_max": 5,
+      "element_score": 3,
+      "id": 6,
+      "name": "Data Provenance and Version Tracking",
+      "sub_elements": [
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The root has no version. Individual resources have release versions, and the citation refers specifically to the latest release.",
+          "item_id": "E6.1",
+          "name": "Dataset Version Number Provided",
+          "quality_note": "Release-specific version numbers do not establish a version for the root series.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/version"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/source_caveats"
+                }
+              ],
+              "considered": [
+                "/resources",
+                "/citation",
+                "/version_access"
+              ],
+              "counts": [],
+              "evidence": "No version number is assigned to the root dataset.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "version_access gives the latest release DOI, lists five dated releases, and explains that earlier releases appear under the project archive.",
+          "item_id": "E6.2",
+          "name": "Version Access Methods Documented",
+          "quality_note": "Users are given a current persistent identifier and a historical-release discovery route.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/version_access"
+                }
+              ],
+              "considered": [
+                "/resources"
+              ],
+              "counts": [
+                {
+                  "claimed": 5,
+                  "path": "/version_access/versions_available"
+                }
+              ],
+              "evidence": "Latest-version access and the archived-release route are documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Root updates describes planned augmentation and quarterly frequency; root errata is absent. A June 2025 resource separately documents metadata corrections and naming changes.",
+          "item_id": "E6.3",
+          "name": "Change Descriptions and Errata Provided",
+          "quality_note": "The root update plan does not describe completed changes or errata, and the child release's correction history is not inherited.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/errata"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/updates"
+                }
+              ],
+              "considered": [
+                "/source_caveats",
+                "/resources/2/errata",
+                "/resources/2/description"
+              ],
+              "counts": [],
+              "evidence": "No root-level change log or errata is supplied.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "updates.frequency is quarterly, with a stated update horizon through November 2026.",
+          "item_id": "E6.4",
+          "name": "Update Schedule or Frequency Indicated",
+          "quality_note": "The intended cadence and horizon are explicit. The differing NIH award end date is transparently attributed rather than silently reconciled.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/updates"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "A quarterly update schedule and stated project horizon are documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "raw_data_sources identifies MDA-MB-468 and KOLF2.1J, their cell-line RRIDs, donor origins, source organizations, and experimental contexts.",
+          "item_id": "E6.5",
+          "name": "Provenance, Source Derivation, and Raw Data Sources",
+          "quality_note": "The biological source provenance is specific and useful even though computational derivation remains incompletely documented.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/raw_data_sources"
+                }
+              ],
+              "considered": [
+                "/updates/update_details"
+              ],
+              "counts": [
+                {
+                  "claimed": 2,
+                  "path": "/raw_data_sources"
+                }
+              ],
+              "evidence": "Two identified biological sources include origin and access information.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the metadata clearly state why the dataset exists and who funded it?",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 7,
+      "name": "Scientific Motivation and Funding Transparency",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "purposes explains mapping human-cell architecture to support interpretable genotype-phenotype learning and visible machine learning.",
+          "item_id": "E7.1",
+          "name": "Motivation or Purpose for Dataset Creation",
+          "quality_note": "The scientific rationale is specific and aligns with the documented functional-genomics funding context.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/purposes"
+                },
+                {
+                  "path": "/addressing_gaps"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "/purposes"
+                }
+              ],
+              "evidence": "Three purpose statements explain the scientific motivation and intended resource.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "tasks identifies interpretable genotype-phenotype learning and development of visible machine learning informed by multiscale architecture.",
+          "item_id": "E7.2",
+          "name": "Primary Research Objectives or Tasks",
+          "quality_note": "The tasks identify concrete scientific and machine-learning objectives.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/tasks"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 2,
+                  "path": "/tasks"
+                }
+              ],
+              "evidence": "Two task statements identify the intended research objectives.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "funders names the National Institutes of Health and the Frederick Thomas Fund of the University of Virginia, with structured NIH awards and attribution of preprint support.",
+          "item_id": "E7.3",
+          "name": "Funding Sources and Mechanisms Listed",
+          "quality_note": "Funding sources and mechanisms are explicit, with historical support distinguished from current-release attribution.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/funders"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 2,
+                  "path": "/funders"
+                }
+              ],
+              "evidence": "Two funders are named and their support is described.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "NIH awards are 1OT2OD032742-01, 3OT2OD032742-01S2, and 5U54HG012513-02.",
+          "item_id": "E7.4",
+          "name": "Grant IDs or Award Numbers Present",
+          "quality_note": "The identifiers have plausible NIH activity-code, institute, serial, and support-year structure. Award existence was not externally verified.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/funders"
+                },
+                {
+                  "path": "/funders/0/grants"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "/funders/0/grants"
+                }
+              ],
+              "evidence": "Three structured NIH award identifiers follow plausible agency conventions.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "creators provides named contributors, institutional affiliations, numerous ORCIDs, and a principal-investigator designation; funders acknowledges institutional and grant support.",
+          "item_id": "E7.5",
+          "name": "Creators and Acknowledgements Documented",
+          "quality_note": "Authorship and support are extensively documented, with inferred affiliation and identity mappings explicitly caveated.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/creators"
+                },
+                {
+                  "path": "/funders"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "Detailed creator attribution and funding acknowledgements are supplied.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can data collection and processing steps be replicated or understood? Structured text and machine-readable provenance graphs are both acceptable evidence.",
+      "element_max": 5,
+      "element_score": 2,
+      "id": 8,
+      "name": "Technical Transparency (Data Collection and Processing)",
+      "sub_elements": [
+        {
+          "applicability_evidence": "data_collection: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "collection_mechanisms describes SEC-MS, AP-MS, ICC-IF with confocal microscopy and staining channels, and CRISPR perturbation sequencing.",
+          "item_id": "E8.1",
+          "name": "Collection Mechanisms and Settings Described",
+          "quality_note": "The mechanisms provide meaningful assay and experimental details sufficient to understand collection, although complete laboratory replication protocols are not included.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/collection_mechanisms"
+                },
+                {
+                  "path": "/data_collectors"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 4,
+                  "path": "/collection_mechanisms"
+                }
+              ],
+              "evidence": "Four collection mechanisms describe the assays and relevant experimental settings.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "data_collection: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "acquisition_methods is absent. raw_data_sources describes biological origins, suppliers, treatments, and differentiation rather than data-capture procedures or instrumentation.",
+          "item_id": "E8.2",
+          "name": "Data Acquisition Methods Listed",
+          "quality_note": "The designated acquisition evidence does not identify how raw observations were captured. General assay descriptions are documented under collection_mechanisms and credited to E8.1.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/acquisition_methods"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/raw_data_sources"
+                }
+              ],
+              "considered": [
+                "/collection_mechanisms"
+              ],
+              "counts": [],
+              "evidence": "No acquisition_methods entry is supplied, and raw source descriptions do not provide acquisition instrumentation or capture procedures.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "data_processing: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "No preprocessing_strategies, cleaning_strategies, labeling_strategies, annotation_analyses, machine_annotation_tools, or imputation_protocols are supplied.",
+          "item_id": "E8.3",
+          "name": "Preprocessing, Cleaning, Labeling, and Annotation Quality",
+          "quality_note": "The historical MuSIC overview and references to provenance packaging do not describe the transformations or annotation-quality procedures applied to the distributed inputs.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/preprocessing_strategies"
+                },
+                {
+                  "path": "/cleaning_strategies"
+                },
+                {
+                  "path": "/labeling_strategies"
+                },
+                {
+                  "path": "/annotation_analyses"
+                },
+                {
+                  "path": "/machine_annotation_tools"
+                },
+                {
+                  "path": "/imputation_protocols"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/description"
+                },
+                {
+                  "path": "/known_limitations/2"
+                }
+              ],
+              "considered": [
+                "/resources"
+              ],
+              "counts": [],
+              "evidence": "Processing, cleaning, annotation, and imputation procedures for the released data are not documented.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "processing_software: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "MuSIC is described for cell-map integration, while known_limitations states that computed maps are not in the current release. FAIRSCAPE appears in a historical child release's packaging description; external_resources primarily lists repositories and papers.",
+          "item_id": "E8.4",
+          "name": "Software and Tools Documented",
+          "quality_note": "No qualifying software is named in the designated evidence slots as producing or transforming the distributed data. MuSIC concerns absent outputs, role (e); FAIRSCAPE is described as packaging, role (c); repositories are hosting, role (b).",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/preprocessing_strategies"
+                },
+                {
+                  "path": "/cleaning_strategies"
+                },
+                {
+                  "path": "/labeling_strategies"
+                },
+                {
+                  "path": "/imputation_protocols"
+                },
+                {
+                  "path": "/machine_annotation_tools"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/external_resources"
+                },
+                {
+                  "path": "/description"
+                },
+                {
+                  "path": "/known_limitations/2",
+                  "quote": "Computed cell maps are not included in the June 2026 release"
+                }
+              ],
+              "considered": [
+                "/resources/1/description"
+              ],
+              "counts": [],
+              "evidence": "The named tooling does not establish software that transformed the data currently distributed.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "external_resources links the CM4AI methods preprint, the iPSC perturbation-atlas publication, and a related multimodal-cell-map article.",
+          "item_id": "E8.5",
+          "name": "External Standards, Resources, and Imputation Protocols",
+          "quality_note": "Specific external scientific documentation satisfies this item's resource alternative. No imputation protocol or statement of non-use is supplied.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/external_resources"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The record links relevant scientific publications with descriptions of their relationship to the data.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the metadata communicate known risks, biases, or dataset limitations?",
+      "element_max": 5,
+      "element_score": 2,
+      "id": 9,
+      "name": "Dataset Evaluation and Limitations Disclosure",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "known_limitations covers embargoes, incomplete protein overlap, absent computed cell maps, interim status, suitability for individual-dataset analysis, and expertise requirements.",
+          "item_id": "E9.1",
+          "name": "Known Limitations Documented",
+          "quality_note": "The limitations are concrete and directly inform appropriate use and interpretation.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/known_limitations"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 6,
+                  "path": "/known_limitations"
+                }
+              ],
+              "evidence": "Six limitation entries identify substantive access, coverage, release-state, and usability constraints.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "known_biases describes commercially available deidentified cell-line origins and states that the data do not represent all biological variants in the wider population.",
+          "item_id": "E9.2",
+          "name": "Biases Categorized Using Standard Taxonomy (RAI-aligned)",
+          "quality_note": "The text explicitly identifies a representativeness limitation, satisfying the rubric's semantic bias-category alternative even without a coded bias_type.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/known_biases"
+                },
+                {
+                  "path": "/known_biases/1/bias_description",
+                  "quote": "Does not represent all biological variants which may be seen in the population at large."
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 2,
+                  "path": "/known_biases"
+                }
+              ],
+              "evidence": "A population-representativeness limitation is explicitly documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "anomalies is absent.",
+          "item_id": "E9.3",
+          "name": "Data Anomalies and Quality Issues Noted",
+          "quality_note": "Release limitations and conflicting source metadata are disclosed, but observed data anomalies, outliers, or a documented absence of such issues are not supplied.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/anomalies"
+                }
+              ],
+              "cited": [],
+              "considered": [
+                "/known_limitations",
+                "/source_caveats"
+              ],
+              "counts": [],
+              "evidence": "There is no dataset-anomaly documentation.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "sensitive_elements and content_warnings are absent.",
+          "item_id": "E9.4",
+          "name": "Sensitive Content and Warnings Provided",
+          "quality_note": "A deidentification assertion and clinical-use restriction do not provide an explicit sensitive-content determination or content-warning statement.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/sensitive_elements"
+                },
+                {
+                  "path": "/content_warnings"
+                }
+              ],
+              "cited": [],
+              "considered": [
+                "/is_deidentified",
+                "/prohibited_uses"
+              ],
+              "counts": [],
+              "evidence": "No sensitive-content description or explicit content-warning status is documented.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset.",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "ethical_reviews contains contacts without review outcomes; future_use_impacts is absent.",
+          "item_id": "E9.5",
+          "name": "Ethical Review and Social Impact Analysis",
+          "quality_note": "An ethical preparation plan and clinical-use restriction provide useful context but do not document review findings or anticipated downstream social impacts and mitigations.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/future_use_impacts"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/ethical_reviews"
+                }
+              ],
+              "considered": [
+                "/data_governance/description",
+                "/intended_uses",
+                "/prohibited_uses"
+              ],
+              "counts": [],
+              "evidence": "Ethics-review findings and social-impact analysis are not supplied.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the dataset connect to relevant repositories, communities and standards? A shared dataset needs citation or identifier guidance and a named hosting or preservation route appropriate to its domain.",
+      "element_max": 5,
+      "element_score": 2,
+      "id": 10,
+      "name": "Cross-Platform and Community Integration",
+      "sub_elements": [
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "publisher is absent. The description, maintainers, and third_party_sharing identify University of Virginia Dataverse as the hosting and preservation platform.",
+          "item_id": "E10.1",
+          "name": "Dataset Published on a Recognized Platform",
+          "quality_note": "The platform is recognizable, but the rubric-designated publisher attribution is not populated; hosting and maintenance roles are documented separately.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/publisher"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/description"
+                },
+                {
+                  "path": "/maintainers"
+                },
+                {
+                  "path": "/third_party_sharing"
+                }
+              ],
+              "considered": [
+                "/citation"
+              ],
+              "counts": [],
+              "evidence": "No publisher entry is supplied despite explicit Dataverse hosting and preservation descriptions.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The root citation provides authors, title, year, University of Virginia Dataverse, V2, and https://doi.org/10.18130/V3/HIGT4C.",
+          "item_id": "E10.2",
+          "name": "Citation and DOI for Cross-referencing",
+          "quality_note": "A usable recommended citation is supplied. Its scope is explicitly the latest release rather than an invented series-level DOI.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/citation"
+                },
+                {
+                  "path": "/source_caveats"
+                }
+              ],
+              "considered": [
+                "/version_access/latest_version_doi"
+              ],
+              "counts": [],
+              "evidence": "The recommended citation contains a syntactically plausible DOI and complete release-identification information.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Root conforms_to is absent, and source_caveats explicitly limits RO-Crate conformance to a historical release.",
+          "item_id": "E10.3",
+          "name": "Community Standards or Schema Conformance",
+          "quality_note": "The record does not assert community-standard conformance for the complete root dataset.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/conforms_to"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/source_caveats"
+                }
+              ],
+              "considered": [
+                "/description",
+                "/resources/1/conforms_to",
+                "/resources/1/conforms_to_standard"
+              ],
+              "counts": [],
+              "evidence": "No root-level standards-conformance statement is supplied.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "page links the project website and external_resources links relevant publications; existing_uses describes a CodeFest release accompanied by tutorials.",
+          "item_id": "E10.4",
+          "name": "Outreach Materials and Documentation Links",
+          "quality_note": "The landing page and linked scientific documentation provide clear community-facing discovery and learning routes.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/page"
+                },
+                {
+                  "path": "/external_resources"
+                }
+              ],
+              "considered": [
+                "/existing_uses"
+              ],
+              "counts": [],
+              "evidence": "Project and publication links provide outreach and documentation access.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator.",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "related_datasets is absent.",
+          "item_id": "E10.5",
+          "name": "Related Datasets with Typed Relationships",
+          "quality_note": "Release inventories and publication references do not provide typed dataset relationships such as derives_from, supplements, or is_version_of.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "/related_datasets"
+                }
+              ],
+              "cited": [],
+              "considered": [
+                "/resources",
+                "/external_resources",
+                "/version_access"
+              ],
+              "counts": [],
+              "evidence": "No typed related-dataset relationships are documented.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "evaluation_model": {
+    "basis": "recorded Codex session turn_context",
+    "effort": "ultra",
+    "name": "gpt-6-astra",
+    "selection_basis": "explicit override",
+    "service_tier_observed": null,
+    "service_tier_requested": "fast",
+    "session_logs": [
+      {
+        "cli_version": "0.172.0",
+        "id": "01a2c044-414a-7e52-82af-66f7d835f37d",
+        "owned_history_start_ordinal": 1,
+        "owned_turn_ids": [
+          "01a2c044-4670-7ae1-aa65-e6086f394a7c"
+        ],
+        "parent_thread_id": null,
+        "path": "codex-home/sessions/2026/12/28/rollout-2026-12-28T21-27-08-01a2c044-414a-7e52-82af-66f7d835f37d.jsonl",
+        "sha256": "0b710e7d5cda0e3399765174a2300768dac7a9d9bd803b93c0e7389bda29b82c"
+      }
+    ],
+    "thread_id": "01a2c044-414a-7e52-82af-66f7d835f37d"
+  },
+  "evaluation_scope": {
+    "collection_metadata_inherited": false,
+    "policy": "single_dataset",
+    "selection_policy": "root_dataset_v1",
+    "units": [
+      {
+        "id": "https://cm4ai.org/",
+        "path": "#"
+      }
+    ]
+  },
+  "evaluation_timestamp": "2026-12-28T00:00:00-08:00",
+  "instrument_id": "2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6",
+  "label": "2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep3",
+  "metadata": {
+    "context_sha256": "fca403729b83dda36a67c4b749455b0fd864ba992e0e40b9a0f5c65bc039bfad",
+    "evidence_authority_sha256": "0605c742c61f2cc4e13de907f8e09752bde5ebd08d173b31d837c273a4bf3872",
+    "input_sha256": "a574e272f158839d3816cec003e2d6b737b1e5ce517724bd1adebbfab3eab585",
+    "instrument_sha256": "84f42966ae968881aa65263c8d4f32a0ffe6988a85d24ea8d5a933e99ee1354d",
+    "rubric_sha256": "9a03a8366d1ef2f6e82efe2c7e14c45053739f7e9f7f05c1ca1868d75c986a97",
+    "scope_context_sha256": "951a8cc8423f161f855b025392a53a9aacbefad51a6dd7878e01ebfb6cef1220",
+    "timestamp_note": "The invocation supplies the evaluation date and timezone; midnight represents date-only precision, not an observed execution time.",
+    "validation_note": "No commands, external sources, files, or validation tools were used. Supplied digests are preserved; controller validation is pending."
+  },
+  "method": "claudecode_release",
+  "model": {
+    "evaluation_type": "semantic_llm_judge",
+    "evaluator_model": "unobserved",
+    "identity_note": "The controller will stamp observed runtime model identity from session logs.",
+    "name": "gpt-6-astra",
+    "temperature": null,
+    "temperature_note": "Runtime temperature is not exposed; no deterministic-score guarantee."
+  },
+  "overall_score": {
+    "adjusted_max_points": 50,
+    "excluded_item_ids": [],
+    "excluded_max_points": 0,
+    "fixed_percentage": 54.0,
+    "max_points": 50,
+    "normalized_percentage": 54.0,
+    "sub_elements_not_applicable": 0,
+    "total_points": 27
+  },
+  "project": "CM4AI",
+  "recommendations": [
+    "Provide a variable dictionary and explicit tabular, split, and subpopulation metadata.",
+    "Document acquisition and processing procedures for the distributed assay data, including the software that actually transformed those data.",
+    "Add supported root-level version, change-history, conformance, and typed-relationship metadata without inheriting child assertions.",
+    "Document applicable ethics-review outcomes, deidentification methods, privacy assessment, consent provenance, and social impacts; do not invent safeguards or applicability exclusions.",
+    "Describe sampling, anomalies, missingness, handling procedures, and sensitive-content status.",
+    "Populate the designated download and publisher fields using the supported access and attribution information already described elsewhere.",
+    "Specify the dates and release coverage of reported counts when source evidence permits."
+  ],
+  "rubric": "rubric10-semantic",
+  "scorer_instrument": {
+    "id": "2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6",
+    "prompt_sha256": "e47d400d4f598518acfc52b1fd49d765b038c50b7ab7940df8eabcddb201e3fc",
+    "runner_sha256": "b2a5c0995d891d4c5179509834b460390b1d921d78b0191965fc4ea3f91c21b9"
+  },
+  "semantic_analysis": {
+    "consistency_checks": {
+      "failed": 1,
+      "failed_details": [
+        "The deidentification assertion is not accompanied by the specific method expected by the instrument."
+      ],
+      "passed": 6,
+      "passed_details": [
+        "The named NIH funder, structured awards, and functional-genomics purposes are mutually aligned.",
+        "The record's non-human-subjects statement is consistent with its tissue-culture scope; absent consent is not treated as evidence of contradictory human-participant claims.",
+        "The noncommercial permission flag agrees with the license prose and separate commercial-negotiation provisions.",
+        "The root recommended citation and latest_version_doi identify the same June 2026 release.",
+        "Public archive-file access and external-resource embargoes concern distinguishable resources.",
+        "The root distribution dates agree with the corresponding four nested release publication dates."
+      ],
+      "warning_details": [
+        "Attributed source discrepancies remain in release and project timing.",
+        "Instance-count timing and release coverage remain unspecified."
+      ],
+      "warnings": 2
+    },
+    "correctness_validations": {
+      "doi_format": "Manual inspection: the supplied release and publication DOIs have plausible 10.xxxx/... syntax. The root identifier is an HTTPS URI, not a DOI. DOI resolution and registration were not externally checked.",
+      "grant_number_format": "Manual inspection: 1OT2OD032742-01, 3OT2OD032742-01S2, and 5U54HG012513-02 have plausible NIH award structure. Award existence was not externally checked.",
+      "rrid_format": "No dataset-level RRID is supplied. RRID:CVCL_0419 and RRID:CVCL_B5P3 identify source cell lines and are not used as dataset-level SCR or AB identifiers.",
+      "temporal_consistency": "Publication dates and root release-date listings agree. Later file dates can represent release revisions; explicitly attributed source discrepancies are retained as warnings.",
+      "url_validity": "Manual inspection: cited HTTPS/HTTP URLs have plausible syntax and domains. Reachability and destination contents were not checked."
+    },
+    "issues_detected": [
+      {
+        "category": "persistent_identifier",
+        "description": "The root contains release resources but no parent-dataset links or typed related-dataset relationships.",
+        "fields_involved": [
+          "parent_datasets",
+          "related_datasets",
+          "resources"
+        ],
+        "item_ids": [
+          "E1.5",
+          "E10.5"
+        ],
+        "recommendation": "Document supported parent, version, derivation, or supplement relationships explicitly without conflating release containment with typed relationships.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "format_access",
+        "description": "The download_url field is absent, although the distribution entry provides a latest-release DOI and file-selection instructions.",
+        "fields_involved": [
+          "download_url",
+          "distribution_formats"
+        ],
+        "item_ids": [
+          "E2.3"
+        ],
+        "recommendation": "Populate the designated download or platform-access field with the supported access route.",
+        "score_effect": "lowered",
+        "severity": "low",
+        "type": "completeness"
+      },
+      {
+        "category": "variables_metadata",
+        "description": "RO-Crate conformance is explicitly scoped to a historical release; no conformance is asserted for the root series.",
+        "fields_involved": [
+          "conforms_to",
+          "conforms_to_schema",
+          "source_caveats",
+          "resources"
+        ],
+        "item_ids": [
+          "E3.3",
+          "E10.3"
+        ],
+        "recommendation": "Document supported root-level conformance and its coverage when evidence becomes available; retain release-specific assertions at their actual scope.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "variables_metadata",
+        "description": "The record lacks variable definitions, a tabular indicator, and explicit split/subpopulation flags.",
+        "fields_involved": [
+          "variables",
+          "is_tabular",
+          "subsets"
+        ],
+        "item_ids": [
+          "E3.4",
+          "E5.3"
+        ],
+        "recommendation": "Provide variable identifiers, meanings, units and encodings, and explicitly document tabularity and each subset's role.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "consent_ethics",
+        "description": "Ethics entries identify contacts without review findings, waivers, or oversight decisions; downstream social-impact analysis is also absent.",
+        "fields_involved": [
+          "ethical_reviews",
+          "human_subject_research",
+          "data_governance",
+          "data_protection_impacts",
+          "future_use_impacts"
+        ],
+        "item_ids": [
+          "E4.1",
+          "E9.5"
+        ],
+        "recommendation": "Document any applicable review or waiver with its authority and outcome, and separately describe anticipated social impacts and mitigations.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "privacy_regulatory",
+        "description": "Deidentification is asserted, but no specific method or documented source-level procedure supports that assertion.",
+        "fields_involved": [
+          "is_deidentified",
+          "raw_data_sources"
+        ],
+        "item_ids": [
+          "E4.2"
+        ],
+        "recommendation": "Describe the actual deidentification method or the documented basis and limitations of the source material's deidentified status.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "consistency"
+      },
+      {
+        "category": "privacy_regulatory",
+        "description": "The statement that cell-culture data cannot currently be matched to a person is not accompanied by a privacy-protection or re-identification-risk assessment.",
+        "fields_involved": [
+          "participant_privacy",
+          "is_deidentified"
+        ],
+        "item_ids": [
+          "E4.3"
+        ],
+        "recommendation": "Document applicable privacy safeguards, the basis of the re-identification assessment, and residual limitations.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "consent_ethics",
+        "description": "Informed-consent documentation is absent; MTA and data-user conduct terms concern different permissions.",
+        "fields_involved": [
+          "informed_consent",
+          "raw_data_sources",
+          "data_governance"
+        ],
+        "item_ids": [
+          "E4.4"
+        ],
+        "recommendation": "Document available donor-consent provenance or an applicable waiver without treating an MTA as informed consent.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "consent_ethics",
+        "description": "Vulnerability safeguards and compensation are undocumented. This conditional item remains scored because caller applicability is unknown.",
+        "fields_involved": [
+          "at_risk_populations",
+          "participant_compensation",
+          "human_subject_research"
+        ],
+        "item_ids": [
+          "E4.5"
+        ],
+        "recommendation": "Document supported safeguards and compensation information where relevant; do not infer applicability exclusions from absent fields.",
+        "score_effect": "lowered",
+        "severity": "low",
+        "type": "completeness"
+      },
+      {
+        "category": "variables_metadata",
+        "description": "Donor origins and assay packages are described, but no subpopulations entry or explicitly designated subpopulation subset is supplied.",
+        "fields_involved": [
+          "subpopulations",
+          "subsets",
+          "raw_data_sources"
+        ],
+        "item_ids": [
+          "E5.1"
+        ],
+        "recommendation": "Represent supported population characteristics and subset roles in the designated subpopulation metadata.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "bias_quality",
+        "description": "The record discloses release limitations but lacks sampling procedures, data-anomaly documentation, and missing-value patterns or handling.",
+        "fields_involved": [
+          "anomalies",
+          "sampling_strategies",
+          "missing_data_documentation",
+          "known_limitations"
+        ],
+        "item_ids": [
+          "E5.5",
+          "E9.3"
+        ],
+        "recommendation": "Describe observed quality issues, sampling choices, missingness, and handling procedures, including explicit assessed absence where supported.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "temporal_version",
+        "description": "Version numbers are assigned to individual releases but not to the root dataset.",
+        "fields_involved": [
+          "version",
+          "resources",
+          "version_access"
+        ],
+        "item_ids": [
+          "E6.1"
+        ],
+        "recommendation": "Provide a supported root-series version identifier if one exists; do not copy a child's version into the parent.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "temporal_version",
+        "description": "Root updates describes future cadence and augmentation, while completed corrections are documented only in a child release.",
+        "fields_involved": [
+          "errata",
+          "updates",
+          "resources"
+        ],
+        "item_ids": [
+          "E6.3"
+        ],
+        "recommendation": "Add a root-level change summary that explicitly attributes changes to their releases, or document series-level errata where applicable.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "processing_provenance",
+        "description": "The acquisition_methods field is absent, and raw_data_sources describes biological provenance rather than raw-data capture procedures.",
+        "fields_involved": [
+          "acquisition_methods",
+          "raw_data_sources",
+          "collection_mechanisms"
+        ],
+        "item_ids": [
+          "E8.2"
+        ],
+        "recommendation": "Document acquisition procedures and instrumentation in the designated acquisition or raw-source descriptions.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "processing_provenance",
+        "description": "Preprocessing, cleaning, labeling, annotation quality, and imputation are not documented for the released data.",
+        "fields_involved": [
+          "preprocessing_strategies",
+          "cleaning_strategies",
+          "labeling_strategies",
+          "annotation_analyses",
+          "machine_annotation_tools",
+          "imputation_protocols"
+        ],
+        "item_ids": [
+          "E8.3"
+        ],
+        "recommendation": "Describe the transformations from raw observations to distributed payloads, including quality criteria, annotation procedures, and imputation status.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "processing_provenance",
+        "description": "MuSIC is associated with computed maps excluded from the current release; FAIRSCAPE is described as packaging, and repository platforms are hosting. These roles do not identify software that transformed the distributed data.",
+        "fields_involved": [
+          "description",
+          "known_limitations",
+          "external_resources",
+          "resources",
+          "preprocessing_strategies"
+        ],
+        "item_ids": [
+          "E8.4"
+        ],
+        "recommendation": "Name software used to produce or transform the released assay data and identify its processing role in an accepted tooling evidence slot.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "semantic_understanding"
+      },
+      {
+        "category": "privacy_regulatory",
+        "description": "No sensitive-content assessment or content-warning status is supplied.",
+        "fields_involved": [
+          "sensitive_elements",
+          "content_warnings",
+          "is_deidentified"
+        ],
+        "item_ids": [
+          "E9.4"
+        ],
+        "recommendation": "Document sensitive-content categories or an explicit assessed absence of such content and warnings.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "attribution",
+        "description": "The recognized hosting and preservation platform is named, but publisher attribution is absent from the designated field.",
+        "fields_involved": [
+          "publisher",
+          "description",
+          "maintainers",
+          "third_party_sharing"
+        ],
+        "item_ids": [
+          "E10.1"
+        ],
+        "recommendation": "Populate publisher with the supported publishing organization or platform, keeping its role distinct from maintenance and preservation.",
+        "score_effect": "lowered",
+        "severity": "low",
+        "type": "completeness"
+      },
+      {
+        "category": "source_conflict",
+        "description": "The record explicitly preserves differing project and award end dates and identifies the release-page year discrepancy. These are attributed source differences, not silently contradictory assertions.",
+        "fields_involved": [
+          "updates",
+          "funders",
+          "source_caveats",
+          "resources"
+        ],
+        "item_ids": [],
+        "recommendation": "Retain source attribution and clarify the affected dates when authoritative clarification becomes available.",
+        "score_effect": "noted_only",
+        "severity": "low",
+        "type": "consistency"
+      },
+      {
+        "category": "count_size",
+        "description": "Root instance counts lack an as-of date and defined release coverage; differing protein-image counts are retained with source and date caveats.",
+        "fields_involved": [
+          "instances",
+          "source_caveats",
+          "subsets"
+        ],
+        "item_ids": [],
+        "recommendation": "Attach supported measurement dates and release coverage to counts so users can compare them without assuming identical scope.",
+        "score_effect": "noted_only",
+        "severity": "low",
+        "type": "completeness"
+      }
+    ],
+    "semantic_insights": [
+      "The empty caller applicability context leaves all 50 items in the denominator; record-level false flags are populated evidence but do not authorize exclusions.",
+      "The dataset is clearly described as a release series, and historical conformance, corrections, and version numbers remain attributed to their actual releases.",
+      "Licensing, scientific motivation, funding identifiers, creator attribution, collection mechanisms, and practical release limitations are substantive strengths.",
+      "The record distinguishes publicly accessible archive files from embargoed external assay resources, so those access statements need not conflict.",
+      "The representativeness limitation is meaningful bias documentation even without a machine-coded taxonomy value.",
+      "The related U2OS publication is explicitly identified as describing another study's data rather than being treated as evidence about CM4AI release contents."
+    ]
+  },
+  "version": "6.0"
+}

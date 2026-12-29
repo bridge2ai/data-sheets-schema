@@ -91,3 +91,16 @@ and was not scored.
   helper. `notes/release_series_2026-12-24a/scoring_receipts_2026-12-24a.tsv` lists the 18 runs by hash.
 - The limits given above also hold for these files.
 - See `notes/release_series_2026-12-24a/CANONICAL_SELECTION.md` and the `README.md` there.
+
+## CM4AI 2026-12-29a (added 2026-12-29)
+
+Scorings 2 and 3 of the three records of `2026-12-29a_claude-fable-5-2-claudecode-generic-v9` (CM4AI), 6 files each in `scoring_rep2/`
+and `scoring_rep3/`. Scoring 1 is in `data/evaluation_llm/`, as above.
+
+- Same instrument, scorer and Codex CLI (0.172.0) as the 2026-12-22b section. 18 of 18 cells are measured. One, rep3 rubric10 scoring 3,
+  was refused by the validator at the first attempt and replaced once on the owner's word.
+- `scorings_2026-12-29a.tsv` lists the 18 cells in the columns of `scorings.tsv`. It is written by
+  `scripts/adhoc/release_cm4ai_29a_data_pr_tables_20261229.py --receipts DIR`, with the refusals described above for the 2026-12-16q
+  helper. `notes/release_series_2026-12-29a/scoring_receipts_2026-12-29a.tsv` lists the 19 runs by hash.
+- The limits given above also hold for these files.
+- See `notes/release_series_2026-12-29a/CANONICAL_SELECTION.md` and the `README.md` there.

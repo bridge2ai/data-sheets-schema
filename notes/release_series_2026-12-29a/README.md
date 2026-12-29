@@ -253,8 +253,9 @@ report, instruction or transcript, and none of an earlier series' record, evalua
 reached any of the three sessions. What they saw of other runs is directory and file names. The limits:
 
 - A foreign value shorter than 40 characters printed by a tool would not be counted.
-- Lines are compared with the files as they are now. The gate step and the content review added to the three
-  provenance records after the runs (see "Added after the runs"). Earlier states of the runs' own files are not
+- Lines are compared with the files as they were when the checks ran. The gate step and the content review had
+  added to the three provenance records by then; the canonical mark changed rep2's later (see "Added after the
+  runs"). Earlier states of the runs' own files are not
   on disk, and neither are the scratch files rep1 and rep2 removed.
 - Masking. Text read from another run and then copied into the run's own record would show only in the row of
   lines that both runs hold. Those lines are accounted for above, and the input side finds no call that names
@@ -285,14 +286,25 @@ schema, which its validator reads. Both the full and the core record validate at
   instruction `CM4AI_review_instruction.md` to each run, and a `review` block to each provenance record. The
   reviewer model is `claude-opus-5-6`. The three reviews are dated 04:37:52Z, 04:39:14Z and 04:39:51Z on
   2026-12-29.
-- The canonical mark is described in `CANONICAL_SELECTION.md`.
+- The canonical mark added a `canonical` block to rep2's provenance record. The previous mark, on
+  `2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2`, moved to that record's `canonical_history`,
+  and that record gained `canonical_superseded_by` (`CANONICAL_SELECTION.md`).
 
 The size of each full record, core record and reconciliation report still equals the size its provenance
 record gives.
 
 ## Files here
 
-- `CANONICAL_SELECTION.md`: the selection of the canonical record.
+- `CANONICAL_SELECTION.md`: the canonical mark on rep2, the rubric scores and the content review findings.
+- `rubric_scores_root_scope_v6.tsv`: one row per evaluation file (18), with its sha256.
+- `scoring_receipts_2026-12-29a.tsv`: one row per scoring run (19), read from the scoring receipts: the run's
+  status, exit codes, model, effort, CLI version and times, and the sha256 of its output, plan and receipt. One
+  run, rep3 rubric10 scoring 3, was refused by the validator and replaced by one second attempt. The two tables
+  are written by `scripts/adhoc/release_cm4ai_29a_data_pr_tables_20261229.py`, which also writes
+  `data/evaluation_repeats/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/scorings_2026-12-29a.tsv`.
+
+The scope files were checked with `scripts/adhoc/build_root_scope_declarations_cm4ai_29a_20261229.py`, and the test
+registries were extended with `scripts/adhoc/register_cm4ai_29a_series_in_test_registries_20261229.py`.
 
 The records were copied from the launch checkout by
 `scripts/adhoc/copy_cm4ai_29a_series_into_data_pr_20261229.sh`, which compares every copy byte for byte.

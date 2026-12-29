@@ -707,3 +707,32 @@ review:
       path: data/d4d_concatenated/claudecode_release_core/2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2/CM4AI_review.yaml
       sha256: 0332929926576e8c188e5fea16093ef4d7b4c62817f68089c21d6e74464ddb86
   recorded_by: d4d review check
+canonical:
+  criterion: full and core both validate against the current schema, then most slots,
+    then lowest label
+  selected_from:
+  - label: 2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep1
+    slots: 42
+    validation: valid
+    validation_recorded_at_run_time: valid
+    review_adverse: 2
+  - label: 2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2
+    slots: 48
+    validation: valid
+    validation_recorded_at_run_time: valid
+    review_adverse: 4
+  - label: 2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep3
+    slots: 39
+    validation: valid
+    validation_recorded_at_run_time: valid
+    review_adverse: 4
+  margin_over_runner_up: 6
+  runtime: release
+  supersedes_runtimes: release
+  reviews_applied: false
+  reviews_not_applied_because: 'report-only (#835): calibrated selection rule not
+    established'
+  review_policy: reported_only_pending_calibration_v1 (#835)
+  selected_by: d4d runs select
+  supersedes:
+  - 2026-11-25c_claude-fable-5-2-claudecode-generic-v9_rep2
