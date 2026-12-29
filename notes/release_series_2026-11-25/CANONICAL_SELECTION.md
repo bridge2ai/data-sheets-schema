@@ -310,6 +310,20 @@ These scores are not comparable with the semantic rubric scores above.
   evaluation pages 15 of 15, 6,199 checks; broken chains of logged corrections refused 50 of 50; no
   tracked file names a digest of the pages as they were. The notes' verifier no longer reads this
   record, and its negative cases of this record's table are gone.
+- Later still on 2026-12-29 UTC the five flat pages and their per-label copies were rendered again from
+  the same records with a changed renderer (issue 6506, item 1). 30 table cells that hold entries of
+  their own (files, folders or software: AI_READI 10, CHORUS 1, CM4AI 4, VOICE 8, VOICE_PEDIATRIC 7) had
+  been printed as Python text; they are now lists with a labelled line for each field. Tables wider than
+  the page, which were cut off at the right edge of their section, now scroll: in a window of 1,300
+  pixels these were four tables, on the AI_READI, CM4AI (two) and VOICE pages, and at some width from
+  500 to 1,300 pixels every page had one (`scripts/adhoc/measure_page_tables_6506_20261229.py`, five
+  widths; none is cut off now). Apart from those cells, the new style block and the line "Generated on",
+  each page is byte for byte as before
+  (`scripts/adhoc/compare_nested_table_cells_6506_20261229.py --committed-pages`). No record, score,
+  evaluation page or selection-record note changed. Checks as in the entry above, on all five pages:
+  3,419 of 3,421 record values, the same two integers with separators; 0 table problems; copies equal to
+  a render made now 5 of 5; notes 5 of 5 and negative cases 80 of 80; evaluation pages 15 of 15, 6,199
+  checks; no tracked file names a digest of the pages as they were.
 
 ## Questions of 2026-12-01
 

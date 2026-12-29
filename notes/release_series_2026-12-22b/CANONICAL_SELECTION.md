@@ -214,7 +214,8 @@ python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py
 
 The CHORUS page was rendered in the change of 2026-12-28 (`notes/release_series_2026-12-24a/CANONICAL_SELECTION.md`). The checks of all
 five pages are in the entries of 2026-12-28 and, after the VOICE corrections, the first of 2026-12-29 under "HTML" in
-`notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
+`notes/release_series_2026-11-25/CANONICAL_SELECTION.md`. Later on 2026-12-29 UTC both datasheet pages were rendered again with a changed
+renderer (issue 6506; the third entry of that date there): the layout of nested table cells and of wide tables changed, and no value did.
 
 ## Not in the change that recorded the marks
 
