@@ -6,13 +6,15 @@ Purpose: a cell of the generic table whose value holds a mapping or a list was p
   and with the working tree's, and checks:
   - nothing but such cells changed: with the base's text put back in those cells, the new markup of every item
     equals the base's, byte for byte;
-  - a changed cell shows all it holds and no more: read in order, its text is the labels and the values of its
-    value, apart from the white space, commas and colons between them, and apart from fields that hold nothing (null, blank
-    text, an empty list or mapping), which are left out and counted;
+  - a changed cell shows all it holds and no more, and under the right label: its markup is read back into labelled
+    fields, entries and texts, which must equal those of the cell's value exactly, order and nesting included. Fields
+    that hold nothing (null, blank text, an empty list or mapping) are left out, and counted;
   - a changed cell's tags balance.
-  With --committed-pages it also takes each record's committed page under its run label at --base, renders the
-  record with the working tree's renderer and the base's text put back in those cells, and checks that the two pages
-  are equal byte for byte, apart from the line "Generated on" and the <style> block that the new template adds.
+  With --pages it also checks each record's page under its run label, byte for byte apart from the line "Generated on":
+  - the page in the working tree equals a render made now;
+  - the page at --base equals a render made now with the base's text put back in those cells, apart from the <style>
+    block that the new template adds.
+What it cannot see: how a browser shows the markup (measure_page_tables_6506_20261229.py; the tests pin the block).
 Inputs: repository root (cwd), whose src/ it imports the package from; --base REF (required); record paths or
   globs (default: every full, core and curated record under data/d4d_concatenated).
 Outputs: JSON on stdout: totals, changed cells by slot and column, records with changed cells, the first problems
@@ -44,61 +46,75 @@ DEFAULT = ('data/d4d_concatenated/**/*_d4d.yaml', 'data/d4d_concatenated/**/*_d4
            'data/d4d_concatenated/curated/*_curated.yaml')
 
 
-class Cell(HTMLParser):
-    """The text of a piece of markup, and whether its tags balance."""
+class Tree(HTMLParser):
+    """The elements and texts of a piece of markup, as [tag, attributes, children] and strings."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.text, self.open, self.balanced = [], [], True
+        self.root = ['root', {}, []]
+        self.path, self.balanced = [self.root], True
 
     def handle_starttag(self, tag, attrs):
+        node = [tag, dict(attrs), []]
+        self.path[-1][2].append(node)
         if tag != 'br':
-            self.open.append(tag)
+            self.path.append(node)
 
     def handle_endtag(self, tag):
-        if not self.open or self.open.pop() != tag:
+        if len(self.path) < 2 or self.path.pop()[0] != tag:
             self.balanced = False
 
     def handle_data(self, data):
-        self.text.append(data)
+        self.path[-1][2].append(data)
 
 
-def read(markup):
-    parser = Cell()
-    parser.feed(markup)
-    parser.close()
-    return ''.join(parser.text), parser.balanced and not parser.open
+def text_of(node):
+    return node if isinstance(node, str) else ''.join(text_of(child) for child in node[2])
 
 
-def squeeze(text):
-    return re.sub(r'[\s,:]+', '', text)
-
-
-def holds_nothing(value):
-    return value is None or value == [] or value == {} or (isinstance(value, str) and not value.strip())
+def read(children):
+    """What a cell's markup says: a mapping as ('fields', [(label, value)]), a list as ('entries', [value]), or a text."""
+    if children and all(not isinstance(child, str) and child[0] == 'div' for child in children):
+        fields = []
+        for _, _, inner in children:
+            if not inner or isinstance(inner[0], str) or inner[0][0] != 'strong':
+                return ('unlabelled line',)
+            label, rest = text_of(inner[0]), inner[1:]
+            if not label.endswith(':') or not rest or not isinstance(rest[0], str) or not rest[0].startswith(' '):
+                return ('label not set off',)
+            rest = ([rest[0][1:]] if len(rest[0]) > 1 else []) + rest[1:]
+            fields.append((label[:-1], read(rest)))
+        return ('fields', fields)
+    if len(children) == 1 and not isinstance(children[0], str) and children[0][0] == 'ul':
+        items = children[0][2]
+        if any(isinstance(item, str) or item[0] != 'li' for item in items):
+            return ('not an item',)
+        return ('entries', [read(item[2]) for item in items])
+    if any(not isinstance(child, str) and child[0] != 'a' for child in children):
+        return ('unexpected element',)
+    return ''.join(text_of(child) for child in children)
 
 
 def nothing_inside(value):
-    if holds_nothing(value):
+    if value is None or (isinstance(value, str) and not value.strip()):
         return True
     children = value.values() if isinstance(value, dict) else value if isinstance(value, list) else None
     return children is not None and all(nothing_inside(child) for child in children)
 
 
 def expected(value, label, dropped):
-    """The labels and values of a value in reading order, without the fields that hold nothing."""
-    if nothing_inside(value):
-        dropped[0] += 1
-    elif isinstance(value, dict):
-        for key, child in value.items():
-            if not nothing_inside(child):
-                yield label(key)
-            yield from expected(child, label, dropped)
-    elif isinstance(value, list):
-        for child in value:
-            yield from expected(child, label, dropped)
-    else:
-        yield str(value)
+    """What a cell's markup has to say of a value: read()'s form, written from the value alone."""
+    if isinstance(value, dict):
+        dropped[0] += sum(nothing_inside(child) for child in value.values())
+        return ('fields', [(label(key), expected(child, label, dropped)) for key, child in value.items()
+                           if not nothing_inside(child)])
+    if isinstance(value, list):
+        dropped[0] += sum(nothing_inside(child) for child in value)
+        kept = [child for child in value if not nothing_inside(child)]
+        if any(isinstance(child, (dict, list)) or ',' in str(child) for child in kept):
+            return ('entries', [expected(child, label, dropped) for child in kept])
+        return ', '.join(str(child) for child in kept)
+    return str(value)
 
 
 def nested(value):
@@ -116,34 +132,42 @@ def load(text, name):
     return module
 
 
-def page_differs(name, base, module, put_back_class):
-    """Why a record's committed page at base is not the put-back render, or None."""
-    path = Path(name)
-    page = Path('data/d4d_html/concatenated') / path.parent.parent.name / path.parent.name / (path.stem + '.html')
-    committed = subprocess.run(['git', 'show', f'{base}:{page}'], capture_output=True, text=True)
-    if committed.returncode:
-        return 'no committed page at the base'
+def render(path, module, renderer):
+    """A record's page as render_yaml_file writes it with the given renderer class, without its date line."""
     original = module.HumanReadableRenderer
-    module.HumanReadableRenderer = put_back_class
+    module.HumanReadableRenderer = renderer
     try:
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / 'page.html'
             module.render_yaml_file(str(path), str(target))
-            rendered = target.read_text(encoding='utf-8')
+            return DATE_LINE.sub('', target.read_text(encoding='utf-8'))
     finally:
         module.HumanReadableRenderer = original
+
+
+def page_problems(name, base, module, put_back_class):
+    """What is wrong with a record's page in the working tree and at the base."""
+    path = Path(name)
+    page = Path('data/d4d_html/concatenated') / path.parent.parent.name / path.parent.name / (path.stem + '.html')
+    committed = subprocess.run(['git', 'show', f'{base}:{page}'], capture_output=True, text=True)
+    if committed.returncode or not page.is_file():
+        return ['no page at the base or in the working tree']
+    found = []
+    if DATE_LINE.sub('', page.read_text(encoding='utf-8')) != render(path, module, module.HumanReadableRenderer):
+        found.append('the page in the working tree is not a render made now')
+    rendered = render(path, module, put_back_class)
     if len(STYLE.findall(rendered)) != 1 or STYLE.search(committed.stdout):
-        return 'the style block is not where it was expected'
-    if DATE_LINE.sub('', STYLE.sub('', rendered)) != DATE_LINE.sub('', committed.stdout):
-        return 'the page differs outside the nested cells'
-    return None
+        found.append('the style block is not where it was expected')
+    if STYLE.sub('', rendered) != DATE_LINE.sub('', committed.stdout):
+        found.append('the page differs from the base outside the nested cells')
+    return found
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--base', required=True)
     parser.add_argument('--list-records', action='store_true')
-    parser.add_argument('--committed-pages', action='store_true')
+    parser.add_argument('--pages', action='store_true')
     parser.add_argument('records', nargs='*', default=None)
     args = parser.parse_args()
     before = load(subprocess.run(['git', 'show', f'{args.base}:{RENDERER}'], check=True, capture_output=True,
@@ -193,20 +217,24 @@ def main():
                     totals['cells_changed'] += 1
                     by_column[f'{key} / {column}'] += 1
                     count[f'{key} / {column}'] += 1
-                    text, balanced = read(new._format_table_cell(cell, key=column))
-                    dropped = [0]
-                    wanted = ''.join(expected(cell, lambda k: str(new._humanize_key(k)), dropped))
+                    tree, dropped = Tree(), [0]
+                    tree.feed(new._format_table_cell(cell, key=column))
+                    tree.close()
+                    wanted = expected(cell, lambda k: str(new._humanize_key(k)), dropped)
                     totals['empty_fields_left_out'] += dropped[0]
-                    if squeeze(text) != squeeze(wanted):
-                        problems.append([name, str(key), str(column), 'the text is not the labels and values'])
-                    if not balanced:
+                    if not tree.balanced or len(tree.path) != 1:
                         problems.append([name, str(key), str(column), 'tags do not balance'])
-        if args.committed_pages:
-            why = page_differs(name, args.base, after_module, PutBack)
+                    box = tree.root[2]
+                    if len(box) != 1 or isinstance(box[0], str) or box[0][:2] != ['div', {'class': 'nested-cell'}]:
+                        if not (nothing_inside(cell) and not box):
+                            problems.append([name, str(key), str(column), 'not one nested cell'])
+                    elif read(box[0][2]) != wanted:
+                        problems.append([name, str(key), str(column), 'the markup does not say what the value holds'])
+        if args.pages:
+            found = page_problems(name, args.base, after_module, PutBack)
             totals['pages_compared'] += 1
-            totals['pages_equal'] += why is None
-            if why:
-                problems.append([name, None, None, why])
+            totals['pages_as_expected'] += not found
+            problems.extend([name, None, None, why] for why in found)
         if count:
             totals['records_with_changed_cells'] += 1
             per_record[name] = dict(count)

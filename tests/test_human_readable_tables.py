@@ -892,6 +892,8 @@ NESTED_CELLS = [
     {"tools": ["Tool one", "Tool two"], "checked": True},
     [["first", "second"], ["third"]],
     [{"name": "Person A", "orcid": OID_1, "affiliations": [{"name": "Org A"}]}],
+    [{"name": "Folder one", "parts": [{"name": "Part one", "files": [{"name": "File one", "maker": {"name": "Tool one"}}]}]}],
+    [{"name": "File one", "description": "A long text about file one. " * 20 + "Its last words."}],
 ]
 
 
@@ -931,6 +933,18 @@ def test_a_list_inside_an_entry_of_a_generic_cell_is_under_its_label(renderer):
                                                          + "</li><li>file two</li></ul>")) in markup
 
 
+def test_a_mapping_inside_an_entry_keeps_its_fields_inside_its_own_line(renderer):
+    # The page indents a line inside a line, so that the inner name is not read as the entry's own.
+    markup = generic_table(renderer, {"maker": {"name": "Tool one", "version": "1.0"}, "name": "File one"})
+    assert nested_cell(line("Maker", line("Name", "Tool one") + line("Version", "1.0")) + line("Name", "File one")) in markup
+
+
+def test_a_list_inside_a_generic_cell_keeps_its_values_apart_when_one_holds_a_comma(renderer):
+    markup = generic_table(renderer, {"fields": ["age, sex", "site"], "tags": ["first", "second"], "files": [{"name": "File one"}]})
+    assert line("Fields", "<ul class='formatted-list'><li>age, sex</li><li>site</li></ul>") in markup
+    assert line("Tags", "first, second") in markup
+
+
 def test_an_orcid_inside_a_generic_cell_is_linked_as_in_the_person_table(renderer):
     markup = generic_table(renderer, [{"name": "Person A", "orcid": OID_1}])
     assert line("Name", "Person A") + line("ORCID", orcid_link(OID_1, OID_1)) in markup
@@ -941,12 +955,25 @@ def test_a_generic_cell_whose_entries_hold_nothing_is_empty(renderer, value):
     assert "<tbody><tr><td></td><td>Group A</td></tr>" in generic_table(renderer, value)
 
 
-def test_a_page_scrolls_a_wide_table_and_wraps_long_words_in_a_nested_cell(renderer):
-    # A section hides what lies past its right edge, so without the first rule a wide table's last columns cannot be read.
+PAGE_RULES = """
+        .item-value { overflow-x: auto; }
+        .nested-cell { min-width: min(20rem, 50vw); overflow-wrap: anywhere; }
+        .nested-cell .formatted-list { margin: 0; padding-left: 1.1rem; }
+        .nested-cell div > div { padding-left: 1.1rem; }
+        .provenance td { overflow-wrap: anywhere; }
+        @media print, (max-width: 480px) { .data-table td { overflow-wrap: anywhere; } }
+        @media print { .item-value { overflow: visible; } .nested-cell { min-width: 0; } }
+        @media (prefers-color-scheme: dark) { .item-value { scrollbar-color: #777 #2d2d2d; } }
+    """
+
+
+def test_a_page_has_its_own_rules_for_wide_tables_and_nested_cells(renderer):
+    # A section hides what lies past its right edge, so a wide table scrolls, and long words wrap where it cannot. The
+    # rules are compared whole: one that hides or narrows a cell would leave every value in the page and none readable.
     page = renderer.render_to_html({"file_collections": [{"name": "Group A"}, {"name": "Group B"}]}, "example dataset")
-    rules = re.search(r"<style>(.*?)</style>\s*<title>", page, re.DOTALL).group(1)
-    assert re.search(r"\.item-value \{ overflow-x: auto; \}", rules)
-    assert re.search(r"\.nested-cell \{[^}]*overflow-wrap: anywhere;", rules)
+    styles = re.findall(r"<style>(.*?)</style>", page, re.DOTALL)
+    assert [re.sub(r"\s*/\*.*?\*/", "", style, flags=re.DOTALL) for style in styles] == [PAGE_RULES]
+    assert page.index("<link rel") < page.index("<style>") < page.index("<title>")
 
 
 def test_nested_text_in_a_generic_cell_is_escaped(renderer):

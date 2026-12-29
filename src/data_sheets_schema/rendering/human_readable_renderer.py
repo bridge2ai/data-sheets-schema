@@ -989,11 +989,17 @@ class HumanReadableRenderer:
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{ css_file }}">
     <style>
-        /* In the page, not in the stylesheet, since a page is also served beside older copies of that file (#6506).
-           A section hides what lies past its right edge, so a table wider than the page has to scroll. */
+        /* A section hides what lies past its right edge, so a wide table scrolls, and long words wrap where it cannot
+           (#6506). In the page and not in the stylesheet: the site serves its own copy of that file, and a change to
+           that copy starts a publication outside the site (#6488). */
         .item-value { overflow-x: auto; }
         .nested-cell { min-width: min(20rem, 50vw); overflow-wrap: anywhere; }
         .nested-cell .formatted-list { margin: 0; padding-left: 1.1rem; }
+        .nested-cell div > div { padding-left: 1.1rem; }
+        .provenance td { overflow-wrap: anywhere; }
+        @media print, (max-width: 480px) { .data-table td { overflow-wrap: anywhere; } }
+        @media print { .item-value { overflow: visible; } .nested-cell { min-width: 0; } }
+        @media (prefers-color-scheme: dark) { .item-value { scrollbar-color: #777 #2d2d2d; } }
     </style>
     <title>{{ title }} - Datasheet for Dataset</title>
 </head>
@@ -1143,13 +1149,15 @@ class HumanReadableRenderer:
         """A mapping as one labelled line per field, a list of entries as a list, anything else as in Details.
 
         More compact than the definition lists of _details_html, as a cell of the generic table may hold
-        dozens of entries. A field that holds nothing is left out, as there; text is escaped there or here.
+        dozens of entries. A mapping inside a mapping is lines inside a line, which the page indents. Plain values
+        are joined with commas, unless one of them holds a comma: they are then a list too. A field that holds
+        nothing is left out, as in Details; text is escaped there or here.
         """
         if isinstance(value, dict):
             lines = [(self._humanize_key(name), self._nested_lines(child, name)) for name, child in value.items()]
             return "".join(f"<div><strong>{html.escape(self._plain(label))}:</strong> {inner}</div>"
                            for label, inner in lines if inner)
-        if isinstance(value, list) and any(isinstance(child, (dict, list)) for child in value):
+        if isinstance(value, list) and any(isinstance(child, (dict, list)) or ',' in self._plain(child) for child in value):
             entries = [entry for entry in (self._nested_lines(child, key) for child in value) if entry]
             return ("<ul class='formatted-list'>" + "".join(f"<li>{entry}</li>" for entry in entries) + "</ul>"
                     if entries else "")
