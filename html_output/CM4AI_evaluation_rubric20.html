@@ -348,11 +348,6 @@
 <body>
     <div class="container">
         <h1>Rubric20-Semantic Evaluation Report</h1>
-<!-- corrected-after-scoring -->
-<aside role="note" style="background: #fff6e0; color: #2b2410; border: 1px solid #d9b45b; border-radius: 6px; padding: 12px 18px; margin: 16px 0 24px; font: 15px/1.5 system-ui, sans-serif;">
-  <p style="margin: 0;"><strong>Scored before later corrections.</strong> The text of this datasheet was corrected on 2026-12-29 (UTC), after this evaluation. The scores, findings and quotations here describe the earlier text, so some may not match the <a href="CM4AI_d4d.html" style="color: #174c77; text-decoration: underline;">current datasheet</a>. The corrections are described in the <a href="https://github.com/bridge2ai/data-sheets-schema/blob/main/notes/release_series_2026-12-29a/CANONICAL_SELECTION.md" style="color: #174c77; text-decoration: underline;">selection record</a>.</p>
-</aside>
-<!-- end-corrected-after-scoring -->
         <div class="metadata">
             <div class="metadata-grid">
                 <div class="metadata-item">
@@ -365,7 +360,7 @@
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluator Model</div>
-                    <div class="metadata-value">gpt-6-astra</div>
+                    <div class="metadata-value">gpt-6.3-astra</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Rubric Type</div>
@@ -377,9 +372,9 @@
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluation Date</div>
-                    <div class="metadata-value">2026-12-28T00:00:00-08:00</div>
+                    <div class="metadata-value">2026-12-29T00:00:00-08:00</div>
                 </div>
-                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">Runtime temperature is not exposed; no deterministic-score guarantee.</div></div>
+                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-12-30_codex-gpt-6.3-astra-xhigh_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric20_semantic/label_aware/2026-12-30_codex-gpt-6.3-astra-xhigh_root-scope-v6/CM4AI_2026-12-29a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">The runtime temperature is unobserved. Deterministic scoring is not guaranteed.</div></div>
             </div>
         </div>
 
@@ -439,12 +434,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The 10/14 coverage is approximately 71.4%, meeting the middle band. Release DOIs in resources and version_access are useful but do not populate the root doi field.</div>
+                        <div class="detail-content">The record supplies substantial identification, authorship, purpose, composition and release information. Its coverage meets the approximately 70% anchor.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Ten of fourteen named root fields are populated. Root doi, parent_datasets, variables and regulatory_restrictions.confidentiality_level are absent.</div>
+                        <div class="detail-content">Ten of the 14 specified root fields are populated, or 71.4%. The missing fields are doi, parent_datasets, variables and regulatory_restrictions.confidentiality_level.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The latest release DOI is available through version_access and citation. That evidence supports identification elsewhere in the rubric without populating the root doi field. The four release resources establish a meaningful hierarchy.</div>
                     </div>
 
                     <div class="detail">
@@ -472,12 +472,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The description and purpose response texts average more than 200 characters and provide substantive context rather than filler.</div>
+                        <div class="detail-content">The narratives comfortably exceed the 200-character threshold and explain the scientific motivation, modalities, experimental conditions and intended outputs.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The extensive description and three purpose statements explain modalities, cell lines, perturbations, hierarchical maps and the genotype-phenotype research objective.</div>
+                        <div class="detail-content">The description exceeds 1,200 characters. Together with three substantive purpose statements, the mean across the four narratives exceeds 300 characters.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The description distinguishes the currently released inputs from the planned hierarchical cell maps. The purposes connect those measurements to interpretable genotype-phenotype learning.</div>
                     </div>
 
                     <div class="detail">
@@ -505,12 +510,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The list substantially exceeds the eight-keyword threshold. Abbreviations and expanded forms overlap semantically, but distinct substantive topics still comfortably meet the maximum band.</div>
+                        <div class="detail-content">The keyword list substantially exceeds eight distinct terms and covers biological systems, experimental methods, treatments and computational uses.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The 29 keywords cover assays, cell lines, differentiation states, treatments, protein localization and machine learning.</div>
+                        <div class="detail-content">The record provides 29 distinct keyword strings, including Bridge2AI, CRISPR/Cas9, KOLF2.1J, MDA-MB-468, SEC-MS, protein localization and vorinostat.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">Several abbreviations and expanded terms describe the same concept. Even when these are consolidated, the remaining topical diversity exceeds the highest threshold.</div>
                     </div>
 
                     <div class="detail">
@@ -538,12 +548,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">ZIP, JSON and HTML establish the middle band. RO-Crate describes metadata packaging and is not counted again as an independent serialization alongside its JSON metadata. Biological modalities do not establish additional file types.</div>
+                        <div class="detail-content">The current inventory is complete at the archive level. The documented concrete serializations across the record are ZIP, JSON and HTML, meeting the two-to-three-type band.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Root distribution_formats lists ZIP Archive and RO-Crate, and the current file collection enumerates ten ZIP archives. Historical release inventories explicitly identify JSON and HTML files.</div>
+                        <div class="detail-content">The root lists ZIP Archive and RO-Crate distributions. All ten current files use application/zip. Historical release inventories also identify JSON and HTML files.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">RO-Crate describes a packaging and metadata convention. Counting it again as a fourth concrete file serialization would overstate the documented variety. The biological modalities are diverse, but their underlying payload formats remain unspecified.</div>
                     </div>
 
                     <div class="detail">
@@ -571,12 +586,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Numeric instance counts independently satisfy the pass condition. Their release coverage is explicitly uncertain, and counts of different biological units should not be summed.</div>
+                        <div class="detail-content">Multiple independent forms of dimensional metadata satisfy the pass requirement.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Instances report 53,788 immunofluorescent images, 1,374 protein interactions, 7,023 proteins investigated and 11,739 targeted genes. Current file descriptions also give numeric archive sizes.</div>
+                        <div class="detail-content">The instances include 53,788 immunofluorescent images, 1,374 protein interactions, 7,023 investigated proteins and 11,739 targeted genes. Current archive descriptions contain numeric sizes.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The record appropriately distinguishes the undated project-wide 21.4 TB figure from the approximately 12.6 GB of listed current archives. The instance totals have explicit scope qualifications.</div>
                     </div>
 
                     <div class="detail">
@@ -609,12 +629,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The project identifier, release DOI and repository information provide meaningful identification. The absent dedicated root doi and publisher fields do not negate these documented identifiers and hosting information.</div>
+                        <div class="detail-content">The record provides a dataset landing page, a persistent release identifier and an identifiable hosting repository.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The root id and page are https://cm4ai.org/. The formal citation and version_access identify release DOI 10.18130/V3/HIGT4C and the University of Virginia Dataverse.</div>
+                        <div class="detail-content">The root id and page are https://cm4ai.org/. The latest release DOI is doi:10.18130/V3/HIGT4C, and the citation and distribution information identify University of Virginia Dataverse.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The DOI in version_access agrees with the citation and the Dataverse access URL. The project-level identifier and release-level DOI have distinguishable scopes.</div>
                     </div>
 
                     <div class="detail">
@@ -642,12 +667,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record meets the grants-plus-affiliations anchor. Award strings have plausible NIH syntax, and the funding descriptions align with the stated functional-genomics purpose.</div>
+                        <div class="detail-content">The record combines named funders, specific award identifiers, creator affiliations, numerous ORCIDs and principal investigator information.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">NIH awards include 1OT2OD032742-01, 5U54HG012513-02 and 3OT2OD032742-01S2. The Frederick Thomas Fund is acknowledged, and creators have named institutions or institutional ROR identifiers.</div>
+                        <div class="detail-content">Two funders and 47 affiliated creators are documented. The NIH entries include 1OT2OD032742-01, 5U54HG012513-02 and 3OT2OD032742-01S2. The Frederick Thomas Fund of the University of Virginia is also acknowledged.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The NIH award structures are plausible, including the supplement suffix. The funding descriptions identify Bridge2AI Functional Genomics and align with the stated purpose. ROR-only affiliations are accompanied by explanations.</div>
                     </div>
 
                     <div class="detail">
@@ -675,12 +705,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">These are meaningful basic declarations for donor-derived cell lines. The review entry does not state a review outcome, and applicable donor-consent/reuse grounds, privacy safeguards and a substantive reidentification-risk assessment are not comprehensively documented. The record&#x27;s human-subject declaration does not replace caller applicability context.</div>
+                        <div class="detail-content">The ethical review contacts and deidentification rationale establish basic documentation. The record lacks a documented review determination, detailed privacy safeguards and a substantive assessment of residual identification risks.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The record declares involves_human_subjects: false, describes tissue-culture data as deidentified and names two ethical-review contacts.</div>
+                        <div class="detail-content">The record declares involves_human_subjects as false, names two ethical review contacts and describes nonclinical tissue cultures considered deidentified because they cannot currently be matched to a human subject.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The absence of direct human subject research is consistent with the stated use of established cell lines. The record does not explain the original donor consent or secondary-use basis, or how the identification risk was assessed. Its internal declaration cannot establish an applicability exclusion.</div>
                     </div>
 
                     <div class="detail">
@@ -690,7 +725,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">human_subjects was not declared independently by the caller; unknown remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no human_subjects declaration. The predicate remains unknown and this item remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -708,12 +743,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record goes beyond a license name, but lacks a release-wide confidentiality classification and an explicit account of applicable regulatory obligations or their nonapplicability. A pre-publication embargo alone does not supply that classification.</div>
+                        <div class="detail-content">The documentation supplies meaningful license restrictions and governance information. It lacks an explicit confidentiality classification and a systematic account of applicable regulatory obligations.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">CC BY-NC-SA 4.0 terms explain attribution, ShareAlike and separate commercial licensing. IP ownership, a governance contact and temporary embargoes are documented.</div>
+                        <div class="detail-content">The CC BY-NC-SA 4.0 terms explain attribution, ShareAlike and commercial licensing. The record identifies copyright holders, a Data Governance Committee contact, public archives and temporarily embargoed perturb-seq datasets.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The public archive listing and separate embargoed data links can coexist because they concern different distribution objects. The statement that the release is not FDA regulated addresses one regulatory question. It leaves broader applicability and the current authorization policy unresolved.</div>
                     </div>
 
                     <div class="detail">
@@ -741,12 +781,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Standard distribution packaging, named metadata-standard conformance and a concrete integration procedure meet the maximum anchor. Packaging claims are explicitly attributed to earlier documentation; computed cell maps are identified as future outputs rather than current release contents.</div>
+                        <div class="detail-content">The record establishes a recognized metadata packaging convention and a concrete integration procedure, meeting the standardization and integration anchor.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The record declares RO-Crate conformance, describes FAIRSCAPE packaging with metadata and persistent identifiers, and explains MuSIC integration of PPI and image embeddings.</div>
+                        <div class="detail-content">The record declares RO-Crate conformance, describes FAIRSCAPE metadata and provenance packaging, documents ZIP compression and explains how MuSIC integrates interaction and imaging embeddings for individual proteins.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The integration description identifies input modalities, representation transformations and a common protein-level output. The source caveats appropriately qualify RO-Crate evidence as originating in earlier documentation. The latest release does not independently reconfirm conformance, and computed cell maps remain outside its contents.</div>
                     </div>
 
                     <div class="detail">
@@ -756,7 +801,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">shared_dataset was not declared independently by the caller; unknown remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no shared_dataset declaration. The predicate remains unknown and this item remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -779,12 +824,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Useful workflow descriptions are present, but actual software versions, parameters and comprehensive modality-specific processing and quality-control procedures are missing. A statement that versions will be referenced in dataset metadata is not an actual version record.</div>
+                        <div class="detail-content">The workflows identify tools and explain important transformations. Release-specific software versions, processing settings, cleaning procedures and annotation or imputation quality documentation are missing.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Two preprocessing strategies describe MuSIC integration and FAIRSCAPE packaging. node2vec and a Human Protein Atlas model are named, and FAIRSCAPE has a URL and license.</div>
+                        <div class="detail-content">Two preprocessing entries describe MuSIC integration and FAIRSCAPE packaging. The narrative names node2vec and a Human Protein Atlas model. FAIRSCAPE has a URL and MIT license.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The MuSIC workflow explains planned cell map generation, while the current release explicitly excludes computed maps. The stated intention to version software does not identify the software actually used for each distributed data product.</div>
                     </div>
 
                     <div class="detail">
@@ -794,7 +844,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">data_processing was not declared independently by the caller; unknown remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no data_processing declaration. The predicate remains unknown and this item remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -812,12 +862,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Mechanisms include useful staining, imaging and CRISPR details. Actual acquisition timeframes and collector attribution across all modalities are incomplete. Publication dates and grant dates do not establish collection periods.</div>
+                        <div class="detail-content">The descriptions are informative but provide no collection timeframes. Collector attribution is incomplete across modalities, preventing the full-protocol score.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Four collection mechanisms describe IF imaging, AP-MS, SEC-MS and CRISPR screens. Two collecting laboratories and two cell-line sources are identified.</div>
+                        <div class="detail-content">Four collection mechanisms cover imaging, AP-MS, SEC-MS and perturb-seq. The record identifies two source cell lines, the Lundberg Lab for imaging and the Nevan Krogan laboratory for SEC-MS.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The release dates, archive publication dates and grant period describe different events from experimental acquisition. They cannot establish when the underlying observations were collected.</div>
                     </div>
 
                     <div class="detail">
@@ -827,7 +882,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">data_collection was not declared independently by the caller; unknown remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no data_collection declaration. The predicate remains unknown and this item remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -845,12 +900,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Version access, documented revisions, responsible contacts, a named repository and explicit preservation funding meet the comprehensive sustainability anchor. Award duration and maintenance-plan dates are transparently distinguished.</div>
+                        <div class="detail-content">The version history, governance contact, named maintainers, repository and explicit institutional preservation commitment meet the sustainability anchor.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The record identifies the June 2026 Beta release, lists five releases, supplies the latest DOI, specifies quarterly updates through November 2026 and names maintainers and governance contacts. Preservation at UVA Dataverse is supported by committed institutional funds.</div>
+                        <div class="detail-content">The record identifies the June 2026 Beta release, lists five archived or current release names, supplies a latest-version DOI, names two maintainers and documents quarterly updates and long-term University of Virginia Dataverse preservation supported by committed institutional funds.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The June 2025 resource documents specific corrections and additions. The record distinguishes the grant end date from the stated maintenance horizon. The quarterly update plan ends in November 2026, while the preservation commitment extends beyond active project maintenance.</div>
                     </div>
 
                     <div class="detail">
@@ -860,7 +920,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">shared_dataset was not declared independently by the caller; unknown remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no shared_dataset declaration. The predicate remains unknown and this item remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -878,12 +938,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">At least two distinct references and a formal dataset citation are present, satisfying the registered maximum condition. The U2OS publication is explicitly distinguished from this dataset&#x27;s cell-line evidence.</div>
+                        <div class="detail-content">The formal citation and multiple independent references satisfy the highest anchor. The license terms also direct users to the recommended dataset citation.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">A formal June 2026 dataset citation includes authors, title, year, DOI, repository and version. external_resources contains three distinct DOI-linked publications and two repository references.</div>
+                        <div class="detail-content">The formal June 2026 dataset citation contains authors, year, title, DOI, repository and version. Three distinct publications have DOI links, and two additional repositories are described.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The project preprint and perturbation atlas preprint are identified separately. The record expressly distinguishes the related U2OS publication from the evaluated dataset, avoiding attribution of its measurements to CM4AI.</div>
                     </div>
 
                     <div class="detail">
@@ -911,12 +976,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Donor origins and experimental groups provide useful characterization. Explicit cell-line selection or eligibility criteria and systematic subgroup coverage are not documented, so the comprehensive representation anchor is not met. No living-participant recruitment process is presumed.</div>
+                        <div class="detail-content">The record supplies meaningful donor and biological subgroup information. It lacks documented donor or cell-line selection criteria, sampling rationale and inclusion or exclusion criteria.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The MDA-MB-468 source is described as a 51-year-old black female with metastatic mammary adenocarcinoma; KOLF2.1J came from a healthy male Northern European donor. Subpopulations distinguish treatment and differentiation states.</div>
+                        <div class="detail-content">The source descriptions give age, sex and racial background for the MDA-MB-468 donor and sex, health status and regional ancestry for the KOLF2.1J donor. Subpopulations describe treatment conditions and differentiation states.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The two cell-line backgrounds define narrow biological representation. Treatment and differentiation states describe experimental subgroups. They provide limited evidence about population-level human variation, which the known biases also acknowledge.</div>
                     </div>
 
                     <div class="detail">
@@ -926,7 +996,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">human_subjects was not declared independently by the caller; unknown remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no human_subjects declaration. The predicate remains unknown and this item remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -949,12 +1019,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Explicit persistent identifiers and structurally plausible external URLs satisfy the presence-based criterion. Live resolution and availability were not checked.</div>
+                        <div class="detail-content">Multiple structurally valid external identifiers and access links meet the findability requirement.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The record includes https://cm4ai.org/, a Dataverse release landing URL and DOI links for releases and associated publications.</div>
+                        <div class="detail-content">The project page is https://cm4ai.org/. The record also provides https://doi.org/10.18130/V3/HIGT4C and a corresponding University of Virginia Dataverse landing URL.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The DOI and repository URL consistently identify the same release. URL structure and domain plausibility were assessed from the record. Live resolution was not tested.</div>
                     </div>
 
                     <div class="detail">
@@ -982,12 +1057,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The platform, formats and use restrictions are clear. Current account, agreement or committee-approval requirements are not explicitly resolved for each access tier, and the historical Open House procedure cannot establish the current release-wide access process.</div>
+                        <div class="detail-content">The platform, formats and file-selection procedure are actionable. The current login, registration or agreement requirements are unresolved, and the record provides no definitive access instructions for embargoed resources.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">A Dataverse landing URL, ZIP distribution and reuse terms are supplied. Some perturb-seq datasets are embargoed, while a historical governance description discusses Open House Code of Conduct attestation.</div>
+                        <div class="detail-content">The record identifies the Dataverse page and instructs users to select individual ZIP files. It describes public file access, a historical Code of Conduct attestation and separate embargoed external datasets.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The earlier Open House attestation requirement cannot establish the authorization tier of the June 2026 Dataverse distribution. The public designation alone cannot establish that anonymous access is available.</div>
                     </div>
 
                     <div class="detail">
@@ -997,7 +1077,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">shared_dataset was not declared independently by the caller; unknown remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no shared_dataset declaration. The predicate remains unknown and this item remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -1015,12 +1095,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Use guidance is meaningful and consistent with licensing. It does not include a comprehensive analysis of foreseeable social impacts, affected groups and mitigation strategies.</div>
+                        <div class="detail-content">The use guidance is specific and useful. Comprehensive social impact analysis, systematic risk mitigations and explicit discouraged uses are absent.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The record explains CC BY-NC-SA terms, lists four intended uses and prohibits clinical use without regulatory oversight and commercial use without separate licensing.</div>
+                        <div class="detail-content">The license defines attribution, noncommercial and ShareAlike requirements. Four intended uses include functional genomics research and AI model training. Two prohibitions address clinical use without oversight and commercial use without a separate license.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The restrictions align with the laboratory origin of the data and the noncommercial license. Known limitations identify potential misuse concerns, but the record does not assess affected groups or consequences of downstream model deployment.</div>
                     </div>
 
                     <div class="detail">
@@ -1048,12 +1133,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">These establish useful provenance documentation, but the submitted record does not supply complete release-specific entity-activity-agent relationships and derivation paths. Naming graph files or describing a packaging framework does not demonstrate the full lineage required for five points.</div>
+                        <div class="detail-content">The record provides meaningful provenance and integrity information. It does not expose complete derivation paths connecting the distributed artifacts to specific inputs, processing activities, software versions and responsible agents.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Version history, update plans, cell-line origins, some collectors and processing descriptions are provided. FAIRSCAPE provenance packaging is described, and historical file inventories name provenance-graph HTML artifacts.</div>
+                        <div class="detail-content">The record supplies version history, quarterly update plans, source cell lines, laboratory attribution, processing descriptions and current file checksums. FAIRSCAPE provenance graphs are described, and historical HTML provenance graph files are enumerated.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The historical graph filenames and general packaging description establish that provenance artifacts have been documented. Their contents cannot be evaluated from the supplied record. The narrative provides partial lineage, with insufficient detail to reconstruct a full graph for the released products.</div>
                     </div>
 
                     <div class="detail">
@@ -1081,12 +1171,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record identifies relevant representation and coverage limitations. It does not categorize bias using the specified taxonomy or analyze fairness and downstream effects comprehensively.</div>
+                        <div class="detail-content">The documentation recognizes important representation and coverage limitations. It lacks a standardized bias taxonomy, fairness analysis and an assessment of downstream model effects.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Known biases identify commercially available cell-line origins and incomplete representation of population biological variation. Limitations also describe incomplete overlap among interrogated protein sets.</div>
+                        <div class="detail-content">Two bias statements identify reliance on commercially available deidentified human cell lines and incomplete representation of population-level biological variation. The limitations also identify incomplete protein overlap across modalities.</div>
+                    </div>
+
+                    <div class="detail">
+                        <span class="detail-label">Semantic Analysis</span>
+                        <div class="detail-content">The identified representation limitation is consistent with the two source cell lines. The record does not explain how these constraints could alter model performance across populations or biological contexts, or how such differences should be evaluated.</div>
                     </div>
 
                     <div class="detail">
@@ -1112,15 +1207,15 @@
             <div class="semantic-grid">
 
                 <div class="semantic-item">
-                    <strong>Failed:</strong> 0
+                    <strong>Failed:</strong> 1
                 </div>
 
                 <div class="semantic-item">
-                    <strong>Passed:</strong> 5
+                    <strong>Passed:</strong> 7
                 </div>
 
                 <div class="semantic-item">
-                    <strong>Warnings:</strong> 3
+                    <strong>Warnings:</strong> 4
                 </div>
 
             </div>
@@ -1134,9 +1229,9 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> /doi, /parent_datasets, /variables, /regulatory_restrictions/confidentiality_level</div>
-            <div><strong>Description:</strong> Four of fourteen rubric-named root fields are absent, including variable metadata and confidentiality classification. Release identifiers elsewhere do not populate a root doi field.</div>
-            <div><strong>Recommendation:</strong> Document variables, hierarchy status and applicable confidentiality classification. Supply a series-level DOI if one exists, while retaining release identifiers at their actual locations.</div>
+            <div><strong>Fields:</strong> doi, parent_datasets, variables, regulatory_restrictions.confidentiality_level</div>
+            <div><strong>Description:</strong> Four of the fourteen required root fields are unpopulated. The missing variable definitions particularly limit interpretation of the heterogeneous data products.</div>
+            <div><strong>Recommendation:</strong> Document the measured variables and their semantics, record the appropriate series identifier and confidentiality classification, and clarify whether a parent dataset exists.</div>
         </div>
 
         <div class="issue-item">
@@ -1144,9 +1239,29 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> /ethical_reviews, /human_subject_research, /is_deidentified, /informed_consent, /participant_privacy, /data_protection_impacts</div>
-            <div><strong>Description:</strong> Ethical-review contacts and a deidentification assertion do not document the review determination, applicable donor-consent/reuse basis or comprehensive privacy safeguards.</div>
-            <div><strong>Recommendation:</strong> Provide the ethics determination and applicable source-material consent/reuse grounds, with a privacy-risk rationale and safeguards or explicit explanations of protections that do not apply.</div>
+            <div><strong>Fields:</strong> distribution_formats, file_collections, total_file_count, resources</div>
+            <div><strong>Description:</strong> The current release inventory identifies ten ZIP archives but does not enumerate the concrete formats inside them. Historical JSON and HTML files establish only limited additional serialization diversity.</div>
+            <div><strong>Recommendation:</strong> Document the internal data and metadata formats of each archive, including media types and file-level descriptions where available.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                completeness
+                <span class="issue-severity severity-high">HIGH</span>
+            </div>
+            <div><strong>Fields:</strong> ethical_reviews, human_subject_research, informed_consent, raw_data_sources</div>
+            <div><strong>Description:</strong> The ethical review entry identifies contacts but supplies no formal review outcome or determination. The basis for donor consent or authorized secondary use remains undocumented.</div>
+            <div><strong>Recommendation:</strong> Provide the applicable ethics determination and explain the consent or secondary-use basis for each source line, including any documented exemptions.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                consistency
+                <span class="issue-severity severity-medium">MEDIUM</span>
+            </div>
+            <div><strong>Fields:</strong> is_deidentified, participant_privacy, participant_privacy.reidentification_risk, data_protection_impacts</div>
+            <div><strong>Description:</strong> The deidentification claim gives a contextual rationale, but the expected privacy-protection documentation and residual identification risk assessment are missing.</div>
+            <div><strong>Recommendation:</strong> Describe the identifiers available to data recipients, the safeguards used and the evidence supporting the assessment of residual identification risk.</div>
         </div>
 
         <div class="issue-item">
@@ -1154,9 +1269,19 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> /license_and_use_terms, /ip_restrictions, /data_governance, /confidential_elements, /regulatory_restrictions</div>
-            <div><strong>Description:</strong> License restrictions and governance contacts are present, but confidentiality classification and applicable regulatory obligations are not explicitly documented. Temporary publication embargoes do not resolve those questions.</div>
-            <div><strong>Recommendation:</strong> State confidentiality classes and applicable compliance obligations, or explain their nonapplicability, alongside the existing governance contact.</div>
+            <div><strong>Fields:</strong> license_and_use_terms, ip_restrictions, regulatory_restrictions, confidential_elements, data_governance</div>
+            <div><strong>Description:</strong> The license and governance documentation does not establish a formal confidentiality classification or systematically describe applicable regulatory frameworks.</div>
+            <div><strong>Recommendation:</strong> Classify the confidentiality of each pertinent distribution and document applicable regulatory obligations, supported determinations of non-applicability and the responsible governance contact.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                completeness
+                <span class="issue-severity severity-high">HIGH</span>
+            </div>
+            <div><strong>Fields:</strong> preprocessing_strategies, cleaning_strategies, labeling_strategies, machine_annotation_tools, annotation_analyses, imputation_protocols, missing_data_documentation, updates</div>
+            <div><strong>Description:</strong> The recorded software and workflow narratives do not give the versions and complete processing steps used to generate each distributed product.</div>
+            <div><strong>Recommendation:</strong> Provide release-specific software versions and workflow references, describe relevant quality-control and missing-data procedures, and identify processing stages that were inapplicable.</div>
         </div>
 
         <div class="issue-item">
@@ -1164,9 +1289,9 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> /preprocessing_strategies, /updates, /cleaning_strategies, /labeling_strategies, /annotation_analyses, /imputation_protocols</div>
-            <div><strong>Description:</strong> Named integration and packaging tools lack actual version identifiers and comprehensive release-specific processing and quality-control details.</div>
-            <div><strong>Recommendation:</strong> Document software versions, parameters and raw-to-release processing for each modality, including cleaning, annotation and imputation where performed.</div>
+            <div><strong>Fields:</strong> acquisition_methods, collection_mechanisms, data_collectors, collection_timeframes, raw_data_sources</div>
+            <div><strong>Description:</strong> Experimental collection timeframes are absent, and the identified collection laboratories cover only imaging and SEC-MS.</div>
+            <div><strong>Recommendation:</strong> Record the acquisition period and responsible collecting group for each modality and release.</div>
         </div>
 
         <div class="issue-item">
@@ -1174,9 +1299,9 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> /collection_mechanisms, /data_collectors, /collection_timeframes, /raw_data_sources</div>
-            <div><strong>Description:</strong> Collection mechanisms and some responsible laboratories are described, but acquisition timeframes and collector attribution across all modalities are incomplete.</div>
-            <div><strong>Recommendation:</strong> Add actual collection periods and responsible collectors for each modality and experimental condition, separately from publication and grant dates.</div>
+            <div><strong>Fields:</strong> instances, subpopulations, subsets, raw_data_sources, sampling_strategies, at_risk_populations</div>
+            <div><strong>Description:</strong> The source-line descriptions provide donor characteristics, while experimental subgroup labels leave donor selection, sampling and inclusion or exclusion criteria unexplained.</div>
+            <div><strong>Recommendation:</strong> Explain why these particular lines were selected, document available source eligibility criteria and distinguish donor representation from experimental subgroup coverage.</div>
         </div>
 
         <div class="issue-item">
@@ -1184,9 +1309,9 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> /raw_data_sources, /instances, /subpopulations, /subsets, /known_biases</div>
-            <div><strong>Description:</strong> Donor origins and experimental subgroups are described, but cell-line selection criteria and systematic characterization of represented groups are incomplete.</div>
-            <div><strong>Recommendation:</strong> Explain cell-line selection and eligibility criteria, relevant subgroup coverage and the limits of donor-level demographic information for the intended uses.</div>
+            <div><strong>Fields:</strong> distribution_formats, download_url, license_and_use_terms, data_governance, confidential_elements</div>
+            <div><strong>Description:</strong> The record distinguishes public files from embargoed external datasets but leaves the current authentication and agreement requirements unresolved.</div>
+            <div><strong>Recommendation:</strong> State the current authorization tier for each distribution, including whether anonymous retrieval is available, which agreements apply and how users can obtain restricted data.</div>
         </div>
 
         <div class="issue-item">
@@ -1194,49 +1319,69 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> /distribution_formats, /license_and_use_terms, /data_governance/access_review_process, /confidential_elements, /download_url</div>
-            <div><strong>Description:</strong> The repository and formats are identified, but current authentication, agreement and approval requirements are not explicitly resolved. Historical Open House attestation does not define present access to all release components.</div>
-            <div><strong>Recommendation:</strong> Provide current access instructions for each tier, explicitly stating account, agreement or approval requirements and how embargoed components become accessible.</div>
+            <div><strong>Fields:</strong> license_and_use_terms, intended_uses, prohibited_uses, discouraged_uses, future_use_impacts</div>
+            <div><strong>Description:</strong> The intended and prohibited uses are informative, but the record lacks discouraged-use guidance and a comprehensive assessment of downstream social risks and mitigations.</div>
+            <div><strong>Recommendation:</strong> Describe discouraged applications, foreseeable harms, potentially affected groups and concrete measures to reduce misuse or inappropriate generalization.</div>
         </div>
 
         <div class="issue-item">
             <div class="issue-type">
                 completeness
-                <span class="issue-severity severity-medium">MEDIUM</span>
+                <span class="issue-severity severity-high">HIGH</span>
             </div>
-            <div><strong>Fields:</strong> /license_and_use_terms, /intended_uses, /prohibited_uses, /discouraged_uses, /future_use_impacts</div>
-            <div><strong>Description:</strong> License and use guidance are substantive, but comprehensive social-impact risk identification and mitigation strategies are absent.</div>
-            <div><strong>Recommendation:</strong> Document foreseeable benefits and harms, affected groups, discouraged applications where relevant and concrete risk-mitigation measures.</div>
+            <div><strong>Fields:</strong> version_access, updates, was_derived_from, parent_datasets, raw_data_sources, preprocessing_strategies, file_collections, missing_data_documentation, splits</div>
+            <div><strong>Description:</strong> The record references provenance graphs and supplies partial source and processing information, but complete per-artifact derivation paths and entity-activity-agent relationships are unavailable.</div>
+            <div><strong>Recommendation:</strong> Provide an accessible provenance graph or equivalent detailed text linking released artifacts to source entities, processing activities, software versions, responsible agents and relevant quality decisions.</div>
         </div>
 
         <div class="issue-item">
             <div class="issue-type">
                 completeness
-                <span class="issue-severity severity-medium">MEDIUM</span>
+                <span class="issue-severity severity-high">HIGH</span>
             </div>
-            <div><strong>Fields:</strong> /version_access, /updates, /raw_data_sources, /preprocessing_strategies, /was_derived_from, /resources/1/file_collections</div>
-            <div><strong>Description:</strong> Versioning, source descriptions and provenance-package references do not expose complete entity-activity-agent lineage and derivation paths for the released data.</div>
-            <div><strong>Recommendation:</strong> Supply a complete release-specific provenance representation or textual equivalent linking input entities, transformations, software and responsible agents to output files.</div>
+            <div><strong>Fields:</strong> known_biases, known_limitations, future_use_impacts</div>
+            <div><strong>Description:</strong> Representation bias is recognized without standardized categorization, fairness analysis or assessment of potential disparities in downstream applications.</div>
+            <div><strong>Recommendation:</strong> Classify the documented biases using a recognized taxonomy and explain how limited donor backgrounds and incomplete modality overlap affect generalization, evaluation and mitigation.</div>
         </div>
 
         <div class="issue-item">
             <div class="issue-type">
-                completeness
-                <span class="issue-severity severity-medium">MEDIUM</span>
-            </div>
-            <div><strong>Fields:</strong> /known_biases, /known_limitations, /future_use_impacts</div>
-            <div><strong>Description:</strong> Bias documentation identifies limited biological representation but lacks standardized bias categorization and analysis of fairness or downstream effects.</div>
-            <div><strong>Recommendation:</strong> Categorize documented biases using the specified taxonomy and assess their effects on intended analyses and models, including relevant mitigations.</div>
-        </div>
-
-        <div class="issue-item">
-            <div class="issue-type">
-                completeness
+                consistency
                 <span class="issue-severity severity-low">LOW</span>
             </div>
-            <div><strong>Fields:</strong> /instances, /source_caveats</div>
-            <div><strong>Description:</strong> Aggregate instance counts are explicitly reported without dates or release coverage. Their presence satisfies Q5, but they cannot establish current-release sample totals or cross-modality alignment.</div>
-            <div><strong>Recommendation:</strong> When available, associate each count with a release, observation date, counting unit and coverage definition.</div>
+            <div><strong>Fields:</strong> source_caveats, distribution_dates, version, resources</div>
+            <div><strong>Description:</strong> The release page and Dataverse record disagree on the June release year. The datasheet transparently records the conflict and consistently adopts the 2026 Dataverse publication date.</div>
+            <div><strong>Recommendation:</strong> Preserve the explanation and update the conflicting source reference if an authoritative correction becomes available.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                consistency
+                <span class="issue-severity severity-low">LOW</span>
+            </div>
+            <div><strong>Fields:</strong> funders, updates, retention_limit, source_caveats</div>
+            <div><strong>Description:</strong> The grant end date and planned maintenance end date differ, and the stated quarterly maintenance horizon has elapsed by the evaluation date. The record supplies a separate long-term preservation commitment.</div>
+            <div><strong>Recommendation:</strong> Clarify the current maintenance status and responsibility for updates following the stated project period.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                correctness
+                <span class="issue-severity severity-low">LOW</span>
+            </div>
+            <div><strong>Fields:</strong> raw_data_sources</div>
+            <div><strong>Description:</strong> The two cell-line identifiers use the CVCL namespace, which falls outside the evaluator&#x27;s stated SCR and AB identifier patterns. Their namespace is consistent with their stated cell-line role, and the dataset has independent DOI evidence.</div>
+            <div><strong>Recommendation:</strong> Retain the cell-line namespace and identify its registry explicitly so that identifier checks can distinguish cell lines from software and antibodies.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                consistency
+                <span class="issue-severity severity-low">LOW</span>
+            </div>
+            <div><strong>Fields:</strong> instances, description, source_caveats, subsets, file_collections</div>
+            <div><strong>Description:</strong> The project-wide instance totals lack a defined date or release boundary. The record also reports differing historical imaging protein counts and explicitly explains their source scopes.</div>
+            <div><strong>Recommendation:</strong> Provide dated, release-specific counts when available and preserve the distinction between project-scale measurements and downloadable archive sizes.</div>
         </div>
 
         <div class="timestamp">
