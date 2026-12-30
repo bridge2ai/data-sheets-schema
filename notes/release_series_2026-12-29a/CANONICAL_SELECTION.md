@@ -42,8 +42,9 @@ of the same day rendered the page from the record marked here, with its correcti
 
 ## Rubric scores
 
-*(2026-12-30:)* these are the scores of the texts before their later corrections. Run 2 was scored again as corrected,
-by another evaluator, so the two sets cannot be compared: `notes/corrected_december_scores_2026-12-30/README.md`.
+*(2026-12-30:)* run 2's scores here are those of its text before the later corrections; the other runs were not corrected. Run 2 was
+scored again as corrected, by another evaluator, so the two sets cannot be compared:
+`notes/corrected_december_scores_2026-12-30/README.md`.
 
 `rubric_scores_root_scope_v6.tsv` has one row per evaluation file with its sha256. It is written by
 `scripts/adhoc/release_cm4ai_29a_data_pr_tables_20261229.py`, which reads only the `overall_score` numbers. Rubric10 is out of 50,

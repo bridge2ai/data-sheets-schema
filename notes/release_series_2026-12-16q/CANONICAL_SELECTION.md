@@ -82,8 +82,9 @@ change does not touch: the page renderer changed after their render of 2026-12-0
 
 ## Rubric scores
 
-*(2026-12-30:)* these are the scores of the texts before their later corrections. Rep1 was scored again as corrected,
-by another evaluator, so the two sets cannot be compared: `notes/corrected_december_scores_2026-12-30/README.md`.
+*(2026-12-30:)* rep1's scores here are those of its text before the later corrections; rep2 and rep3 were not corrected. Rep1 was
+scored again as corrected, by another evaluator, so the two sets cannot be compared:
+`notes/corrected_december_scores_2026-12-30/README.md`.
 
 `rubric_scores_root_scope_v6.tsv` has one row per evaluation file with its sha256. It is written by
 `scripts/adhoc/vp_16q_data_pr_tables_20261217.py`, which reads only the `overall_score` numbers.

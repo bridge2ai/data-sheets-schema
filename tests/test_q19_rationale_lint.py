@@ -1844,6 +1844,10 @@ def test_every_empty_slot_reason_in_the_committed_ratings_is_said_to_be_empty():
     Extended 2026-12-29: the three root-scope v6 ratings of the 2026-12-29a
     CM4AI release series make 193; the 90 reasons and eleven neighboring
     lists are unchanged (notes/q19_cm4ai_29a_corpus_20261229.md).
+    Extended 2026-12-30: the five root-scope v6 ratings of the corrected
+    December records, by another evaluator (gpt-6.3-astra at xhigh), make
+    198; the 90 reasons and eleven neighboring lists are unchanged
+    (notes/q19_corrected_december_corpus_20261230.md).
     The module docstring's figures describe the historical 2026-09-30
     measurement (133 ratings, 88 reasons, ten neighboring lists)."""
     listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "data/evaluation_llm"],
@@ -1851,7 +1855,7 @@ def test_every_empty_slot_reason_in_the_committed_ratings_is_said_to_be_empty():
     ratings = [ROOT / f for f in listed if f.endswith("_evaluation.json")
                and json.loads((ROOT / f).read_text(encoding="utf-8")).get("rubric")
                == "rubric20-semantic"]
-    assert len(ratings) == 193
+    assert len(ratings) == 198
     empty = re.compile(r"\b(?:empty|absent|unpopulated|unused|no|not|none|nor|neither|lacks?"
                        r"|lacking|missing|without|null)\b", re.I)
     base = ROOT / "data/evaluation_llm/rubric20_semantic"
@@ -2347,6 +2351,15 @@ def test_the_absence_vocabulary_recall_measured_on_the_committed_text():
     outside sentence, which carries an `_EMPTINESS` word (1197 outside, 911
     marked). No recommendation, other unmarked sentence or classification
     pin is added (notes/q19_cm4ai_29a_corpus_20261229.md).
+    Extended 2026-12-30: the ten root-scope v6 evaluations of the corrected
+    December records (five of them rubric20 ratings), by another evaluator
+    (gpt-6.3-astra at xhigh), make 198 ratings; the 127 Q19 slot sentences
+    (two unmarked) are unchanged. They add five outside sentences: four
+    carry an `_EMPTINESS` word (1202 outside, 915 marked), and one carries
+    none and credits a populated `doi` (159 other unmarked sentences, 110
+    of them credit). The credit class is the remainder, so no fragment is
+    pinned; no recommendation or absence the list misses is added
+    (notes/q19_corrected_december_corpus_20261230.md).
     The module docstring's figures remain the historical 2026-09-30
     measurement; the current dated extension is measured here."""
     from data_sheets_schema import q19_rationale_lint as lint
@@ -2361,7 +2374,7 @@ def test_the_absence_vocabulary_recall_measured_on_the_committed_text():
                 continue
     slot = lint.REPRESENTATION_CONCERNS["empty_slot"]
     ratings = [d for d in documents if isinstance(d, dict) and d.get("rubric") == "rubric20-semantic"]
-    assert len(ratings) == 193
+    assert len(ratings) == 198
     q19 = [s for d in ratings for _, s in lint._sentences(q19_item(d)) if slot.search(s)]
     unmarked = [s for s in q19 if not lint._EMPTINESS.search(s)]
     assert (len(q19), len(unmarked)) == (127, 2)
@@ -2390,9 +2403,9 @@ def test_the_absence_vocabulary_recall_measured_on_the_committed_text():
     marked = [s for s in outside if lint._EMPTINESS.search(s)]
     rest = [s for s in outside if not lint._EMPTINESS.search(s)]
     recommendations = [s for s in rest if recommendation.match(s)]
-    assert (len(outside), len(marked), len(recommendations)) == (1197, 911, 128)
+    assert (len(outside), len(marked), len(recommendations)) == (1202, 915, 128)
     read = [s for s in rest if not recommendation.match(s)]
-    assert len(read) == 158
+    assert len(read) == 159
     # The regex sorts by the first word only; the 128 (the historical 122,
     # five of 2026-11-22, one from the second v6 series) are read manually, each
     # pinned by one fragment to one class (#3747). The five are pinned in
@@ -2437,8 +2450,9 @@ def test_the_absence_vocabulary_recall_measured_on_the_committed_text():
                 misses += hits
     assert len(set(classified)) == len(classified) == 49
     assert len(set(misses)) == len(misses) == 32
-    # 109 left are credit: 158 less the 11, 19 and 19 pinned above (#3838).
-    assert len(read) - len(classified) == 109
+    # 110 left are credit: 159 less the 11, 19 and 19 pinned above (#3838),
+    # the 109 read before 2026-12-30 and one read then.
+    assert len(read) - len(classified) == 110
     # These are the historical counts plus the dated placement/bare-name extensions;
     # moving a pin to another class fails as a recommendation's does above.
     assert (len(_UNRECOGNISED_NAMED_ABSENCES),
