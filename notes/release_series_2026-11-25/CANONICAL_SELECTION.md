@@ -329,6 +329,12 @@ These scores are not comparable with the semantic rubric scores above.
   3,419 of 3,421 record values, the same two integers with separators; 0 table problems; copies equal to
   a render made now 5 of 5; notes 5 of 5 and negative cases 80 of 80; evaluation pages 15 of 15, 6,199
   checks; no tracked file names a digest of the pages as they were.
+- On 2026-12-30 UTC the 15 evaluation pages were rendered again. They now show scoring 1 of the corrected texts, by another
+  evaluator (gpt-6.3-astra at xhigh, instrument `2026-12-30_codex-gpt-6.3-astra-xhigh_root-scope-v6`), so these
+  scores cannot be compared with the ones the pages showed before (`notes/corrected_december_scores_2026-12-30/README.md`).
+  The notes that said the scores predate the corrections are gone. The five datasheet pages are byte for byte as before, no
+  record changed and no selection changed. Checks: evaluation pages 15 of 15, 6,758 checks; no page needs a correction note;
+  selection-record notes 5 of 5.
 
 ## Questions of 2026-12-01
 

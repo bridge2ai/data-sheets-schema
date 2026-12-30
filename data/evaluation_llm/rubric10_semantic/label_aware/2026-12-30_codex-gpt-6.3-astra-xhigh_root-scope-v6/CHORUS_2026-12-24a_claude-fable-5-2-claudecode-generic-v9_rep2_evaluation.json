@@ -1,0 +1,2718 @@
+{
+  "applicability_context": {},
+  "d4d_file": "data/d4d_concatenated/claudecode_release/2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2/CHORUS_d4d.yaml",
+  "elements": [
+    {
+      "description": "Can a user or system discover and uniquely identify this dataset?",
+      "element_max": 5,
+      "element_score": 4,
+      "id": 1,
+      "name": "Dataset Discovery and Identification",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The root id is https://chorus4ai.org/.",
+          "item_id": "E1.1",
+          "name": "Persistent Identifier (DOI, RRID, or URI)",
+          "quality_note": "The record supplies a syntactically valid HTTPS URI on a plausible project-specific domain. It identifies CHoRUS at the project level, with limited precision for individual releases.",
+          "score": 1,
+          "semantic_validation": "The identifier and dataset landing page use the same domain. No DOI or RRID is asserted.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "doi"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "id",
+                  "quote": "https://chorus4ai.org/"
+                },
+                {
+                  "path": "page",
+                  "quote": "https://chorus4ai.org/dataset/"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The dataset has an explicit HTTPS identifier consistent with its landing page.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The title is CHoRUS Dataset. The description explains the retrospective ICU population, 14 US institutions, clinical modalities, standardization and controlled access.",
+          "item_id": "E1.2",
+          "name": "Dataset Title and Description Completeness",
+          "quality_note": "The description substantially exceeds 200 characters and gives users a clear account of the dataset's scope and research context. The purposes further explain its critical care AI objectives.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "title",
+                  "quote": "CHoRUS Dataset"
+                },
+                {
+                  "path": "description",
+                  "quote": "standardized across 14 health care institutions in the United States"
+                },
+                {
+                  "path": "description",
+                  "quote": "telemetry standardized in WFDB format and tokenized clinical notes"
+                },
+                {
+                  "path": "/purposes/0/response",
+                  "quote": "advance critical care AI/ML research"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "The title and detailed clinical, technical and access description support discovery and initial suitability assessment.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "Fifteen keywords include Critical Care, Critical Illness, Electronic Health Record, Telemetry, Machine Learning and Standardization.",
+          "item_id": "E1.3",
+          "name": "Keywords or Tags for Searchability",
+          "quality_note": "The keywords span clinical domain, methods and modalities. Electroencephalography also appears among planned additions, so its keyword alone cannot establish current availability.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/keywords/2",
+                  "quote": "Critical Care"
+                },
+                {
+                  "path": "/keywords/5",
+                  "quote": "Electronic Health Record"
+                },
+                {
+                  "path": "/keywords/7",
+                  "quote": "Telemetry"
+                },
+                {
+                  "path": "/keywords/1",
+                  "quote": "Machine Learning"
+                }
+              ],
+              "considered": [
+                "updates"
+              ],
+              "counts": [
+                {
+                  "claimed": 15,
+                  "path": "keywords"
+                }
+              ],
+              "evidence": "The keyword list provides substantially more than five relevant search terms.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The page field provides https://chorus4ai.org/dataset/.",
+          "item_id": "E1.4",
+          "name": "Landing Page and Resources (page, hierarchical resources)",
+          "quality_note": "The dataset-specific landing page has a valid URL structure and is accompanied by a separate version documentation link. Live availability was not tested.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "page",
+                  "quote": "https://chorus4ai.org/dataset/"
+                },
+                {
+                  "path": "/external_resources/0/external_resources/0",
+                  "quote": "https://chorus4ai.org/version-1-dataset/"
+                }
+              ],
+              "considered": [],
+              "counts": [],
+              "evidence": "A plausible dataset landing page and version-specific documentation URL are supplied.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "Neither parent_datasets nor related_datasets is populated. The relationships entry describes patient-level linkage within contributing institutions.",
+          "item_id": "E1.5",
+          "name": "Hierarchical Structure (parent datasets, relationships)",
+          "quality_note": "Patient-level linkage does not establish a dataset hierarchy or identify another dataset through a typed relationship.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "parent_datasets"
+                },
+                {
+                  "path": "related_datasets"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/relationships/0/relationship_details",
+                  "quote": "standardizes and links all datasets to each patient"
+                }
+              ],
+              "considered": [
+                "relationships",
+                "external_resources"
+              ],
+              "counts": [],
+              "evidence": "The only relationship describes internal patient linkage. No parent or related dataset is identified.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can the dataset and its associated resources be located, accessed, and downloaded?",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 2,
+      "name": "Dataset Access and Retrieval",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The CHoRUS Data Access Agreement specifies project-specific, read-only cloud access, security and publication obligations. IP restrictions require prior written approval to use MGH names or logos.",
+          "item_id": "E2.1",
+          "name": "Access Policy and IP Restrictions Defined",
+          "quality_note": "The terms identify contracting parties, permitted conduct, restrictions, reporting obligations and termination conditions. The record explicitly distinguishes the GitHub project's MIT license from dataset licensing.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/license_and_use_terms/license_terms",
+                  "quote": "CHoRUS Data Access Agreement (Version 1.0.0)"
+                },
+                {
+                  "path": "/license_and_use_terms/license_terms",
+                  "quote": "read-only mode on Azure using Active Directory"
+                },
+                {
+                  "path": "/ip_restrictions/restrictions/0",
+                  "quote": "without MGH's prior written approval"
+                },
+                {
+                  "path": "/license_and_use_terms/source_caveats",
+                  "quote": "that sentence is about the GitHub project"
+                }
+              ],
+              "considered": [
+                "prohibited_uses"
+              ],
+              "counts": [],
+              "evidence": "The agreement and IP restrictions establish concrete access and attribution obligations.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "regulated_access: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The confidentiality level is restricted. The agreement explicitly requires compliance with HIPAA and human subjects research regulations.",
+          "item_id": "E2.2",
+          "name": "Regulatory Compliance and Confidentiality Classification",
+          "quality_note": "The classification and applicable legal obligations give meaningful regulatory guidance. A formal HIPAA compliance determination and a governance committee contact remain unspecified.",
+          "score": 1,
+          "semantic_validation": "The agreement establishes compliance obligations. It does not certify that an independent compliance assessment has occurred.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "regulatory_restrictions.hipaa_compliant"
+                },
+                {
+                  "path": "regulatory_restrictions.other_compliance"
+                },
+                {
+                  "path": "data_governance.committee_contact"
+                },
+                {
+                  "path": "regulatory_restrictions.governance_committee_contact"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/regulatory_restrictions/confidentiality_level",
+                  "quote": "restricted"
+                },
+                {
+                  "path": "/regulatory_restrictions/regulatory_restrictions/0",
+                  "quote": "Health Insurance Portability and Accountability Act of 1996"
+                },
+                {
+                  "path": "/regulatory_restrictions/regulatory_restrictions/1",
+                  "quote": "Human subjects research regulations"
+                },
+                {
+                  "path": "/regulatory_restrictions/description",
+                  "quote": "requires the Data Requestor to use it in compliance with all applicable laws and regulations"
+                }
+              ],
+              "considered": [
+                "regulatory_restrictions",
+                "data_governance",
+                "confidential_elements"
+              ],
+              "counts": [],
+              "evidence": "Restricted classification and named regulatory frameworks are explicitly documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The dataset page, MGB Azure environment, institutional email requirement, registration process and signed agreement upload are described. Downloading is expressly prohibited.",
+          "item_id": "E2.3",
+          "name": "Download URL or Platform Link Available",
+          "quality_note": "The record provides actionable platform access instructions for an enclave-only dataset. A dedicated registration URL would make the process easier to follow.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "download_url"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "page",
+                  "quote": "https://chorus4ai.org/dataset/"
+                },
+                {
+                  "path": "description",
+                  "quote": "accessible on MGB Azure under controlled access"
+                },
+                {
+                  "path": "/data_governance/access_review_process",
+                  "quote": "The Access Agreement must be signed and uploaded during the registration request."
+                },
+                {
+                  "path": "/data_governance/access_review_process",
+                  "quote": "emails have to come from institutions or companies"
+                },
+                {
+                  "path": "/prohibited_uses/0/description",
+                  "quote": "shall not download"
+                }
+              ],
+              "considered": [
+                "license_and_use_terms"
+              ],
+              "counts": [],
+              "evidence": "Users can identify the platform and prerequisites for obtaining controlled access through the dataset page.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "Distribution formats identify WFDB for telemetry and DICOM for imaging.",
+          "item_id": "E2.4",
+          "name": "Distribution Formats and File Types Specified",
+          "quality_note": "The modality-specific file formats are sufficiently precise to guide software selection. MIME types and physical storage formats for EHR and note tokens are unspecified.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/distribution_formats/0/format",
+                  "quote": "WFDB"
+                },
+                {
+                  "path": "/distribution_formats/0/description",
+                  "quote": "Telemetry is standardized in WFDB format."
+                },
+                {
+                  "path": "/distribution_formats/1/format",
+                  "quote": "DICOM"
+                },
+                {
+                  "path": "/distribution_formats/1/description",
+                  "quote": "DICOM is the standard listed for imaging."
+                }
+              ],
+              "considered": [
+                "conforms_to"
+              ],
+              "counts": [
+                {
+                  "claimed": 2,
+                  "path": "distribution_formats"
+                }
+              ],
+              "evidence": "Two established distribution formats are assigned to their respective clinical modalities.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "External resources link to Version 1.0 documentation, the CHoRUS Data Access Agreement and the CHoRUS GitHub organization.",
+          "item_id": "E2.5",
+          "name": "Related Datasets and External Resources Linked",
+          "quality_note": "These links provide practical documentation, legal terms and supporting resources. Direct relationships to other datasets are absent.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "related_datasets"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/external_resources/0/external_resources/0",
+                  "quote": "https://chorus4ai.org/version-1-dataset/"
+                },
+                {
+                  "path": "/external_resources/1/external_resources/0",
+                  "quote": "https://chorus4ai.org/wp-content/uploads/2026/03/CHoRUS_Data_Agreement.pdf"
+                },
+                {
+                  "path": "/external_resources/2/external_resources/0",
+                  "quote": "https://github.com/chorus-ai"
+                }
+              ],
+              "considered": [],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "external_resources"
+                }
+              ],
+              "evidence": "Three external resource entries identify relevant documentation and project resources.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Is sufficient information provided to reuse and integrate the dataset with others?\nNote: Evaluate whether the dataset is designed for integration with similar datasets, including: common identifiers for cross-dataset linking, standardized formats for data harmonization, and documented integration procedures.\n",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 3,
+      "name": "Data Reuse and Interoperability",
+      "sub_elements": [
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The agreement grants project-specific access for the AIM-Ahead/Clinical Care for AI Project and specifies conditions for resulting publications and code.",
+          "item_id": "E3.1",
+          "name": "License Terms Allow Reuse",
+          "quality_note": "The license establishes a definite permitted reuse scope and associated obligations. Researchers pursuing other purposes cannot assume permission under this agreement.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/license_and_use_terms/data_use_permission/0",
+                  "quote": "project_specific"
+                },
+                {
+                  "path": "/license_and_use_terms/license_terms",
+                  "quote": "uses it solely for the AIM-Ahead/Clinical Care for AI Project"
+                },
+                {
+                  "path": "/license_and_use_terms/license_terms",
+                  "quote": "agrees to contribute code associated with publications"
+                }
+              ],
+              "considered": [
+                "prohibited_uses",
+                "intended_uses"
+              ],
+              "counts": [],
+              "evidence": "Project-specific reuse is explicitly authorized under the documented agreement.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The distribution formats list WFDB and DICOM, matching the stated waveform and imaging standards.",
+          "item_id": "E3.2",
+          "name": "Data Formats Are Standardized (encoding, format)",
+          "quality_note": "Both formats are appropriate for their respective clinical data types and support interoperability. Character encoding for textual material remains undocumented.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "file_collections"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/distribution_formats/0/format",
+                  "quote": "WFDB"
+                },
+                {
+                  "path": "/distribution_formats/1/format",
+                  "quote": "DICOM"
+                },
+                {
+                  "path": "conforms_to",
+                  "quote": "DICOM for imaging; WFDB for waveform telemetry."
+                }
+              ],
+              "considered": [
+                "distribution_formats",
+                "conforms_to_standard"
+              ],
+              "counts": [],
+              "evidence": "Standardized waveform and imaging formats are explicitly identified and consistent across fields.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The conforms_to field assigns OMOP to demographics, medication administration, procedures, nursing flowsheets and diagnoses, alongside DICOM and WFDB.",
+          "item_id": "E3.3",
+          "name": "Schema or Ontology Conformance Stated",
+          "quality_note": "The standards are appropriately mapped to data domains. OMOP concept identifiers and vocabulary examples further support semantic harmonization.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "conforms_to",
+                  "quote": "OMOP for demographics, medication administration, procedures, nursing flowsheets and diagnoses"
+                },
+                {
+                  "path": "/conforms_to_standard/0",
+                  "quote": "OMOP_CDM"
+                },
+                {
+                  "path": "/variables/11/examples/0",
+                  "quote": "SNOMED"
+                }
+              ],
+              "considered": [
+                "variables"
+              ],
+              "counts": [],
+              "evidence": "The record identifies the OMOP clinical data model and modality-specific technical standards.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The 23 variable entries describe source and target concept identifiers, vocabularies, semantic mapping predicates, confidence and clinical review decisions.",
+          "item_id": "E3.4",
+          "name": "Variable Metadata with Identifiers Defined",
+          "quality_note": "The mapping variables provide useful identifiers, examples, types and value constraints for semantic integration. Their documented scope is limited to a mapping and review dictionary whose table is unnamed.",
+          "score": 1,
+          "semantic_validation": "The OMOP target concept and vocabulary fields support concept-level harmonization. They do not establish a patient linkage key across independent datasets.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/variables/1/variable_name",
+                  "quote": "source_concept_id"
+                },
+                {
+                  "path": "/variables/9/variable_name",
+                  "quote": "target_concept_id"
+                },
+                {
+                  "path": "/variables/9/description",
+                  "quote": "target standard OMOP concept id"
+                },
+                {
+                  "path": "/variables/7/variable_name",
+                  "quote": "predicate_id"
+                },
+                {
+                  "path": "/variables/8/description",
+                  "quote": "score between 0 and 1"
+                },
+                {
+                  "path": "source_caveats",
+                  "quote": "without naming the table they belong to"
+                }
+              ],
+              "considered": [
+                "conforms_to"
+              ],
+              "counts": [
+                {
+                  "claimed": 23,
+                  "path": "variables"
+                }
+              ],
+              "evidence": "The dictionary contains substantive identifier-level metadata for source-to-standard concept mappings.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The record describes hands-on training and the AIM-AHEAD program, alongside prohibitions on removing data, identification, third-party access and use outside the project.",
+          "item_id": "E3.5",
+          "name": "Use Guidance Provided (intended, prohibited uses)",
+          "quality_note": "The combination of intended activities and enforceable restrictions gives users actionable boundaries for analysis and sharing.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/intended_uses/0/name",
+                  "quote": "Hands-on training"
+                },
+                {
+                  "path": "/intended_uses/1/name",
+                  "quote": "AIM-AHEAD Bridge2AI for Clinical Care Training Program"
+                },
+                {
+                  "path": "/prohibited_uses/1/name",
+                  "quote": "Identifying or contacting individuals or institutions"
+                },
+                {
+                  "path": "/prohibited_uses/3/name",
+                  "quote": "Use outside the Project"
+                }
+              ],
+              "considered": [
+                "license_and_use_terms"
+              ],
+              "counts": [
+                {
+                  "claimed": 2,
+                  "path": "intended_uses"
+                },
+                {
+                  "claimed": 4,
+                  "path": "prohibited_uses"
+                }
+              ],
+              "evidence": "Two intended uses and four specific prohibitions define the practical scope of authorized use.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the dataset document the ethical oversight, privacy, consent and safeguards that apply to its subjects and governance context? Equivalent local ethics and regulatory frameworks are accepted; HIPAA or an IRB is not a universal requirement.",
+      "element_max": 5,
+      "element_score": 0,
+      "id": 4,
+      "name": "Ethical Use and Privacy Safeguards",
+      "sub_elements": [
+        {
+          "applicability_evidence": "any: human_subjects: not declared; retained in the denominator; regulated_access: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The record mentions human subjects research regulations and access review, with no documented ethics decision, review waiver or data protection impact assessment.",
+          "item_id": "E4.1",
+          "name": "IRB or Ethics Review and Data Protection Impact",
+          "quality_note": "The registration process describes authorization for requestors. It supplies no evidence of ethical review of the underlying retrospective clinical research.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "ethical_reviews"
+                },
+                {
+                  "path": "human_subject_research"
+                },
+                {
+                  "path": "data_protection_impacts"
+                },
+                {
+                  "path": "data_governance.committee_contact"
+                },
+                {
+                  "path": "regulatory_restrictions.governance_committee_contact"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/regulatory_restrictions/regulatory_restrictions/1",
+                  "quote": "Human subjects research regulations"
+                },
+                {
+                  "path": "/data_governance/access_review_process",
+                  "quote": "Registration is required before gaining access."
+                }
+              ],
+              "considered": [
+                "data_governance",
+                "regulatory_restrictions",
+                "acquisition_methods"
+              ],
+              "counts": [],
+              "evidence": "Regulatory duties and registration are documented, but an applicable oversight decision or impact assessment is missing.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "any: human_subjects: not declared; retained in the denominator; regulated_access: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Preprocessing mentions time shifting and note tokenization. A historical limitation reports that de-identification was in process for a larger imaging cohort.",
+          "item_id": "E4.2",
+          "name": "Deidentification Method Described",
+          "quality_note": "The record lacks a defined deidentification procedure for the released multimodal dataset, including the identifiers addressed, modality-specific treatment and verification of remaining identifiers.",
+          "score": 0,
+          "semantic_validation": "Time shifting is a relevant safeguard. Tokenization alone does not establish removal of identifying clinical text, and the historical imaging statement gives no method.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "is_deidentified"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/preprocessing_strategies/0/preprocessing_details",
+                  "quote": "processed and time shifted"
+                },
+                {
+                  "path": "/preprocessing_strategies/1/preprocessing_details",
+                  "quote": "extracted and tokenized using the OHNLP toolkit"
+                },
+                {
+                  "path": "/known_limitations/1/limitation_description",
+                  "quote": "de-identification in process for a larger cohort"
+                }
+              ],
+              "considered": [
+                "preprocessing_strategies",
+                "known_limitations",
+                "confidential_elements"
+              ],
+              "counts": [],
+              "evidence": "Partial transformations are described without a documented release-level deidentification method.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The agreement establishes enclave restrictions, incident reporting and a prohibition on re-identification. The confidentiality statement identifies multimodal linkage as a reason for limiting downloads.",
+          "item_id": "E4.3",
+          "name": "Privacy Protections and Re-identification Risk Assessment",
+          "quality_note": "These are substantive safeguards, but the record does not assess participant re-identification risk, residual exposure or the effectiveness of the safeguards against linkage attacks.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "participant_privacy"
+                },
+                {
+                  "path": "participant_privacy.reidentification_risk"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/confidential_elements/0/confidentiality_details",
+                  "quote": "the linkage of the multi-modal data as the reason no data can be downloaded"
+                },
+                {
+                  "path": "/prohibited_uses/1/description",
+                  "quote": "will not attempt to identify"
+                },
+                {
+                  "path": "/license_and_use_terms/license_terms",
+                  "quote": "reports by email to ciso@mgb.org"
+                }
+              ],
+              "considered": [
+                "confidential_elements",
+                "license_and_use_terms",
+                "data_governance",
+                "prohibited_uses"
+              ],
+              "counts": [],
+              "evidence": "The record recognizes an identification hazard and specifies access controls without documenting a participant-level risk assessment.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The collection is retrospective. The only signing requirement described concerns researchers and training participants requesting access.",
+          "item_id": "E4.4",
+          "name": "Informed Consent Obtained from Participants",
+          "quality_note": "No patient consent process, applicable waiver, scope of secondary use or withdrawal arrangements are documented. The requestor agreement cannot establish patient consent.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "informed_consent"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/acquisition_methods/0/acquisition_details",
+                  "quote": "Data collection is retrospective."
+                },
+                {
+                  "path": "/intended_uses/1/usage_notes",
+                  "quote": "All participants must sign a licensing agreement"
+                },
+                {
+                  "path": "/data_governance/access_review_process",
+                  "quote": "The Access Agreement must be signed and uploaded"
+                }
+              ],
+              "considered": [
+                "license_and_use_terms",
+                "acquisition_methods",
+                "intended_uses"
+              ],
+              "counts": [],
+              "evidence": "The retrospective acquisition description and researcher licensing requirements provide no patient consent determination.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "human_subjects: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The record identifies PICU and NICU admissions and refers to vulnerable patients in the project purpose. It provides no special protections or compensation information.",
+          "item_id": "E4.5",
+          "name": "Vulnerable Populations and Compensation Documented",
+          "quality_note": "The inclusion of pediatric, neonatal and critically ill populations makes information about safeguards particularly useful. Compensation status and rationale are also unknown.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "at_risk_populations"
+                },
+                {
+                  "path": "participant_compensation"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/subpopulations/1/name",
+                  "quote": "PICU"
+                },
+                {
+                  "path": "/subpopulations/2/name",
+                  "quote": "NICU"
+                },
+                {
+                  "path": "/purposes/1/response",
+                  "quote": "the most severe and vulnerable patients"
+                }
+              ],
+              "considered": [
+                "subpopulations",
+                "purposes",
+                "instances"
+              ],
+              "counts": [],
+              "evidence": "Relevant patient groups are named without corresponding protection or compensation documentation.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can the dataset's structure, modality, and population be understood from metadata?",
+      "element_max": 5,
+      "element_score": 3,
+      "id": 5,
+      "name": "Data Composition and Structure",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The cohort consists of retrospective admissions from ICU, PICU and NICU settings across 14 US institutions. Selection follows an intensive care visit without restriction to a specific condition.",
+          "item_id": "E5.1",
+          "name": "Cohort or Subpopulations Characteristics Described",
+          "quality_note": "The care settings and selection basis distinguish clinically meaningful populations. Demographic distributions and group-specific counts would improve assessment of representativeness.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/subpopulations/0/name",
+                  "quote": "ICU"
+                },
+                {
+                  "path": "/subpopulations/1/name",
+                  "quote": "PICU"
+                },
+                {
+                  "path": "/subpopulations/2/name",
+                  "quote": "NICU"
+                },
+                {
+                  "path": "/sampling_strategies/0/strategies",
+                  "quote": "The population is selected after a visit into the intensive care unit."
+                },
+                {
+                  "path": "/sampling_strategies/0/strategies",
+                  "quote": "not a specific condition"
+                },
+                {
+                  "path": "description",
+                  "quote": "14 health care institutions in the United States"
+                }
+              ],
+              "considered": [
+                "instances",
+                "acquisition_methods"
+              ],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "subpopulations"
+                }
+              ],
+              "evidence": "The record identifies three care-setting groups and describes the cohort's selection characteristics.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "Instances report 50,000 full-dataset admissions, 1.6 billion EHR rows and 7,642 admissions with radiology data. The record also reports 23 Tb of waveform data.",
+          "item_id": "E5.2",
+          "name": "Number of Instances or Samples Reported",
+          "quality_note": "The record provides quantitative information with clear units and distinguishes full-dataset counts from disputed release counts. A single confirmed released admission count remains unavailable.",
+          "score": 1,
+          "semantic_validation": "The dataset page's 26,000 and front page's 50,000 released admissions conflict. The record attributes the figures and avoids silently choosing between them.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/instances/0/counts"
+                },
+                {
+                  "path": "/instances/0/source_caveats",
+                  "quote": "neither is selected as the released count"
+                },
+                {
+                  "path": "/instances/1/counts"
+                },
+                {
+                  "path": "/instances/2/counts"
+                },
+                {
+                  "path": "/instances/3/description",
+                  "quote": "23 Tb of waveform data"
+                }
+              ],
+              "considered": [
+                "source_caveats",
+                "splits"
+              ],
+              "counts": [
+                {
+                  "claimed": 4,
+                  "path": "instances"
+                }
+              ],
+              "evidence": "Multiple explicit instance counts are available with documented uncertainty concerning the released cohort.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The record provides 23 mapping and review variables and describes public, validation and FDA holdout partitions of 60%, 20% and 20%. The underlying dictionary table is unnamed, and tabular and subset-role flags are absent.",
+          "item_id": "E5.3",
+          "name": "Variable-Level Metadata, Tabular Flag, and Data Splits",
+          "quality_note": "The partition descriptions are informative, but the dictionary does not establish the clinical observation table structure or its relationship to the released partitions. The missing tabular and subset-role indicators further limit machine interpretation.",
+          "score": 0,
+          "semantic_validation": "The split proportions sum to 100%. The dictionary's mapping-review fields cannot be assumed to describe the patient-level EHR tables.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "is_tabular"
+                },
+                {
+                  "path": "subsets"
+                },
+                {
+                  "path": "subsets.is_data_split"
+                },
+                {
+                  "path": "subsets.is_subpopulation"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "variables"
+                },
+                {
+                  "path": "source_caveats",
+                  "quote": "without naming the table they belong to"
+                },
+                {
+                  "path": "source_caveats",
+                  "quote": "mappings of source terms to standard OMOP concepts and the clinical review of those mappings"
+                },
+                {
+                  "path": "/splits/0/split_details",
+                  "quote": "60% of the full CHoRUS dataset"
+                },
+                {
+                  "path": "/splits/1/split_details",
+                  "quote": "A 20% holdout set is kept for validation"
+                },
+                {
+                  "path": "/splits/2/split_details",
+                  "quote": "Another 20% is kept as an FDA compliant holdout."
+                },
+                {
+                  "path": "/subpopulations/0/subpopulation_elements_present"
+                }
+              ],
+              "considered": [
+                "variables",
+                "splits",
+                "subpopulations",
+                "instances",
+                "source_caveats"
+              ],
+              "counts": [
+                {
+                  "claimed": 23,
+                  "path": "variables"
+                },
+                {
+                  "claimed": 3,
+                  "path": "splits"
+                }
+              ],
+              "evidence": "The available dictionary covers semantic mappings, and the prose partitions lack an explicit tabular designation and corresponding subset flags.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "Instance types cover intensive care admissions, EHR OMOP rows, radiology-associated admissions and waveform data. Three entries carry data_topic identifiers.",
+          "item_id": "E5.4",
+          "name": "Data Topics or Conditions Represented",
+          "quality_note": "The clinical setting and modality-level identifiers characterize the dataset's main topics. Its stated scope encompasses multiple critical care conditions.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/instances/0/instance_type",
+                  "quote": "Patient admission to an intensive care unit (ICU, PICU or NICU)"
+                },
+                {
+                  "path": "/instances/1/data_topic",
+                  "quote": "B2AI_TOPIC:9"
+                },
+                {
+                  "path": "/instances/2/data_topic",
+                  "quote": "B2AI_TOPIC:15"
+                },
+                {
+                  "path": "/instances/3/data_topic",
+                  "quote": "B2AI_TOPIC:37"
+                }
+              ],
+              "considered": [
+                "sampling_strategies",
+                "description"
+              ],
+              "counts": [],
+              "evidence": "Clinical topics and modalities are represented by descriptive instance types and structured topic identifiers.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "Sampling is described as selection after an ICU visit. Known limitations mention partial modality availability and limited imaging. No anomalies or missing-data documentation is supplied.",
+          "item_id": "E5.5",
+          "name": "Data Quality, Anomalies, and Missing Data Documented",
+          "quality_note": "The cohort definition and release limitations do not describe missingness patterns, site-specific quality issues, anomaly detection or handling strategies. Users cannot assess how absence of measurements affects analyses.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "anomalies"
+                },
+                {
+                  "path": "missing_data_documentation"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "sampling_strategies"
+                },
+                {
+                  "path": "/sampling_strategies/0/strategies",
+                  "quote": "The dataset focuses on clinical care, not a specific condition."
+                },
+                {
+                  "path": "/known_limitations/0/limitation_description",
+                  "quote": "may not have all data types available"
+                },
+                {
+                  "path": "/known_limitations/1/limitation_description",
+                  "quote": "Radiology images are limited in the current data."
+                }
+              ],
+              "considered": [
+                "sampling_strategies",
+                "known_limitations",
+                "source_caveats",
+                "preprocessing_strategies"
+              ],
+              "counts": [],
+              "evidence": "The sampling statement gives a broad eligibility criterion, with insufficient information about data quality and missingness.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can a user determine dataset versions, update history, and provenance?",
+      "element_max": 5,
+      "element_score": 3,
+      "id": 6,
+      "name": "Data Provenance and Version Tracking",
+      "sub_elements": [
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The dataset version is 1.0, matching the named Version 1.0 Dataset Documentation.",
+          "item_id": "E6.1",
+          "name": "Dataset Version Number Provided",
+          "quality_note": "The version is explicit and consistent with the documentation link. The agreement's separate version 1.0.0 is clearly distinguished.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "version",
+                  "quote": "1.0"
+                },
+                {
+                  "path": "/external_resources/0/name",
+                  "quote": "Version 1.0 Dataset Documentation"
+                }
+              ],
+              "considered": [
+                "license"
+              ],
+              "counts": [],
+              "evidence": "The dataset has a conventional version identifier and a corresponding documentation reference.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The record links Version 1.0 documentation and describes general enclave registration, but version_access is absent.",
+          "item_id": "E6.2",
+          "name": "Version Access Methods Documented",
+          "quality_note": "There is no procedure for selecting a release, recovering an earlier snapshot or determining which versions remain available in the enclave.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "version_access"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "version",
+                  "quote": "1.0"
+                },
+                {
+                  "path": "/external_resources/0/name",
+                  "quote": "Version 1.0 Dataset Documentation"
+                },
+                {
+                  "path": "/data_governance/access_review_process",
+                  "quote": "Registration is required before gaining access."
+                }
+              ],
+              "considered": [
+                "external_resources",
+                "data_governance",
+                "updates"
+              ],
+              "counts": [],
+              "evidence": "The version documentation link does not explain access to versioned data snapshots.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The updates block describes future modalities, an anticipated final cohort and historical extraction status. There is no errata entry or record of completed release changes.",
+          "item_id": "E6.3",
+          "name": "Change Descriptions and Errata Provided",
+          "quality_note": "The development roadmap is useful for planning, but readers cannot determine which changes were implemented in specific releases or which previously reported errors were corrected.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "errata"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "updates"
+                },
+                {
+                  "path": "/updates/update_details",
+                  "quote": "Future data releases will include non-medical human factors, waveform EEG and radiology images."
+                },
+                {
+                  "path": "/updates/update_details",
+                  "quote": "The anticipated final dataset is 100,000 patient admissions"
+                }
+              ],
+              "considered": [
+                "updates",
+                "version",
+                "source_caveats"
+              ],
+              "counts": [],
+              "evidence": "The documented changes are prospective and do not constitute an implemented change history or errata record.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Updates are described as periodic, with collection and standardization continuing until the end of 2026 and specific modalities planned for future releases.",
+          "item_id": "E6.4",
+          "name": "Update Schedule or Frequency Indicated",
+          "quality_note": "A qualitative release frequency, development horizon and planned additions establish a maintenance plan. The precise release interval and arrangements beyond 2026 remain unclear.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/updates/frequency",
+                  "quote": "Periodic updates to data releases"
+                },
+                {
+                  "path": "/updates/update_details",
+                  "quote": "Data collection and standardization is ongoing until the end of 2026."
+                },
+                {
+                  "path": "/collection_timeframes/0/timeframe_details",
+                  "quote": "ongoing until the end of 2026"
+                }
+              ],
+              "considered": [
+                "maintainers"
+              ],
+              "counts": [],
+              "evidence": "The update plan specifies periodic releases and a time-bounded period of ongoing data work.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Raw sources include PACS for images and bedside monitors and gateway/middleware for telemetry. Contributing institutions standardize and link records before central processing.",
+          "item_id": "E6.5",
+          "name": "Provenance, Source Derivation, and Raw Data Sources",
+          "quality_note": "The record establishes meaningful source-to-platform provenance and distinguishes local from central processing. Individual contributing institutions and release-specific transformation histories remain unspecified.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/raw_data_sources/0/source_description",
+                  "quote": "Imaging is listed as coming from PACS."
+                },
+                {
+                  "path": "/raw_data_sources/1/source_description",
+                  "quote": "Waveform telemetry is listed as coming from bedside monitors."
+                },
+                {
+                  "path": "/raw_data_sources/2/source_description",
+                  "quote": "Waveform telemetry is listed as coming from gateway/middleware."
+                },
+                {
+                  "path": "/preprocessing_strategies/0/preprocessing_details",
+                  "quote": "Each data contributing institution standardizes and links all datasets to each patient."
+                }
+              ],
+              "considered": [
+                "raw_data_sources",
+                "updates.update_details",
+                "data_collectors",
+                "source_caveats"
+              ],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "raw_data_sources"
+                }
+              ],
+              "evidence": "Three raw source descriptions and the institutional processing sequence explain important parts of the dataset's derivation.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the metadata clearly state why the dataset exists and who funded it?",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 7,
+      "name": "Scientific Motivation and Funding Transparency",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The purposes emphasize critical care AI/ML, recovery from acute illness, equitable AI, privacy, accountability, clinical benefit and development of clinician-scientists.",
+          "item_id": "E7.1",
+          "name": "Motivation or Purpose for Dataset Creation",
+          "quality_note": "The record connects the collection to a substantive clinical research need and the shortage of high-resolution multicenter infrastructure.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/purposes/0/response",
+                  "quote": "advance critical care AI/ML research"
+                },
+                {
+                  "path": "/purposes/1/response",
+                  "quote": "improve recovery from acute illnesses, through equitable AI"
+                },
+                {
+                  "path": "/purposes/2/response",
+                  "quote": "privacy, accountability, and clinical benefit"
+                },
+                {
+                  "path": "/addressing_gaps/0/response",
+                  "quote": "developing high-resolution multi-center data sets"
+                }
+              ],
+              "considered": [
+                "funders"
+              ],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "purposes"
+                }
+              ],
+              "evidence": "Three complementary purpose statements address scientific motivation, patient outcomes and responsible research.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The three ML/AI tasks concern characterizing illness, predicting complications and measuring treatment response in acute or critical care.",
+          "item_id": "E7.2",
+          "name": "Primary Research Objectives or Tasks",
+          "quality_note": "The tasks identify distinguishable analytical objectives appropriate to longitudinal clinical observations. Specific endpoints and prediction windows could further support benchmarking.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/tasks/0/response",
+                  "quote": "characterizing acute and critical care illness"
+                },
+                {
+                  "path": "/tasks/1/response",
+                  "quote": "predicting complications"
+                },
+                {
+                  "path": "/tasks/2/response",
+                  "quote": "measuring treatment response"
+                }
+              ],
+              "considered": [
+                "purposes",
+                "instances"
+              ],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "tasks"
+                }
+              ],
+              "evidence": "The task list describes three clinically meaningful analysis objectives.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The funder is the National Institutes of Health. The record states that the project is funded as part of the NIH Common Fund's Bridge2AI program and describes the award to Massachusetts General Hospital.",
+          "item_id": "E7.3",
+          "name": "Funding Sources and Mechanisms Listed",
+          "quality_note": "The agency, program, recipient, fiscal year, award amount and project dates establish a detailed funding mechanism consistent with the research purposes.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/funders/0/grantor",
+                  "quote": "National Institutes of Health (NIH)"
+                },
+                {
+                  "path": "/funders/0/description",
+                  "quote": "The project is funded by the NIH as part of the NIH Common Fund's Bridge2AI program."
+                },
+                {
+                  "path": "/funders/0/grants/0/description",
+                  "quote": "awarded to Massachusetts General Hospital for fiscal year 2022 with an award amount of 5880300"
+                }
+              ],
+              "considered": [
+                "purposes"
+              ],
+              "counts": [
+                {
+                  "claimed": 1,
+                  "path": "funders"
+                }
+              ],
+              "evidence": "A named public funder and funding program are tied to a specific institutional award.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The structured grant number is OT2OD032701. The accompanying description identifies NIH project 1OT2OD032701-01.",
+          "item_id": "E7.4",
+          "name": "Grant IDs or Award Numbers Present",
+          "quality_note": "The core and full project numbers agree and follow a plausible NIH activity-code, institute-code and serial-number convention.",
+          "score": 1,
+          "semantic_validation": "OT2, OD and 032701 comprise a plausible NIH core identifier. The full identifier adds the application type and support year consistently. No external award verification was performed.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/funders/0/grants/0/grant_number",
+                  "quote": "OT2OD032701"
+                },
+                {
+                  "path": "/funders/0/grants/0/description",
+                  "quote": "1OT2OD032701-01"
+                },
+                {
+                  "path": "/funders/0/grantor",
+                  "quote": "National Institutes of Health (NIH)"
+                }
+              ],
+              "considered": [
+                "funders"
+              ],
+              "counts": [],
+              "evidence": "The grant identifiers have consistent NIH formatting and matching core digits.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "Six named leadership contributors have institutional affiliations. Eric S. Rosenthal is identified as the principal investigator. NIH support and the required source acknowledgment are documented.",
+          "item_id": "E7.5",
+          "name": "Creators and Acknowledgements Documented",
+          "quality_note": "Named people, affiliations, funding and the acknowledgment obligation provide useful attribution. The record transparently explains the name reconciliation for the principal investigator.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/creators/0/principal_investigator/name",
+                  "quote": "Eric S. Rosenthal"
+                },
+                {
+                  "path": "/creators/0/affiliations/0/name",
+                  "quote": "Massachusetts General Hospital"
+                },
+                {
+                  "path": "/creators/1/name",
+                  "quote": "Azra Bihorac"
+                },
+                {
+                  "path": "/creators/2/name",
+                  "quote": "Xiaoqian Jiang"
+                },
+                {
+                  "path": "/funders/0/grantor",
+                  "quote": "National Institutes of Health (NIH)"
+                },
+                {
+                  "path": "/license_and_use_terms/license_terms",
+                  "quote": "acknowledges Bridge2AI Clinical Care for AI as the source of the data"
+                }
+              ],
+              "considered": [
+                "creators",
+                "funders"
+              ],
+              "counts": [
+                {
+                  "claimed": 6,
+                  "path": "creators"
+                }
+              ],
+              "evidence": "The creator list and institutional funding information support attribution of the dataset.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Can data collection and processing steps be replicated or understood?\nNote: Preprocessing and collection metadata may be represented as structured text descriptions OR as machine-readable provenance graphs (e.g., W3C PROV-O, workflow graphs). Evaluation should check for: (1) structured text descriptions OR (2) graph representations with entity-activity-agent relationships. Both formats are acceptable.\n",
+      "element_max": 5,
+      "element_score": 5,
+      "id": 8,
+      "name": "Technical Transparency (Data Collection and Processing)",
+      "sub_elements": [
+        {
+          "applicability_evidence": "data_collection: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Medication administrations are timestamped at each infusion change or dose. Procedures and diagnoses come from provider documentation, and nursing flowsheets contain high-frequency documentation.",
+          "item_id": "E8.1",
+          "name": "Collection Mechanisms and Settings Described",
+          "quality_note": "The record distinguishes collection mechanisms across clinical domains and places them in a retrospective multicenter ICU setting. The underlying encounter dates remain unspecified.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/collection_mechanisms/0/mechanism_details",
+                  "quote": "time-stamped upon each infusion change or dose administration"
+                },
+                {
+                  "path": "/collection_mechanisms/1/mechanism_details",
+                  "quote": "documentation by providers"
+                },
+                {
+                  "path": "/collection_mechanisms/2/mechanism_details",
+                  "quote": "high-frequency documentation"
+                },
+                {
+                  "path": "/collection_mechanisms/3/mechanism_details",
+                  "quote": "Diagnoses are taken from documentation by providers."
+                },
+                {
+                  "path": "/data_collectors/0/collector_details",
+                  "quote": "14 health care institutions in the United States"
+                }
+              ],
+              "considered": [
+                "collection_timeframes",
+                "description",
+                "source_caveats"
+              ],
+              "counts": [
+                {
+                  "claimed": 4,
+                  "path": "collection_mechanisms"
+                }
+              ],
+              "evidence": "Four clinical collection mechanisms and the institutional setting explain how important observations arise.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "data_collection: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Retrospective acquisition follows an intensive care visit. Imaging originates in PACS, and waveform telemetry comes from bedside monitors and gateway/middleware.",
+          "item_id": "E8.2",
+          "name": "Data Acquisition Methods Listed",
+          "quality_note": "The acquisition mode and descriptions of capture systems provide useful modality-specific technical detail. Device models and sampling settings are missing.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/acquisition_methods/0/acquisition_details",
+                  "quote": "a retrospective study with the population being selected after a visit into the intensive care unit"
+                },
+                {
+                  "path": "/raw_data_sources/0/source_description",
+                  "quote": "Imaging is listed as coming from PACS."
+                },
+                {
+                  "path": "/raw_data_sources/1/source_description",
+                  "quote": "Waveform telemetry is listed as coming from bedside monitors."
+                },
+                {
+                  "path": "/raw_data_sources/2/source_description",
+                  "quote": "Waveform telemetry is listed as coming from gateway/middleware."
+                }
+              ],
+              "considered": [
+                "acquisition_methods",
+                "raw_data_sources",
+                "collection_mechanisms"
+              ],
+              "counts": [],
+              "evidence": "The study design and raw source descriptions identify how imaging and waveform observations were acquired.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "data_processing: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Contributing institutions standardize and link records to patients before centralized upload, processing and time shifting. Clinical notes undergo extraction and OHNLP tokenization.",
+          "item_id": "E8.3",
+          "name": "Preprocessing, Cleaning, Labeling, and Annotation Quality",
+          "quality_note": "The sequence identifies substantial transformations and the division of responsibilities between local and central processing. Cleaning rules, annotation reliability metrics and imputation procedures are not supplied.",
+          "score": 1,
+          "semantic_validation": "The described transformations are consistent with the distributed modalities. The mapping-review dictionary describes review decisions without reporting measured annotation quality.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "cleaning_strategies"
+                },
+                {
+                  "path": "labeling_strategies"
+                },
+                {
+                  "path": "annotation_analyses"
+                },
+                {
+                  "path": "machine_annotation_tools"
+                },
+                {
+                  "path": "imputation_protocols"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/preprocessing_strategies/0/preprocessing_details",
+                  "quote": "standardizes and links all datasets to each patient"
+                },
+                {
+                  "path": "/preprocessing_strategies/0/preprocessing_details",
+                  "quote": "uploaded centrally, where the data is processed and time shifted"
+                },
+                {
+                  "path": "/preprocessing_strategies/1/preprocessing_details",
+                  "quote": "Clinical notes are extracted and tokenized using the OHNLP toolkit"
+                },
+                {
+                  "path": "/variables/13/description",
+                  "quote": "Whether the mapping is correct or wrong."
+                }
+              ],
+              "considered": [
+                "preprocessing_strategies",
+                "extension_mechanism",
+                "variables"
+              ],
+              "counts": [
+                {
+                  "claimed": 2,
+                  "path": "preprocessing_strategies"
+                }
+              ],
+              "evidence": "Two preprocessing descriptions establish the clinical data integration sequence and note transformation.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "processing_software: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The second preprocessing strategy names the OHNLP toolkit in used_software and explicitly states that it extracts and tokenizes clinical notes.",
+          "item_id": "E8.4",
+          "name": "Software and Tools Documented",
+          "quality_note": "OHNLP performs a documented transformation that produces the tokenized clinical notes included in the dataset. Its version and configuration would improve reproducibility.",
+          "score": 1,
+          "semantic_validation": "The processing-role threshold is met by OHNLP. Azure serves as the access environment, and the GitHub organization link alone would not identify a processing tool.",
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/preprocessing_strategies/1/used_software/0/name",
+                  "quote": "OHNLP toolkit"
+                },
+                {
+                  "path": "/preprocessing_strategies/1/preprocessing_details",
+                  "quote": "Clinical notes are extracted and tokenized using the OHNLP toolkit"
+                },
+                {
+                  "path": "description",
+                  "quote": "tokenized clinical notes"
+                }
+              ],
+              "considered": [
+                "preprocessing_strategies",
+                "external_resources",
+                "known_limitations"
+              ],
+              "counts": [],
+              "evidence": "A named processing tool in preprocessing_strategies.used_software produces a documented released data representation.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The record links version-specific documentation and a GitHub organization described as providing tooling, semantic mappings and standard operating protocols. OMOP, DICOM and WFDB are explicitly identified.",
+          "item_id": "E8.5",
+          "name": "External Standards, Resources, and Imputation Protocols",
+          "quality_note": "The linked documentation and modality-specific standards provide substantive technical resources. Whether missing values were imputed and which procedures were used remain undocumented.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "imputation_protocols"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/external_resources/0/external_resources/0",
+                  "quote": "https://chorus4ai.org/version-1-dataset/"
+                },
+                {
+                  "path": "/external_resources/2/description",
+                  "quote": "validated semantic mappings, standard operating protocols for data contributing sites"
+                },
+                {
+                  "path": "conforms_to",
+                  "quote": "DICOM for imaging; WFDB for waveform telemetry."
+                },
+                {
+                  "path": "/extension_mechanism/extension_details",
+                  "quote": "an associated clinical validation SOP"
+                }
+              ],
+              "considered": [
+                "external_resources",
+                "conforms_to",
+                "extension_mechanism"
+              ],
+              "counts": [],
+              "evidence": "Accessible resource references and named standards support technical understanding, with an unresolved imputation documentation gap.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the metadata communicate known risks, biases, or dataset limitations?",
+      "element_max": 5,
+      "element_score": 1,
+      "id": 9,
+      "name": "Dataset Evaluation and Limitations Disclosure",
+      "sub_elements": [
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "Three limitations describe incomplete modality availability, limited radiology images and the historical restriction of clinical notes to locally stored text with tokens available centrally.",
+          "item_id": "E9.1",
+          "name": "Known Limitations Documented",
+          "quality_note": "The limitations are concrete and relevant to multimodal research design. Historical claims are dated to avoid overstating their applicability to the current release.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "/known_limitations/0/limitation_description",
+                  "quote": "periodic updates to data releases may not have all data types available"
+                },
+                {
+                  "path": "/known_limitations/1/limitation_description",
+                  "quote": "Radiology images are limited in the current data."
+                },
+                {
+                  "path": "/known_limitations/2/limitation_description",
+                  "quote": "clinical notes were stored locally except tokens"
+                }
+              ],
+              "considered": [
+                "updates",
+                "source_caveats"
+              ],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "known_limitations"
+                }
+              ],
+              "evidence": "The limitations identify practical barriers to imaging, note-text and complete multimodal analyses.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The purposes emphasize equitable AI and diversity, but known_biases and future_use_impacts are absent.",
+          "item_id": "E9.2",
+          "name": "Biases Categorized Using Standard Taxonomy (RAI-aligned)",
+          "quality_note": "The project aspirations do not identify concrete selection, representation, measurement or other biases. There is no assessment of affected groups or mitigation.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "known_biases"
+                },
+                {
+                  "path": "future_use_impacts"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/purposes/1/response",
+                  "quote": "through equitable AI"
+                },
+                {
+                  "path": "/sampling_strategies/0/strategies",
+                  "quote": "selected after a visit into the intensive care unit"
+                }
+              ],
+              "considered": [
+                "purposes",
+                "sampling_strategies",
+                "subpopulations",
+                "known_limitations"
+              ],
+              "counts": [],
+              "evidence": "Equity goals and general cohort information provide no categorized bias analysis.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "There is no anomalies field. The source caveats describe conflicting documentation and extraction difficulties, while known limitations describe modality availability.",
+          "item_id": "E9.3",
+          "name": "Data Anomalies and Quality Issues Noted",
+          "quality_note": "Source-document discrepancies do not establish the presence or absence of erroneous values, duplicates, outliers, inconsistent mappings or other anomalies within the clinical data.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "anomalies"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "source_caveats",
+                  "quote": "Admission counts differ across sources of the same manifest rank"
+                },
+                {
+                  "path": "/known_limitations/0/limitation_description",
+                  "quote": "may not have all data types available"
+                }
+              ],
+              "considered": [
+                "source_caveats",
+                "known_limitations",
+                "variables",
+                "preprocessing_strategies"
+              ],
+              "counts": [],
+              "evidence": "No instance-level data anomalies or results of systematic quality checks are reported.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The record classifies the dataset as restricted and describes confidentiality obligations. Neither sensitive_elements nor content_warnings is present.",
+          "item_id": "E9.4",
+          "name": "Sensitive Content and Warnings Provided",
+          "quality_note": "Access restrictions communicate confidentiality duties, but users receive no content-specific account of sensitive clinical material or warnings about exposure to such material.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "sensitive_elements"
+                },
+                {
+                  "path": "content_warnings"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/confidential_elements/0/confidentiality_details",
+                  "quote": "Restricted Data"
+                },
+                {
+                  "path": "description",
+                  "quote": "radiology images (limited), telemetry standardized in WFDB format and tokenized clinical notes"
+                }
+              ],
+              "considered": [
+                "confidential_elements",
+                "regulatory_restrictions",
+                "description"
+              ],
+              "counts": [],
+              "evidence": "The confidentiality statement identifies restricted data without specifying sensitive content categories or content warnings.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "This item applies to every dataset",
+          "applicability_status": "applicable",
+          "applicable": true,
+          "evidence": "The record describes equitable AI, accountability and clinical benefit as objectives. Neither ethical_reviews nor future_use_impacts is populated.",
+          "item_id": "E9.5",
+          "name": "Ethical Review and Social Impact Analysis",
+          "quality_note": "There is no documented assessment of downstream harms, affected populations, conflicts of interest or mitigation measures associated with future clinical AI applications.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "ethical_reviews"
+                },
+                {
+                  "path": "future_use_impacts"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/purposes/2/response",
+                  "quote": "privacy, accountability, and clinical benefit"
+                },
+                {
+                  "path": "/tasks/1/response",
+                  "quote": "predicting complications among patients"
+                }
+              ],
+              "considered": [
+                "purposes",
+                "tasks",
+                "data_governance",
+                "known_limitations"
+              ],
+              "counts": [],
+              "evidence": "Aspirational ethical goals are present without an ethics review record or downstream social impact analysis.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Does the dataset connect to relevant repositories, communities and standards? A shared dataset needs citation or identifier guidance and a named hosting or preservation route appropriate to its domain.",
+      "element_max": 5,
+      "element_score": 2,
+      "id": 10,
+      "name": "Cross-Platform and Community Integration",
+      "sub_elements": [
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "MGH maintains the CHoRUS Platform and makes data available through the MGB Azure enclave. The publisher field is absent.",
+          "item_id": "E10.1",
+          "name": "Dataset Published on a Recognized Platform",
+          "quality_note": "Institutional stewardship and controlled hosting are clear. The record does not identify a dataset publisher or establish a recognized repository publication or preservation arrangement.",
+          "score": 0,
+          "semantic_validation": "The Azure workspace supplies access infrastructure. The GitHub resource describes supporting repositories and does not establish publication of the clinical dataset there.",
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "publisher"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/maintainers/0/maintainer_details",
+                  "quote": "maintains the CHoRUS Platform containing the CHoRUS dataset"
+                },
+                {
+                  "path": "/data_governance/description",
+                  "quote": "MGH maintains the CHoRUS Platform"
+                },
+                {
+                  "path": "description",
+                  "quote": "accessible on MGB Azure under controlled access"
+                },
+                {
+                  "path": "/external_resources/2/description",
+                  "quote": "software and tooling, validated semantic mappings"
+                }
+              ],
+              "considered": [
+                "maintainers",
+                "data_governance",
+                "description",
+                "external_resources",
+                "page"
+              ],
+              "counts": [],
+              "evidence": "The record names a platform maintainer and cloud environment without documenting the dataset's publishing role or repository status.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "Neither citation nor doi is present. The data access agreement requires acknowledgment of Bridge2AI Clinical Care for AI as the data source.",
+          "item_id": "E10.2",
+          "name": "Citation and DOI for Cross-referencing",
+          "quality_note": "The acknowledgment obligation identifies a source but provides no recommended bibliographic citation or DOI for unambiguous cross-referencing.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "citation"
+                },
+                {
+                  "path": "doi"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "id",
+                  "quote": "https://chorus4ai.org/"
+                },
+                {
+                  "path": "/license_and_use_terms/license_terms",
+                  "quote": "acknowledges Bridge2AI Clinical Care for AI as the source of the data in any publication or presentation"
+                }
+              ],
+              "considered": [
+                "license_and_use_terms",
+                "id",
+                "version",
+                "creators"
+              ],
+              "counts": [],
+              "evidence": "The project URI and acknowledgment requirement provide incomplete citation guidance.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The record explicitly identifies OMOP, DICOM and WFDB and associates each with appropriate clinical data types.",
+          "item_id": "E10.3",
+          "name": "Community Standards or Schema Conformance",
+          "quality_note": "The standards are relevant to established clinical, imaging and waveform communities. The parallel structured conformance list agrees with the textual description.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "conforms_to",
+                  "quote": "OMOP for demographics"
+                },
+                {
+                  "path": "conforms_to",
+                  "quote": "DICOM for imaging; WFDB for waveform telemetry."
+                },
+                {
+                  "path": "/conforms_to_standard/0",
+                  "quote": "OMOP_CDM"
+                },
+                {
+                  "path": "/conforms_to_standard/1",
+                  "quote": "DICOM"
+                },
+                {
+                  "path": "/conforms_to_standard/2",
+                  "quote": "WFDB"
+                }
+              ],
+              "considered": [
+                "distribution_formats"
+              ],
+              "counts": [
+                {
+                  "claimed": 3,
+                  "path": "conforms_to_standard"
+                }
+              ],
+              "evidence": "Three recognized domain standards are consistently documented.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "The dataset landing page and external resources link to version documentation, the agreement and the project GitHub organization. The intended uses describe a training program.",
+          "item_id": "E10.4",
+          "name": "Outreach Materials and Documentation Links",
+          "quality_note": "The resources provide a practical route to learning about the dataset and contributing workflows. A direct webinar or training tutorial link would add value.",
+          "score": 1,
+          "unit_scores": [
+            {
+              "absent": [],
+              "cited": [
+                {
+                  "path": "page",
+                  "quote": "https://chorus4ai.org/dataset/"
+                },
+                {
+                  "path": "/external_resources/0/external_resources/0",
+                  "quote": "https://chorus4ai.org/version-1-dataset/"
+                },
+                {
+                  "path": "/external_resources/2/external_resources/0",
+                  "quote": "https://github.com/chorus-ai"
+                },
+                {
+                  "path": "/intended_uses/1/description",
+                  "quote": "AI training, and mentorship"
+                }
+              ],
+              "considered": [
+                "external_resources",
+                "intended_uses"
+              ],
+              "counts": [],
+              "evidence": "Dataset-specific and community documentation links are supplied with relevant descriptions.",
+              "path": "#",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "applicability_evidence": "shared_dataset: not declared; retained in the denominator",
+          "applicability_status": "unknown",
+          "applicable": true,
+          "evidence": "No related_datasets entries identify a target dataset or relationship type. Existing relationships describe within-patient linkage.",
+          "item_id": "E10.5",
+          "name": "Related Datasets with Typed Relationships",
+          "quality_note": "The external documentation and software links cannot support traversal of typed dataset relationships such as derivation, supplementation or version succession.",
+          "score": 0,
+          "unit_scores": [
+            {
+              "absent": [
+                {
+                  "path": "related_datasets"
+                }
+              ],
+              "cited": [
+                {
+                  "path": "/relationships/0/relationship_details",
+                  "quote": "links all datasets to each patient"
+                },
+                {
+                  "path": "/external_resources/0/name",
+                  "quote": "Version 1.0 Dataset Documentation"
+                },
+                {
+                  "path": "/external_resources/2/name",
+                  "quote": "CHoRUS for Equitable AI GitHub organization"
+                }
+              ],
+              "considered": [
+                "relationships",
+                "external_resources",
+                "splits"
+              ],
+              "counts": [],
+              "evidence": "No external dataset identifier is paired with a relationship type.",
+              "path": "#",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "evaluation_model": {
+    "basis": "recorded Codex session turn_context",
+    "effort": "xhigh",
+    "name": "gpt-6.3-astra",
+    "selection_basis": "explicit override",
+    "service_tier_observed": null,
+    "service_tier_requested": null,
+    "session_logs": [
+      {
+        "cli_version": "0.172.0",
+        "id": "01a2c4c9-555f-7ab1-802e-34e30714e3ad",
+        "owned_history_start_ordinal": 1,
+        "owned_turn_ids": [
+          "01a2c4c9-5823-7a70-a6a1-db75660f0b3c"
+        ],
+        "parent_thread_id": null,
+        "path": "codex-home/sessions/2026/12/29/rollout-2026-12-29T18-30-59-01a2c4c9-555f-7ab1-802e-34e30714e3ad.jsonl",
+        "sha256": "dda41ffaa38f7e57a21ecb4e31bd3db5ae960b484c14e4dbb6b71c227abbf88c"
+      }
+    ],
+    "thread_id": "01a2c4c9-555f-7ab1-802e-34e30714e3ad"
+  },
+  "evaluation_scope": {
+    "collection_metadata_inherited": false,
+    "policy": "single_dataset",
+    "selection_policy": "root_dataset_v1",
+    "units": [
+      {
+        "id": "https://chorus4ai.org/",
+        "path": "#"
+      }
+    ]
+  },
+  "evaluation_timestamp": "2026-12-29T00:00:00-08:00",
+  "instrument_id": "2026-12-30_codex-gpt-6.3-astra-xhigh_root-scope-v6",
+  "label": "2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2",
+  "metadata": {
+    "context_sha256": "fca403729b83dda36a67c4b749455b0fd864ba992e0e40b9a0f5c65bc039bfad",
+    "evidence_authority_sha256": "0605c742c61f2cc4e13de907f8e09752bde5ebd08d173b31d837c273a4bf3872",
+    "input_sha256": "20454656d197093656d6780a67f5c4b02b3a309d7a4cec7db713b681a062c589",
+    "instrument_sha256": "84f42966ae968881aa65263c8d4f32a0ffe6988a85d24ea8d5a933e99ee1354d",
+    "rubric_sha256": "9a03a8366d1ef2f6e82efe2c7e14c45053739f7e9f7f05c1ca1868d75c986a97",
+    "scope_context_sha256": "a8a50bf9d297762c18c3d7a59cf0b16087406908676dcad88f627566241f0c81",
+    "timestamp_precision": "The supplied session date is represented at local midnight. Exact evaluation time was unavailable."
+  },
+  "method": "claudecode_release",
+  "model": {
+    "evaluation_type": "semantic_llm_judge",
+    "evaluator_model": "GPT-6",
+    "name": "gpt-6.3-astra",
+    "temperature": null,
+    "temperature_note": "The runtime temperature was not exposed. Repeated evaluations may differ."
+  },
+  "overall_score": {
+    "adjusted_max_points": 50,
+    "excluded_item_ids": [],
+    "excluded_max_points": 0,
+    "fixed_percentage": 66.0,
+    "max_points": 50,
+    "normalized_percentage": 66.0,
+    "sub_elements_not_applicable": 0,
+    "total_points": 33
+  },
+  "project": "CHORUS",
+  "recommendations": [
+    "Prioritize documentation of ethics decisions, consent or waiver authority, vulnerable-population safeguards, deidentification methods and residual re-identification risk.",
+    "Publish a dated release inventory that reconciles admission counts, partition membership and modality availability.",
+    "Supply clinical table dictionaries separately from the semantic mapping dictionary and encode tabular, split and subpopulation roles.",
+    "Document missingness, anomaly checks, imputation decisions, categorized biases and downstream social impacts.",
+    "Provide version retrieval instructions, release changes, errata, publisher information, a recommended citation and applicable typed dataset relationships."
+  ],
+  "rubric": "rubric10-semantic",
+  "scorer_instrument": {
+    "id": "2026-12-30_codex-gpt-6.3-astra-xhigh_root-scope-v6",
+    "prompt_sha256": "c363feb319474e88d3f78f7cbae853ebc42798d876631cace98e78dfd9ebc74c",
+    "runner_sha256": "8ce1e769f987e78f4704623f6ac83ef412f60f1f3c952c7a00d4a9895c399ff3"
+  },
+  "semantic_analysis": {
+    "consistency_checks": {
+      "failed": 0,
+      "passed": 8,
+      "warnings": 2
+    },
+    "correctness_validations": {
+      "deidentification_appropriateness": "Insufficient documentation to establish that all released modalities received appropriate deidentification.",
+      "doi_format": "not_present",
+      "ethics_and_consent": "No explicit ethics determination, patient consent or consent waiver is documented. The researcher access agreement does not establish these facts.",
+      "grant_identifier_consistency": "OT2OD032701 agrees with the core of 1OT2OD032701-01.",
+      "grant_number_format": "valid_nih",
+      "rrid_format": "not_present",
+      "split_consistency": "The declared proportions total 100%. Their correspondence to the competing released admission counts remains unresolved.",
+      "temporal_consistency": "The dated historical observations precede the later documentation captures. The stated project end and ongoing standardization horizon are broadly compatible, although exact data collection and release dates are unavailable.",
+      "url_validity": "Syntactically valid HTTPS URLs with plausible domains. Reachability and persistence were not externally verified."
+    },
+    "issues_detected": [
+      {
+        "category": "other",
+        "description": "The datasheet describes internal patient linkage but supplies no parent dataset or typed links to other datasets.",
+        "fields_involved": [
+          "parent_datasets",
+          "related_datasets",
+          "relationships",
+          "external_resources"
+        ],
+        "item_ids": [
+          "E1.5",
+          "E10.5"
+        ],
+        "recommendation": "Identify any parent, derived, supplementary or version-related datasets with stable target identifiers and explicit relationship types. Clarify when no such relationships exist.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "consent_ethics",
+        "description": "The retrospective clinical collection lacks a documented ethics review, waiver, oversight determination or data protection impact assessment.",
+        "fields_involved": [
+          "ethical_reviews",
+          "human_subject_research",
+          "data_protection_impacts",
+          "data_governance",
+          "regulatory_restrictions"
+        ],
+        "item_ids": [
+          "E4.1"
+        ],
+        "recommendation": "Record the reviewing organizations, applicable decisions or exemptions, dates, reference identifiers and coverage across contributing institutions.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "privacy_regulatory",
+        "description": "Time shifting, note tokenization and historical imaging work leave the deidentification status and procedures for the released modalities unresolved.",
+        "fields_involved": [
+          "is_deidentified",
+          "preprocessing_strategies",
+          "known_limitations"
+        ],
+        "item_ids": [
+          "E4.2"
+        ],
+        "recommendation": "Describe deidentification status and methods for each released modality, which identifiers are removed or transformed, and how effectiveness is verified.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "privacy_regulatory",
+        "description": "The agreement addresses confidentiality and recognizes risks from multimodal linkage, but the record supplies no participant re-identification risk assessment.",
+        "fields_involved": [
+          "participant_privacy",
+          "participant_privacy.reidentification_risk",
+          "confidential_elements",
+          "license_and_use_terms",
+          "prohibited_uses"
+        ],
+        "item_ids": [
+          "E4.3"
+        ],
+        "recommendation": "Document the assessed linkage and disclosure risks, affected modalities, residual risk after controls and the basis for the selected safeguards.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "consent_ethics",
+        "description": "The requestor agreement is described in detail, while the consent or waiver basis for secondary use of patient records is undocumented.",
+        "fields_involved": [
+          "informed_consent",
+          "acquisition_methods",
+          "data_governance",
+          "intended_uses"
+        ],
+        "item_ids": [
+          "E4.4"
+        ],
+        "recommendation": "State whether patient consent was obtained or waived, the applicable authority, the permitted scope of secondary use and any withdrawal mechanisms.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "consent_ethics",
+        "description": "PICU, NICU and other critically ill populations are identified without corresponding special protections or compensation documentation.",
+        "fields_involved": [
+          "at_risk_populations",
+          "participant_compensation",
+          "subpopulations",
+          "purposes"
+        ],
+        "item_ids": [
+          "E4.5"
+        ],
+        "recommendation": "Specify safeguards for vulnerable groups and any relevant guardian or assent provisions. Document compensation status, including a reason if no compensation was provided.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "variables_metadata",
+        "description": "The dictionary describes semantic mapping review in an unnamed table. It does not establish the column structure of the released clinical data, and explicit tabular and subset-role indicators are missing.",
+        "fields_involved": [
+          "variables",
+          "source_caveats",
+          "is_tabular",
+          "subsets.is_data_split",
+          "subsets.is_subpopulation",
+          "splits",
+          "subpopulations"
+        ],
+        "item_ids": [
+          "E5.3"
+        ],
+        "recommendation": "Identify the mapping table separately, provide release-specific clinical table dictionaries, designate tabular representations and encode split and subpopulation roles for the relevant subsets.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "semantic_understanding"
+      },
+      {
+        "category": "bias_quality",
+        "description": "The selection criterion and limitations on modality availability provide insufficient information about missingness, anomalous values, data quality checks or handling of problematic observations.",
+        "fields_involved": [
+          "sampling_strategies",
+          "anomalies",
+          "missing_data_documentation",
+          "known_limitations",
+          "imputation_protocols"
+        ],
+        "item_ids": [
+          "E5.5",
+          "E9.3"
+        ],
+        "recommendation": "Report sampling details, missingness by site and modality, anomaly detection results, quality thresholds and handling strategies. State whether imputation was performed.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "temporal_version",
+        "description": "The documentation identifies version 1.0 but does not explain how authorized users select or recover particular data releases.",
+        "fields_involved": [
+          "version",
+          "version_access",
+          "external_resources",
+          "data_governance"
+        ],
+        "item_ids": [
+          "E6.2"
+        ],
+        "recommendation": "Document the enclave procedure for requesting a release, the versions retained and how researchers can identify or recover the exact snapshot used in an analysis.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "temporal_version",
+        "description": "The update plan describes anticipated additions without an implemented change history or errata record.",
+        "fields_involved": [
+          "updates",
+          "errata",
+          "version",
+          "source_caveats"
+        ],
+        "item_ids": [
+          "E6.3"
+        ],
+        "recommendation": "Publish dated release changes and corrections, including affected tables, count revisions and any implications for analyses conducted on earlier snapshots.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "bias_quality",
+        "description": "The equity objective is unsupported by a categorized assessment of actual or potential dataset biases.",
+        "fields_involved": [
+          "known_biases",
+          "future_use_impacts",
+          "sampling_strategies",
+          "subpopulations",
+          "purposes"
+        ],
+        "item_ids": [
+          "E9.2"
+        ],
+        "recommendation": "Assess selection, demographic representation, institutional variation and modality-dependent measurement bias. Record the affected groups, supporting evidence and mitigation options.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "privacy_regulatory",
+        "description": "The record communicates confidentiality restrictions without describing specific sensitive content or exposure warnings.",
+        "fields_involved": [
+          "sensitive_elements",
+          "content_warnings",
+          "confidential_elements",
+          "description"
+        ],
+        "item_ids": [
+          "E9.4"
+        ],
+        "recommendation": "Identify sensitive clinical content categories and supply appropriate warnings and handling guidance for users working with those modalities.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "consent_ethics",
+        "description": "The record states ethical aims but contains no ethical review documentation or assessment of downstream social consequences.",
+        "fields_involved": [
+          "ethical_reviews",
+          "future_use_impacts",
+          "purposes",
+          "tasks"
+        ],
+        "item_ids": [
+          "E9.5"
+        ],
+        "recommendation": "Describe relevant ethics findings and anticipated downstream benefits and harms, including risks from unintended clinical deployment, affected populations and mitigation measures.",
+        "score_effect": "lowered",
+        "severity": "high",
+        "type": "completeness"
+      },
+      {
+        "category": "attribution",
+        "description": "MGH's stewardship and Azure-based access are documented, but the dataset publisher and recognized publication or preservation arrangement are unspecified.",
+        "fields_involved": [
+          "publisher",
+          "maintainers",
+          "data_governance",
+          "description",
+          "external_resources"
+        ],
+        "item_ids": [
+          "E10.1"
+        ],
+        "recommendation": "Identify the responsible dataset publisher and document the institutional repository or other publication and preservation route serving the controlled release.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "persistent_identifier",
+        "description": "The agreement requires acknowledgment, but the datasheet supplies neither a recommended citation nor a DOI.",
+        "fields_involved": [
+          "citation",
+          "doi",
+          "id",
+          "license_and_use_terms",
+          "version"
+        ],
+        "item_ids": [
+          "E10.2"
+        ],
+        "recommendation": "Provide a recommended citation with responsible creators, release version, publisher, date and a persistent release identifier. Include the DOI if one has been assigned.",
+        "score_effect": "lowered",
+        "severity": "medium",
+        "type": "completeness"
+      },
+      {
+        "category": "source_conflict",
+        "description": "The same release heading is associated with 26,000 and 50,000 admissions. The separately stated 60% public share of 50,000 would imply 30,000 admissions if the figures referred to the same snapshot and counting unit. The datasheet appropriately preserves this uncertainty.",
+        "fields_involved": [
+          "instances",
+          "source_caveats",
+          "splits",
+          "version"
+        ],
+        "item_ids": [],
+        "recommendation": "Reconcile the figures against a dated release inventory that distinguishes full, public and holdout cohorts, with explicit counting units and snapshot dates.",
+        "score_effect": "noted_only",
+        "severity": "high",
+        "type": "consistency"
+      },
+      {
+        "category": "source_conflict",
+        "description": "The sources use different expressions for human-factor data and disagree about current versus planned availability. The record flags the discrepancy and avoids presenting that modality as confirmed current content.",
+        "fields_involved": [
+          "source_caveats",
+          "description",
+          "updates",
+          "keywords"
+        ],
+        "item_ids": [],
+        "recommendation": "Confirm the intended terminology and publish a version-specific modality inventory distinguishing available, partial and planned data.",
+        "score_effect": "noted_only",
+        "severity": "medium",
+        "type": "consistency"
+      }
+    ],
+    "semantic_insights": [
+      "The funding description explicitly identifies the NIH Common Fund's Bridge2AI program. The research purposes and clinical AI tasks align with the named award.",
+      "The structured NIH core award identifier agrees with the full project number and the principal investigator's institutional affiliation.",
+      "The waveform and imaging distribution formats agree with their stated conformance standards, and the OMOP mapping examples support clinical concept harmonization.",
+      "The 60%, 20% and 20% partition descriptions sum to 100%. Their internal arithmetic is coherent despite unresolved source-level admission counts.",
+      "The access agreement, confidentiality classification, sharing restrictions and registration process consistently describe controlled enclave use.",
+      "The OHNLP toolkit is explicitly tied to the production of tokenized notes, satisfying the processing-software requirement.",
+      "The datasheet distinguishes historical webinar observations, current documentation and future release plans. This helps prevent provisional availability claims from being interpreted as confirmed release contents.",
+      "The record distinguishes the data access agreement from the GitHub project license and distinguishes patient-level linkage from potential cross-dataset relationships.",
+      "The absence of documented ethical review, consent and participant privacy assessments establishes documentation gaps. It does not establish that the underlying research lacked safeguards or authorization.",
+      "All conditional predicates remain unknown under the empty caller context. Every item was retained in the denominator."
+    ]
+  },
+  "version": "6.0"
+}

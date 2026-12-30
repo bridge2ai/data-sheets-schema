@@ -42,6 +42,9 @@ of the same day rendered the page from the record marked here, with its correcti
 
 ## Rubric scores
 
+*(2026-12-30:)* these are the scores of the texts before their later corrections. Run 2 was scored again as corrected,
+by another evaluator, so the two sets cannot be compared: `notes/corrected_december_scores_2026-12-30/README.md`.
+
 `rubric_scores_root_scope_v6.tsv` has one row per evaluation file with its sha256. It is written by
 `scripts/adhoc/release_cm4ai_29a_data_pr_tables_20261229.py`, which reads only the `overall_score` numbers. Rubric10 is out of 50,
 rubric20 out of 88.
@@ -120,8 +123,9 @@ Rendered on 2026-12-29 UTC from the canonical record, after the corrections abov
   as rendered. The flat `CM4AI_d4d.html` in `claudecode_release/` is the page `make gendoc` copies to the site. The 2026-11-25c
   per-label copy is kept as it was.
 - The flat page's selection-record note links to this record on main, in words true of this series.
-- `CM4AI_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show scoring 1 of run 2. **They describe the
-  text before the corrections**, like all scores here; a note at the top of each says so.
+- `CM4AI_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html` show scoring 1 of run 2. Until 2026-12-30
+  that was a scoring of the text before the corrections, and a note at the top of each said so. Since then it is one of the corrected
+  text, by another evaluator (`notes/corrected_december_scores_2026-12-30/README.md`).
 
 Commands, from the repository root:
 
