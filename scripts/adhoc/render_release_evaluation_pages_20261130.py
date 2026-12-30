@@ -24,7 +24,9 @@ import json
 import re
 from pathlib import Path
 
-INSTRUMENT = '2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6'
+# Until 2026-12-30: '2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6'. The five December records were corrected
+# after those scorings and scored again, as corrected, by another evaluator; the pages show the scores of the present texts.
+INSTRUMENT = '2026-12-30_codex-gpt-6.3-astra-xhigh_root-scope-v6'
 PROJECTS = ('AI_READI', 'CHORUS', 'CM4AI', 'VOICE', 'VOICE_PEDIATRIC')
 RELEASE = Path('data/d4d_html/concatenated/claudecode_release')
 LABEL = re.compile(r'20\d\d-\d\d-\d\d[a-z]?_[A-Za-z0-9.-]+_rep\d+')

@@ -348,11 +348,6 @@
 <body>
     <div class="container">
         <h1>Rubric20-Semantic Evaluation Report</h1>
-<!-- corrected-after-scoring -->
-<aside role="note" style="background: #fff6e0; color: #2b2410; border: 1px solid #d9b45b; border-radius: 6px; padding: 12px 18px; margin: 16px 0 24px; font: 15px/1.5 system-ui, sans-serif;">
-  <p style="margin: 0;"><strong>Scored before later corrections.</strong> The text of this datasheet was corrected on 2026-12-27 (UTC), after this evaluation. The scores, findings and quotations here describe the earlier text, so some may not match the <a href="CHORUS_d4d.html" style="color: #174c77; text-decoration: underline;">current datasheet</a>. The corrections are described in the <a href="https://github.com/bridge2ai/data-sheets-schema/blob/main/notes/release_series_2026-12-24a/CANONICAL_SELECTION.md" style="color: #174c77; text-decoration: underline;">selection record</a>.</p>
-</aside>
-<!-- end-corrected-after-scoring -->
         <div class="metadata">
             <div class="metadata-grid">
                 <div class="metadata-item">
@@ -365,7 +360,7 @@
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluator Model</div>
-                    <div class="metadata-value">gpt-6-astra</div>
+                    <div class="metadata-value">gpt-6.3-astra</div>
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Rubric Type</div>
@@ -377,15 +372,15 @@
                 </div>
                 <div class="metadata-item">
                     <div class="metadata-label">Evaluation Date</div>
-                    <div class="metadata-value">2026-12-25T00:00:00Z</div>
+                    <div class="metadata-value">2026-12-29T00:00:00-08:00</div>
                 </div>
-                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric20_semantic/label_aware/2026-11-25_codex-gpt-6-astra-ultra-fast_root-scope-v6/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">Runtime temperature is not exposed; no deterministic-score guarantee.</div></div>
+                <div class="metadata-item"><div class="metadata-label">Record Label</div><div class="metadata-value">2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2</div></div><div class="metadata-item"><div class="metadata-label">Instrument ID</div><div class="metadata-value">2026-12-30_codex-gpt-6.3-astra-xhigh_root-scope-v6</div></div><div class="metadata-item"><div class="metadata-label">Evaluation JSON</div><div class="metadata-value">data/evaluation_llm/rubric20_semantic/label_aware/2026-12-30_codex-gpt-6.3-astra-xhigh_root-scope-v6/CHORUS_2026-12-24a_claude-fable-5-2-claudecode-generic-v9_rep2_evaluation.json</div></div><div class="metadata-item"><div class="metadata-label">Temperature Note</div><div class="metadata-value">The runtime temperature is unavailable. Repeated evaluations may differ.</div></div>
             </div>
         </div>
 
         <div class="score-card">
-            <div class="score-large">Fixed: 60/88 (68.2%)</div>
-            <div class="score-subtitle">N/A-adjusted: 60/88 (68.2%)</div>
+            <div class="score-large">Fixed: 62/88 (70.5%)</div>
+            <div class="score-subtitle">N/A-adjusted: 62/88 (70.5%)</div>
             <p>Compare excluded items as well as denominators. Neither percentage alone establishes a quality difference.</p>
         </div>
 
@@ -409,8 +404,8 @@
             <div class="category-card">
                 <div class="category-header">Category</div>
                 <div class="category-title">Technical Documentation</div>
-                <div class="category-score">Fixed: 15/25 (60.0%)</div>
-                <div class="category-percentage">N/A-adjusted: 15/25 (60.0%)</div>
+                <div class="category-score">Fixed: 17/25 (68.0%)</div>
+                <div class="category-percentage">N/A-adjusted: 17/25 (68.0%)</div>
             </div>
 
             <div class="category-card">
@@ -439,17 +434,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record satisfies the adequate completeness band but does not reach the 90% threshold.</div>
+                        <div class="detail-content">Identification, purposes, contributors, access terms, instances, variables and confidentiality are documented. Coverage falls below the 90% threshold.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Eleven of fourteen specified fields are populated, approximately 78.6%. DOI, resources and parent_datasets are absent.</div>
+                        <div class="detail-content">Eleven of the fourteen specified fields are populated, approximately 78.6%. The missing fields are doi, resources and parent_datasets.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The variables describe semantic-mapping and review metadata, as acknowledged in source_caveats. They are meaningful composition metadata, but do not constitute a comprehensive clinical-data dictionary.</div>
+                        <div class="detail-content">The variables describe terminology mappings and clinical reviews. Their documented scope supports counting the field, although they provide limited information about the underlying clinical records.</div>
                     </div>
 
                     <div class="detail">
@@ -477,17 +472,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The narratives explain dataset contents, institutional scope, access conditions, research motivation and intended benefits.</div>
+                        <div class="detail-content">The average comfortably exceeds 200 characters, with useful contextual detail throughout.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The detailed description and three purpose responses average more than 200 characters.</div>
+                        <div class="detail-content">The description and three purpose responses average approximately 422 characters per narrative. They cover clinical settings, modalities, access, research goals and intended benefits.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The length reflects substantive dataset information rather than placeholders or repeated generic statements.</div>
+                        <div class="detail-content">The purposes connect critical care data collection with research on recovery, privacy and clinical benefit. The description explains the operational setting for those goals.</div>
                     </div>
 
                     <div class="detail">
@@ -515,17 +510,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The keyword list exceeds the eight-keyword threshold and provides multiple useful discovery dimensions.</div>
+                        <div class="detail-content">The vocabulary exceeds the eight-keyword threshold and covers clinical, technical and research topics.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Fifteen distinct keywords cover AI, critical care, EHR, telemetry, standardization and related topics.</div>
+                        <div class="detail-content">There are 15 distinct keywords, including Critical Care, Electronic Health Record, Telemetry, Machine Learning, multimodality and social health determinants.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Keywords describing EEG and social determinants reflect broader project scope; they do not independently establish current availability of those modalities.</div>
+                        <div class="detail-content">Several keywords describe the wider project. Electroencephalography appears in planned releases, so its presence does not establish current EEG availability.</div>
                     </div>
 
                     <div class="detail">
@@ -553,17 +548,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Two documented current formats satisfy the 2–3 format band. File collections and total file counts are not supplied.</div>
+                        <div class="detail-content">Two distinct documented file formats meet the intermediate band. The available modalities are more numerous than the specified file formats.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">distribution_formats documents WFDB and DICOM.</div>
+                        <div class="detail-content">The two distribution entries identify WFDB for telemetry and DICOM for imaging. No file collections or total file count are supplied.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">OMOP is documented as a data model, and NLP tokenization as a processing standard; neither establishes another concrete file serialization. Historical EEG formats are not counted as current distributions.</div>
+                        <div class="detail-content">OMOP specifies a common data model, and tokenization describes processing. Neither establishes a separate physical file format for the EHR or clinical notes. Planned EEG formats do not establish current distributions.</div>
                     </div>
 
                     <div class="detail">
@@ -591,17 +586,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Multiple numeric instance counts satisfy the criterion without requiring a total byte count.</div>
+                        <div class="detail-content">Multiple numeric dimensions satisfy the pass condition independently of the conflicting admission counts.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The record gives 50,000 full-dataset admissions, 1.6 billion EHR rows, 7,642 admissions with radiology, waveform volume and 60/20/20 splits.</div>
+                        <div class="detail-content">The record reports 50,000 full-dataset admissions, 1,600,000,000 EHR rows, 7,642 admissions with radiology data and 23 Tb of waveform data. The splits are 60%, 20% and 20%.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Admissions are not equated with unique people. The released-admission conflict is explicitly preserved, and the waveform quantity is not converted into an unsupported precise byte count.</div>
+                        <div class="detail-content">The record distinguishes the full dataset from the released dataset and discloses conflicting released counts of 26,000 and 50,000. The EHR and radiology counts remain usable. The waveform unit is retained as supplied without conversion to bytes.</div>
                     </div>
 
                     <div class="detail">
@@ -634,17 +629,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The dataset has identifiable project and dataset URLs together with explicit institutional hosting information.</div>
+                        <div class="detail-content">The dataset-specific landing page and named hosting environment provide an identifiable access location. A DOI and explicit publisher field are absent.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The record supplies the project identifier, a dataset landing page, MGB Azure hosting and MGH platform stewardship.</div>
+                        <div class="detail-content">The root identifier is https://chorus4ai.org/ and the dataset landing page is https://chorus4ai.org/dataset/. The description identifies MGB Azure, and the maintainers entry identifies Massachusetts General Hospital.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">No DOI or RRID is claimed. The URLs satisfy the rubric&#x27;s link alternative; their long-term persistence is not independently verified.</div>
+                        <div class="detail-content">The project homepage has broader scope than the dataset. The dedicated dataset page and version documentation provide more precise identification. Long-term URL persistence cannot be verified from the record alone.</div>
                     </div>
 
                     <div class="detail">
@@ -672,17 +667,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Funding agency, grant and institutional affiliations meet the maximum-score anchor.</div>
+                        <div class="detail-content">The grant, recipient, award amount, funding period, principal investigator and affiliated leadership team provide comprehensive attribution.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">NIH funding includes grant OT2OD032701, full project number 1OT2OD032701-01, award details and six affiliated creators.</div>
+                        <div class="detail-content">The National Institutes of Health funds the project through the NIH Common Fund&#x27;s Bridge2AI program. Grant OT2OD032701 is associated with project 1OT2OD032701-01 at Massachusetts General Hospital. All six creators have institutional affiliations.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The core and full NIH identifiers have plausible NIH syntax. The stated critical-care and equitable-AI purposes align with the funding description; the award was not externally verified.</div>
+                        <div class="detail-content">OT2OD032701 follows the expected NIH activity-code, institute-code and serial-number pattern. The longer project number contains the same core award. The stated critical care AI purposes align with the funded project title.</div>
                     </div>
 
                     <div class="detail">
@@ -710,17 +705,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The access safeguards are meaningful, but there is no documented ethical review or equivalent determination. The basic oversight-and-deidentification anchor is therefore not met.</div>
+                        <div class="detail-content">The basic oversight and deidentification threshold is unmet. The access agreement specifies requester obligations but supplies no evidence of research ethics review or the basis for using patient records.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Ethics review, human-subjects determination, consent or waiver, participant privacy assessment and deidentification declarations are absent. Other sections describe enclave restrictions and time shifting.</div>
+                        <div class="detail-content">The record identifies ICU, PICU and NICU admissions and describes time shifting, restricted access and image de-identification in progress. It supplies no ethical review determination, consent or waiver account, formal deidentification declaration, or participant privacy assessment.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">A HIPAA obligation and an access agreement do not establish ethics approval, participant consent, a consent waiver or completed deidentification. The record also leaves pediatric and neonatal protections undocumented.</div>
+                        <div class="detail-content">Time shifting and enclave controls are relevant safeguards. Their coverage, effectiveness and residual linkage risks are unspecified. The mention of HIPAA describes an obligation on requesters and does not establish a compliance determination or protections specific to pediatric and neonatal patients.</div>
                     </div>
 
                     <div class="detail">
@@ -730,7 +725,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">human_subjects was not declared by the caller; unknown applicability remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no human_subjects declaration. Unknown applicability remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -748,17 +743,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">License, restrictions and explicit confidentiality classification meet the registered definition&#x27;s maximum-score anchor.</div>
+                        <div class="detail-content">The agreement, detailed restrictions and explicit confidentiality classification meet the semantic instrument&#x27;s highest band. Registration and agreement submission are separately explained.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The versioned access agreement specifies project-limited use, enclave access, security and incident-reporting duties, IP restrictions and a restricted confidentiality classification.</div>
+                        <div class="detail-content">The CHoRUS Data Access Agreement Version 1.0.0 defines read-only Azure access, project-specific use, restrictions on removal and disclosure, incident reporting to ciso@mgb.org, HIPAA and human subjects obligations, Massachusetts governing law and MGH name and logo restrictions. Confidentiality is classified as restricted.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The record distinguishes legal compliance obligations from demonstrated compliance, and distinguishes registration plus a signed agreement from unrestricted reuse or documented committee approval.</div>
+                        <div class="detail-content">The record distinguishes the dataset agreement from the GitHub project&#x27;s MIT license. It provides an incident-reporting contact and identifies MGH as platform operator. A governance committee contact and formal compliance status remain unspecified, so committee approval and verified HIPAA compliance cannot be inferred.</div>
                     </div>
 
                     <div class="detail">
@@ -786,17 +781,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record documents standard formats, semantic standardization and a concrete harmonization and linkage capability.</div>
+                        <div class="detail-content">The combination of standard formats, a named common data model, terminology mappings and documented patient-level linkage supports integration across contributing institutions.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">WFDB and DICOM formats accompany OMOP conformance, source-to-standard concept mappings, patient-level linkage and described contribution and validation workflows.</div>
+                        <div class="detail-content">The record specifies OMOP_CDM for clinical data, DICOM for imaging and WFDB for telemetry. Institutions standardize and link datasets to each patient. The mapping dictionary includes OMOP target identifiers, SNOMED vocabulary examples and mapping predicates. The GitHub resource describes validated semantic mappings and site protocols.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">OMOP concept identifiers and mapping relations provide semantic integration evidence beyond naming file formats. Technical integration capability does not imply permission to export data from the enclave.</div>
+                        <div class="detail-content">The mapping fields distinguish source concepts, target concepts, relationship predicates and review decisions. This is meaningful evidence of harmonization. The record does not establish unrestricted cross-platform export or supply typed links to independent datasets.</div>
                     </div>
 
                     <div class="detail">
@@ -806,7 +801,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">shared_dataset was not declared by the caller; unknown applicability remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no shared_dataset declaration. Unknown applicability remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -829,17 +824,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">At least one strategy and a named tool are documented, but software versions, processing parameters and comprehensive quality and missing-data procedures are absent.</div>
+                        <div class="detail-content">The named toolkit and transformation descriptions satisfy the intermediate band. Software versions, a tool-specific release URL, detailed cleaning procedures, annotation quality results and imputation protocols are unavailable.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Preprocessing describes institutional standardization, linkage, central processing, time shifting and clinical-note tokenization with the OHNLP toolkit.</div>
+                        <div class="detail-content">Two preprocessing strategies describe site-level standardization and linkage, central processing and time shifting, and extraction and tokenization of clinical notes with the OHNLP toolkit.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The OHNLP identifier is a project-site fragment, not a documented versioned software release. The broader GitHub organization and SOP descriptions do not resolve the missing implementation details.</div>
+                        <div class="detail-content">The OHNLP identifier is a project-site fragment. It provides a local identity without establishing which software release produced the tokens. The terminology-review dictionary describes review fields but supplies no measured annotation quality.</div>
                     </div>
 
                     <div class="detail">
@@ -849,7 +844,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">data_processing was not declared by the caller; unknown applicability remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no data_processing declaration. Unknown applicability remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -862,22 +857,22 @@
                         Collection Protocol Clarity
                         <span class="badge badge-success">numeric</span>
                     </div>
-                    <div class="question-score score-good">3/5</div>
+                    <div class="question-score score-perfect">5/5</div>
                 </div>
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">All five field groups contain relevant information, but the retrospective admission-date range, site-specific collection details and operational cohort-extraction protocol remain unspecified.</div>
+                        <div class="detail-content">All five protocol dimensions have meaningful descriptions, including a concrete medication recording rule and institutional responsibilities.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Retrospective acquisition, four clinical recording mechanisms, fourteen contributing institutions and PACS, monitors and middleware are described. Collection and standardization continue until the end of 2026.</div>
+                        <div class="detail-content">The acquisition is retrospective following intensive care visits. Four mechanisms describe medication administration, procedures, nursing flowsheets and diagnoses. Fourteen US institutions contribute standardized patient-linked data. Collection and standardization continue through the end of 2026. PACS, bedside monitors and gateway/middleware are identified as sources.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The end-of-2026 statement describes ongoing project activity; it does not establish the historical observation window represented by the admissions.</div>
+                        <div class="detail-content">The record distinguishes clinical documentation from automated instrumentation and identifies where harmonization occurs. The project collection endpoint is useful, although the historical admission eligibility window and identities of the fourteen contributing institutions remain unspecified.</div>
                     </div>
 
                     <div class="detail">
@@ -887,7 +882,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">data_collection was not declared by the caller; unknown applicability remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no data_collection declaration. Unknown applicability remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -905,17 +900,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">Version identification, basic access and institutional maintenance support the adequate band. Dated release history, prior-version access and long-term preservation commitments are missing.</div>
+                        <div class="detail-content">The version, institutional maintenance responsibility and accessible documentation establish basic maintenance information. Prior-version access, errata handling, archival arrangements and a long-term preservation commitment are missing.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Version 1.0, periodic release updates, a project landing page and MGH maintenance are documented.</div>
+                        <div class="detail-content">Version 1.0 has a dedicated documentation URL. Massachusetts General Hospital maintains the platform, and periodic releases are planned during collection and standardization through 2026.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">An active platform and collection plan through 2026 do not establish continued preservation or access after that period.</div>
+                        <div class="detail-content">The anticipated final dataset of 100,000 admissions is a future target. The update plan does not establish ongoing access after the collection period or guarantee reproducibility of a particular release.</div>
                     </div>
 
                     <div class="detail">
@@ -925,7 +920,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">shared_dataset was not declared by the caller; unknown applicability remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no shared_dataset declaration. Unknown applicability remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -943,17 +938,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The external resources satisfy the three-point anchor. Multiple references without a formal dataset citation do not satisfy the five-point condition.</div>
+                        <div class="detail-content">Three usable references satisfy the intermediate band. The highest band also requires a formal citation identifying the dataset and its authors or publishing organization.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Three distinct external resources identify the version documentation, access agreement and GitHub organization. No formal dataset citation is provided.</div>
+                        <div class="detail-content">Three distinct external resources identify the Version 1.0 documentation, CHoRUS Data Access Agreement and CHoRUS for Equitable AI GitHub organization. The record contains no formal dataset citation.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The contractual acknowledgement requirement is useful attribution guidance, but does not supply a formal citation identifying the dataset by title and authors or publishing organization.</div>
+                        <div class="detail-content">The agreement requires acknowledgment of Bridge2AI Clinical Care for AI. This acknowledgment instruction does not provide a complete citation. The general statement that publications exist supplies no identifiable publication.</div>
                     </div>
 
                     <div class="detail">
@@ -981,17 +976,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The population and broad care-setting groups are identified, but demographic distributions, subgroup sizes and detailed inclusion or exclusion criteria are missing.</div>
+                        <div class="detail-content">The record identifies a clinically meaningful population and relevant subgroups but lacks subgroup counts, demographic distributions and detailed inclusion and exclusion criteria.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Admissions are described as ICU, PICU and NICU, with three corresponding subpopulation entries and retrospective selection after an intensive-care visit.</div>
+                        <div class="detail-content">Admissions are drawn retrospectively from ICU, PICU and NICU settings at fourteen US institutions. Selection follows an intensive care visit without a condition-specific focus. The three subpopulation entries identify care settings.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Care-setting labels alone do not characterize demographic representation or recruitment coverage. Admission totals cannot be interpreted as unique participant totals.</div>
+                        <div class="detail-content">Care settings provide some information about patient groups. They do not establish representative age distributions, demographic coverage or unique-patient counts. Admissions may differ from individual patients, and the released cohort size is unresolved.</div>
                     </div>
 
                     <div class="detail">
@@ -1001,7 +996,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">human_subjects was not declared by the caller; unknown applicability remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no human_subjects declaration. Unknown applicability remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -1024,17 +1019,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record provides several well-formed HTTPS links supporting discovery.</div>
+                        <div class="detail-content">Multiple syntactically valid, plausible external URLs provide discovery and documentation routes.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The dataset landing page, project identifier and three external resource links are supplied.</div>
+                        <div class="detail-content">The record supplies https://chorus4ai.org/dataset/, https://chorus4ai.org/version-1-dataset/, the access agreement PDF and https://github.com/chorus-ai.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">URL syntax and domain plausibility can be assessed from the supplied text. Live reachability and archival persistence were not tested.</div>
+                        <div class="detail-content">The dedicated dataset and version pages provide specific discovery targets. URL structure and domain plausibility can be assessed from the record, while live resolution and long-term persistence remain unverified.</div>
                     </div>
 
                     <div class="detail">
@@ -1062,17 +1057,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The platform, login mechanism, required agreement and access restrictions are explicit.</div>
+                        <div class="detail-content">The record clearly defines the signed-agreement access tier, platform, login method, permissions and restrictions. WFDB and DICOM distributions are identified.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Access requires registration, an affiliated institutional or company email and an uploaded signed agreement. Work occurs in MGB Azure cloud workspaces using Active Directory, with no data download.</div>
+                        <div class="detail-content">Requesters register with an affiliated institutional or company email, sign and upload the agreement, and receive access after approval and compute provisioning. They use Azure Active Directory for read-only access within the CHoRUS cloud workspaces. Downloading is prohibited.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">The record correctly treats the public dataset as controlled access. The newer affiliated-email requirement is distinguished from the older webinar&#x27;s narrower .edu wording.</div>
+                        <div class="detail-content">The public split remains subject to controlled access. The absence of a download URL is consistent with the agreement. The record documents an access-grant process without establishing a separate IRB or committee approval requirement.</div>
                     </div>
 
                     <div class="detail">
@@ -1082,7 +1077,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">shared_dataset was not declared by the caller; unknown applicability remains scored and in the denominator.</div>
+                        <div class="detail-content">The caller supplied no shared_dataset declaration. Unknown applicability remains in the denominator.</div>
                     </div>
 
                 </div>
@@ -1100,17 +1095,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">License and practical use guidance satisfy the adequate band. Comprehensive downstream risk analysis and mitigation strategies are absent.</div>
+                        <div class="detail-content">Use permissions and prohibitions are detailed. Discouraged uses and a systematic assessment of downstream social impacts and mitigation strategies are absent.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">The access agreement, two intended-use entries and four prohibited-use entries provide substantial use guidance. No social-impact assessment is documented.</div>
+                        <div class="detail-content">The agreement limits use to the AIM-Ahead/Clinical Care for AI Project. Two intended-use entries describe training, and four prohibited-use entries address removal, identification or contact, unauthorized sharing and use outside the project.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">An equitable-AI objective and contractual privacy restrictions do not substitute for analysis of foreseeable clinical harms, fairness effects or misuse.</div>
+                        <div class="detail-content">The broad research goals do not expand the specific permission granted by the agreement. Privacy safeguards address several immediate misuse risks, but the record does not evaluate how downstream models could affect different patient groups or clinical decisions.</div>
                     </div>
 
                     <div class="detail">
@@ -1138,17 +1133,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record provides partial provenance and release planning, but no complete source-to-release lineage connecting identified entities, processing activities and responsible agents.</div>
+                        <div class="detail-content">The record provides useful textual provenance beyond a version number. It lacks complete entity-activity-agent relationships and derivation paths for released modalities and partitions.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">Updates, source-system descriptions, 60/20/20 splits and a narrative institutional-to-central processing workflow are documented.</div>
+                        <div class="detail-content">Version 1.0, periodic updates, three source-system entries, site-level patient linkage, central time shifting and 60/20/20 splits provide partial provenance. No complete source-to-release derivation, version-access record, errata or missing-data documentation is supplied.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Textual provenance is acceptable. The shortfall is incomplete traceability, including versioned inputs and outputs and derivation of released subsets, rather than the absence of a particular graph serialization.</div>
+                        <div class="detail-content">PACS and monitor sources are associated with modalities, and contributing institutions perform standardization. The account does not identify the specific source extracts, responsible central processing agents, transformation versions or procedures assigning records to each split. The split percentages total 100%, but the released admission count remains unresolved.</div>
                     </div>
 
                     <div class="detail">
@@ -1176,17 +1171,17 @@
                 <div class="question-body">
                     <div class="detail">
                         <span class="detail-label">Assessment</span>
-                        <div class="detail-content">The record does not identify a concrete bias, analyze effects on use or provide a fairness assessment.</div>
+                        <div class="detail-content">The documented limitations do not identify a bias mechanism or explain its effects on representation, prediction or treatment-response analysis.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Evidence Found</span>
-                        <div class="detail-content">known_biases and future_use_impacts are absent. known_limitations discusses modality availability and storage constraints.</div>
+                        <div class="detail-content">Neither known_biases nor future_use_impacts is populated. The limitations describe incomplete modality availability, limited radiology imaging and local storage of clinical notes.</div>
                     </div>
 
                     <div class="detail">
                         <span class="detail-label">Semantic Analysis</span>
-                        <div class="detail-content">Documenting incomplete modality availability and an equitable-AI aspiration does not itself identify selection, representation, measurement or other biases and their consequences.</div>
+                        <div class="detail-content">Equitable AI is an explicit project goal. The record provides no assessment of selection, site, measurement or modality-availability bias and no subgroup fairness analysis. Potential bias cannot be counted as documented merely because the limitations suggest avenues for investigation.</div>
                     </div>
 
                     <div class="detail">
@@ -1196,7 +1191,7 @@
 
                     <div class="detail">
                         <span class="detail-label">Applicability Evidence</span>
-                        <div class="detail-content">This item applies to every dataset; absent bias documentation cannot justify exclusion.</div>
+                        <div class="detail-content">This item applies to every dataset.</div>
                     </div>
 
                 </div>
@@ -1212,15 +1207,15 @@
             <div class="semantic-grid">
 
                 <div class="semantic-item">
-                    <strong>Failed:</strong> 0
+                    <strong>Failed:</strong> 1
                 </div>
 
                 <div class="semantic-item">
-                    <strong>Passed:</strong> 6
+                    <strong>Passed:</strong> 7
                 </div>
 
                 <div class="semantic-item">
-                    <strong>Warnings:</strong> 2
+                    <strong>Warnings:</strong> 3
                 </div>
 
             </div>
@@ -1232,11 +1227,41 @@
         <div class="issue-item">
             <div class="issue-type">
                 completeness
+                <span class="issue-severity severity-medium">MEDIUM</span>
+            </div>
+            <div><strong>Fields:</strong> doi, resources, parent_datasets, id, page</div>
+            <div><strong>Description:</strong> Three of the fourteen structural fields are absent. The record has no DOI, structured component resources or parent dataset references.</div>
+            <div><strong>Recommendation:</strong> Supply a registered dataset identifier and document any actual component or parent relationships when authoritative information is available.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                completeness
+                <span class="issue-severity severity-medium">MEDIUM</span>
+            </div>
+            <div><strong>Fields:</strong> distribution_formats, file_collections, total_file_count, conforms_to</div>
+            <div><strong>Description:</strong> The physical distributions of EHR records and tokenized notes are unspecified. Only WFDB and DICOM are enumerated.</div>
+            <div><strong>Recommendation:</strong> Document the actual storage formats and available file or table inventories for each released modality inside the enclave.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                completeness
                 <span class="issue-severity severity-high">HIGH</span>
             </div>
-            <div><strong>Fields:</strong> ethical_reviews, human_subject_research, informed_consent, is_deidentified, participant_privacy, at_risk_populations, data_protection_impacts</div>
-            <div><strong>Description:</strong> The record documents access safeguards but provides no ethics review or determination, consent or waiver basis, or sufficient participant-protection documentation to meet the basic ethics anchor.</div>
-            <div><strong>Recommendation:</strong> Document the ethics determination and consent or waiver basis, modality-specific deidentification, reidentification risk, protections for pediatric and neonatal participants, and other applicable participant safeguards.</div>
+            <div><strong>Fields:</strong> ethical_reviews, human_subject_research, informed_consent, at_risk_populations, participant_compensation, subpopulations</div>
+            <div><strong>Description:</strong> The record lacks ethics review determinations, consent or waiver information and the basis for secondary use of retrospective critical care records.</div>
+            <div><strong>Recommendation:</strong> Document applicable review decisions and consent or waiver arrangements, including the protections and compensation determinations relevant to pediatric and neonatal populations.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                completeness
+                <span class="issue-severity severity-high">HIGH</span>
+            </div>
+            <div><strong>Fields:</strong> is_deidentified, participant_privacy, data_protection_impacts, preprocessing_strategies, confidential_elements, regulatory_restrictions</div>
+            <div><strong>Description:</strong> The access restrictions and time shifting do not establish modality-specific deidentification coverage, residual reidentification risk or a data protection impact assessment.</div>
+            <div><strong>Recommendation:</strong> Describe deidentification methods and validation for each released modality, explain the risks of linked records and record the applicable privacy assessments and safeguards.</div>
         </div>
 
         <div class="issue-item">
@@ -1244,9 +1269,9 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> preprocessing_strategies, cleaning_strategies, labeling_strategies, annotation_analyses, imputation_protocols, missing_data_documentation</div>
-            <div><strong>Description:</strong> Processing strategies and OHNLP are named, but versions, parameters, workflow specifications and relevant quality or missing-data procedures are not documented.</div>
-            <div><strong>Recommendation:</strong> Supply software release identifiers and actionable documentation links, processing inputs and outputs, transformation parameters, validation procedures and explicit handling of missing data.</div>
+            <div><strong>Fields:</strong> preprocessing_strategies, cleaning_strategies, labeling_strategies, machine_annotation_tools, annotation_analyses, imputation_protocols, missing_data_documentation</div>
+            <div><strong>Description:</strong> The processing account identifies OHNLP but omits the software release, transformation parameters, detailed quality controls and missing-data handling.</div>
+            <div><strong>Recommendation:</strong> Provide versioned software references, inputs, outputs and parameters for each transformation. Document any cleaning, annotation validation and imputation procedures or state when they were unused.</div>
         </div>
 
         <div class="issue-item">
@@ -1254,9 +1279,9 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> acquisition_methods, collection_mechanisms, data_collectors, collection_timeframes, raw_data_sources, sampling_strategies</div>
-            <div><strong>Description:</strong> Collection documentation identifies methods and source systems but does not establish the retrospective observation window or a reproducible selection and extraction protocol.</div>
-            <div><strong>Recommendation:</strong> Document admission-date coverage, site-specific collection scope, cohort eligibility and the operational extraction procedure, distinguishing observation dates from project-processing dates.</div>
+            <div><strong>Fields:</strong> version, version_access, errata, updates, maintainers, doi, publisher</div>
+            <div><strong>Description:</strong> The release plan identifies an institutional maintainer and a collection horizon but leaves historical access, correction procedures and long-term preservation unspecified.</div>
+            <div><strong>Recommendation:</strong> Publish a release history, version-specific access instructions, correction policy and institutional preservation commitment covering the period after collection ends.</div>
         </div>
 
         <div class="issue-item">
@@ -1264,39 +1289,19 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> version, version_access, errata, updates, maintainers</div>
-            <div><strong>Description:</strong> Version 1.0, periodic updates and MGH stewardship are documented without historical-version access or a long-term preservation commitment.</div>
-            <div><strong>Recommendation:</strong> Provide dated release history, correction and prior-version access procedures, and institutional maintenance and preservation commitments beyond the stated collection period.</div>
+            <div><strong>Fields:</strong> citation, external_resources, doi, license_and_use_terms</div>
+            <div><strong>Description:</strong> Three external references are documented without a formal dataset citation.</div>
+            <div><strong>Recommendation:</strong> Provide a preferred citation containing the dataset title, responsible creators or publishing organization, release version, date and stable identifier.</div>
         </div>
 
         <div class="issue-item">
             <div class="issue-type">
                 completeness
-                <span class="issue-severity severity-low">LOW</span>
-            </div>
-            <div><strong>Fields:</strong> citation, external_resources, license_and_use_terms</div>
-            <div><strong>Description:</strong> Three external resources are documented, but no formal dataset citation accompanies the acknowledgement requirement.</div>
-            <div><strong>Recommendation:</strong> Provide a recommended citation containing the dataset title, authors or publishing organization, version and persistent link, adding a DOI if one is assigned.</div>
-        </div>
-
-        <div class="issue-item">
-            <div class="issue-type">
-                completeness
-                <span class="issue-severity severity-medium">MEDIUM</span>
+                <span class="issue-severity severity-high">HIGH</span>
             </div>
             <div><strong>Fields:</strong> instances, subpopulations, sampling_strategies, at_risk_populations, missing_data_documentation</div>
-            <div><strong>Description:</strong> ICU, PICU and NICU labels identify broad care settings but do not provide demographic distributions, subgroup sizes or detailed eligibility criteria.</div>
-            <div><strong>Recommendation:</strong> Document cohort inclusion and exclusion rules, relevant demographic and care-setting distributions, subgroup counts and missingness needed to assess representation.</div>
-        </div>
-
-        <div class="issue-item">
-            <div class="issue-type">
-                completeness
-                <span class="issue-severity severity-high">HIGH</span>
-            </div>
-            <div><strong>Fields:</strong> known_biases, future_use_impacts, discouraged_uses, known_limitations, intended_uses, prohibited_uses</div>
-            <div><strong>Description:</strong> The record provides substantial contractual use guidance but no concrete bias identification, fairness analysis or downstream social-impact assessment with mitigations.</div>
-            <div><strong>Recommendation:</strong> Assess selection, representation and measurement biases; connect them to intended and foreseeable uses; document downstream risks, discouraged uses, fairness evaluation and mitigation strategies.</div>
+            <div><strong>Description:</strong> The care-setting subgroups lack counts and demographic distributions. Detailed eligibility, exclusion and repeat-admission handling are unspecified.</div>
+            <div><strong>Recommendation:</strong> Report permitted aggregate demographics and subgroup counts, distinguish patients from admissions and specify eligibility, exclusions and the observation period.</div>
         </div>
 
         <div class="issue-item">
@@ -1304,29 +1309,69 @@
                 completeness
                 <span class="issue-severity severity-medium">MEDIUM</span>
             </div>
-            <div><strong>Fields:</strong> raw_data_sources, preprocessing_strategies, data_collectors, was_derived_from, version_access, splits, updates</div>
-            <div><strong>Description:</strong> The source and processing narrative lacks complete entity-activity-agent relationships and traceable derivation paths into the released version and its subsets.</div>
-            <div><strong>Recommendation:</strong> Provide textual or structured lineage linking identified source entities, responsible agents, processing activities, versioned outputs and split derivations.</div>
+            <div><strong>Fields:</strong> license_and_use_terms, intended_uses, prohibited_uses, discouraged_uses, future_use_impacts</div>
+            <div><strong>Description:</strong> The agreement defines intended and prohibited activities but leaves discouraged uses and downstream social consequences unexamined.</div>
+            <div><strong>Recommendation:</strong> Document discouraged applications and assess foreseeable consequences of clinical prediction or treatment-response models, including affected populations, mitigations and oversight.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                completeness
+                <span class="issue-severity severity-medium">MEDIUM</span>
+            </div>
+            <div><strong>Fields:</strong> raw_data_sources, preprocessing_strategies, data_collectors, was_derived_from, parent_datasets, splits, version_access, errata, missing_data_documentation</div>
+            <div><strong>Description:</strong> The source-system and workflow descriptions do not trace each released entity through its transformations, responsible agents and split assignment.</div>
+            <div><strong>Recommendation:</strong> Provide textual or structured lineage linking source extracts, processing activities, responsible institutions, release identifiers and partition assignments. Include quality exceptions and missingness information.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                completeness
+                <span class="issue-severity severity-high">HIGH</span>
+            </div>
+            <div><strong>Fields:</strong> known_biases, future_use_impacts, known_limitations, sampling_strategies, subpopulations</div>
+            <div><strong>Description:</strong> The record identifies data availability limitations without assessing their potential to introduce bias or affect fairness across patient groups.</div>
+            <div><strong>Recommendation:</strong> Assess selection, site, measurement and modality-coverage biases using an established taxonomy. Document affected groups, supporting analyses, downstream effects and mitigation measures.</div>
         </div>
 
         <div class="issue-item">
             <div class="issue-type">
                 consistency
-                <span class="issue-severity severity-medium">MEDIUM</span>
+                <span class="issue-severity severity-high">HIGH</span>
             </div>
             <div><strong>Fields:</strong> instances, splits, source_caveats</div>
-            <div><strong>Description:</strong> The record explicitly preserves conflicting source figures for released admissions: 26,000 versus 50,000, while a 60% public share of the documented full total implies another quantity. The released total remains unresolved, although numeric metadata is sufficient for Q5.</div>
-            <div><strong>Recommendation:</strong> When authoritative release-specific evidence becomes available, distinguish full, released and holdout counts with matching release identifiers and dates while retaining source attribution.</div>
+            <div><strong>Description:</strong> The cited documentation gives conflicting released admission totals of 26,000 and 50,000. A 60% share of 50,000 would imply 30,000 if the split uses the same admission denominator. The record explicitly preserves the disagreement.</div>
+            <div><strong>Recommendation:</strong> Publish dated, release-specific counts with explicit denominators for admissions, unique patients and each holdout. Retain source distinctions until the discrepancy is resolved.</div>
         </div>
 
         <div class="issue-item">
             <div class="issue-type">
                 semantic_understanding
+                <span class="issue-severity severity-medium">MEDIUM</span>
+            </div>
+            <div><strong>Fields:</strong> variables, source_caveats, description</div>
+            <div><strong>Description:</strong> The 23 documented variables concern terminology mapping and clinical review. The source table is unnamed, and reviewer_specialty lacks a data type. The available dictionary cannot characterize the underlying clinical modalities comprehensively.</div>
+            <div><strong>Recommendation:</strong> Identify the mapping table, confirm its relationship to the release and provide separate clinical data dictionaries or authoritative schema references for the released modalities.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                consistency
                 <span class="issue-severity severity-low">LOW</span>
             </div>
-            <div><strong>Fields:</strong> variables, source_caveats</div>
-            <div><strong>Description:</strong> The 23 variables describe semantic-mapping review metadata, not the complete multimodal clinical dataset. The record acknowledges that the source did not identify the associated table, and reviewer_specialty lacks a documented type.</div>
-            <div><strong>Recommendation:</strong> Identify the mapping table when supported by source documentation and provide separate clinical-table and modality dictionaries; fill the missing type only when documented.</div>
+            <div><strong>Fields:</strong> funders, collection_timeframes, updates</div>
+            <div><strong>Description:</strong> The recorded NIH award ends on 2026-11-30, while collection and standardization are described as ongoing until the end of 2026. The record does not explain the difference in timelines.</div>
+            <div><strong>Recommendation:</strong> Clarify the distinction between the award period, operational collection schedule and post-award maintenance responsibilities.</div>
+        </div>
+
+        <div class="issue-item">
+            <div class="issue-type">
+                consistency
+                <span class="issue-severity severity-low">LOW</span>
+            </div>
+            <div><strong>Fields:</strong> source_caveats, description, keywords, updates, known_limitations</div>
+            <div><strong>Description:</strong> The record preserves conflicting terminology for human-factor data and distinguishes current limited imaging from planned imaging expansion. EEG is a keyword even though its release remains prospective.</div>
+            <div><strong>Recommendation:</strong> Maintain a dated modality inventory separating released, partially available and planned content, and resolve the terminology for human-factor data with the source owner.</div>
         </div>
 
         <div class="timestamp">

@@ -44,7 +44,8 @@ this series, so the site's page and the canonical record are now the same record
   `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`, were unchanged (since 2026-12-29
   none links there).
 - `VOICE_PEDIATRIC_evaluation.html`, `_evaluation_rubric10.html` and `_evaluation_rubric20.html`
-  show scoring 1 of rep1, the root-scope v6 evaluations in `data/evaluation_llm/`.
+  show scoring 1 of rep1, the root-scope v6 evaluations in `data/evaluation_llm/` (since 2026-12-30
+  those of the corrected text, by another evaluator: `notes/corrected_december_scores_2026-12-30/README.md`).
 
 Commands, from the repository root:
 
@@ -80,6 +81,10 @@ change does not touch: the page renderer changed after their render of 2026-12-0
 6542 and 6543).
 
 ## Rubric scores
+
+*(2026-12-30:)* rep1's scores here are those of its text before the later corrections; rep2 and rep3 were not corrected. Rep1 was
+scored again as corrected, by another evaluator, so the two sets cannot be compared:
+`notes/corrected_december_scores_2026-12-30/README.md`.
 
 `rubric_scores_root_scope_v6.tsv` has one row per evaluation file with its sha256. It is written by
 `scripts/adhoc/vp_16q_data_pr_tables_20261217.py`, which reads only the `overall_score` numbers.
@@ -215,7 +220,8 @@ above, and then `python scripts/adhoc/note_corrections_on_release_evaluation_pag
 checks are in the first entry of 2026-12-29 under "HTML" in
 `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`. Later that day the datasheet page was
 rendered again with a changed renderer (issue 6506; the third entry of that date there): the layout of
-nested table cells and of wide tables changed, and no value did.
+nested table cells and of wide tables changed, and no value did. On 2026-12-30 the three evaluation
+pages were rendered again with scores of the corrected text, and their note is gone (`notes/corrected_december_scores_2026-12-30/README.md`).
 
 ## Not in this change
 
