@@ -214,6 +214,8 @@ python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py
 ```
 
 The checks of all five pages are in the entry of 2026-12-28 under "HTML" in `notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
+On 2026-12-29 UTC the datasheet page was rendered again with a changed renderer (issue 6506; the third entry of that date there): the
+layout of nested table cells and of wide tables changed, and no value did.
 
 ## Not in the pull request that selected this record
 

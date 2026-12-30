@@ -213,7 +213,9 @@ record on 2026-12-29 UTC (the page's own line "Generated on" gives the local dat
 at the top of each evaluation page says that its scores predate the corrections. The commands are those
 above, and then `python scripts/adhoc/note_corrections_on_release_evaluation_pages_20261228.py`. The
 checks are in the first entry of 2026-12-29 under "HTML" in
-`notes/release_series_2026-11-25/CANONICAL_SELECTION.md`.
+`notes/release_series_2026-11-25/CANONICAL_SELECTION.md`. Later that day the datasheet page was
+rendered again with a changed renderer (issue 6506; the third entry of that date there): the layout of
+nested table cells and of wide tables changed, and no value did.
 
 ## Not in this change
 
