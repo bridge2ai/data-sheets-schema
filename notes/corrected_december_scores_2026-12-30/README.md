@@ -39,8 +39,9 @@ VOICE (gap 1.227) or CHORUS from CM4AI (gap 0.061). That says less than "equal",
 - **The policy registers T for runs of one project.** Here it is used across projects, outside that use. The policy also
   asks that the owner sees the spreads per project before the rule is used if they differ strongly, as they do here. No
   selection rests on these scores.
-- **The five projects have different source documents.** A score describes the datasheet, given what its sources say. It does
-  not rank the datasets or how well each was documented.
+- **The five projects have different source documents.** The evaluator read only the datasheet, not its sources. Where the
+  sources say little, the score can be lower for that reason alone, so it does not rank the datasets or how well each was
+  documented.
 
 ## What was run
 
