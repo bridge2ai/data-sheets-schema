@@ -6,12 +6,19 @@ A LinkML schema for Datasheets for Datasets model as published in [Datasheets fo
 
 ## Bridge2AI Generating Center Datasheets
 
-ChatGPT-chat comparison arm datasheets for Bridge2AI data generating projects (note: these records were generated via a ChatGPT chat interface rather than hand-curated, document superseded data releases, and there is no CHORUS record; see CLAUDE.md and issue #177):
+A language model (`claude-fable-5-2`) generated these datasheets in December 2026 from each project's documentation, under schema 3.3.0. Their text was then corrected in 24 places. Language models also drafted and checked the corrections, which are logged in the [provenance files](https://github.com/bridge2ai/data-sheets-schema/tree/main/data/d4d_concatenated/claudecode_release_core) beside the D4D-Core records; the full records are in [this folder](https://github.com/bridge2ai/data-sheets-schema/tree/main/data/d4d_concatenated/claudecode_release).
 
-* **[AI-READI](html_output/concatenated/curated/AI_READI_human_readable.html)** - Retinal imaging and diabetes dataset (ChatGPT-chat arm, superseded v2.0.0 release)
-* **[CM4AI](html_output/concatenated/curated/CM4AI_human_readable.html)** - Cell maps for AI dataset (ChatGPT-chat arm, superseded B35XWX v1.4 release)
-* **[VOICE](html_output/concatenated/curated/VOICE_human_readable.html)** - Voice biomarker dataset (ChatGPT-chat arm, superseded v2.0 release)
-* **[CHORUS](html_output/concatenated/curated/CHORUS_human_readable.html)** - Health data for underrepresented populations (d4d-core rendering; no CHORUS ChatGPT-chat record exists)
+The evaluation pages show scores given by another language model. There is no human-written reference datasheet, so the scores do not measure accuracy. The method, all scores and their limits are in [these notes](https://github.com/bridge2ai/data-sheets-schema/blob/main/notes/corrected_december_scores_2026-12-30/README.md).
+
+| Dataset | Subject | Data release described | Evaluation |
+|---|---|---|---|
+| **[AI-READI](html_output/AI_READI_d4d.html)** | Retinal imaging and diabetes | 4.0.0 | [rubric10](html_output/AI_READI_evaluation_rubric10.html), [rubric20](html_output/AI_READI_evaluation_rubric20.html) |
+| **[CHORUS](html_output/CHORUS_d4d.html)** | Critical care data from hospitals | 1.0 | [rubric10](html_output/CHORUS_evaluation_rubric10.html), [rubric20](html_output/CHORUS_evaluation_rubric20.html) |
+| **[CM4AI](html_output/CM4AI_d4d.html)** | Cell maps for AI | June 2026 (beta) | [rubric10](html_output/CM4AI_evaluation_rubric10.html), [rubric20](html_output/CM4AI_evaluation_rubric20.html) |
+| **[VOICE](html_output/VOICE_d4d.html)** | Voice as a biomarker of health, adults | 4.0.0 | [rubric10](html_output/VOICE_evaluation_rubric10.html), [rubric20](html_output/VOICE_evaluation_rubric20.html) |
+| **[Pediatric VOICE](html_output/VOICE_PEDIATRIC_d4d.html)** | Voice as a biomarker of health, children | 2.0.0 | [rubric10](html_output/VOICE_PEDIATRIC_evaluation_rubric10.html), [rubric20](html_output/VOICE_PEDIATRIC_evaluation_rubric20.html) |
+
+**Historical examples, kept for comparison only.** [AI-READI](html_output/concatenated/curated/AI_READI_human_readable.html) (data release 2.0.0), [CM4AI](html_output/concatenated/curated/CM4AI_human_readable.html) (release B35XWX v1.4) and [VOICE](html_output/concatenated/curated/VOICE_human_readable.html) (release 2.0) were generated in a ChatGPT chat interface, were not curated by hand, and describe superseded data releases ([issue 177](https://github.com/bridge2ai/data-sheets-schema/issues/177)). [CHORUS](html_output/concatenated/curated/CHORUS_human_readable.html) is an older rendering of a D4D-Core record.
 
 [View all D4D examples →](https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data/examples)
 
