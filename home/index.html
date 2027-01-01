@@ -468,17 +468,55 @@
 
 
 <h1 id="datasheets-for-datasets-schema">Datasheets for Datasets Schema</h1>
-<p><strong>📚 View:</strong> <a href="../">Schema Documentation</a> | <a href="../cli/">CLI Reference</a> | <a href="https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data/examples">D4D Examples</a> | <a href="../about/">About</a></p>
+<p><strong>📚 View:</strong> <a href="../">Schema Documentation</a> | <a href="../cli/">CLI Reference</a> | <a href="https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data/examples">Schema Examples</a> | <a href="../about/">About</a></p>
 <p>A LinkML schema for Datasheets for Datasets model as published in <a href="https://m-cacm.acm.org/magazines/2021/12/256932-datasheets-for-datasets/fulltext">Datasheets for Datasets</a>. Inspired by datasheets as used in the electronics and other industries, Gebru et al. proposed that every dataset "be accompanied with a datasheet that documents its motivation, composition, collection process, recommended uses, and so on".</p>
 <h2 id="bridge2ai-generating-center-datasheets">Bridge2AI Generating Center Datasheets</h2>
-<p>ChatGPT-chat comparison arm datasheets for Bridge2AI data generating projects (note: these records were generated via a ChatGPT chat interface rather than hand-curated, document superseded data releases, and there is no CHORUS record; see CLAUDE.md and issue #177):</p>
-<ul>
-<li><strong><a href="../html_output/concatenated/curated/AI_READI_human_readable.html">AI-READI</a></strong> - Retinal imaging and diabetes dataset (ChatGPT-chat arm, superseded v2.0.0 release)</li>
-<li><strong><a href="../html_output/concatenated/curated/CM4AI_human_readable.html">CM4AI</a></strong> - Cell maps for AI dataset (ChatGPT-chat arm, superseded B35XWX v1.4 release)</li>
-<li><strong><a href="../html_output/concatenated/curated/VOICE_human_readable.html">VOICE</a></strong> - Voice biomarker dataset (ChatGPT-chat arm, superseded v2.0 release)</li>
-<li><strong><a href="../html_output/concatenated/curated/CHORUS_human_readable.html">CHORUS</a></strong> - Health data for underrepresented populations (d4d-core rendering; no CHORUS ChatGPT-chat record exists)</li>
-</ul>
-<p><a href="https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data/examples">View all D4D examples →</a></p>
+<p>A language model (<code>claude-fable-5-2</code>) generated these datasheets in December 2026 from each project's documentation, under D4D schema 3.3.0. Their text was then corrected in 24 logged edits. Language models also drafted and checked these edits, which are recorded in the <a href="https://github.com/bridge2ai/data-sheets-schema/tree/main/data/d4d_concatenated/claudecode_release_core">provenance files</a> beside the D4D-Core records; the full records are in <a href="https://github.com/bridge2ai/data-sheets-schema/tree/main/data/d4d_concatenated/claudecode_release">this folder</a>. Each datasheet page names its run, which is also the name of its folder.</p>
+<p>Another language model scored each datasheet three times on each of two rubrics: rubric10, out of 50 points, and rubric20, out of 88 points. The evaluation pages show the first of the three scorings. The evaluator read only the datasheet, not its sources, and there is no human-written reference datasheet, so the scores do not measure accuracy. The method, all scores and their limits are in <a href="https://github.com/bridge2ai/data-sheets-schema/blob/main/notes/corrected_december_scores_2026-12-30/README.md">these notes</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th>Subject</th>
+<th>Data release described</th>
+<th>Evaluation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><a href="../html_output/AI_READI_d4d.html">AI-READI</a></strong></td>
+<td>Retinal imaging and diabetes</td>
+<td>4.0.0</td>
+<td><a href="../html_output/AI_READI_evaluation_rubric10.html">rubric10</a>, <a href="../html_output/AI_READI_evaluation_rubric20.html">rubric20</a></td>
+</tr>
+<tr>
+<td><strong><a href="../html_output/CHORUS_d4d.html">CHORUS</a></strong></td>
+<td>Critical care data from hospitals</td>
+<td>1.0</td>
+<td><a href="../html_output/CHORUS_evaluation_rubric10.html">rubric10</a>, <a href="../html_output/CHORUS_evaluation_rubric20.html">rubric20</a></td>
+</tr>
+<tr>
+<td><strong><a href="../html_output/CM4AI_d4d.html">CM4AI</a></strong></td>
+<td>Cell maps for AI</td>
+<td>June 2026 (beta)</td>
+<td><a href="../html_output/CM4AI_evaluation_rubric10.html">rubric10</a>, <a href="../html_output/CM4AI_evaluation_rubric20.html">rubric20</a></td>
+</tr>
+<tr>
+<td><strong><a href="../html_output/VOICE_d4d.html">VOICE</a></strong></td>
+<td>Voice as a biomarker of health, adults</td>
+<td>4.0.0</td>
+<td><a href="../html_output/VOICE_evaluation_rubric10.html">rubric10</a>, <a href="../html_output/VOICE_evaluation_rubric20.html">rubric20</a></td>
+</tr>
+<tr>
+<td><strong><a href="../html_output/VOICE_PEDIATRIC_d4d.html">Pediatric VOICE</a></strong></td>
+<td>Voice as a biomarker of health, children</td>
+<td>2.0.0</td>
+<td><a href="../html_output/VOICE_PEDIATRIC_evaluation_rubric10.html">rubric10</a>, <a href="../html_output/VOICE_PEDIATRIC_evaluation_rubric20.html">rubric20</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Historical examples, kept for comparison only.</strong> <a href="../html_output/concatenated/curated/AI_READI_human_readable.html">AI-READI</a> (data release 2.0.0), <a href="../html_output/concatenated/curated/CM4AI_human_readable.html">CM4AI</a> (release B35XWX v1.4) and <a href="../html_output/concatenated/curated/VOICE_human_readable.html">VOICE</a> (release 2.0) were generated in a ChatGPT chat interface, were not curated by hand, and describe superseded data releases (<a href="https://github.com/bridge2ai/data-sheets-schema/issues/177">issue 177</a>). <a href="../html_output/concatenated/curated/CHORUS_human_readable.html">CHORUS</a> was generated by Claude Code in December 2025 and describes the dataset as of November 2024.</p>
+<p><a href="https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data/examples">Schema example files (YAML) →</a></p>
 <h2 id="d4d-core-schema-recommended-entry-point">D4D-Core Schema (Recommended Entry Point)</h2>
 <p>A curated, interop-focused subset of D4D — the recommended starting point for new datasheets and for systems that exchange datasheets with RO-Crate / FAIRSCAPE / DCAT consumers. See <strong><a href="../d4d_core/">D4D-Core →</a></strong> for the schema YAMLs, merged form, validation targets, and HTML examples. Each d4d-core slot is paired with a SKOS-aligned external term in the <strong><a href="../semantic_exchange/">Semantic Exchange Layer →</a></strong>.</p>
 <h2 id="semantic-exchange-layer-d4d-ro-crate-fairscape">Semantic Exchange Layer (D4D ↔ RO-Crate / FAIRSCAPE)</h2>
@@ -503,7 +541,7 @@
 <li><strong><a href="../semantic_exchange/">Semantic Exchange</a></strong> - SKOS + SSSOM mapping to RO-Crate / FAIRSCAPE</li>
 <li><strong><a href="../">Schema Documentation</a></strong> - Complete schema reference (classes, slots, enumerations)</li>
 <li><strong><a href="../cli/">CLI Reference</a></strong> - Command groups, flags, and workflow examples for <code>d4d</code></li>
-<li><strong><a href="https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data/examples">D4D Examples</a></strong> - View rendered datasheets for Bridge2AI projects</li>
+<li><strong><a href="#bridge2ai-generating-center-datasheets">Bridge2AI datasheets</a></strong> - View rendered datasheets for Bridge2AI projects</li>
 <li><strong><a href="https://github.com/bridge2ai/data-sheets-schema">GitHub Repository</a></strong> - Source code and development</li>
 <li><strong><a href="https://github.com/bridge2ai/data-sheets-schema/issues">Issues</a></strong> - Report bugs or request features</li>
 </ul>
