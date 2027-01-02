@@ -1,0 +1,56 @@
+# Files that the Zenodo archive of a release leaves out (issue 7272).
+# Read by .github/workflows/zenodo-release.yaml; checked by tests/test_zenodo_release.py.
+#
+# These files belong to others or hold full, or nearly full, copies of their documents,
+# so the MIT license of the Zenodo record does not cover them. They stay in the repository,
+# at the release tag on GitHub.
+#
+# One git glob per line, from the top of the repository. "**" crosses folders.
+# The workflow stops when a line matches no file of the release.
+# After adding source documents, or saving whole prompts or requests, look for new
+# copies with scripts/adhoc/find_source_document_copies_20270102.py.
+
+# Collected source documents, their text versions and the joined bundles
+data/raw/**
+data/preprocessed/individual/**
+data/preprocessed/concatenated/**
+data/release_*/raw/**
+data/release_*/processed/**
+data/release_*/*_preprocessed.txt
+data/publications/**
+data/compare/ai_readiness_biorxiv_v4.*
+data/sheets_d4dassistant/inputs/**
+data/ATTIC/raw/**
+data/ATTIC/root_downloads/**
+data/ATTIC/preprocessed/**
+data/ATTIC/RO-Crate/**
+data/ATTIC/claude_max_extractions/**/*_prompt.txt
+notes/matched_cborg_2026-09-13/kids_first/KIDS_FIRST_preprocessed.txt
+notes/matched_cborg_2026-09-13/kids_first/processed/**
+notes/matched_cborg_2026-09-13/kids_first/study_catalogue.json
+notebooks/data vs health sheet alignment*.ipynb
+src/renderer/debug/D4D Collection - AI-READI FAIRHub - All_debug.txt
+notes/applicability_review_2026-10-02/evidence.json
+
+# RO-Crates as the projects supplied them, and files that embed them
+data/ro-crate_packages*/*/raw/**
+data/ro-crate/profiles/fairscape/full-ro-crate-metadata.json
+data/ro-crate/examples/CM4AI_roundtrip.json
+data/**/*_crate_mapping_sources.json
+data/**/*_crate_metadata_reduced.json
+notes/legacy_semantic_publication_2026-10-11_01/inputs/**
+notes/legacy_semantic_publication_2026-10-11_01/*/*_route_dispositions.json
+notes/figures/fig09_mapping_revision_*/fig09_crate_vs_generation_source_observations.csv
+notes/figures/fig09_mapping_revision_*/fig09_crate_vs_generation_overlap_slots.csv
+
+# Saved requests, run files and test data that hold a whole bundle
+data/ATTIC/d4d_concatenated_archived/claudecode_api_core/2026-10-2*/intermediate/*_receipt_completion_*.json
+data/ATTIC/d4d_concatenated_archived/claudecode_api_core/2026-10-2*/intermediate/*_typed_audit_*.json
+notes/d41_validation_2026-10-26/parity/**
+notes/matched_cborg_2026-09-13/initial_requests/**
+notes/matched_cborg_2026-09-13/drafts/five_study_sources_pending_unexecuted/initial_requests/**
+notes/reference_rescore_2026-09-12_cborg_runtime/registrations/measured_inputs_1381/files/data/preprocessed/**
+notes/reviews/d63_count_tokens_request_2026-10-28.json
+notes/reviews/pr5212_r3_validation_2026-10-28/final/evidence.tar.gz
+tests/fixtures/native_permission_2_1_325/**
+tests/fixtures/receipt_completion_saved/**

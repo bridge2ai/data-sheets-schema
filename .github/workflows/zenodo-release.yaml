@@ -25,12 +25,13 @@
 #
 # Run it by hand from the Actions tab ("Run workflow"):
 #   dry_run on (default)   checks the token and versions and prints the
-#                          metadata; creates nothing. Any ref; a ref that is a
+#                          metadata; creates nothing. Any ref from 3.3.0 on
+#                          (older ones have no leave-out list); a ref that is a
 #                          version (digits and dots) is compared with the
 #                          versions as a release would be (issue 7105).
 #   sandbox on             rehearses the whole deposit on sandbox.zenodo.org
 #                          against the concept DOI given in concept_doi
-#                          (10.5072/zenodo.N). Any ref.
+#                          (10.5072/zenodo.N). Any ref from 3.3.0 on.
 #   both off               archives the release named in ref on zenodo.org,
 #                          for a release the automatic run missed.
 name: Archive release on Zenodo
@@ -41,7 +42,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Release tag to archive (any ref for a dry run or a sandbox rehearsal)
+        description: Release tag to archive (for a dry run or a sandbox rehearsal, any ref from 3.3.0 on)
         required: true
       dry_run:
         description: Only check and print; create nothing
@@ -111,8 +112,23 @@ jobs:
           else
             date=$(date -u +%F)
           fi
+          # Documents that belong to others stay out of the archive (issue 7272).
+          # A line that matches no file stops the run: a slip in the list would
+          # otherwise put documents into a record that cannot be withdrawn.
+          leave_out=()
+          while IFS= read -r path || [ -n "$path" ]; do
+            path="${path%$'\r'}"
+            case "$path" in ''|'#'*) continue ;; esac
+            if [ -z "$(git -C release ls-files -- ":(glob)$path")" ]; then
+              echo "::error::.github/zenodo-archive-leave-out.txt: no file matches '$path'"; exit 1
+            fi
+            leave_out+=(":(exclude,glob)$path")
+          done < release/.github/zenodo-archive-leave-out.txt
+          if [ "${#leave_out[@]}" -eq 0 ]; then
+            echo "::error::.github/zenodo-archive-leave-out.txt names no path"; exit 1
+          fi
           name="${REPO_NAME}-${REF//\//-}"
-          git -C release archive --format=tar.gz --prefix="${name}/" -o "$PWD/${name}.tar.gz" HEAD
+          git -C release archive --format=tar.gz --prefix="${name}/" -o "$PWD/${name}.tar.gz" HEAD -- . "${leave_out[@]}"
           echo "RELEASE_DATE=${date}" >> "$GITHUB_ENV"
           echo "ARCHIVE=$PWD/${name}.tar.gz" >> "$GITHUB_ENV"
           ls -l "${name}.tar.gz"

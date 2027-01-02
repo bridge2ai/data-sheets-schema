@@ -24,18 +24,18 @@ Another language model scored each datasheet three times on each of two rubrics:
 
 ## D4D-Core Schema (Recommended Entry Point)
 
-A curated, interop-focused subset of D4D — the recommended starting point for new datasheets and for systems that exchange datasheets with RO-Crate / FAIRSCAPE / DCAT consumers. See **[D4D-Core →](d4d_core.md)** for the schema YAMLs, merged form, validation targets, and HTML examples. Each d4d-core slot is paired with a SKOS-aligned external term in the **[Semantic Exchange Layer →](semantic_exchange.md)**.
+A curated, interop-focused subset of D4D — the recommended starting point for new datasheets and for systems that exchange datasheets with RO-Crate / FAIRSCAPE / DCAT consumers. See **[D4D-Core →](d4d_core.md)** for the schema YAMLs, merged form, validation targets, and HTML examples. Most d4d-core slots are paired with an external term in the **[Semantic Exchange Layer →](semantic_exchange.md)**.
 
 ## Semantic Exchange Layer (D4D ↔ RO-Crate / FAIRSCAPE)
 
-The canonical SKOS + SSSOM mapping that lets a D4D datasheet round-trip through RO-Crate, FAIRSCAPE EVI, schema.org, DCAT, and Croissant RAI. See **[Semantic Exchange →](semantic_exchange.md)** for the SKOS TTL, semantic + structural SSSOM, generator scripts, and the `/d4d-add-mapping` workflow for new mappings.
+The canonical SKOS + SSSOM mapping between D4D and RO-Crate, FAIRSCAPE EVI, schema.org, DCAT, and Croissant RAI. Conversion is not lossless in either direction: content without a counterpart in the other format is dropped. See **[Semantic Exchange →](semantic_exchange.md)** for the SKOS TTL, semantic + structural SSSOM, generator scripts, and the `/d4d-add-mapping` workflow for new mappings.
 
 ## Repository Structure
 
 Browse the source code repository on GitHub:
 
 * **[src/data/examples/](https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data/examples)** - Example data files
-* **[project/](https://github.com/bridge2ai/data-sheets-schema/tree/main/project)** - Generated project files (JSON Schema, OWL, SHACL, etc.)
+* **[project/](https://github.com/bridge2ai/data-sheets-schema/tree/main/project)** - Generated project files (JSON Schema, OWL and JSON-LD are current; the other formats date from October 2024)
 * **[src/](https://github.com/bridge2ai/data-sheets-schema/tree/main/src)** - Source files
   * **[src/data_sheets_schema/schema/](https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data_sheets_schema/schema)** - LinkML schema source (edit here); `data_sheets_schema_core.yaml` is the d4d-core entry point
   * **[src/data_sheets_schema/semantic_exchange/](https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data_sheets_schema/semantic_exchange)** - canonical SKOS + SSSOM exchange-layer artifacts
@@ -64,7 +64,7 @@ Browse the source code repository on GitHub:
 
 ## About This Project
 
-This repository stores a LinkML schema representation for the original Datasheets for Datasets model, representing the topics, sets of questions, and expected entities and fields in the answers. The schema includes **76 classes**, **272 unique slots**, and comprehensive coverage of:
+This repository stores a LinkML schema representation for the original Datasheets for Datasets model, representing the topics, sets of questions, and expected entities and fields in the answers. Version 3.3.0 of the schema has **79 classes** and **302 slots**, covering:
 
 - **Motivation** - Why was the dataset created?
 - **Composition** - What's in the dataset?

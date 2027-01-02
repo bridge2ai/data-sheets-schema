@@ -1,6 +1,6 @@
 # D4D-Core Schema
 
-The **D4D-Core schema** is the curated, interop-focused subset of D4D — the recommended starting point for new datasheets and the canonical surface for systems that exchange datasheets with RO-Crate, FAIRSCAPE, schema.org, DCAT, or Croissant RAI consumers. Every slot in d4d-core is paired with a SKOS-aligned external term in the [Semantic Exchange Layer](semantic_exchange.md).
+The **D4D-Core schema** is the curated, interop-focused subset of D4D — the recommended starting point for new datasheets and the canonical surface for systems that exchange datasheets with RO-Crate, FAIRSCAPE, schema.org, DCAT, or Croissant RAI consumers. Most slots in d4d-core are paired with an external term in the [Semantic Exchange Layer](semantic_exchange.md).
 
 The full schema (`data_sheets_schema.yaml`, ~300 slots) remains the extended reservoir; d4d-core (~95 fields) is the cross-system interop layer.
 
@@ -56,9 +56,9 @@ The full crosswalk lives in the [Semantic Exchange Layer](semantic_exchange.md).
 
 ## Why a "core" subset?
 
-- **FAIR interop**: every core slot has a documented SKOS mapping to one of schema.org / RO-Crate / FAIRSCAPE EVI / DCAT / Croissant RAI.
+- **FAIR interop**: the curated alignment maps 66 of the 85 slots of `CoreDataset` (schema 3.3.0) to an external term, nearly all of them in schema.org / RO-Crate / FAIRSCAPE EVI / DCAT / Croissant RAI. The comprehensive SSSOM tables have a row for every slot of the full schema and mark those without a mapping.
 - **Smaller surface area**: ~95 fields is tractable for hand-authoring and AI-assisted authoring; the full schema (~300 slots) is for full-coverage research datasheets.
 - **Validation-friendly**: `make validate-core` validates the schema itself in seconds; data is validated with `d4d schema validate`.
-- **RO-Crate round-trip**: core ↔ RO-Crate JSON-LD is the supported lossless conversion path; full-schema ↔ RO-Crate may require attribute drops or extension contexts.
+- **RO-Crate exchange**: there are converters to and from RO-Crate. They are not specific to the core, and conversion is not lossless: content without a counterpart in the other format is dropped, so keep the D4D file as the record.
 
 See [Semantic Exchange](semantic_exchange.md) for the mapping artifacts and the `/d4d-add-mapping` workflow.
