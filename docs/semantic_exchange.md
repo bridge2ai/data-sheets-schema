@@ -1,6 +1,6 @@
 # Semantic Exchange Layer (D4D ↔ RO-Crate / FAIRSCAPE)
 
-The **Semantic Exchange Layer** is the canonical SKOS + SSSOM mapping that lets a [D4D-Core](d4d_core.md) datasheet round-trip through RO-Crate, FAIRSCAPE EVI, schema.org, DCAT, and Croissant RAI. It is the cross-system interoperability contract for D4D.
+The **Semantic Exchange Layer** is the canonical SKOS + SSSOM mapping between [D4D-Core](d4d_core.md) and RO-Crate, FAIRSCAPE EVI, schema.org, DCAT, and Croissant RAI. It supports exchange with these formats, but conversion is not lossless in either direction: content without a counterpart in the other format is dropped.
 
 ## Artifacts
 

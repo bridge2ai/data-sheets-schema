@@ -1,5 +1,7 @@
 # D4D Schema vs AI-Readiness Criteria: Gap Analysis
 
+> **Outdated (notice added in January 2027).** Do not cite the coverage figures below (22 of 26 criteria, 85%). The summary table in `D4D_AI_READINESS_MAPPING.md` has 28 rows, six of them partial, and the publication now lists 28 criteria. Some of the classes and slots named here are not in the current schema. The text is kept as it was written in December 2025; a corrected version is the subject of [issue 5786](https://github.com/bridge2ai/data-sheets-schema/issues/5786).
+
 **Analysis Date**: 2025-12-12
 **D4D Schema Version**: Current (LinkML-based Bridge2AI implementation)
 **Reference Publication**: "AI-readiness for Biomedical Data: Bridge2AI Recommendations" (2024.10.23.619844v4.full.pdf)

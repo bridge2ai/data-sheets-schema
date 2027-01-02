@@ -111,8 +111,16 @@ jobs:
           else
             date=$(date -u +%F)
           fi
+          # Documents that belong to others stay out of the archive (issue 7272).
+          leave_out=()
+          while IFS= read -r path || [ -n "$path" ]; do
+            case "$path" in ''|'#'*) ;; *) leave_out+=(":(exclude,glob)$path") ;; esac
+          done < release/.github/zenodo-archive-leave-out.txt
+          if [ "${#leave_out[@]}" -eq 0 ]; then
+            echo "::error::.github/zenodo-archive-leave-out.txt names no path"; exit 1
+          fi
           name="${REPO_NAME}-${REF//\//-}"
-          git -C release archive --format=tar.gz --prefix="${name}/" -o "$PWD/${name}.tar.gz" HEAD
+          git -C release archive --format=tar.gz --prefix="${name}/" -o "$PWD/${name}.tar.gz" HEAD -- . "${leave_out[@]}"
           echo "RELEASE_DATE=${date}" >> "$GITHUB_ENV"
           echo "ARCHIVE=$PWD/${name}.tar.gz" >> "$GITHUB_ENV"
           ls -l "${name}.tar.gz"

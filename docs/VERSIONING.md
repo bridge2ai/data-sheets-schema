@@ -1,14 +1,16 @@
 # D4D Datasheet Versioning Guide
 
-This document explains the versioning process for Bridge2AI D4D (Datasheets for Datasets) HTML publications.
+> **Historical page (notice added in January 2027).** It describes the numbered versions up to v5 and how they were made in December 2025. The current datasheets, from December 2026, have no version number: each page names the run that made it. They are listed on the [D4D-Core page](d4d_core.md#example-datasheets). For versions of the schema and the software, see the [GitHub releases](https://github.com/bridge2ai/data-sheets-schema/releases).
+
+This document explains the versioning process that was used for Bridge2AI D4D (Datasheets for Datasets) HTML publications.
 
 ## Version Numbering
 
 D4D datasheets use **sequential integer versioning** (v1, v2, v3, etc.). Each version represents a stable snapshot of the datasheets published to GitHub Pages.
 
-### Current Version
+### Last version under this numbering
 
-**v5** - Published December 2024
+**v5** - Added to the site on 17 December 2025
 - Method: `claudecode_agent` (Claude Code with Task tool for parallel extraction)
 - Projects: AI_READI, CHORUS, CM4AI, VOICE
 - Location: https://bridge2ai.github.io/data-sheets-schema/html_output/
@@ -158,11 +160,11 @@ Where:
 
 ## Version History
 
-| Version | Date | Method | Changes |
+| Version | Added to the repository | Method | Changes |
 |---------|------|--------|---------|
-| v5 | 2024-12-18 | claudecode_agent | Current version with comprehensive evaluation metrics |
-| v4 | 2024-11 | claudecode | Standardized naming, improved structure |
-| v3 | 2024-10 | curated | Original FAIRHub/PhysioNet/Dataverse-specific variants |
+| v5 | 2025-12-17 | claudecode_agent | Comprehensive evaluation metrics |
+| v4 | 2025-12-10 | claudecode | Standardized naming, improved structure |
+| v3 | 2025-07-10 | curated | Original FAIRHub/PhysioNet/Dataverse-specific variants |
 
 ## Maintaining Previous Versions
 

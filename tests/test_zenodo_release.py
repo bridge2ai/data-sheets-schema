@@ -29,6 +29,7 @@ import os
 import re
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -1509,6 +1510,84 @@ def deposit_step_output(**env):
     result = subprocess.run(["bash", "-c", "\n".join(lines)], env={**base, **env},
                             capture_output=True, text=True, check=True)
     return result.stdout.splitlines()
+
+
+LEAVE_OUT = ROOT / ".github" / "zenodo-archive-leave-out.txt"
+
+
+def leave_out_paths():
+    lines = LEAVE_OUT.read_text(encoding="utf-8").splitlines()
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def run_archive_step(tmp_path, files, leave_out):
+    """Run the archive step's shell on a small repository; return the result and the archive's files."""
+    release = tmp_path / "release"
+    for name in files:
+        (release / name).parent.mkdir(parents=True, exist_ok=True)
+        (release / name).write_text("x\n", encoding="utf-8")
+    if leave_out is not None:
+        (release / ".github").mkdir(parents=True, exist_ok=True)
+        (release / ".github" / LEAVE_OUT.name).write_text(leave_out, encoding="utf-8")
+    git = ["git", "-C", str(release), "-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false"]
+    for command in (["init", "-q"], ["add", "-A", "-f"], ["commit", "-q", "-m", "release"]):
+        subprocess.run([*git, *command], check=True, capture_output=True)
+    job = _workflow()["jobs"]["deposit"]
+    script = next(step["run"] for step in job["steps"] if step.get("name") == "Release date and source archive")
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "GITHUB_ENV": str(tmp_path / "env"),
+           "PUBLISHED_AT": "2027-01-05T00:00:00Z", "REPO_NAME": "repo", "REF": "3.3.0"}
+    result = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, capture_output=True, text=True)
+    archive = tmp_path / "repo-3.3.0.tar.gz"
+    if not archive.exists():
+        return result, None
+    with tarfile.open(archive) as tar:
+        return result, {m.name.removeprefix("repo-3.3.0/") for m in tar.getmembers() if m.isfile()}
+
+
+def test_the_archive_leaves_out_the_listed_files_and_keeps_the_rest(tmp_path):
+    left_out = {"data/raw/P/a.pdf", "data/release_2030-01/raw/P/a.html", "data/release_2030-01/P_preprocessed.txt",
+                "data/release_2030-01/processed/P/a.txt", "data/preprocessed/concatenated/P_preprocessed.txt",
+                "data/ro-crate_packages/P/raw/ro-crate-metadata.json", "data/x/y/P_crate_mapping_sources.json"}
+    kept = {"README.md", "data/release_2030-01/captures.tsv", "data/release_2030-01/P_preprocessed_chunks.yaml",
+            "data/preprocessed/source_manifest.yaml", "data/ro-crate_packages/P/processed/P_crate_changes.md",
+            "src/raw/module.py"}
+    result, names = run_archive_step(tmp_path, left_out | kept, LEAVE_OUT.read_text(encoding="utf-8"))
+    assert result.returncode == 0, result.stderr
+    assert names == kept | {".github/" + LEAVE_OUT.name}
+
+
+def test_the_last_line_of_the_leave_out_list_counts_without_a_line_end(tmp_path):
+    result, names = run_archive_step(tmp_path, {"a.txt", "b.txt"}, "# note\n\nb.txt")
+    assert result.returncode == 0, result.stderr
+    assert "a.txt" in names and "b.txt" not in names
+
+
+@pytest.mark.parametrize("leave_out", [None, "", "# only a note\n\n"])
+def test_no_archive_is_made_without_a_leave_out_list(tmp_path, leave_out):
+    result, names = run_archive_step(tmp_path, {"data/raw/P/a.pdf"}, leave_out)
+    assert result.returncode != 0
+    assert names is None
+
+
+def tracked(*pathspecs):
+    if not (ROOT / ".git").exists():
+        pytest.skip("needs the git checkout, not a source archive")
+    out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", *pathspecs],
+                         capture_output=True, text=True, check=True).stdout
+    return [name for name in out.split("\0") if name]
+
+
+def test_every_line_of_the_leave_out_list_matches_a_file():
+    unmatched = [path for path in leave_out_paths() if not tracked(f":(glob){path}")]
+    assert unmatched == []
+
+
+def test_no_collected_source_document_is_left_in_the_archive():
+    kept = tracked(".", *(f":(exclude,glob){path}" for path in leave_out_paths()))
+    assert [name for name in kept if re.match(r"data/(.+/)?raw/", name)] == []
+    assert [name for name in kept if re.match(r"data/.*_preprocessed(_with_crate)?\.txt$", name)] == []
+    captures = [name for name in kept if re.fullmatch(r"data/release_[^/]+/captures\.tsv", name)]
+    assert captures  # the lists of what was collected stay in
 
 
 def test_zenodo_workflow_runs_on_released_and_by_hand():

@@ -27,13 +27,13 @@ Inspired by datasheets used in the electronics industry, Datasheets for Datasets
 - **URI**: https://w3id.org/bridge2ai/data-sheets-schema
 - **Version**: See [GitHub releases](https://github.com/bridge2ai/data-sheets-schema/releases)
 - **Format**: LinkML (Linked Data Modeling Language)
-- **Generated Artifacts**: JSON Schema, OWL, SHACL, Python datamodel, GraphQL
+- **Generated Artifacts**: Python datamodel, JSON Schema, OWL and JSON-LD, rebuilt with each schema change. The SHACL, ShEx, GraphQL, Protobuf, SQL and Excel files and the JSON-LD context in `project/` date from October 2024 and do not match the current schema.
 
 ### Schema Statistics
 
-- **76 classes** organized into 13 modules
-- **272 unique slots** (properties/attributes)
-- **15+ enumerations** with 200+ controlled vocabulary terms
+- **79 classes** in 13 modules (schema 3.3.0)
+- **302 slots** (properties/attributes)
+- **18 enumerations** with 242 permitted values
 - **10+ ontology integrations**: DUO, AIO, QUDT, B2AI vocabularies, CRediT, DataCite
 
 ### Bridge2AI Program
@@ -56,7 +56,7 @@ This schema is developed as part of the [NIH Bridge2AI program](https://commonfu
 
 ### Key Features
 
-1. **Modular Design**: 13 modules (Motivation, Composition, Collection, Preprocessing, Uses, Distribution, Maintenance, Ethics, Human Subjects, Data Governance, Metadata, Minimal, Variables)
+1. **Modular Design**: 13 modules (Base, Motivation, Composition, Collection, Preprocessing, Uses, Distribution, Maintenance, Ethics, Human Subjects, Data Governance, Variables, File Collection)
 
 2. **Ontology Integration**:
    - Data Use Ontology (DUO) - 20+ machine-readable permission terms
@@ -65,15 +65,15 @@ This schema is developed as part of the [NIH Bridge2AI program](https://commonfu
    - CRediT - 14 contributor roles
    - DataCite - 14 relationship types
 
-3. **Machine-Readable**: Full JSON Schema, OWL, SHACL, and GraphQL generation
+3. **Machine-Readable**: JSON Schema, OWL and JSON-LD generated from the LinkML source
 
-4. **AI-Ready**: Comprehensive mapping to [Bridge2AI AI-Readiness criteria](https://www.biorxiv.org/content/10.1101/2024.10.23.619844v4)
+4. **AI-readiness**: an early [mapping](https://github.com/bridge2ai/data-sheets-schema/blob/main/notes/AI-Readiness/D4D_AI_READINESS_MAPPING.md) (December 2025, outdated) to the [Bridge2AI AI-readiness criteria](https://www.biorxiv.org/content/10.1101/2024.10.23.619844v4)
 
 ### Repository Structure
 
 - **[src/data_sheets_schema/schema/](https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data_sheets_schema/schema)** - LinkML schema source (edit here)
 - **[src/data_sheets_schema/datamodel/](https://github.com/bridge2ai/data-sheets-schema/tree/main/src/data_sheets_schema/datamodel)** - Generated Python datamodel
-- **[project/](https://github.com/bridge2ai/data-sheets-schema/tree/main/project)** - Generated artifacts (JSON Schema, OWL, SHACL, etc.)
+- **[project/](https://github.com/bridge2ai/data-sheets-schema/tree/main/project)** - Generated artifacts (JSON Schema, OWL, JSON-LD; see above for the older formats)
 - **[data/](https://github.com/bridge2ai/data-sheets-schema/tree/main/data)** - Example D4D metadata and evaluation data
 - **[tests/](https://github.com/bridge2ai/data-sheets-schema/tree/main/tests)** - Python unit tests
 - **[docs/](https://github.com/bridge2ai/data-sheets-schema/tree/main/docs)** - Documentation source

@@ -19,6 +19,8 @@ We are also tracking related developments, such as augmented Datasheets for Data
 
 Cite the software by its Zenodo concept DOI, [10.5281/zenodo.13964135](https://doi.org/10.5281/zenodo.13964135), which resolves to the latest archived version. So far only version 0.1.0 is archived, on 2024-10-21, with its own DOI [10.5281/zenodo.13964136](https://doi.org/10.5281/zenodo.13964136). Later releases are to be added as new versions under the same concept DOI ([issue 7029](https://github.com/bridge2ai/data-sheets-schema/issues/7029)). [`CITATION.cff`](CITATION.cff) holds the authors, the version and this DOI, and GitHub's "Cite this repository" button reads it.
 
+**What the Zenodo archive leaves out.** Files that belong to others are not in the archive: the source documents collected for the datasheets and the RO-Crates that the projects supplied, together with saved requests, run files and test data that hold full copies of them. [`.github/zenodo-archive-leave-out.txt`](.github/zenodo-archive-leave-out.txt) lists the paths. The files are in this repository at the release tag, under their own terms. The source lists stay in the archive: [`source_manifest.yaml`](data/preprocessed/source_manifest.yaml) and the `captures.tsv` files in `data/release_*`. Some tests read the files that are left out, so run the test suite from the repository.
+
 ## Offline API registration partitions
 
 The offline API registration builder reads partition declarations from
@@ -56,7 +58,7 @@ Another language model scored each datasheet three times on each of two rubrics:
 
 ## D4D-Core Schema (Recommended Entry Point)
 
-The **D4D-Core schema** is the curated, interop-focused subset of D4D — the recommended starting point for new datasheets and for systems that exchange datasheets with RO-Crate / FAIRSCAPE / DCAT consumers. Every slot in d4d-core is paired with a SKOS-aligned external term in the [Semantic Exchange Layer](#semantic-exchange-layer-d4d--ro-crate--fairscape).
+The **D4D-Core schema** is the curated, interop-focused subset of D4D — the recommended starting point for new datasheets and for systems that exchange datasheets with RO-Crate / FAIRSCAPE / DCAT consumers. Most slots in d4d-core are paired with an external term in the [Semantic Exchange Layer](#semantic-exchange-layer-d4d--ro-crate--fairscape).
 
 | Artifact | Path | Description |
 |---|---|---|
@@ -70,7 +72,7 @@ The **D4D-Core schema** is the curated, interop-focused subset of D4D — the re
 
 ## Semantic Exchange Layer (D4D ↔ RO-Crate / FAIRSCAPE)
 
-The **Semantic Exchange Layer** is the canonical SKOS + SSSOM mapping that lets a D4D datasheet round-trip through RO-Crate, FAIRSCAPE EVI, schema.org, DCAT, and Croissant RAI. All artifacts live in two directories:
+The **Semantic Exchange Layer** is the canonical SKOS + SSSOM mapping between D4D and RO-Crate, FAIRSCAPE EVI, schema.org, DCAT, and Croissant RAI. Conversion is not lossless in either direction: content without a counterpart in the other format is dropped. All artifacts live in two directories:
 
 | Artifact | Path | Description |
 |---|---|---|
