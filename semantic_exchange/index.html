@@ -494,7 +494,7 @@
 
 
 <h1 id="semantic-exchange-layer-d4d-ro-crate-fairscape">Semantic Exchange Layer (D4D ↔ RO-Crate / FAIRSCAPE)</h1>
-<p>The <strong>Semantic Exchange Layer</strong> is the canonical SKOS + SSSOM mapping that lets a <a href="../d4d_core/">D4D-Core</a> datasheet round-trip through RO-Crate, FAIRSCAPE EVI, schema.org, DCAT, and Croissant RAI. It is the cross-system interoperability contract for D4D.</p>
+<p>The <strong>Semantic Exchange Layer</strong> is the canonical SKOS + SSSOM mapping between <a href="../d4d_core/">D4D-Core</a> and RO-Crate, FAIRSCAPE EVI, schema.org, DCAT, and Croissant RAI. It supports exchange with these formats, but conversion is not lossless in either direction: content without a counterpart in the other format is dropped, and so are some entries of lists and nested fields.</p>
 <h2 id="artifacts">Artifacts</h2>
 <p>All semantic-exchange artifacts live under two directories:</p>
 <h3 id="srcdata_sheets_schemasemantic_exchange"><code>src/data_sheets_schema/semantic_exchange/</code></h3>
