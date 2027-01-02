@@ -23,6 +23,8 @@ in its step names so the evidence can be verified after the run.
 Main pushes and manual dispatches skip the classifier and run the full profile.
 
 For launch evidence, see [Collect native CI evidence](ci_routed_evidence.md).
+To measure how long the final job waits after the workers finish, see the
+[worker verdict pilot](ci_worker_verdict.md).
 
 ## Replacement signal controls (6454, 2026-11-29)
 
