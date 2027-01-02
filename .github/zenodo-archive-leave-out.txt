@@ -1,8 +1,8 @@
 # Files that the Zenodo archive of a release leaves out (issue 7272).
 # Read by .github/workflows/zenodo-release.yaml; checked by tests/test_zenodo_release.py.
 #
-# These files belong to others or hold full copies of their documents, so the MIT
-# license of the Zenodo record does not cover them. They stay in the repository,
+# These files belong to others or hold full, or nearly full, copies of their documents,
+# so the MIT license of the Zenodo record does not cover them. They stay in the repository,
 # at the release tag on GitHub.
 #
 # One git glob per line, from the top of the repository. "**" crosses folders.
@@ -35,6 +35,7 @@ notes/applicability_review_2026-10-02/evidence.json
 # RO-Crates as the projects supplied them, and files that embed them
 data/ro-crate_packages*/*/raw/**
 data/ro-crate/profiles/fairscape/full-ro-crate-metadata.json
+data/ro-crate/examples/CM4AI_roundtrip.json
 data/**/*_crate_mapping_sources.json
 data/**/*_crate_metadata_reduced.json
 notes/legacy_semantic_publication_2026-10-11_01/inputs/**

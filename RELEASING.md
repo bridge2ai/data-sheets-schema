@@ -8,8 +8,8 @@ switch stays **off** for this repository: it cannot attach to the record that wa
 uploaded by hand in 2024, so its first release would mint a second concept DOI
 ([issue 7029](https://github.com/bridge2ai/data-sheets-schema/issues/7029)).
 
-The archive leaves out documents that belong to others and files that hold full
-copies of them, because the record's license does not cover them. The paths are in
+The archive leaves out documents that belong to others and files that hold full,
+or nearly full, copies of them, because the record's license does not cover them. The paths are in
 [`.github/zenodo-archive-leave-out.txt`](.github/zenodo-archive-leave-out.txt)
 ([issue 7272](https://github.com/bridge2ai/data-sheets-schema/issues/7272)).
 GitHub's own "Source code" downloads of a release still hold everything.
