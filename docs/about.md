@@ -31,7 +31,7 @@ Inspired by datasheets used in the electronics industry, Datasheets for Datasets
 
 ### Schema Statistics
 
-- **79 classes** in 13 modules (schema 3.3.0)
+- **79 classes** (schema 3.3.0), 76 of them in 13 modules
 - **302 slots** (properties/attributes)
 - **18 enumerations** with 242 permitted values
 - **10+ ontology integrations**: DUO, AIO, QUDT, B2AI vocabularies, CRediT, DataCite
@@ -60,10 +60,10 @@ This schema is developed as part of the [NIH Bridge2AI program](https://commonfu
 
 2. **Ontology Integration**:
    - Data Use Ontology (DUO) - 20+ machine-readable permission terms
-   - AI Ontology (AIO) - 50+ bias types
+   - AI Ontology (AIO) - 9 bias types, each mapped to AIO terms
    - QUDT - Standardized units of measurement
    - CRediT - 14 contributor roles
-   - DataCite - 14 relationship types
+   - DataCite - 36 relationship types
 
 3. **Machine-Readable**: JSON Schema, OWL and JSON-LD generated from the LinkML source
 

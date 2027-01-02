@@ -6,6 +6,7 @@
 # at the release tag on GitHub.
 #
 # One git glob per line, from the top of the repository. "**" crosses folders.
+# The workflow stops when a line matches no file of the release.
 # After adding source documents, or saving whole prompts or requests, look for new
 # copies with scripts/adhoc/find_source_document_copies_20270102.py.
 
@@ -24,14 +25,22 @@ data/ATTIC/root_downloads/**
 data/ATTIC/preprocessed/**
 data/ATTIC/RO-Crate/**
 data/ATTIC/claude_max_extractions/**/*_prompt.txt
+notes/matched_cborg_2026-09-13/kids_first/KIDS_FIRST_preprocessed.txt
+notes/matched_cborg_2026-09-13/kids_first/processed/**
+notes/matched_cborg_2026-09-13/kids_first/study_catalogue.json
+notebooks/data vs health sheet alignment*.ipynb
+src/renderer/debug/D4D Collection - AI-READI FAIRHub - All_debug.txt
+notes/applicability_review_2026-10-02/evidence.json
 
 # RO-Crates as the projects supplied them, and files that embed them
 data/ro-crate_packages*/*/raw/**
+data/ro-crate/profiles/fairscape/full-ro-crate-metadata.json
 data/**/*_crate_mapping_sources.json
 data/**/*_crate_metadata_reduced.json
 notes/legacy_semantic_publication_2026-10-11_01/inputs/**
 notes/legacy_semantic_publication_2026-10-11_01/*/*_route_dispositions.json
 notes/figures/fig09_mapping_revision_*/fig09_crate_vs_generation_source_observations.csv
+notes/figures/fig09_mapping_revision_*/fig09_crate_vs_generation_overlap_slots.csv
 
 # Saved requests, run files and test data that hold a whole bundle
 data/ATTIC/d4d_concatenated_archived/claudecode_api_core/2026-10-2*/intermediate/*_receipt_completion_*.json

@@ -6,9 +6,12 @@ Method: word 12-grams that start at an anchor word (crc32 % 16 == 0). For each f
   document's 12-grams that the file contains. Also files identical to a source file (same blob id).
   Containers (gz, tar, zip, docx) are opened in memory, and long base64 runs are decoded.
   Images and scanned PDF pages are found only as identical files.
+  An older edition of a document that is not among the sources can show up as an excerpt: look at those too.
 Inputs: argv REPO COMMIT OUT_TSV. Reads git objects only; writes OUT_TSV.
 Output rows: path, bytes, kind (source|copy|excerpt), best share, number of documents with share >= 0.5,
-  name of the best matching document. No text of any file is printed.
+  name of the best matching document, and whether the commit's leave-out list keeps the file (archive) or
+  not (left_out). The source and copy rows that stay in the archive are printed: judge each of them.
+  Datasheets made from the documents quote them and are expected there. No text of any file is printed.
 Date: 2027-01-02.
 """
 import base64, gzip, io, json, re, subprocess, sys, tarfile, zipfile, zlib
@@ -18,7 +21,8 @@ for row in subprocess.run(['git','-C',repo,'ls-tree','-r','-l','-z',commit],capt
     if row:
         meta, path = row.split('\t',1); _, typ, sha, size = meta.split()
         if typ == 'blob': tree.append((path, sha, int(size)))
-SRC = re.compile(r'^(data/(raw|publications|ATTIC/raw|ATTIC/preprocessed/superseded[^/]*|ATTIC/root_downloads|preprocessed/individual|release_[^/]+/(raw|processed)|ro-crate_packages[^/]*/[^/]+/raw)/|data/compare/ai_readiness_biorxiv|data/ATTIC/RO-Crate/|tests/fixtures/assistant_bundle/)')
+SRC = re.compile(r'^(data/(raw|publications|ATTIC/raw|ATTIC/preprocessed/superseded[^/]*|ATTIC/root_downloads|preprocessed/individual|release_[^/]+/(raw|processed)|ro-crate_packages[^/]*/[^/]+/raw)/|data/compare/ai_readiness_biorxiv|data/ATTIC/RO-Crate/|data/ro-crate/profiles/fairscape/|tests/fixtures/assistant_bundle/'
+                 r'|notes/matched_cborg_2026-09-13/kids_first/(processed/|KIDS_FIRST_preprocessed|study_catalogue))')
 BIN = re.compile(r'\.(pdf|docx|png|jpe?g|gif|gz|tgz|zip|xlsx?|pptx|ico|woff2?|ttf|svg|db|pkl|parquet)$', re.I)
 CONT = re.compile(r'\.(gz|tgz|zip|docx|xlsx|pptx)$', re.I)
 word = re.compile(rb'[a-z0-9]+')
@@ -97,7 +101,15 @@ for path, sha, size in tree:
         seen[sha] = best
     s, n, m = seen[sha]
     if s >= 0.10: rows.append((path, size, 'copy' if s >= 0.5 else 'excerpt', round(s,3), m, n))
+LIST = '.github/zenodo-archive-leave-out.txt'
+listed = subprocess.run(['git','-C',repo,'show',f'{commit}:{LIST}'],capture_output=True,text=True).stdout.splitlines()
+globs = [f':(exclude,glob){g}' for g in listed if g and not g.startswith('#')]
+empty = subprocess.run(['git','-C',repo,'hash-object','-t','tree','/dev/null'],capture_output=True,text=True,check=True).stdout.strip()
+kept = set(subprocess.run(['git','-C',repo,'diff','--name-only','--no-renames','-z',empty,commit,'--','.',*globs],
+                          capture_output=True,check=True).stdout.decode().split('\0'))
 with open(out,'w') as f:
-    f.write('path\tbytes\tkind\tbest_share\tdocuments_at_least_half\tbest_document\n')
-    for r in rows: f.write('\t'.join(map(str,r))+'\n')
+    f.write('path\tbytes\tkind\tbest_share\tdocuments_at_least_half\tbest_document\tzenodo\n')
+    for r in rows: f.write('\t'.join(map(str,r))+('\tarchive\n' if r[0] in kept else '\tleft_out\n'))
+for r in rows:
+    if r[2] != 'excerpt' and r[0] in kept: print('in the archive:', r[2], r[3], r[0])
 print(json.dumps({'files': len(tree), 'documents': len(docs), **{k: sum(r[2]==k for r in rows) for k in ('source','copy','excerpt')}}))

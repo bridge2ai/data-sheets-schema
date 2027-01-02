@@ -1513,6 +1513,7 @@ def deposit_step_output(**env):
 
 
 LEAVE_OUT = ROOT / ".github" / "zenodo-archive-leave-out.txt"
+INVENTED = ("tests/fixtures/", "notes/matched_cborg_2026-09-13/external_clinical/SYNTHETIC_")  # our own bundles
 
 
 def leave_out_paths():
@@ -1544,8 +1545,14 @@ def run_archive_step(tmp_path, files, leave_out):
         return result, {m.name.removeprefix("repo-3.3.0/") for m in tar.getmembers() if m.isfile()}
 
 
+def example(path):
+    """A file name that a line of the leave-out list matches."""
+    return path.replace("/**/", "/a/b/").replace("**", "a/f.txt").replace("*", "x")
+
+
 def test_the_archive_leaves_out_the_listed_files_and_keeps_the_rest(tmp_path):
-    left_out = {"data/raw/P/a.pdf", "data/release_2030-01/raw/P/a.html", "data/release_2030-01/P_preprocessed.txt",
+    left_out = {example(path) for path in leave_out_paths()}
+    left_out |= {"data/raw/P/a.pdf", "data/release_2030-01/raw/P/a.html", "data/release_2030-01/P_preprocessed.txt",
                 "data/release_2030-01/processed/P/a.txt", "data/preprocessed/concatenated/P_preprocessed.txt",
                 "data/ro-crate_packages/P/raw/ro-crate-metadata.json", "data/x/y/P_crate_mapping_sources.json"}
     kept = {"README.md", "data/release_2030-01/captures.tsv", "data/release_2030-01/P_preprocessed_chunks.yaml",
@@ -1556,8 +1563,10 @@ def test_the_archive_leaves_out_the_listed_files_and_keeps_the_rest(tmp_path):
     assert names == kept | {".github/" + LEAVE_OUT.name}
 
 
-def test_the_last_line_of_the_leave_out_list_counts_without_a_line_end(tmp_path):
-    result, names = run_archive_step(tmp_path, {"a.txt", "b.txt"}, "# note\n\nb.txt")
+@pytest.mark.parametrize("leave_out", ["# note\n\nb.txt", "# note\r\n\r\nb.txt\r\n"],
+                         ids=["no line end at the end", "Windows line ends"])
+def test_the_line_ends_of_the_leave_out_list_do_not_matter(tmp_path, leave_out):
+    result, names = run_archive_step(tmp_path, {"a.txt", "b.txt"}, leave_out)
     assert result.returncode == 0, result.stderr
     assert "a.txt" in names and "b.txt" not in names
 
@@ -1566,6 +1575,15 @@ def test_the_last_line_of_the_leave_out_list_counts_without_a_line_end(tmp_path)
 def test_no_archive_is_made_without_a_leave_out_list(tmp_path, leave_out):
     result, names = run_archive_step(tmp_path, {"data/raw/P/a.pdf"}, leave_out)
     assert result.returncode != 0
+    assert names is None
+
+
+@pytest.mark.parametrize("line", ["c.txt", " b.txt", "b.txt ", chr(0xFEFF) + "b.txt"],
+                         ids=["no such file", "blank before", "blank after", "byte-order mark"])
+def test_no_archive_is_made_when_a_line_matches_no_file(tmp_path, line):
+    result, names = run_archive_step(tmp_path, {"a.txt", "b.txt"}, f"a.txt\n{line}\n")
+    assert result.returncode != 0
+    assert "no file matches" in result.stdout
     assert names is None
 
 
@@ -1582,10 +1600,13 @@ def test_every_line_of_the_leave_out_list_matches_a_file():
     assert unmatched == []
 
 
-def test_no_collected_source_document_is_left_in_the_archive():
+def test_no_folder_or_bundle_of_source_documents_is_left_in_the_archive():
+    """By name only. Copies elsewhere are found by the scan script that the list names."""
     kept = tracked(".", *(f":(exclude,glob){path}" for path in leave_out_paths()))
     assert [name for name in kept if re.match(r"data/(.+/)?raw/", name)] == []
-    assert [name for name in kept if re.match(r"data/.*_preprocessed(_with_crate)?\.txt$", name)] == []
+    bundles = [name for name in kept if re.search(r"_preprocessed(_with_crate)?\.txt$", name)]
+    assert [name for name in bundles if not name.startswith(INVENTED)] == []
+    assert [name for name in kept if "/kids_first/processed/" in name] == []
     captures = [name for name in kept if re.fullmatch(r"data/release_[^/]+/captures\.tsv", name)]
     assert captures  # the lists of what was collected stay in
 

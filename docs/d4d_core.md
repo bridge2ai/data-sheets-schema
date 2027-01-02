@@ -56,7 +56,7 @@ The full crosswalk lives in the [Semantic Exchange Layer](semantic_exchange.md).
 
 ## Why a "core" subset?
 
-- **FAIR interop**: the curated alignment maps 66 of the 85 slots of `CoreDataset` (schema 3.3.0) to a term of schema.org / RO-Crate / FAIRSCAPE EVI / DCAT / Croissant RAI. The comprehensive SSSOM tables have a row for every slot and mark those without a mapping.
+- **FAIR interop**: the curated alignment maps 66 of the 85 slots of `CoreDataset` (schema 3.3.0) to an external term, nearly all of them in schema.org / RO-Crate / FAIRSCAPE EVI / DCAT / Croissant RAI. The comprehensive SSSOM tables have a row for every slot of the full schema and mark those without a mapping.
 - **Smaller surface area**: ~95 fields is tractable for hand-authoring and AI-assisted authoring; the full schema (~300 slots) is for full-coverage research datasheets.
 - **Validation-friendly**: `make validate-core` validates the schema itself in seconds; data is validated with `d4d schema validate`.
 - **RO-Crate exchange**: there are converters to and from RO-Crate. They are not specific to the core, and conversion is not lossless: content without a counterpart in the other format is dropped, so keep the D4D file as the record.
